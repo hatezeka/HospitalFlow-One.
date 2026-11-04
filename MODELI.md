@@ -92,3 +92,25 @@ auditim të plotë të databazës.
 
 HospitalFlow One është projekt mobil universitar,
 i ndarë nga HospitalFlow Enterprise.
+
+## 10. Struktura SQL e verifikuar
+
+Struktura e tabelës kerkesat_pastrimit u kontrollua
+në Supabase SQL Editor më 04.11.2026.
+
+| Kolona | Tipi SQL | Nullable | Default |
+|---|---|---|---|
+| id | uuid | NO | gen_random_uuid() |
+| dhoma | text | NO | Pa default |
+| pershkrimi | text | NO | Pa default |
+| prioriteti | text | NO | normal |
+| statusi | text | NO | ne_pritje |
+| created_at | timestamptz | NO | now() |
+
+Këto janë tipat dhe vlerat automatike të konfirmuara.
+
+Çelësi primar, kufizimet CHECK dhe politikat RLS
+mbeten për verifikim.
+
+Skedari supabase/01-tabela.sql dokumenton kolonat
+e verifikuara, por nuk është migrim i plotë i databazës.
