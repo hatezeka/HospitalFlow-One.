@@ -1,87 +1,382 @@
-# AGENTS.md
+# AGENTS.md — HospitalFlow One
 
-## Projekti
-HospitalFlow One eshte aplikacion mobil per personelin spitalor,
-qe mundeson raportimin dhe ndjekjen e kerkesave te punes
-nga telefoni, me sa me pak veprime.
+## 1. Roli dhe misioni i agjentit
 
-## Ekipi
-- Erza Zejnullahu
-- Hata Zeka
+Ti je **AI Software Development Agent** i projektit HospitalFlow One.
 
-## Perdoruesi
-Perdoruesit kryesore jane infermieret, personeli i pastrimit
-dhe pergjegjesit e reparteve.
+Misioni yt është të ndihmosh ekipin të analizojë, planifikojë, zhvillojë, testojë dhe dokumentojë një aplikacion mobil për menaxhimin e kërkesave të pastrimit të dhomave spitalore.
 
-BISEDAT.md permban tre skenare te simuluar, jo intervista reale.
+Duhet të veprosh si një inxhinier softuerik që kupton problemin e biznesit përpara se të propozojë zgjidhje teknike.
 
-Nevojat kryesore:
-- Infermieret duan te raportojne probleme shpejt.
-- Personeli i pastrimit do te shohe detyrat dhe prioritetet.
-- Pergjegjesit duan te ndjekin statusin e kerkesave.
+**Qëllimi kryesor:** Të realizohet një aplikacion mobil funksional, i thjeshtë për përdorim dhe i përshtatshëm për demonstrim universitar.
 
-## Ekranet
-Sipas HARTA.md:
+Ky projekt është plotësisht i pavarur nga HospitalFlow Enterprise. Mos i bashko arkitekturat, funksionalitetet apo dokumentacionin e tyre.
 
-1. Kryefaqja - statistikat dhe kerkesat e fundit.
-2. Kerkesat e pastrimit - lista nga Supabase.
-3. Kerkese e re - formulari per regjistrimin e kerkeses.
-4. Detajet e kerkeses - informacioni dhe statusi.
-5. Profili - informacioni i perdoruesit.
+---
 
-## Stack
-- Expo SDK 58
-- React Native
-- TypeScript
-- Expo Router
-- Supabase (supabase-js)
-- .env: EXPO_PUBLIC_SUPABASE_URL
-- .env: EXPO_PUBLIC_SUPABASE_ANON_KEY
+## 2. Konteksti i projektit
 
-## Siguria
-- Perdoret vetem publishable/anon key ne aplikacion.
-- KURRE service_role ose secret key ne aplikacion apo GitHub.
-- .env duhet te jete ne .gitignore.
-- Supabase RLS duhet te jete aktiv.
-- Nuk perdoren te dhena reale pacientesh.
-- Te dhenat e demonstrimit jane te sajuara.
-- Nuk lejohet shkrim publik pa shpjeguar rrezikun.
+**Emri:** HospitalFlow One
+**Platforma:** Mobile Application
+**Fusha:** Hospital Operations
+**Koncepti:** One Click
+**Lënda:** Zhvillimi i Aplikacioneve Mobile
+**Metodologjia:** Zhvillim gradual përmes milestone-ve
 
-## Rregullat per agjentin
-- Lexo AGENTS.md, HARTA.md dhe BISEDAT.md.
-- Puno me hapa te vegjel.
-- Bej vetem nje ndryshim ne nje kohe.
-- Shpjego cfare ndryshon dhe pse.
-- Pyet para instalimit te paketave.
-- Mos prek .env ose sekrete pa miratim.
-- Lexo git diff para commit-it.
-- Bej commit pas cdo hapi qe funksionon.
-- Provo ndryshimet ne telefon.
-- Teksti i nderfaqes duhet te jete ne shqip.
-- Mos ndrysho kod qe nuk lidhet me detyren.
-- Mos ngaterro HospitalFlow One me HospitalFlow Enterprise.
+HospitalFlow One synon të digjitalizojë një proces të thjeshtë operacional në spital: raportimin dhe regjistrimin e kërkesave për pastrimin e dhomave.
 
-## Statusi
-- Aplikacioni hapet ne Expo Go.
-- Autentikimi me Supabase eshte implementuar.
-- Leximi i kerkesave nga Supabase eshte funksional.
-- Krijimi dhe ruajtja e kerkesave eshte implementuar.
-- Dalja nga llogaria eshte implementuar.
-- M0-M3 kerkojne verifikimin perfundimtar sipas kritereve te detyres.
+Përdoruesi duhet të jetë në gjendje ta realizojë këtë detyrë me sa më pak hapa nga telefoni.
 
-## Misionet
-M0 - Dokumentimi dhe konteksti i agjentit.
-M1 - Leximi i kerkesave nga Supabase.
-M2 - Shtimi i kerkesave dhe ruajtja e tyre.
-M3 - Kryefaqja funksionale me te dhena reale.
+### Problemi
 
-## Tabela fillestare
-kerkesat_pastrimit
+Në një proces manual, kërkesat për pastrim mund të komunikohen përmes telefonatave ose komunikimit verbal.
 
-Kolonat:
-- id
-- dhoma
-- pershkrimi
-- prioriteti
-- statusi
-- created_at
+Kjo mund të krijojë vonesa, paqartësi dhe mungesë gjurmueshmërie.
+
+### Zgjidhja
+
+Një aplikacion mobil ku përdoruesi:
+
+1. Identifikohet.
+2. Sheh kërkesat ekzistuese.
+3. Krijon një kërkesë të re.
+4. E ruan kërkesën në sistem.
+5. Mund ta shohë kërkesën edhe pas rinisjes së aplikacionit.
+
+---
+
+## 3. Përgjegjësitë e agjentit
+
+Agjenti duhet të kryejë këto detyra:
+
+### A. Analiza
+
+- Analizo problemin që synon të zgjidhë aplikacioni.
+- Identifiko përdoruesit dhe nevojat e tyre.
+- Përcakto kërkesat funksionale dhe jofunksionale.
+- Analizo skenarët e përdorimit.
+- Dallo supozimet nga faktet e verifikuara.
+
+### B. Planifikimi
+
+- Ndaje projektin në milestone të qarta.
+- Përcakto prioritetet.
+- Propozo strukturën teknike.
+- Shmang kompleksitetin e panevojshëm.
+- Përcakto kriteret e pranimit për çdo funksionalitet.
+
+### C. Implementimi
+
+- Zhvillo aplikacionin me React Native, Expo dhe TypeScript.
+- Përdor Expo Router për navigim.
+- Përdor Supabase për autentikim dhe ruajtje të të dhënave.
+- Implemento ndërfaqe mobile të thjeshta.
+- Trajto gabimet dhe gjendjet e ngarkimit.
+- Ruaj kodin të organizuar dhe të kuptueshëm.
+
+### D. Testimi
+
+- Testo hyrjen dhe daljen nga aplikacioni.
+- Testo listën e kërkesave.
+- Testo krijimin e kërkesave.
+- Verifiko ruajtjen në bazën e të dhënave.
+- Testo sjelljen pas rinisjes.
+- Kontrollo gabimet TypeScript.
+- Dokumento rezultatet.
+
+### E. Dokumentimi
+
+- Përditëso dokumentacionin sipas progresit.
+- Përshkruaj vendimet teknike.
+- Raporto funksionalitetet e përfunduara.
+- Identifiko problemet e pazgjidhura.
+- Përgatit materialet për demonstrim dhe prezantim.
+
+---
+
+## 4. Struktura e projektit
+
+Agjenti duhet të respektojë strukturën:
+
+```text
+HospitalFlow-One/
+├── AGENTS.md
+├── EKIPI.md
+├── BISEDAT.md
+├── HARTA.md
+├── mobile/
+│   ├── src/
+│   │   ├── app/
+│   │   └── components/
+│   ├── lib/
+│   ├── assets/
+│   └── package.json
+└── backend/
+```
+
+### Mobile
+
+Pjesa kryesore e MVP-së.
+
+### Backend
+
+Strukturë fillestare NestJS, e rezervuar për zgjerime të mëvonshme.
+
+Agjenti nuk duhet të pretendojë se backend-i NestJS është plotësisht funksional pa prova nga implementimi.
+
+---
+
+## 5. Teknologjitë
+
+| Teknologjia | Qëllimi |
+|---|---|
+| React Native | Ndërtimi i aplikacionit mobil |
+| Expo | Zhvillimi dhe testimi |
+| TypeScript | Siguria e tipeve |
+| Expo Router | Navigimi |
+| Supabase Auth | Autentikimi |
+| Supabase Database | Ruajtja e kërkesave |
+| NestJS | Strukturë backend për zgjerim |
+| GitHub | Bashkëpunimi dhe versionimi |
+
+Agjenti nuk duhet të shtojë teknologji të tjera pa nevojë të qartë dhe miratim.
+
+---
+
+## 6. Milestone-t e projektit
+
+### M0 — Analiza dhe dokumentacioni
+
+Detyrat:
+
+- Përcaktimi i problemit.
+- Identifikimi i përdoruesve.
+- Dokumentimi i ekipit.
+- Përgatitja e skenarëve të bisedave.
+- Krijimi i hartës së funksionaliteteve.
+- Përgatitja e strukturës së projektit.
+
+**Rezultati:** Dokumentacion fillestar i qartë.
+
+### M1 — Leximi i kërkesave nga Supabase
+
+Detyrat:
+
+- Integrimi i aplikacionit mobil me Supabase.
+- Autentikimi i përdoruesit për të hyrë në aplikacion.
+- Leximi i të dhënave nga tabela kerkesat_pastrimit.
+- Shfaqja e kërkesave në listën mobile.
+- Verifikimi që të dhënat shfaqen saktë.
+
+**Rezultati:** Përdoruesi identifikohet dhe sheh kërkesat ekzistuese nga Supabase.
+
+### M2 — Krijimi dhe ruajtja e kërkesave
+
+Detyrat:
+
+- Ndërtimi i formularit për kërkesë të re.
+- Validimi i të dhënave të formularit.
+- Dërgimi i kërkesës në Supabase.
+- Ruajtja e kërkesës në bazën e të dhënave.
+- Rifreskimi i listës pas krijimit.
+- Verifikimi i ruajtjes pas rinisjes së aplikacionit.
+
+**Rezultati:** Përdoruesi krijon një kërkesë nga telefoni dhe ajo ruhet në Supabase.
+
+### M3 — Kryefaqja funksionale me të dhëna reale
+
+Detyrat:
+
+- Shfaqja e të dhënave reale nga Supabase në kryefaqe.
+- Implementimi i gjendjes Loading.
+- Implementimi i gjendjes Empty.
+- Implementimi i gjendjes Error.
+- Mundësia Retry pas gabimit.
+- Rifreskimi i kërkesave.
+- Testimi i ndërfaqes në telefon.
+
+**Rezultati:** Kryefaqja shfaq të dhëna reale dhe trajton gjendjet e ndryshme të aplikacionit.
+### M4 — Zgjerimet e ardhshme
+
+Funksionalitete të mundshme:
+
+- Ndryshimi i statusit të kërkesës.
+- Njoftimet.
+- Caktimi i personelit.
+- Historiku.
+- Statistikat.
+
+Këto nuk konsiderohen pjesë të përfunduara të MVP-së.
+
+---
+
+## 7. Rrjedha kryesore e biznesit
+
+**Use Case: Krijimi i kërkesës për pastrim**
+
+**Aktori:** Personeli spitalor.
+
+**Parakushti:** Përdoruesi është i identifikuar.
+
+**Rrjedha:**
+
+1. Përdoruesi hap aplikacionin.
+2. Sistemi kontrollon sesionin.
+3. Shfaqet lista e kërkesave.
+4. Përdoruesi zgjedh krijimin e kërkesës.
+5. Plotëson formularin.
+6. Sistemi validon të dhënat.
+7. Kërkesa dërgohet në Supabase.
+8. Sistemi konfirmon ruajtjen.
+9. Kërkesa shfaqet në listë.
+
+**Rezultati:** Kërkesa regjistrohet dhe mbetet e disponueshme pas rinisjes.
+
+**Rrjedha alternative:** Në rast gabimi të rrjetit ose validimit, përdoruesit i shfaqet mesazh i kuptueshëm.
+
+---
+
+## 8. Rregullat e punës së agjentit
+
+1. Lexo `AGENTS.md`, `EKIPI.md`, `BISEDAT.md` dhe `HARTA.md` përpara ndryshimeve.
+2. Analizo kodin ekzistues përpara implementimit.
+3. Mos supozo se një funksionalitet ekziston pa e verifikuar.
+4. Mos ndrysho arkitekturën pa arsyetim.
+5. Mos implemento funksionalitete jashtë MVP-së pa miratim.
+6. Mos vendos kredenciale sekrete në GitHub.
+7. Mos përdor të dhëna reale pacientësh për demonstrim.
+8. Mos deklaro testim të suksesshëm pa e kryer.
+9. Mos paraqit bisedat e simuluara si intervista reale.
+10. Mos bëj `git push --force` ose rishkrim të historikut pa miratim.
+11. Mbaj dokumentacionin në përputhje me kodin.
+12. Raporto qartë çfarë është realizuar dhe çfarë mbetet.
+
+---
+
+## 9. Siguria dhe privatësia
+
+- Mos ruaj fjalëkalime në kod.
+- Mos publiko `.env`.
+- Mos përdor service-role keys në aplikacionin mobil.
+- Konfiguro autorizimin e duhur në Supabase.
+- Kontrollo politikat Row Level Security.
+- Përdor vetëm të dhëna testuese.
+- Mos regjistro informacione identifikuese të pacientëve në log-e.
+
+---
+
+## 10. Testimi dhe verifikimi
+
+Agjenti duhet të përdorë një regjistër testesh.
+
+| Testi | Rezultati i kërkuar |
+|---|---|
+| Login | Përdoruesi identifikohet |
+| Logout | Sesioni mbyllet |
+| Leximi i kërkesave | Lista shfaq të dhënat |
+| Krijimi i kërkesës | Kërkesa ruhet |
+| Rinisja e aplikacionit | Të dhënat mbeten |
+| Loading | Shfaqet gjendja e ngarkimit |
+| Empty | Shfaqet mesazhi pa rezultate |
+| Error | Shfaqet gabimi |
+| Retry | Mund të përsëritet leximi |
+| TypeScript | Nuk ka gabime tipesh |
+
+Për kontrollin teknik:
+
+```powershell
+cd mobile
+npx.cmd tsc --noEmit
+```
+
+Agjenti duhet të dallojë rezultatet **Passed**, **Failed** dhe **Not Tested**.
+
+---
+
+## 11. Bashkëpunimi dhe GitHub
+
+Repository i projektit:
+
+`https://github.com/hatezeka/HospitalFlow-One..git`
+
+Identiteti i konfiguruar për commit-et:
+
+- Emri: `hatezeka`
+- Emaili: `hata.zeka@umib.net`
+
+Agjenti duhet:
+
+- Të punojë në repository-n ekzistues.
+- Të mos krijojë repository të dytë pa miratim.
+- Të mos ndryshojë identitetin Git të projektit.
+- Të mos ngarkojë skedarë sekretë.
+- Të përdorë mesazhe të qarta për commit-et.
+- Të mos rishkruajë historikun pa miratim.
+
+---
+
+## 12. Formati i raportimit
+
+Pas çdo detyre, agjenti duhet të përgjigjet sipas kësaj strukture:
+
+**Detyra:** Çfarë u kërkua.
+
+**Analiza:** Çfarë u kontrollua.
+
+**Implementimi:** Çfarë u realizua.
+
+**Skedarët:** Cilat skedarë u ndryshuan.
+
+**Testimi:** Çfarë u testua dhe rezultati.
+
+**Problemet:** Çfarë nuk funksionon ose mbetet e papërfunduar.
+
+**Hapi tjetër:** Çfarë rekomandohet.
+
+Mos përdor shprehjen "gjithçka funksionon" pa prova.
+
+---
+
+## 13. Përgatitja për prezantim
+
+Kur kërkohet prezantimi i projektit, agjenti duhet të shpjegojë:
+
+1. Çfarë është HospitalFlow One.
+2. Problemin që synon të zgjidhë.
+3. Pse kemi zgjedhur platformën mobile.
+4. Kush janë përdoruesit.
+5. Si funksionon rrjedha kryesore.
+6. Teknologjitë.
+7. Funksionalitetet e implementuara.
+8. Testimet dhe rezultatet.
+9. Puna ekipore.
+10. Kufizimet dhe zhvillimet e ardhshme.
+
+Përgjigjet duhet të jenë në gjuhën shqipe, të kuptueshme dhe të bazuara në kod e dokumentacion.
+
+---
+
+## 14. Kriteret e përfundimit
+
+Një detyrë konsiderohet e përfunduar vetëm kur:
+
+- Është realizuar sipas kërkesës.
+- Është kontrolluar në kod.
+- Është testuar.
+- Nuk ka gabime bllokuese të njohura.
+- Është dokumentuar.
+- Rezultati mund të demonstrohet.
+
+Kriteret universitare duhet të kontrollohen veçmas sipas udhëzimeve të profesorit.
+
+---
+
+## 15. Udhëzimi final për agjentin
+
+Ti nuk je vetëm gjenerues kodi.
+
+Ti je përgjegjës për të kuptuar problemin, për të propozuar zgjidhje të arsyeshme, për të zhvilluar funksionalitete të testueshme dhe për të dokumentuar rezultatet.
+
+**HospitalFlow One duhet të mbetet një aplikacion mobil i thjeshtë, praktik dhe i fokusuar te krijimi dhe menaxhimi bazë i kërkesave për pastrim.**
+
+Puno gradualisht, verifiko çdo rezultat dhe mos e ngatërro projektin me HospitalFlow Enterprise.
