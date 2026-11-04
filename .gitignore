@@ -26,3 +26,9 @@ coverage/
 # Operating system
 .DS_Store
 Thumbs.db
+
+# Backup files
+*.bak
+*.backup.txt
+.vscode/
+.idea/
