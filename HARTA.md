@@ -1,4 +1,4 @@
-﻿# HARTA.md
+# HARTA.md
 
 ## Projekti
 HospitalFlow One
@@ -96,3 +96,25 @@ me gjendje ngarkimi, bosh dhe gabimi.
 - Nuk perdoren te dhena reale pacientesh.
 - Nuk perdoret service_role key ne aplikacion.
 - Politikat RLS kontrollojne qasjen ne tabela.
+
+## Gjendja e implementimit
+
+### Funksionalitetet e implementuara
+- Hyrja ne aplikacion me Supabase Authentication.
+- Dalja nga llogaria.
+- Shfaqja e kerkesave te pastrimit nga Supabase.
+- Shfaqja e dhomes, pershkrimit, prioritetit dhe statusit.
+- Krijimi i kerkeses se re nga telefoni.
+- Ruajtja e kerkeses ne Supabase.
+- Rifreskimi i listes se kerkesave.
+
+### Funksionalitetet e planifikuara
+- Ekran i vecante per detajet e kerkeses.
+- Ekran i vecante per profilin e perdoruesit.
+- Menaxhimi i avancuar i statusit te kerkesave.
+
+### Testet qe duhen konfirmuar
+- Ruajtja e kerkeses pas rihapjes se aplikacionit.
+- Gjendja e ngarkimit.
+- Gjendja kur lista eshte bosh.
+- Shfaqja e gabimeve te lidhjes.

@@ -1,4 +1,4 @@
-﻿# AGENTS.md
+# AGENTS.md
 
 ## Projekti
 HospitalFlow One eshte aplikacion mobil per personelin spitalor,
@@ -62,10 +62,12 @@ Sipas HARTA.md:
 - Mos ngaterro HospitalFlow One me HospitalFlow Enterprise.
 
 ## Statusi
-- Punon tani: aplikacioni Expo hapet ne Expo Go.
-- Dokumentet EKIPI.md, BISEDAT.md dhe HARTA.md jane pergatitur.
-- Lidhja me Supabase nuk eshte realizuar ende.
-- Misioni tjeter: M1 - lexim nga Supabase.
+- Aplikacioni hapet ne Expo Go.
+- Autentikimi me Supabase eshte implementuar.
+- Leximi i kerkesave nga Supabase eshte funksional.
+- Krijimi dhe ruajtja e kerkesave eshte implementuar.
+- Dalja nga llogaria eshte implementuar.
+- M0-M3 kerkojne verifikimin perfundimtar sipas kritereve te detyres.
 
 ## Misionet
 M0 - Dokumentimi dhe konteksti i agjentit.

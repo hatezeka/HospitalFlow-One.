@@ -1,4 +1,4 @@
-﻿# EKIPI.md
+# EKIPI.md
 
 ## Projekti
 HospitalFlow One
@@ -38,14 +38,11 @@ Raportimi dhe menaxhimi i kerkesave per pastrim
 te dhomave te spitalit.
 
 ## Anetaret e ekipit
-Per t'u plotesuar me emrat dhe rolet reale.
+- Erza Zejnullahu
+- Hata Zeka
 
 ## Objektivi i ushtrimit
 M0: Dokumentimi i projektit
 M1: Leximi i kerkesave nga Supabase
 M2: Shtimi dhe ruajtja e kerkesave
 M3: Ekrani kryesor me te dhena reale
-## Anetaret e ekipit
-
-1. Erza Zejnullahu
-2. Hata Zeka
