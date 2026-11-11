@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   PERMISSIONS,
   ROLE_PERMISSIONS,
@@ -44,6 +44,13 @@ describe('RBAC permissions', () => {
     expect(hasPermission('CLEANER', 'users:manage')).toBe(false);
   });
 
+  it('denies PATIENT all existing permissions', () => {
+    expect(ROLE_PERMISSIONS.PATIENT).toEqual([]);
+
+    for (const permission of PERMISSIONS) {
+      expect(hasPermission('PATIENT', permission)).toBe(false);
+    }
+  });
   it('defines a permission list for every user role', () => {
     for (const role of USER_ROLES) {
       expect(ROLE_PERMISSIONS[role]).toBeDefined();

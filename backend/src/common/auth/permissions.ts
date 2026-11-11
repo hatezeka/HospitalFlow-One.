@@ -1,4 +1,4 @@
-﻿import type { UserRole } from './user-role.js';
+import type { UserRole } from './user-role.js';
 
 export const PERMISSIONS = [
   'cleaning:create',
@@ -29,6 +29,7 @@ export const ROLE_PERMISSIONS: Record<
     'cleaning:create',
     'cleaning:read',
   ],
+  PATIENT: [],
   CLEANER: [
     'cleaning:read',
     'cleaning:claim',

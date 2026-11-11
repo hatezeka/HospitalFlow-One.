@@ -1,4 +1,4 @@
-﻿import type { ExecutionContext } from '@nestjs/common';
+import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -66,6 +66,11 @@ describe('PermissionsGuard', () => {
     expect(check('CLEANER', ['users:manage'])).toBe(false);
   });
 
+  it('denies PATIENT protected permissions', () => {
+    expect(check('PATIENT', ['cleaning:read'])).toBe(false);
+    expect(check('PATIENT', ['cleaning:create'])).toBe(false);
+    expect(check('PATIENT', ['users:manage'])).toBe(false);
+  });
   it('denies a missing role', () => {
     expect(check(undefined, ['cleaning:read'])).toBe(false);
   });
