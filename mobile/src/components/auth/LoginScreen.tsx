@@ -1,11 +1,11 @@
-
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -15,36 +15,65 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../../../lib/supabase';
 
 export default function LoginScreen() {
+  const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = async () => {
-    if (!email.trim() || !password) {
+  const isSignup = mode === 'signup';
+
+  const handleSubmit = async () => {
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanEmail || !password) {
       Alert.alert('Gabim', 'Plotëso emailin dhe fjalëkalimin.');
+      return;
+    }
+
+    if (isSignup && password.length < 6) {
+      Alert.alert('Gabim', 'Fjalëkalimi duhet të ketë të paktën 6 karaktere.');
+      return;
+    }
+
+    if (isSignup && password !== confirmPassword) {
+      Alert.alert('Gabim', 'Fjalëkalimet nuk përputhen.');
       return;
     }
 
     setLoading(true);
 
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
+      if (isSignup) {
+        const { data, error } = await supabase.auth.signUp({
+          email: cleanEmail,
+          password,
+        });
 
-      if (error) {
-        throw error;
+        if (error) throw error;
+
+        if (data.session) {
+          Alert.alert('Sukses', 'Llogaria u krijua me sukses!');
+        } else {
+          Alert.alert(
+            'Kontrollo emailin',
+            'Nëse regjistrimi u pranua, kontrollo emailin për konfirmim para hyrjes.'
+          );
+          setMode('login');
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
+
+        if (error) throw error;
       }
-
-      Alert.alert('Sukses', 'U identifikove me sukses!');
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : 'Nuk u realizua identifikimi.';
-
-      Alert.alert('Gabim gjatë hyrjes', message);
+      Alert.alert(
+        'Gabim',
+        error instanceof Error ? error.message : 'Veprimi dështoi.'
+      );
     } finally {
       setLoading(false);
     }
@@ -53,50 +82,91 @@ export default function LoginScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
-        style={styles.content}
+        style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.header}>
-          <Text style={styles.logo}>HospitalFlow One</Text>
-          <Text style={styles.subtitle}>
-            Identifikohu për të menaxhuar kërkesat e pastrimit
-          </Text>
-        </View>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.header}>
+            <Text style={styles.logo}>HospitalFlow One</Text>
+            <Text style={styles.subtitle}>
+              {isSignup
+                ? 'Krijo llogarinë tënde'
+                : 'Identifikohu për të menaxhuar kërkesat e pastrimit'}
+            </Text>
+          </View>
 
-        <View style={styles.form}>
-          <Text style={styles.label}>Email</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Shkruaj emailin"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-            value={email}
-            onChangeText={setEmail}
-          />
+          <View style={styles.form}>
+            <Text style={styles.label}>Email</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Shkruaj emailin"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              value={email}
+              onChangeText={setEmail}
+              editable={!loading}
+            />
 
-          <Text style={styles.label}>Fjalëkalimi</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Shkruaj fjalëkalimin"
-            secureTextEntry
-            autoComplete="current-password"
-            value={password}
-            onChangeText={setPassword}
-          />
+            <Text style={styles.label}>Fjalëkalimi</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Shkruaj fjalëkalimin"
+              secureTextEntry
+              autoComplete={isSignup ? 'new-password' : 'current-password'}
+              value={password}
+              onChangeText={setPassword}
+              editable={!loading}
+            />
 
-          <Pressable
-            style={[styles.button, loading && styles.disabled]}
-            onPress={handleLogin}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.buttonText}>Identifikohu</Text>
+            {isSignup && (
+              <>
+                <Text style={styles.label}>Konfirmo fjalëkalimin</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Përsërit fjalëkalimin"
+                  secureTextEntry
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                  editable={!loading}
+                />
+              </>
             )}
-          </Pressable>
-        </View>
+
+            <Pressable
+              style={[styles.button, loading && styles.disabled]}
+              onPress={() => void handleSubmit()}
+              disabled={loading}
+            >
+              {loading ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.buttonText}>
+                  {isSignup ? 'Regjistrohu' : 'Identifikohu'}
+                </Text>
+              )}
+            </Pressable>
+
+            <Pressable
+              style={styles.switchButton}
+              disabled={loading}
+              onPress={() => {
+                setMode(isSignup ? 'login' : 'signup');
+                setConfirmPassword('');
+              }}
+            >
+              <Text style={styles.switchText}>
+                {isSignup
+                  ? 'Ke llogari? Identifikohu'
+                  : 'Nuk ke llogari? Regjistrohu'}
+              </Text>
+            </Pressable>
+          </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -108,7 +178,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F4F7F6',
   },
   content: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     padding: 24,
   },
@@ -163,5 +233,14 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  switchButton: {
+    padding: 16,
+    alignItems: 'center',
+  },
+  switchText: {
+    color: '#087F5B',
+    fontSize: 15,
+    fontWeight: '600',
   },
 });
