@@ -1,11 +1,19 @@
 ﻿-- HospitalFlow One - J6
--- RLS per kerkesat_pastrimit
+-- Supabase Authentication + Row Level Security
+-- Tabela: public.kerkesat_pastrimit
+-- Kujdes: per instalim te ri, te dhenat ekzistuese
+-- duhet te kene pronari_id para SET NOT NULL.
+
+BEGIN;
 
 ALTER TABLE public.kerkesat_pastrimit
 ADD COLUMN IF NOT EXISTS pronari_id uuid;
 
 ALTER TABLE public.kerkesat_pastrimit
 ALTER COLUMN pronari_id SET DEFAULT auth.uid();
+
+ALTER TABLE public.kerkesat_pastrimit
+ALTER COLUMN pronari_id SET NOT NULL;
 
 ALTER TABLE public.kerkesat_pastrimit
 ENABLE ROW LEVEL SECURITY;
@@ -34,3 +42,15 @@ ON public.kerkesat_pastrimit
 FOR UPDATE TO authenticated
 USING (pronari_id = (SELECT auth.uid()))
 WITH CHECK (pronari_id = (SELECT auth.uid()));
+
+REVOKE ALL ON TABLE public.kerkesat_pastrimit
+FROM PUBLIC, anon;
+
+REVOKE ALL ON TABLE public.kerkesat_pastrimit
+FROM authenticated;
+
+GRANT SELECT, INSERT, UPDATE
+ON TABLE public.kerkesat_pastrimit
+TO authenticated;
+
+COMMIT;
