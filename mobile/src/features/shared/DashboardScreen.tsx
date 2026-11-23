@@ -1,10 +1,12 @@
-﻿import React from 'react';
+import React from 'react';
 import {
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+
+import { HF, Radius } from '@/constants/theme';
 
 export interface DashboardFeature {
   id: string;
@@ -55,7 +57,7 @@ export function DashboardScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F4F7FB',
+    backgroundColor: HF.background,
   },
   content: {
     padding: 20,
@@ -67,37 +69,37 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: '700',
-    color: '#12304A',
+    color: HF.text,
   },
   subtitle: {
     fontSize: 15,
-    color: '#64748B',
+    color: HF.textMuted,
     marginTop: 8,
     lineHeight: 22,
   },
   sectionTitle: {
     fontSize: 19,
     fontWeight: '700',
-    color: '#12304A',
+    color: HF.text,
     marginBottom: 16,
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: HF.surface,
     padding: 20,
-    borderRadius: 16,
+    borderRadius: Radius.lg,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: HF.border,
   },
   cardTitle: {
     fontSize: 17,
     fontWeight: '600',
-    color: '#12304A',
+    color: HF.text,
     marginBottom: 6,
   },
   cardDescription: {
     fontSize: 14,
-    color: '#64748B',
+    color: HF.textMuted,
     lineHeight: 21,
   },
 });

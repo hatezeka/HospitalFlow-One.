@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import LoginScreen from '../components/auth/LoginScreen';
 import NewRequestScreen from '../components/NewRequestScreen';
 import { supabase } from '../../lib/supabase';
+import { HF, Radius } from '@/constants/theme';
 
 type Kerkesa = {
   id: string;
@@ -165,12 +166,26 @@ export default function HomeScreen() {
     }
   };
 
+  // Numrat per kartelen e statistikave
+  const urgjente = kerkesat.filter(
+    (k) => k.prioriteti === 'larte' && k.statusi !== 'perfunduar'
+  ).length;
+  const nePritje = kerkesat.filter((k) => k.statusi === 'ne_pritje').length;
+  const kryer = kerkesat.filter((k) => k.statusi === 'perfunduar').length;
+
+  // Dhomat e fundit (pa perseritje) per zgjedhje te shpejte
+  const dhomatEFundit = Array.from(
+    new Set(kerkesat.map((k) => k.dhoma))
+  ).slice(0, 4);
+
+  const emri = session?.user.email?.split('@')[0] ?? '';
+
   // Kontrollimi i sesionit
   if (checkingAuth) {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#087F5B" />
+          <ActivityIndicator size="large" color={HF.accent} />
           <Text style={styles.message}>
             Duke kontrolluar identifikimin...
           </Text>
@@ -188,6 +203,7 @@ export default function HomeScreen() {
   if (showNewRequest) {
     return (
       <NewRequestScreen
+        dhomatEFundit={dhomatEFundit}
         onCancel={() => setShowNewRequest(false)}
         onSuccess={() => {
           setShowNewRequest(false);
@@ -197,247 +213,438 @@ export default function HomeScreen() {
     );
   }
 
-  // Ekrani kryesor
-  return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>HospitalFlow One</Text>
-
-        <Pressable
-          style={styles.logoutButton}
-          onPress={() => void handleLogout()}
-        >
-          <Text style={styles.logoutText}>Dil nga llogaria</Text>
-        </Pressable>
-
-        <Text style={styles.subtitle}>
-          Kërkesat për pastrimin e dhomave
-        </Text>
-
-        <Pressable
-          style={[styles.button, styles.newRequestButton]}
-          onPress={() => setShowNewRequest(true)}
-        >
-          <Text style={styles.buttonText}>
-            + Kërkesë e re
-          </Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.refreshButton}
-          onPress={() => void merrKerkesat()}
-          disabled={loading}
-        >
-          <Text style={styles.refreshButtonText}>
-            {loading
-              ? 'Duke ngarkuar...'
-              : 'Rifresko kërkesat'}
-          </Text>
-        </Pressable>
-      </View>
-
-      {loading ? (
+  const renderGjendja = () => {
+    if (loading) {
+      return (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#087F5B" />
-
-          <Text style={styles.message}>
-            Duke marrë të dhënat...
-          </Text>
+          <ActivityIndicator size="large" color={HF.accent} />
+          <Text style={styles.message}>Duke marrë të dhënat...</Text>
         </View>
-      ) : error ? (
-        <View style={styles.center}>
-          <Text style={styles.error}>
-            Gabim: {error}
-          </Text>
+      );
+    }
 
-          <Pressable onPress={() => void merrKerkesat()}>
-            <Text style={styles.retry}>
-              Provo përsëri
-            </Text>
+    if (error) {
+      return (
+        <View style={styles.center}>
+          <View style={[styles.stateIcon, { backgroundColor: HF.dangerSoft }]}>
+            <Text style={[styles.stateIconText, { color: HF.danger }]}>!</Text>
+          </View>
+          <Text style={styles.stateTitle}>Nuk u lexuan kërkesat</Text>
+          <Text style={styles.message}>{error}</Text>
+          <Pressable
+            style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}
+            onPress={() => void merrKerkesat()}
+          >
+            <Text style={styles.retryText}>Provo përsëri</Text>
           </Pressable>
         </View>
-      ) : (
-        <FlatList
-          data={kerkesat}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.list}
-          ListHeaderComponent={
-            <Text style={styles.count}>
-              Gjithsej kërkesa: {kerkesat.length}
-            </Text>
-          }
-          ListEmptyComponent={
+      );
+    }
+
+    return (
+      <FlatList
+        data={kerkesat}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.list}
+        ListHeaderComponent={
+          <View style={styles.listHeader}>
+            <Text style={styles.sectionTitle}>Kërkesat</Text>
+            <Pressable onPress={() => void merrKerkesat()} hitSlop={8}>
+              <Text style={styles.refreshText}>↻ Rifresko</Text>
+            </Pressable>
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={styles.emptyBox}>
+            <View style={[styles.stateIcon, { backgroundColor: HF.accentSoft }]}>
+              <Text style={[styles.stateIconText, { color: HF.accent }]}>✓</Text>
+            </View>
+            <Text style={styles.stateTitle}>Asnjë kërkesë ende</Text>
             <Text style={styles.message}>
-              Nuk ka kërkesa të regjistruara.
+              Shtyp “Kërkesë e re” për të regjistruar të parën.
             </Text>
-          }
-          refreshing={false}
-          onRefresh={() => void merrKerkesat()}
-          renderItem={({ item }) => (
-            <View style={styles.card}>
-              <Text style={styles.room}>
-                Dhoma {item.dhoma}
-              </Text>
-
-              <Text style={styles.description}>
-                {item.pershkrimi}
-              </Text>
-
-              <View style={styles.detailsRow}>
-                <Text style={styles.detail}>
-                  Prioriteti: {prioritetText(item.prioriteti)}
-                </Text>
-
-                <Text style={styles.detail}>
-                  Statusi: {statusText(item.statusi)}
+          </View>
+        }
+        refreshing={false}
+        onRefresh={() => void merrKerkesat()}
+        renderItem={({ item }) => {
+          const pamja = pamjaEKerkeses(item);
+          const eLarte = item.prioriteti === 'larte';
+          return (
+            <View style={[styles.card, pamja.urgjente && styles.cardUrgent]}>
+              <View style={[styles.cardIcon, { backgroundColor: pamja.bg }]}>
+                <Text style={[styles.cardIconText, { color: pamja.fg }]}>
+                  {pamja.simboli}
                 </Text>
               </View>
+
+              <View style={styles.cardBody}>
+                <View style={styles.cardTop}>
+                  <Text style={styles.room}>Dhoma {item.dhoma}</Text>
+                  <Text style={styles.time}>{kohaMePare(item.created_at)}</Text>
+                </View>
+                <Text style={styles.description} numberOfLines={2}>
+                  {item.pershkrimi}
+                </Text>
+                <View style={styles.badges}>
+                  <View style={[styles.badge, { backgroundColor: pamja.bg }]}>
+                    <Text style={[styles.badgeText, { color: pamja.fg }]}>
+                      {statusText(item.statusi)}
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.badge,
+                      { backgroundColor: eLarte ? HF.dangerSoft : HF.background },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.badgeText,
+                        { color: eLarte ? HF.danger : HF.textMuted },
+                      ]}
+                    >
+                      {prioritetText(item.prioriteti)}
+                    </Text>
+                  </View>
+                </View>
+              </View>
             </View>
-          )}
-        />
-      )}
-    </SafeAreaView>
+          );
+        }}
+      />
+    );
+  };
+
+  // Ekrani kryesor
+  return (
+    <View style={styles.container}>
+      <View style={styles.hero}>
+        <SafeAreaView edges={['top']}>
+          <View style={styles.heroRow}>
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>
+                {emri.slice(0, 2).toUpperCase() || 'HF'}
+              </Text>
+            </View>
+            <View style={styles.heroTextBox}>
+              <Text style={styles.heroSmall}>HospitalFlow One</Text>
+              <Text style={styles.heroTitle} numberOfLines={1}>
+                Mirë se erdhe{emri ? `, ${emri}` : ''}
+              </Text>
+            </View>
+            <Pressable
+              style={({ pressed }) => [styles.logoutButton, pressed && styles.pressed]}
+              onPress={() => void handleLogout()}
+            >
+              <Text style={styles.logoutText}>Dil</Text>
+            </Pressable>
+          </View>
+        </SafeAreaView>
+      </View>
+
+      <View style={styles.statsCard}>
+        <View style={styles.stat}>
+          <Text style={[styles.statNumber, { color: HF.danger }]}>
+            {loading ? '–' : urgjente}
+          </Text>
+          <Text style={styles.statLabel}>Urgjente</Text>
+        </View>
+        <View style={[styles.stat, styles.statMiddle]}>
+          <Text style={[styles.statNumber, { color: HF.warning }]}>
+            {loading ? '–' : nePritje}
+          </Text>
+          <Text style={styles.statLabel}>Në pritje</Text>
+        </View>
+        <View style={styles.stat}>
+          <Text style={[styles.statNumber, { color: HF.success }]}>
+            {loading ? '–' : kryer}
+          </Text>
+          <Text style={styles.statLabel}>Kryer</Text>
+        </View>
+      </View>
+
+      <View style={styles.body}>{renderGjendja()}</View>
+
+      <SafeAreaView edges={['bottom']} style={styles.fabWrap}>
+        <Pressable
+          style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
+          onPress={() => setShowNewRequest(true)}
+        >
+          <Text style={styles.fabText}>＋  Kërkesë e re</Text>
+        </Pressable>
+      </SafeAreaView>
+    </View>
   );
+}
+
+// Ngjyra, simboli dhe theksimi per cdo kerkese
+function pamjaEKerkeses(k: Kerkesa) {
+  if (k.statusi === 'perfunduar') {
+    return { bg: HF.successSoft, fg: HF.success, simboli: '✓', urgjente: false };
+  }
+  if (k.prioriteti === 'larte') {
+    return { bg: HF.dangerSoft, fg: HF.danger, simboli: '!', urgjente: true };
+  }
+  if (k.statusi === 'ne_proces') {
+    return { bg: HF.accentSoft, fg: HF.accent, simboli: '↻', urgjente: false };
+  }
+  return { bg: HF.warningSoft, fg: HF.warning, simboli: '…', urgjente: false };
+}
+
+// Koha relative, p.sh. "10 min"
+function kohaMePare(dataISO: string) {
+  const ms = Date.now() - new Date(dataISO).getTime();
+  if (Number.isNaN(ms)) return '';
+  const min = Math.floor(ms / 60000);
+  if (min < 1) return 'tani';
+  if (min < 60) return `${min} min`;
+  const ore = Math.floor(min / 60);
+  if (ore < 24) return `${ore} orë`;
+  return `${Math.floor(ore / 24)} ditë`;
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F4F7F6',
+    backgroundColor: HF.background,
   },
-
-  logoutButton: {
-    alignSelf: 'flex-end',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginTop: 10,
-    backgroundColor: '#FEE2E2',
-    borderRadius: 10,
+  hero: {
+    backgroundColor: HF.primary,
+    paddingHorizontal: 18,
+    paddingTop: 12,
+    paddingBottom: 54,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
   },
-
-  logoutText: {
-    color: '#B91C1C',
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-
-  header: {
-    backgroundColor: '#FFFFFF',
-    padding: 22,
-    paddingTop: 28,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
-  },
-
-  title: {
-    fontSize: 27,
-    fontWeight: 'bold',
-    color: '#087F5B',
-  },
-
-  subtitle: {
-    fontSize: 15,
-    color: '#64748B',
-    marginTop: 6,
-    marginBottom: 18,
-  },
-
-  button: {
-    backgroundColor: '#087F5B',
-    padding: 14,
-    borderRadius: 12,
+  heroRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
   },
-
-  newRequestButton: {
-    marginBottom: 10,
+  avatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: HF.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-
-  buttonText: {
+  avatarText: {
+    color: HF.onAccent,
+    fontWeight: '700',
+    fontSize: 15,
+  },
+  heroTextBox: {
+    flex: 1,
+  },
+  heroSmall: {
+    color: HF.primaryMuted,
+    fontSize: 13,
+  },
+  heroTitle: {
     color: '#FFFFFF',
-    fontWeight: 'bold',
-    fontSize: 15,
+    fontSize: 19,
+    fontWeight: '700',
   },
-
-  refreshButton: {
-    backgroundColor: '#E6F4EF',
-    padding: 14,
-    borderRadius: 12,
+  logoutButton: {
+    backgroundColor: HF.primarySoft,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    borderRadius: Radius.pill,
+  },
+  logoutText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  statsCard: {
+    flexDirection: 'row',
+    backgroundColor: HF.surface,
+    marginHorizontal: 16,
+    marginTop: -38,
+    borderRadius: Radius.lg,
+    paddingVertical: 14,
+    shadowColor: HF.primary,
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  stat: {
+    flex: 1,
     alignItems: 'center',
   },
-
-  refreshButtonText: {
-    color: '#087F5B',
-    fontWeight: 'bold',
-    fontSize: 15,
+  statMiddle: {
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: HF.border,
   },
-
+  statNumber: {
+    fontSize: 24,
+    fontWeight: '700',
+  },
+  statLabel: {
+    fontSize: 13,
+    color: HF.textMuted,
+    marginTop: 2,
+  },
+  body: {
+    flex: 1,
+  },
   list: {
     padding: 16,
-    paddingBottom: 36,
+    paddingBottom: 110,
   },
-
-  count: {
-    fontSize: 16,
+  listHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: HF.text,
+  },
+  refreshText: {
+    color: HF.accent,
     fontWeight: '600',
-    marginBottom: 14,
-    color: '#334155',
-  },
-
-  card: {
-    backgroundColor: '#FFFFFF',
-    padding: 18,
-    borderRadius: 14,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-
-  room: {
-    fontSize: 19,
-    fontWeight: 'bold',
-    color: '#0F172A',
-    marginBottom: 8,
-  },
-
-  description: {
-    fontSize: 15,
-    color: '#334155',
-    marginBottom: 12,
-  },
-
-  detailsRow: {
-    gap: 5,
-  },
-
-  detail: {
     fontSize: 14,
-    color: '#475569',
   },
-
+  card: {
+    flexDirection: 'row',
+    gap: 12,
+    backgroundColor: HF.surface,
+    padding: 14,
+    borderRadius: Radius.lg,
+    marginBottom: 10,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+  },
+  cardUrgent: {
+    borderColor: HF.dangerBorder,
+  },
+  cardIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: Radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardIconText: {
+    fontSize: 20,
+    fontWeight: '800',
+  },
+  cardBody: {
+    flex: 1,
+  },
+  cardTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+  },
+  room: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: HF.text,
+  },
+  time: {
+    fontSize: 12,
+    color: HF.textMuted,
+  },
+  description: {
+    fontSize: 14,
+    color: HF.textMuted,
+    marginTop: 2,
+    lineHeight: 20,
+  },
+  badges: {
+    flexDirection: 'row',
+    gap: 6,
+    marginTop: 8,
+  },
+  badge: {
+    paddingVertical: 3,
+    paddingHorizontal: 10,
+    borderRadius: Radius.pill,
+  },
+  badgeText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
   center: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
   },
-
+  emptyBox: {
+    alignItems: 'center',
+    paddingVertical: 40,
+    paddingHorizontal: 24,
+  },
+  stateIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  stateIconText: {
+    fontSize: 26,
+    fontWeight: '800',
+  },
+  stateTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: HF.text,
+  },
   message: {
     fontSize: 15,
-    color: '#64748B',
-    marginTop: 12,
+    color: HF.textMuted,
+    marginTop: 6,
     textAlign: 'center',
+    lineHeight: 21,
   },
-
-  error: {
+  retryButton: {
+    marginTop: 18,
+    backgroundColor: HF.accent,
+    paddingVertical: 12,
+    paddingHorizontal: 22,
+    borderRadius: Radius.md,
+  },
+  retryText: {
+    color: HF.onAccent,
+    fontWeight: '700',
     fontSize: 15,
-    color: '#B91C1C',
-    textAlign: 'center',
   },
-
-  retry: {
-    marginTop: 16,
-    color: '#087F5B',
-    fontWeight: 'bold',
+  fabWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+  },
+  fab: {
+    backgroundColor: HF.accent,
+    paddingVertical: 17,
+    borderRadius: Radius.lg,
+    alignItems: 'center',
+    shadowColor: HF.primary,
+    shadowOpacity: 0.25,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
+  },
+  fabText: {
+    color: HF.onAccent,
+    fontWeight: '700',
+    fontSize: 16,
+  },
+  pressed: {
+    opacity: 0.85,
   },
 });

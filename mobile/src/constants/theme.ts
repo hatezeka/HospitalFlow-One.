@@ -26,6 +26,43 @@ export const Colors = {
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
+/**
+ * Paleta e HospitalFlow One.
+ * Ngjyra kryesore: #113855 (navy), theksi: #3276A9 (blu).
+ * Te gjitha ekranet duhet t'i marrin ngjyrat nga ketu.
+ */
+export const HF = {
+  primary: '#113855',
+  primaryMuted: '#A9C3D9',
+  primarySoft: '#1E4A6B',
+  accent: '#3276A9',
+  accentSoft: '#E3EEF7',
+  onAccent: '#FFFFFF',
+
+  background: '#EEF3F7',
+  surface: '#FFFFFF',
+  border: '#DCE5EC',
+  text: '#0F2F47',
+  textMuted: '#5E7487',
+  placeholder: '#94A6B5',
+
+  danger: '#A32D2D',
+  dangerSoft: '#FCEBEB',
+  dangerBorder: '#F2C4C4',
+  warning: '#854F0B',
+  warningSoft: '#FAEEDA',
+  success: '#3B6D11',
+  successSoft: '#EAF3DE',
+} as const;
+
+export const Radius = {
+  sm: 10,
+  md: 14,
+  lg: 18,
+  xl: 24,
+  pill: 999,
+} as const;
+
 export const Fonts = Platform.select({
   ios: {
     /** iOS `UIFontDescriptorSystemDesignDefault` */
