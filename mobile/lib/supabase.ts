@@ -1,6 +1,7 @@
-﻿import 'react-native-url-polyfill/auto';
+import 'react-native-url-polyfill/auto';
 import 'expo-sqlite/localStorage/install';
 
+import { AppState, Platform } from 'react-native';
 import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -24,3 +25,15 @@ export const supabase = createClient(
     },
   }
 );
+
+// Mban sesionin aktiv: kur aplikacioni kthehet ne ekran, token-i rifreskohet
+// automatikisht, keshtu perdoruesi nuk i kerkohet te identifikohet perseri.
+if (Platform.OS !== 'web') {
+  AppState.addEventListener('change', (state) => {
+    if (state === 'active') {
+      void supabase.auth.startAutoRefresh();
+    } else {
+      void supabase.auth.stopAutoRefresh();
+    }
+  });
+}
