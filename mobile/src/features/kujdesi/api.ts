@@ -1,0 +1,277 @@
+import { supabase } from '../../../lib/supabase';
+
+// ---------------------------------------------------------------
+// Tipet (pasqyrojne tabelat e supabase/m5-01-motori-kerkesave.sql)
+// ---------------------------------------------------------------
+
+export type Roli =
+  | 'ADMIN'
+  | 'DOCTOR'
+  | 'NURSE'
+  | 'HEAD_NURSE'
+  | 'PATIENT'
+  | 'CLEANER';
+
+export type StatusiKerkeses =
+  | 'PENDING'
+  | 'ACCEPTED'
+  | 'IN_PROGRESS'
+  | 'ESCALATED'
+  | 'DOCTOR_RESPONDED'
+  | 'FOLLOW_UP'
+  | 'COMPLETED'
+  | 'CANCELLED';
+
+export type StatusiEskalimit =
+  | 'PENDING_REVIEW'
+  | 'ACCEPTED'
+  | 'RESPONDED'
+  | 'ACKNOWLEDGED';
+
+export type Prioriteti = 'ulet' | 'normal' | 'larte';
+
+export type Kerkesa = {
+  id: string;
+  kategoria: string;
+  dhoma: string;
+  shtrati: string | null;
+  pacienti_etiketa: string | null;
+  pershkrimi: string;
+  prioriteti: Prioriteti;
+  statusi: StatusiKerkeses;
+  krijuar_nga: string;
+  infermieri_id: string | null;
+  krijuar_me: string;
+  perditesuar_me: string;
+};
+
+export type Eskalimi = {
+  id: string;
+  kerkesa_id: string;
+  infermieri_id: string;
+  mjeku_id: string;
+  arsyeja: string;
+  prioriteti: Prioriteti;
+  statusi: StatusiEskalimit;
+  krijuar_me: string;
+  pranuar_me: string | null;
+};
+
+export type EskalimiMeKerkese = Eskalimi & { kerkesa: Kerkesa | null };
+
+export type Pergjigjja = {
+  id: string;
+  eskalimi_id: string;
+  mjeku_id: string;
+  kategoria: string;
+  pergjigjja: string;
+  versioni: number;
+  krijuar_me: string;
+};
+
+export type Konfirmimi = {
+  id: string;
+  pergjigjja_id: string;
+  infermieri_id: string;
+  konfirmuar_me: string;
+};
+
+export type Historia = {
+  id: number;
+  kerkesa_id: string;
+  statusi_vjeter: string | null;
+  statusi_ri: string;
+  aktori_id: string;
+  shenim: string | null;
+  ndodhur_me: string;
+};
+
+export type DetajetEKerkeses = {
+  kerkesa: Kerkesa;
+  historia: Historia[];
+  eskalimet: Eskalimi[];
+  pergjigjet: Pergjigjja[];
+  konfirmimet: Konfirmimi[];
+};
+
+// ---------------------------------------------------------------
+// Gabimet: mesazh i kuptueshem, asnjehere sukses i rreme (AC-21)
+// ---------------------------------------------------------------
+
+function gabimi(error: { message?: string } | null | undefined): Error {
+  const mesazhi = error?.message ?? '';
+  if (/network|fetch failed|failed to fetch/i.test(mesazhi)) {
+    return new Error('Nuk u lidh me serverin. Kontrollo internetin dhe provo përsëri.');
+  }
+  return new Error(mesazhi || 'Veprimi dështoi. Provo përsëri.');
+}
+
+async function rpc<T>(emri: string, parametrat: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.rpc(emri, parametrat);
+  if (error) throw gabimi(error);
+  return data as T;
+}
+
+// ---------------------------------------------------------------
+// Leximi
+// ---------------------------------------------------------------
+
+export async function merrRolin(userId: string): Promise<Roli | null> {
+  const { data, error } = await supabase
+    .from('user_roles')
+    .select('role')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (error) throw gabimi(error);
+  return (data?.role as Roli | undefined) ?? null;
+}
+
+export async function merrKerkesat(): Promise<Kerkesa[]> {
+  const { data, error } = await supabase
+    .from('service_requests')
+    .select('*')
+    .order('krijuar_me', { ascending: false })
+    .limit(200);
+
+  if (error) throw gabimi(error);
+  return (data ?? []) as Kerkesa[];
+}
+
+export async function merrEskalimet(): Promise<EskalimiMeKerkese[]> {
+  const { data, error } = await supabase
+    .from('task_escalations')
+    .select('*, kerkesa:service_requests(*)')
+    .order('krijuar_me', { ascending: false })
+    .limit(200);
+
+  if (error) throw gabimi(error);
+  return (data ?? []) as EskalimiMeKerkese[];
+}
+
+export async function merrDetajet(kerkesaId: string): Promise<DetajetEKerkeses> {
+  const [kerkesa, historia, eskalimet] = await Promise.all([
+    supabase.from('service_requests').select('*').eq('id', kerkesaId).maybeSingle(),
+    supabase
+      .from('task_status_history')
+      .select('*')
+      .eq('kerkesa_id', kerkesaId)
+      .order('ndodhur_me', { ascending: true }),
+    supabase
+      .from('task_escalations')
+      .select('*')
+      .eq('kerkesa_id', kerkesaId)
+      .order('krijuar_me', { ascending: true }),
+  ]);
+
+  if (kerkesa.error) throw gabimi(kerkesa.error);
+  if (historia.error) throw gabimi(historia.error);
+  if (eskalimet.error) throw gabimi(eskalimet.error);
+  if (!kerkesa.data) throw new Error('Kërkesa nuk u gjet ose nuk ke qasje në të.');
+
+  const eskalimiIds = (eskalimet.data ?? []).map((e) => e.id as string);
+  let pergjigjet: Pergjigjja[] = [];
+  let konfirmimet: Konfirmimi[] = [];
+
+  if (eskalimiIds.length > 0) {
+    const p = await supabase
+      .from('doctor_responses')
+      .select('*')
+      .in('eskalimi_id', eskalimiIds)
+      .order('krijuar_me', { ascending: true });
+    if (p.error) throw gabimi(p.error);
+    pergjigjet = (p.data ?? []) as Pergjigjja[];
+
+    if (pergjigjet.length > 0) {
+      const k = await supabase
+        .from('response_acknowledgments')
+        .select('*')
+        .in('pergjigjja_id', pergjigjet.map((x) => x.id));
+      if (k.error) throw gabimi(k.error);
+      konfirmimet = (k.data ?? []) as Konfirmimi[];
+    }
+  }
+
+  return {
+    kerkesa: kerkesa.data as Kerkesa,
+    historia: (historia.data ?? []) as Historia[],
+    eskalimet: (eskalimet.data ?? []) as Eskalimi[],
+    pergjigjet,
+    konfirmimet,
+  };
+}
+
+/** Emrat e stafit (vetem per rolet e stafit; pacientet kthejne liste bosh). */
+export async function merrEmrat(ids: string[]): Promise<Record<string, string>> {
+  const unike = Array.from(new Set(ids.filter(Boolean)));
+  if (unike.length === 0) return {};
+  try {
+    const rreshtat = await rpc<{ id: string; emri: string }[]>('emrat_e_stafit', {
+      p_ids: unike,
+    });
+    return Object.fromEntries(rreshtat.map((r) => [r.id, r.emri]));
+  } catch {
+    return {};
+  }
+}
+
+export function merrMjeket() {
+  return rpc<{ id: string; emri: string }[]>('mjeket_e_disponueshem', {});
+}
+
+// ---------------------------------------------------------------
+// Veprimet (vetem permes RPC)
+// ---------------------------------------------------------------
+
+export function krijoKerkese(p: {
+  kategoria: string;
+  dhoma: string;
+  pershkrimi: string;
+  prioriteti: Prioriteti;
+  shtrati?: string;
+  pacienti?: string;
+  idempotence: string;
+}) {
+  return rpc<Kerkesa>('krijo_kerkese', {
+    p_kategoria: p.kategoria,
+    p_dhoma: p.dhoma,
+    p_pershkrimi: p.pershkrimi,
+    p_prioriteti: p.prioriteti,
+    p_shtrati: p.shtrati ?? null,
+    p_pacienti: p.pacienti ?? null,
+    p_idempotence: p.idempotence,
+  });
+}
+
+export const pranoKerkesen = (id: string) => rpc<Kerkesa>('prano_kerkesen', { p_kerkesa: id });
+export const filloKerkesen = (id: string) => rpc<Kerkesa>('fillo_kerkesen', { p_kerkesa: id });
+export const perfundoKerkesen = (id: string) => rpc<Kerkesa>('perfundo_kerkesen', { p_kerkesa: id });
+
+export const eskaloTeMjeku = (kerkesaId: string, mjekuId: string, arsyeja: string) =>
+  rpc<Eskalimi>('eskalo_te_mjeku', {
+    p_kerkesa: kerkesaId,
+    p_mjeku: mjekuId,
+    p_arsyeja: arsyeja,
+  });
+
+export const mjekuPranon = (eskalimiId: string) =>
+  rpc<Eskalimi>('mjeku_pranon_eskalimin', { p_eskalimi: eskalimiId });
+
+export const mjekuPergjigjet = (eskalimiId: string, kategoria: string, pergjigjja: string) =>
+  rpc<Pergjigjja>('mjeku_pergjigjet', {
+    p_eskalimi: eskalimiId,
+    p_kategoria: kategoria,
+    p_pergjigjja: pergjigjja,
+  });
+
+export const infermieriKonfirmon = (pergjigjjaId: string) =>
+  rpc<Kerkesa>('infermieri_konfirmon', { p_pergjigjja: pergjigjjaId });
+
+/** Celes idempotence qe nje kerkese te mos dublikohet kur dergohet perseri. */
+export function celesIRi(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}

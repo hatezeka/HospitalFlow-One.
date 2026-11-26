@@ -2,6 +2,7 @@ export const USER_ROLES = [
   'ADMIN',
   'DOCTOR',
   'NURSE',
+  'HEAD_NURSE',
   'PATIENT',
   'CLEANER',
 ] as const;

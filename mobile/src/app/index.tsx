@@ -17,6 +17,8 @@ import LoginScreen from '../components/auth/LoginScreen';
 import NewRequestScreen from '../components/NewRequestScreen';
 import { supabase } from '../../lib/supabase';
 import { HF, Radius } from '@/constants/theme';
+import KujdesiApp, { ROLET_E_KUJDESIT } from '../features/kujdesi/KujdesiApp';
+import { merrRolin, type Roli } from '../features/kujdesi/api';
 
 type Kerkesa = {
   id: string;
@@ -36,6 +38,33 @@ export default function HomeScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const [showNewRequest, setShowNewRequest] = useState(false);
+
+  // Roli nga tabela user_roles: undefined = ende po lexohet, null = pa rol.
+  const [roli, setRoli] = useState<Roli | null | undefined>(undefined);
+
+  useEffect(() => {
+    if (!session) {
+      setRoli(undefined);
+      return;
+    }
+
+    let aktiv = true;
+    merrRolin(session.user.id)
+      .then((r) => {
+        if (aktiv) setRoli(r);
+      })
+      .catch((err) => {
+        // Pa tabele user_roles ose pa rol: vazhdon me rrjedhen e pastrimit.
+        console.error('Roli nuk u lexua:', err instanceof Error ? err.message : err);
+        if (aktiv) setRoli(null);
+      });
+
+    return () => {
+      aktiv = false;
+    };
+  }, [session]);
+
+  const eshteRolKujdesi = !!roli && ROLET_E_KUJDESIT.includes(roli);
 
   // Kontrollimi i autentikimit
   useEffect(() => {
@@ -119,10 +148,11 @@ export default function HomeScreen() {
 
   // Leximi pas identifikimit
   useEffect(() => {
-    if (session) {
+    // Kerkesat e pastrimit lexohen vetem per rolet qe e perdorin kete ekran.
+    if (session && roli !== undefined && !eshteRolKujdesi) {
       void merrKerkesat();
     }
-  }, [session, merrKerkesat]);
+  }, [session, roli, eshteRolKujdesi, merrKerkesat]);
 
   // Dalja nga llogaria
   const handleLogout = async () => {
@@ -197,6 +227,30 @@ export default function HomeScreen() {
   // Shfaq Login nese nuk ka sesion
   if (!session) {
     return <LoginScreen />;
+  }
+
+  // Duke lexuar rolin
+  if (roli === undefined) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={HF.accent} />
+          <Text style={styles.message}>Duke hapur panelin tënd...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // Infermieri, mjeku dhe pacienti: moduli Mjek & Infermier (M5)
+  if (roli && eshteRolKujdesi) {
+    return (
+      <KujdesiApp
+        roli={roli}
+        userId={session.user.id}
+        email={session.user.email ?? ''}
+        onDil={() => void handleLogout()}
+      />
+    );
   }
 
   // Shfaq formularin per kerkese te re

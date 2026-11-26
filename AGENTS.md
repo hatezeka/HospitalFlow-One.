@@ -208,6 +208,27 @@ Funksionalitete të mundshme:
 
 Këto nuk konsiderohen pjesë të përfunduara të MVP-së.
 
+### M5 — Moduli Mjek & Infermier (Rritja 1)
+
+Miratuar nga ekipi më 25.11.2026. Specifikimi i plotë: `README.md`. Plani: `PLANI-MJEK-INFERMIER.md`.
+
+Detyrat:
+
+- Motori i përbashkët i kërkesave (`service_requests`) me histori statusesh.
+- Pranimi, fillimi dhe përfundimi i kërkesës nga infermieri.
+- Eskalimi te mjeku, përgjigjja e mjekut dhe konfirmimi nga infermieri.
+- Ndryshimet e statusit vetëm përmes funksioneve Supabase RPC + RLS.
+- Panelet e infermierit dhe të mjekut me të dhëna reale.
+
+Rregulla:
+
+- Migrimi M5 u ekzekutua më 26.11.2026 në projektin e ekipit (`fwyhswsastpisixfxvbi`), me vendim të ekipit. Migrimet e ardhshme kërkojnë miratim para ekzekutimit dhe nuk duhet të prekin `kerkesat_pastrimit` pa arsye.
+- Vetëm të dhëna sintetike pacientësh.
+- Aplikacioni nuk jep diagnoza, nuk përshkruan barna dhe nuk merr vendime klinike.
+- Pjesët e tjera të `README.md` (takimet, turnet, laboratori etj.) kërkojnë miratim të veçantë.
+
+**Rezultati:** Rrjedha Kërkesë → Infermier → Mjek → Infermier → Përfundim funksionon nga fillimi deri në fund.
+
 ---
 
 ## 7. Rrjedha kryesore e biznesit
@@ -377,6 +398,6 @@ Ti nuk je vetëm gjenerues kodi.
 
 Ti je përgjegjës për të kuptuar problemin, për të propozuar zgjidhje të arsyeshme, për të zhvilluar funksionalitete të testueshme dhe për të dokumentuar rezultatet.
 
-**HospitalFlow One duhet të mbetet një aplikacion mobil i thjeshtë, praktik dhe i fokusuar te krijimi dhe menaxhimi bazë i kërkesave për pastrim.**
+**HospitalFlow One duhet të mbetet një aplikacion mobil i thjeshtë dhe praktik. Fokusi është te kërkesat për pastrim (M0–M3) dhe te bashkëpunimi Infermier–Mjek (M5). Çdo zgjerim tjetër nga `README.md` kërkon miratim.**
 
 Puno gradualisht, verifiko çdo rezultat dhe mos e ngatërro projektin me HospitalFlow Enterprise.

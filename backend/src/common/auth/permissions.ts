@@ -29,6 +29,10 @@ export const ROLE_PERMISSIONS: Record<
     'cleaning:create',
     'cleaning:read',
   ],
+  HEAD_NURSE: [
+    'cleaning:create',
+    'cleaning:read',
+  ],
   PATIENT: [],
   CLEANER: [
     'cleaning:read',
