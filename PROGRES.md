@@ -1,71 +1,108 @@
 ﻿# PROGRES.md — HospitalFlow One
 
-Data: 04.11.2026
-Lenda: Zhvillimi i Aplikacioneve Mobile
-Ushtrimi: J5 - Misionet me agjentin
+Përditësuar: 27.11.2026
+Lënda: Zhvillimi i Aplikacioneve Mobile
+Ushtrimet: J5 (Misionet me agjentin), J6 (Hyrja dhe RLS), M5 (Mjek & Infermier)
 
 ## M0 - Dokumentacioni
 
-- AGENTS.md u krijua dhe u vendos ne repository.
-- U perdoren EKIPI.md, BISEDAT.md dhe HARTA.md.
-- U dokumentuan ideja, perdoruesit dhe funksionalitetet.
+- AGENTS.md u krijua dhe u vendos në repository.
+- U përdorën EKIPI.md, BISEDAT.md dhe HARTA.md.
+- U dokumentuan ideja, përdoruesit dhe funksionalitetet.
 
 Gjendja: Realizuar.
 
 ## M1 - Leximi nga Supabase
 
 - Aplikacioni lidhet me Supabase.
-- Lexon tabelen kerkesat_pastrimit.
-- Shfaq kerkesat ne telefon.
+- Lexon tabelën kerkesat_pastrimit.
+- Shfaq kërkesat në telefon.
 
 Gjendja: Realizuar.
 
-## M2 - Krijimi i kerkeses
+## M2 - Krijimi i kërkesës
 
-- Perdoruesi ploteson dhomen, pershkrimin dhe prioritetin.
-- Kerkesa dergohet ne Supabase.
-- Statusi fillestar eshte ne_pritje.
-- Te dhenat ruhen pas rinisjes se aplikacionit.
+- Përdoruesi plotëson dhomën, përshkrimin dhe prioritetin.
+- Kërkesa dërgohet në Supabase.
+- Statusi fillestar është ne_pritje.
+- Të dhënat ruhen pas rinisjes së aplikacionit.
 
-Gjendja: Testuar me pare ne telefon.
+Gjendja: Realizuar dhe testuar në telefon.
 
 ## M3 - Kryefaqja funksionale
 
-- Kryefaqja lexon te dhena reale nga Supabase.
-- Kodi permban menaxhimin e loading dhe error.
-- Testimi i plote i gjendjeve te vecanta mbetet per verifikim.
+- Kryefaqja lexon të dhëna reale nga Supabase.
+- Gjendjet Loading, Empty, Error dhe Retry janë implementuar.
+- Statistikat (urgjente, në pritje, kryer) llogariten nga të dhënat reale.
 
-Gjendja: Implementuar pjeserisht e verifikuar.
+Gjendja: Realizuar. Gjendjet Empty dhe Loading u panë në telefon; Error dhe Retry mbeten për verifikim në telefon.
 
-## Cfare beri agjenti AI
+## J6 - Hyrja dhe RLS
 
-- Ndihmoi ne analizimin e kerkesave.
-- Ndihmoi ne strukturimin e dokumentacionit.
-- Propozoi kod dhe komanda per implementim.
-- Ndihmoi ne integrimin dhe kontrollimin e Supabase.
-- Ndihmoi ne identifikimin dhe korrigjimin e problemeve.
-- Ndihmoi ne testimin TypeScript dhe perdorimin e Git.
+- Hyrja dhe regjistrimi me Supabase Auth (`hyrja.tsx`, `LoginScreen.tsx`).
+- `_layout.tsx` me `SesioniProvider` dhe `Stack.Protected`.
+- Butoni "Dil" kthen te ekrani i hyrjes.
+- `kerkesat_pastrimit` ka `pronari_id` (default `auth.uid()`) dhe tri policy për përdoruesin e kyçur.
+- Policy-të e zhvillimit të javës 5 janë hequr; `anon` nuk ka qasje.
+- SQL-i është te `supabase/j6-hyrja-rls.sql`.
+- Sesioni rifreskohet me AppState dhe mbyllet pas më shumë se 5 minutash pa aktivitet.
 
-Kodi dhe rezultatet u kontrolluan gradualisht nga ekipi.
+Gjendja: Realizuar. Check-off-i me dy telefona bëhet në klasë.
+
+## Dizajni (UX)
+
+- Dizajn i ri navy/blu (#113855 / #3276A9), i bazuar në hulumtim të aplikacioneve shëndetësore.
+- Paleta e përbashkët në `mobile/src/constants/theme.ts`.
+- Ekranet e ridizajnuara: hyrja, kryefaqja, kërkesa e re.
+
+Gjendja: Realizuar dhe parë në telefon.
+
+## M5 - Moduli Mjek & Infermier (Rritja 1)
+
+- Specifikimi: `README.md`. Plani dhe gjurmueshmëria: `PLANI-MJEK-INFERMIER.md`.
+- Motori i përbashkët i kërkesave me histori statusesh, eskalim te mjeku, përgjigje dhe konfirmim.
+- Ndryshimet e statusit vetëm përmes funksioneve RPC + RLS.
+- Panelet e infermierit dhe mjekut në aplikacion, sipas rolit nga `user_roles`.
+- Migrimi u ekzekutua më 26.11.2026 në projektin e ekipit; `kerkesat_pastrimit` nuk u prek.
+- Katër llogari testuese sintetike (`@test.hf`).
+
+Gjendja: Realizuar dhe testuar automatikisht. Ekranet në telefon mbeten për verifikim.
+
+## Çfarë bëri agjenti AI
+
+- Ndihmoi në analizimin e kërkesave dhe strukturimin e dokumentacionit.
+- Propozoi dizajnin dhe e implementoi pas zgjedhjes së ekipit.
+- Gjeti shkakun e gabimit të lidhjes me Supabase (`.env` me vlera shembull).
+- Implementoi modulin M5 (SQL, RPC, ekranet, testet) pas miratimit të ekipit.
+- Ndihmoi në testimin TypeScript, testet automatike dhe përdorimin e Git.
+
+Kodi, vendimet dhe rezultatet u kontrolluan nga ekipi. Detajet: `MODELI.md`, seksioni 14.
 
 ## Testimi
 
-- TypeScript: Passed.
-- Hapja ne Expo Go: Passed.
-- Leximi i kerkesave: Passed.
-- Krijimi i kerkeses: Testuar me pare.
-- Ruajtja pas rinisjes: Testuar me pare.
-- Loading, Empty dhe Error: Kerkojne verifikim te plote.
+| Testi | Rezultati |
+|---|---|
+| TypeScript (mobile dhe backend) | Passed |
+| Bundle-i për Android (`expo export --platform android`) | Passed (27.11.2026) |
+| Testet unit të backend-it (Vitest) | Passed, 60/60 |
+| Testet E2E të M5 (`mobile/scripts/m5-test-e2e.mjs`) | Passed, 24/24 (26.11.2026) |
+| Hyrja dhe kryefaqja në telefon | Passed |
+| Login / Logout | Passed |
+| Krijimi i kërkesës për pastrim | Passed |
+| Ekranet e infermierit dhe mjekut në telefon | Not Tested |
+| Error dhe Retry në telefon | Not Tested |
+| Versioni web | Failed (expo-sqlite në web) |
 
-## Hapi tjeter
+## Hapi tjetër
 
-- Pergatitja e screenshot-it nga telefoni.
-- Verifikimi i nje kerkese te krijuar ne Supabase.
-- Demonstrimi individual ne klase.
-- Zgjerimi i testimeve te gjendjeve te aplikacionit.
+- Check-off-i i J6 në klasë: dy telefona, dy llogari, secila sheh vetëm të vetat.
+- Provimi i ekraneve të infermierit dhe mjekut në telefon.
+- Java 7: offline.
 
 ## Siguria
 
-- Celesat sekrete nuk duhet te ruhen ne GitHub.
-- Nuk perdoren te dhena reale te pacienteve.
-- Politikat RLS mbeten per verifikim.
+- Çelësat sekrete nuk ruhen në GitHub; `.env` dhe `.env.m5test` janë te `.gitignore`.
+- Në aplikacion përdoret vetëm çelësi publik `anon`.
+- Nuk përdoren të dhëna reale të pacientëve.
+- Politikat RLS u verifikuan në Supabase më 26.11.2026 (`MODELI.md`, seksioni 12).
+- "Confirm email" është ende aktiv në Supabase. Gjatë zhvillimit rekomandohet të fiket (J6, hapi 0) dhe të ndizet para përdoruesve të vërtetë.
