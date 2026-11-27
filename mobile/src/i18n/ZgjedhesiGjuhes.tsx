@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { HF, Radius } from '@/constants/theme';
+import { Radius } from '@/constants/theme';
+import { useTema, type Ngjyrat } from '@/tema/tema';
 
 import { useGjuha } from './gjuha';
 import { GJUHET } from './teksti';
@@ -10,8 +11,10 @@ import { GJUHET } from './teksti';
  * Zgjedhesi i gjuhes: nje buton i vogel (per sfond navy) qe hap
  * listen me te gjitha gjuhet.
  */
-export function ZgjedhesiGjuhes() {
+export function ZgjedhesiGjuhes({ mbiSfondTeErret = false }: { mbiSfondTeErret?: boolean }) {
   const { gjuha, ndrysho } = useGjuha();
+  const { c } = useTema();
+  const s = useMemo(() => krijoStilet(c), [c]);
   const [hapur, setHapur] = useState(false);
   const [kerko, setKerko] = useState('');
   const aktuale = GJUHET.find((g) => g.kodi === gjuha) ?? GJUHET[0];
@@ -31,13 +34,13 @@ export function ZgjedhesiGjuhes() {
   return (
     <>
       <Pressable
-        style={({ pressed }) => [s.button, pressed && s.pressed]}
+        style={({ pressed }) => [s.button, !mbiSfondTeErret && s.buttonLight, pressed && s.pressed]}
         onPress={() => setHapur(true)}
         accessibilityRole="button"
         accessibilityLabel={`Gjuha: ${aktuale.emri}`}
         hitSlop={6}
       >
-        <Text style={s.buttonText}>🌐 {aktuale.shkurt} ▾</Text>
+        <Text style={[s.buttonText, !mbiSfondTeErret && s.buttonTextLight]}>🌐 {aktuale.shkurt} ▾</Text>
       </Pressable>
 
       <Modal visible={hapur} transparent animationType="fade" onRequestClose={mbyll}>
@@ -48,7 +51,7 @@ export function ZgjedhesiGjuhes() {
             <TextInput
               style={s.search}
               placeholder="🔍  Gjuha / Language"
-              placeholderTextColor={HF.placeholder}
+              placeholderTextColor={c.placeholder}
               value={kerko}
               onChangeText={setKerko}
               autoCorrect={false}
@@ -88,7 +91,8 @@ export function ZgjedhesiGjuhes() {
   );
 }
 
-const s = StyleSheet.create({
+const krijoStilet = (c: Ngjyrat) =>
+  StyleSheet.create({
   button: {
     backgroundColor: 'rgba(255,255,255,0.14)',
     paddingVertical: 7,
@@ -100,6 +104,14 @@ const s = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
+  buttonLight: {
+    backgroundColor: c.surface,
+    borderWidth: 1,
+    borderColor: c.border,
+  },
+  buttonTextLight: {
+    color: c.text,
+  },
   pressed: {
     opacity: 0.8,
   },
@@ -110,7 +122,7 @@ const s = StyleSheet.create({
     padding: 28,
   },
   sheet: {
-    backgroundColor: HF.surface,
+    backgroundColor: c.surface,
     borderRadius: Radius.xl,
     padding: 14,
     width: '100%',
@@ -123,12 +135,12 @@ const s = StyleSheet.create({
     marginBottom: 6,
   },
   search: {
-    backgroundColor: HF.background,
+    backgroundColor: c.background,
     borderRadius: Radius.md,
     paddingVertical: 10,
     paddingHorizontal: 12,
     fontSize: 15,
-    color: HF.text,
+    color: c.text,
     marginBottom: 8,
   },
   list: {
@@ -139,12 +151,12 @@ const s = StyleSheet.create({
   },
   nameSq: {
     fontSize: 12,
-    color: HF.textMuted,
+    color: c.textMuted,
     marginTop: 1,
   },
   none: {
     textAlign: 'center',
-    color: HF.textMuted,
+    color: c.textMuted,
     paddingVertical: 16,
   },
   row: {
@@ -156,38 +168,38 @@ const s = StyleSheet.create({
     borderRadius: Radius.md,
   },
   rowActive: {
-    backgroundColor: HF.accentSoft,
+    backgroundColor: c.accentSoft,
   },
   code: {
     width: 38,
     height: 30,
     borderRadius: Radius.sm,
-    backgroundColor: HF.background,
+    backgroundColor: c.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
   codeActive: {
-    backgroundColor: HF.accent,
+    backgroundColor: c.accent,
   },
   codeText: {
     fontSize: 12,
     fontWeight: '800',
-    color: HF.textMuted,
+    color: c.textMuted,
   },
   codeTextActive: {
-    color: HF.onAccent,
+    color: c.onAccent,
   },
   name: {
     fontSize: 16,
-    color: HF.text,
+    color: c.text,
     fontWeight: '600',
   },
   nameActive: {
-    color: HF.accent,
+    color: c.accent,
   },
   check: {
     fontSize: 16,
     fontWeight: '800',
-    color: HF.accent,
+    color: c.accent,
   },
 });

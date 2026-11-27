@@ -1,13 +1,16 @@
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 
 import {
   ActivityIndicator,
   Alert,
+  Modal,
   Platform,
   FlatList,
   Pressable,
+  ScrollView,
+  useWindowDimensions,
   StyleSheet,
   Text,
   View,
@@ -22,6 +25,10 @@ import { HF, Radius } from '@/constants/theme';
 import KujdesiApp, { ROLET_E_KUJDESIT } from '../features/kujdesi/KujdesiApp';
 import { useGjuha } from '@/i18n/gjuha';
 import { ZgjedhesiGjuhes } from '@/i18n/ZgjedhesiGjuhes';
+import type { CelesiTekstit } from '@/i18n/teksti';
+import { useTema, type Ngjyrat } from '@/tema/tema';
+import { ButoniTemes } from '@/tema/ButoniTemes';
+import { Logo } from '@/components/Logo';
 import { merrRolin, type Roli } from '../features/kujdesi/api';
 
 type Kerkesa = {
@@ -44,7 +51,12 @@ export default function HomeScreen() {
   const [showNewRequest, setShowNewRequest] = useState(false);
   const [llojiFillestar, setLlojiFillestar] = useState<string | undefined>();
   const [filtri, setFiltri] = useState<Filtri>('aktive');
-  const [duke_kryer, setDukeKryer] = useState<string | null>(null);
+  const [dukeKryer, setDukeKryer] = useState<string | null>(null);
+  const [perTuKryer, setPerTuKryer] = useState<Kerkesa | null>(null);
+  const { c } = useTema();
+  const styles = useMemo(() => krijoStilet(c), [c]);
+  const { width } = useWindowDimensions();
+  const eGjere = width >= 900;
   const { t } = useGjuha();
 
   // Roli nga tabela user_roles: undefined = ende po lexohet, null = pa rol.
@@ -217,18 +229,16 @@ export default function HomeScreen() {
     filtri === 'aktive'
       ? k.statusi !== 'perfunduar'
       : filtri === 'urgjente'
-      ? eshteUrgjente(k)
-      : filtri === 'ne_pritje'
-        ? k.statusi === 'ne_pritje'
-        : filtri === 'kryer'
-          ? k.statusi === 'perfunduar'
-          : true
+        ? eshteUrgjente(k)
+        : filtri === 'ne_pritje'
+          ? k.statusi === 'ne_pritje'
+          : filtri === 'kryer'
+            ? k.statusi === 'perfunduar'
+            : true
   );
 
   // Dhomat e fundit (pa perseritje) per zgjedhje te shpejte
-  const dhomatEFundit = Array.from(
-    new Set(kerkesat.map((k) => k.dhoma))
-  ).slice(0, 4);
+  const dhomatEFundit = Array.from(new Set(kerkesat.map((k) => k.dhoma))).slice(0, 4);
 
   const emri = emriIBukur(session?.user.email ?? '');
 
@@ -237,7 +247,7 @@ export default function HomeScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={HF.accent} />
+          <ActivityIndicator size="large" color={c.accent} />
           <Text style={styles.message}>{t('checking_auth')}</Text>
         </View>
       </SafeAreaView>
@@ -254,7 +264,7 @@ export default function HomeScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={HF.accent} />
+          <ActivityIndicator size="large" color={c.accent} />
           <Text style={styles.message}>{t('opening_panel')}</Text>
         </View>
       </SafeAreaView>
@@ -302,19 +312,24 @@ export default function HomeScreen() {
     ora < 12 ? t('greeting_morning') : ora < 18 ? t('greeting_afternoon') : t('greeting_evening');
 
   const FILTRAT: { value: Filtri; label: string; ngjyra: string }[] = [
-    { value: 'aktive', label: t('filter_active'), ngjyra: HF.accent },
-    { value: 'urgjente', label: t('filter_urgent'), ngjyra: HF.danger },
-    { value: 'ne_pritje', label: t('filter_pending'), ngjyra: HF.warning },
-    { value: 'kryer', label: t('filter_done'), ngjyra: HF.success },
-    { value: 'te_gjitha', label: t('filter_all'), ngjyra: HF.textMuted },
+    { value: 'aktive', label: t('filter_active'), ngjyra: c.accent },
+    { value: 'urgjente', label: t('filter_urgent'), ngjyra: c.danger },
+    { value: 'ne_pritje', label: t('filter_pending'), ngjyra: c.warning },
+    { value: 'kryer', label: t('filter_done'), ngjyra: c.success },
+    { value: 'te_gjitha', label: t('filter_all'), ngjyra: c.textFaint },
+  ];
+
+  const LLOJET_E_SHPEJTA: { id: string; label: CelesiTekstit; ngjyra: string }[] = [
+    { id: 'pastrim', label: 'type_cleaning', ngjyra: c.accent },
+    { id: 'carcafe', label: 'type_sheets', ngjyra: c.info },
+    { id: 'derdhje', label: 'type_spill', ngjyra: c.warning },
+    { id: 'mbeturina', label: 'type_trash', ngjyra: c.success },
   ];
 
   // Shenon kerkesen si te kryer (RLS lejon vetem pronarin). Pas konfirmimit
   // kerkesa largohet nga lista "Aktive" dhe ruhet te "Kryer".
   const shenoSiTeKryer = async (id: string) => {
-    const poKonfirmon = await konfirmo(t('done_title'), t('done_body'), t('yes_done'), t('no'));
-    if (!poKonfirmon) return;
-
+    setPerTuKryer(null);
     setDukeKryer(id);
     try {
       const { error: gabimi } = await supabase
@@ -330,121 +345,188 @@ export default function HomeScreen() {
     }
   };
 
-  const koka = (
-  <View style={styles.hero}>
-    <SafeAreaView edges={['top']}>
-      <View style={styles.heroTop}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{emri.slice(0, 2).toUpperCase() || 'HF'}</Text>
-        </View>
-        <View style={styles.heroActions}>
-          <ZgjedhesiGjuhes />
-          <Pressable
-            style={({ pressed }) => [styles.logoutButton, pressed && styles.pressed]}
-            onPress={() => void handleLogout()}
-          >
-            <Text style={styles.logoutText}>{t('logout')}</Text>
-          </Pressable>
+  // Dritarja e konfirmimit brenda aplikacionit (punon njesoj ne telefon dhe web).
+  const dritarjaEKonfirmimit = (
+    <Modal
+      visible={perTuKryer !== null}
+      transparent
+      animationType="fade"
+      onRequestClose={() => setPerTuKryer(null)}
+    >
+      <View style={styles.modalBackdrop}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={() => setPerTuKryer(null)} />
+        <View style={styles.modalCard}>
+          <View style={styles.modalIcon}>
+            <Text style={styles.modalIconText}>✓</Text>
+          </View>
+          <Text style={styles.modalTitle}>{t('done_title')}</Text>
+          {perTuKryer ? (
+            <Text style={styles.modalRoom}>
+              {t('room')} {perTuKryer.dhoma} · {perTuKryer.pershkrimi}
+            </Text>
+          ) : null}
+          <Text style={styles.modalBody}>{t('done_body')}</Text>
+          <View style={styles.modalActions}>
+            <Pressable
+              style={({ pressed }) => [styles.ghostButton, styles.modalButton, pressed && styles.pressed]}
+              onPress={() => setPerTuKryer(null)}
+            >
+              <Text style={styles.ghostButtonText}>{t('no')}</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.successButton, styles.modalButton, pressed && styles.pressed]}
+              onPress={() => perTuKryer && void shenoSiTeKryer(perTuKryer.id)}
+            >
+              <Text style={styles.successButtonText}>{t('yes_done')}</Text>
+            </Pressable>
+          </View>
         </View>
       </View>
-      <Text style={styles.heroDate}>{dataESotme(t('days'), t('months'))}</Text>
-      <Text style={styles.heroTitle} numberOfLines={1}>
+    </Modal>
+  );
+
+  const pamjaEStatusit = (k: Kerkesa) => {
+    if (k.statusi === 'perfunduar') return { fg: c.success, bg: c.successSoft };
+    if (k.prioriteti === 'larte') return { fg: c.danger, bg: c.dangerSoft };
+    if (k.statusi === 'ne_proces') return { fg: c.info, bg: c.infoSoft };
+    return { fg: c.warning, bg: c.warningSoft };
+  };
+
+  // ------------------------------------------------------------
+  // Pjeset e perbashketa (telefon + laptop)
+  // ------------------------------------------------------------
+
+  const pershendetjaTekst = (
+    <View style={styles.flex}>
+      <Text style={styles.date}>{dataESotme(t('days'), t('months'))}</Text>
+      <Text style={styles.greeting} numberOfLines={eGjere ? 1 : 2}>
         {pershendetja}
         {emri ? `, ${emri}` : ''}
       </Text>
-    </SafeAreaView>
-  </View>
+    </View>
   );
 
-  const kokaELlistes = (
-    <View>
-      {koka}
-      {/* Kartela "One Click": nje prekje hap formularin me llojin e zgjedhur */}
-      <View style={styles.quickCard}>
-        <Text style={styles.quickTitle}>{t('quick_title')}</Text>
-        <Text style={styles.quickSub}>{t('quick_sub')}</Text>
-        <View style={styles.quickGrid}>
-          {LLOJET_E_SHPEJTA.map((l) => (
-            <Pressable
-              key={l.id}
-              style={({ pressed }) => [styles.quickTile, pressed && styles.pressed]}
-              onPress={() => hapKerkesen(l.id)}
-            >
-              <View style={[styles.quickIcon, { backgroundColor: l.bg }]}>
-                <Text style={[styles.quickIconText, { color: l.fg }]}>{l.simboli}</Text>
-              </View>
-              <Text style={styles.quickLabel} numberOfLines={1}>
-                {t(l.label)}
-              </Text>
-            </Pressable>
-          ))}
+  const kokaETitullit = eGjere ? (
+    <View style={styles.titleRow}>
+      {pershendetjaTekst}
+      <Pressable
+        style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
+        onPress={() => hapKerkesen()}
+      >
+        <Text style={styles.primaryButtonText}>{t('new_request')}</Text>
+      </Pressable>
+    </View>
+  ) : (
+    <View style={styles.mobileHeader}>
+      <View style={styles.mobileTopBar}>
+        <View style={[styles.brand, styles.brandMobile]}>
+          <Logo size={30} />
+          <Text style={styles.brandText}>HospitalFlow</Text>
+        </View>
+        <View style={styles.headerActions}>
+          <ZgjedhesiGjuhes />
+          <ButoniTemes />
+          <Pressable
+            style={({ pressed }) => [styles.ghostButton, pressed && styles.pressed]}
+            onPress={() => void handleLogout()}
+          >
+            <Text style={styles.ghostButtonText}>{t('logout')}</Text>
+          </Pressable>
         </View>
       </View>
+      {pershendetjaTekst}
+    </View>
+  );
 
-      {/* Filtrat me numrat */}
-      <View style={styles.filters}>
+  const kpi = (
+    <View style={styles.kpis}>
+      {FILTRAT.slice(0, 4).map((f) => (
+        <Pressable
+          key={f.value}
+          onPress={() => setFiltri(f.value)}
+          style={[styles.kpi, filtri === f.value && { borderColor: f.ngjyra }]}
+        >
+          <Text style={styles.kpiLabel} numberOfLines={1}>
+            {f.label}
+          </Text>
+          <Text style={[styles.kpiValue, { color: f.value === 'aktive' ? c.text : f.ngjyra }]}>
+            {loading ? '–' : numrat[f.value]}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+
+  const veprimeTeShpejta = (
+    <View style={styles.quick}>
+      <Text style={styles.sectionLabel}>{t('quick_title')}</Text>
+      <View style={styles.quickRow}>
+        {LLOJET_E_SHPEJTA.map((l) => (
+          <Pressable
+            key={l.id}
+            style={({ pressed }) => [styles.quickButton, pressed && styles.pressed]}
+            onPress={() => hapKerkesen(l.id)}
+          >
+            <View style={[styles.quickDot, { backgroundColor: l.ngjyra }]} />
+            <Text style={styles.quickText} numberOfLines={1}>
+              {t(l.label)}
+            </Text>
+            <Text style={styles.quickPlus}>+</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+
+  const filtrat = (
+    <View style={styles.tabsRow}>
+      <View style={styles.tabs}>
         {FILTRAT.map((f) => {
           const aktiv = filtri === f.value;
           return (
             <Pressable
               key={f.value}
               onPress={() => setFiltri(f.value)}
-              style={[styles.filterChip, aktiv && styles.filterChipActive]}
+              style={[styles.tab, aktiv && styles.tabActive]}
             >
-              <View style={[styles.filterDot, { backgroundColor: f.ngjyra }]} />
-              <Text style={[styles.filterText, aktiv && styles.filterTextActive]}>
-                {f.label}
-              </Text>
-              <Text style={[styles.filterCount, aktiv && styles.filterTextActive]}>
-                {loading ? '–' : numrat[f.value]}
+              <Text style={[styles.tabText, aktiv && styles.tabTextActive]}>
+                {f.label} <Text style={styles.tabCount}>{loading ? '' : numrat[f.value]}</Text>
               </Text>
             </Pressable>
           );
         })}
       </View>
-
-      <View style={styles.listHeader}>
-        <Text style={styles.sectionTitle}>{t('requests')}</Text>
-        <Pressable onPress={() => void merrKerkesat()} hitSlop={8}>
-          <Text style={styles.refreshText}>{t('refresh')}</Text>
-        </Pressable>
-      </View>
+      <Pressable onPress={() => void merrKerkesat()} hitSlop={8}>
+        <Text style={styles.refreshText}>{t('refresh')}</Text>
+      </Pressable>
     </View>
   );
 
-  const renderGjendja = () => {
+  const gjendja = () => {
     if (loading) {
       return (
         <View style={styles.stateBox}>
-          <ActivityIndicator size="large" color={HF.accent} />
+          <ActivityIndicator size="large" color={c.accent} />
           <Text style={styles.message}>{t('loading')}</Text>
         </View>
       );
     }
-
     if (error) {
       return (
         <View style={styles.stateBox}>
-          <View style={[styles.stateIcon, { backgroundColor: HF.dangerSoft }]}>
-            <Text style={[styles.stateIconText, { color: HF.danger }]}>!</Text>
-          </View>
           <Text style={styles.stateTitle}>{t('error_title')}</Text>
           <Text style={styles.message}>{error}</Text>
           <Pressable
-            style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.primaryButton, styles.retry, pressed && styles.pressed]}
             onPress={() => void merrKerkesat()}
           >
-            <Text style={styles.retryText}>{t('retry')}</Text>
+            <Text style={styles.primaryButtonText}>{t('retry')}</Text>
           </Pressable>
         </View>
       );
     }
-
     return (
       <View style={styles.stateBox}>
-        <View style={[styles.stateIcon, { backgroundColor: HF.accentSoft }]}>
-          <Text style={[styles.stateIconText, { color: HF.accent }]}>✓</Text>
-        </View>
         <Text style={styles.stateTitle}>{t('empty_title')}</Text>
         <Text style={styles.message}>
           {kerkesat.length === 0 ? t('empty_body') : t('empty_filter')}
@@ -453,74 +535,158 @@ export default function HomeScreen() {
     );
   };
 
-  // Ekrani kryesor
+  const butoniKryer = (item: Kerkesa) =>
+    item.statusi !== 'perfunduar' ? (
+      <Pressable
+        style={({ pressed }) => [styles.doneButton, pressed && styles.pressed]}
+        onPress={() => setPerTuKryer(item)}
+        disabled={dukeKryer === item.id}
+      >
+        {dukeKryer === item.id ? (
+          <ActivityIndicator size="small" color={c.success} />
+        ) : (
+          <Text style={styles.doneButtonText}>{t('mark_done')}</Text>
+        )}
+      </Pressable>
+    ) : null;
+
+  const statusi = (item: Kerkesa) => {
+    const p = pamjaEStatusit(item);
+    return (
+      <View style={[styles.pill, { backgroundColor: p.bg }]}>
+        <View style={[styles.pillDot, { backgroundColor: p.fg }]} />
+        <Text style={[styles.pillText, { color: p.fg }]}>{statusText(item.statusi)}</Text>
+      </View>
+    );
+  };
+
+  const prioriteti = (item: Kerkesa) => (
+    <Text
+      style={[
+        styles.prio,
+        { color: item.prioriteti === 'larte' ? c.danger : c.textMuted },
+      ]}
+    >
+      {prioritetText(item.prioriteti)}
+    </Text>
+  );
+
+  const lista = loading || error ? [] : kerkesatEFiltruara;
+
+  // ------------------------------------------------------------
+  // Laptop: menu anesore + tabele
+  // ------------------------------------------------------------
+  if (eGjere) {
+    return (
+      <View style={[styles.container, styles.desktop]}>
+        <View style={styles.sidebar}>
+          <View style={styles.brand}>
+            <Logo size={32} />
+            <Text style={styles.brandText}>HospitalFlow</Text>
+          </View>
+          <View style={[styles.navItem, styles.navItemActive]}>
+            <View style={[styles.navDot, { backgroundColor: c.accent }]} />
+            <Text style={[styles.navText, styles.navTextActive]}>{t('nav_requests')}</Text>
+            <Text style={styles.navCount}>{loading ? '' : numrat.aktive}</Text>
+          </View>
+          <View style={styles.flex} />
+          <View style={styles.sidebarFooter}>
+            <View style={styles.headerActions}>
+              <ZgjedhesiGjuhes />
+              <ButoniTemes />
+            </View>
+            <View style={styles.userRow}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{emri.slice(0, 2).toUpperCase() || 'HF'}</Text>
+              </View>
+              <Text style={styles.userName} numberOfLines={1}>
+                {emri}
+              </Text>
+              <Pressable onPress={() => void handleLogout()} hitSlop={8}>
+                <Text style={styles.logoutLink}>{t('logout')}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+
+        {dritarjaEKonfirmimit}
+        <ScrollView style={styles.flex} contentContainerStyle={styles.desktopMain}>
+          {kokaETitullit}
+          {kpi}
+          {veprimeTeShpejta}
+          {filtrat}
+
+          <View style={styles.table}>
+            <View style={[styles.tr, styles.thead]}>
+              <Text style={[styles.th, styles.colRoom]}>{t('room')}</Text>
+              <Text style={[styles.th, styles.colDesc]}>{t('description')}</Text>
+              <Text style={[styles.th, styles.colStatus]}>{t('col_status')}</Text>
+              <Text style={[styles.th, styles.colPrio]}>{t('priority')}</Text>
+              <Text style={[styles.th, styles.colTime]}>{t('col_time')}</Text>
+              <View style={styles.colAction} />
+            </View>
+            {lista.length === 0
+              ? gjendja()
+              : lista.map((item, i) => (
+                  <View key={item.id} style={[styles.tr, i < lista.length - 1 && styles.trBorder]}>
+                    <Text style={[styles.td, styles.colRoom, styles.roomCell]}>{item.dhoma}</Text>
+                    <Text style={[styles.td, styles.colDesc]} numberOfLines={1}>
+                      {item.pershkrimi}
+                    </Text>
+                    <View style={styles.colStatus}>{statusi(item)}</View>
+                    <View style={styles.colPrio}>{prioriteti(item)}</View>
+                    <Text style={[styles.td, styles.colTime, styles.timeCell]}>
+                      {kohaMePare(item.created_at, t)}
+                    </Text>
+                    <View style={styles.colAction}>{butoniKryer(item)}</View>
+                  </View>
+                ))}
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
+
+  // ------------------------------------------------------------
+  // Telefon: liste kompakte
+  // ------------------------------------------------------------
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      {dritarjaEKonfirmimit}
       <FlatList
-        style={styles.body}
-        data={loading || error ? [] : kerkesatEFiltruara}
+        data={lista}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
-        ListHeaderComponent={kokaELlistes}
-        ListEmptyComponent={renderGjendja()}
+        contentContainerStyle={styles.mobileList}
+        ListHeaderComponent={
+          <View>
+            {kokaETitullit}
+            {kpi}
+            {veprimeTeShpejta}
+            {filtrat}
+          </View>
+        }
+        ListEmptyComponent={gjendja()}
         refreshing={false}
         onRefresh={() => void merrKerkesat()}
-        renderItem={({ item }) => {
-          const pamja = pamjaEKerkeses(item);
-          const eLarte = item.prioriteti === 'larte';
-          return (
-            <View style={styles.card}>
-              <View style={[styles.cardStripe, { backgroundColor: pamja.shiriti }]} />
-              <View style={[styles.cardIcon, { backgroundColor: pamja.bg }]}>
-                <Text style={[styles.cardIconText, { color: pamja.fg }]}>{pamja.simboli}</Text>
-              </View>
-              <View style={styles.cardBody}>
-                <View style={styles.cardTop}>
-                  <Text style={styles.room}>
-                    {t('room')} {item.dhoma}
-                  </Text>
-                  <Text style={styles.time}>{kohaMePare(item.created_at, t)}</Text>
-                </View>
-                <Text style={styles.description} numberOfLines={2}>
-                  {item.pershkrimi}
-                </Text>
-                <View style={styles.badges}>
-                  <View style={[styles.badge, { backgroundColor: pamja.bg }]}>
-                    <Text style={[styles.badgeText, { color: pamja.fg }]}>
-                      {statusText(item.statusi)}
-                    </Text>
-                  </View>
-                  <View
-                    style={[
-                      styles.badge,
-                      { backgroundColor: eLarte ? HF.dangerSoft : HF.background },
-                    ]}
-                  >
-                    <Text
-                      style={[styles.badgeText, { color: eLarte ? HF.danger : HF.textMuted }]}
-                    >
-                      {prioritetText(item.prioriteti)}
-                    </Text>
-                  </View>
-                  <Text style={styles.dateSmall}>{oraEData(item.created_at)}</Text>
-                </View>
-                {item.statusi !== 'perfunduar' ? (
-                  <Pressable
-                    style={({ pressed }) => [styles.doneButton, pressed && styles.pressed]}
-                    onPress={() => void shenoSiTeKryer(item.id)}
-                    disabled={duke_kryer === item.id}
-                  >
-                    {duke_kryer === item.id ? (
-                      <ActivityIndicator size="small" color={HF.success} />
-                    ) : (
-                      <Text style={styles.doneButtonText}>{t('mark_done')}</Text>
-                    )}
-                  </Pressable>
-                ) : null}
-              </View>
+        renderItem={({ item }) => (
+          <View style={styles.mobileRow}>
+            <View style={styles.mobileRowTop}>
+              <Text style={styles.roomCell}>
+                {t('room')} {item.dhoma}
+              </Text>
+              <Text style={styles.timeCell}>{kohaMePare(item.created_at, t)}</Text>
             </View>
-          );
-        }}
+            <Text style={styles.mobileDesc} numberOfLines={2}>
+              {item.pershkrimi}
+            </Text>
+            <View style={styles.mobileMeta}>
+              {statusi(item)}
+              {prioriteti(item)}
+              <View style={styles.flex} />
+              {butoniKryer(item)}
+            </View>
+          </View>
+        )}
       />
 
       <SafeAreaView edges={['bottom']} style={styles.fabWrap}>
@@ -528,62 +694,22 @@ export default function HomeScreen() {
           style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
           onPress={() => hapKerkesen()}
         >
-          <Text style={styles.fabText}>{t('new_request')}</Text>
+          <Text style={styles.primaryButtonText}>{t('new_request')}</Text>
         </Pressable>
       </SafeAreaView>
-    </View>
+    </SafeAreaView>
   );
 }
 
 type Filtri = 'aktive' | 'urgjente' | 'ne_pritje' | 'kryer' | 'te_gjitha';
 
-// Alert me butona nuk punon ne web, prandaj ne web perdoret window.confirm.
-function konfirmo(titulli: string, teksti: string, po: string, jo: string): Promise<boolean> {
-  if (Platform.OS === 'web') {
-    return Promise.resolve(window.confirm(`${titulli}
-
-${teksti}`));
-  }
-  return new Promise((resolve) => {
-    Alert.alert(titulli, teksti, [
-      { text: jo, style: 'cancel', onPress: () => resolve(false) },
-      { text: po, onPress: () => resolve(true) },
-    ]);
-  });
-}
-
+// Ne web perdoret window.alert per gabimet; ne telefon Alert.
 function njofto(titulli: string, teksti: string) {
   if (Platform.OS === 'web') {
-    window.alert(`${titulli}
-
-${teksti}`);
+    window.alert(`${titulli}\n\n${teksti}`);
   } else {
     Alert.alert(titulli, teksti);
   }
-}
-
-// Butonat e shpejte; id perputhet me llojet te NewRequestScreen
-const LLOJET_E_SHPEJTA = [
-  { id: 'pastrim', label: 'type_cleaning', simboli: '✦', fg: HF.accent, bg: HF.accentSoft },
-  { id: 'carcafe', label: 'type_sheets', simboli: '▭', fg: '#6B4FA0', bg: '#EFEAF8' },
-  { id: 'derdhje', label: 'type_spill', simboli: '◍', fg: HF.warning, bg: HF.warningSoft },
-  { id: 'mbeturina', label: 'type_trash', simboli: '⌫', fg: HF.success, bg: HF.successSoft },
-] as const;
-
-// Ngjyra, simboli dhe shiriti anesor per cdo kerkese
-function pamjaEKerkeses(k: Kerkesa) {
-  const shiriti =
-    k.prioriteti === 'larte' ? HF.danger : k.prioriteti === 'normal' ? HF.accent : HF.border;
-  if (k.statusi === 'perfunduar') {
-    return { bg: HF.successSoft, fg: HF.success, simboli: '✓', shiriti: HF.success };
-  }
-  if (k.prioriteti === 'larte') {
-    return { bg: HF.dangerSoft, fg: HF.danger, simboli: '!', shiriti };
-  }
-  if (k.statusi === 'ne_proces') {
-    return { bg: HF.accentSoft, fg: HF.accent, simboli: '↻', shiriti };
-  }
-  return { bg: HF.warningSoft, fg: HF.warning, simboli: '…', shiriti };
 }
 
 // "erza.zejnullahu@umib.net" -> "Erza"
@@ -614,346 +740,258 @@ function kohaMePare(
   return t('ago_d', { n: Math.floor(ore / 24) });
 }
 
-function oraEData(dataISO: string) {
-  const d = new Date(dataISO);
-  if (Number.isNaN(d.getTime())) return '';
-  const dy = (n: number) => String(n).padStart(2, '0');
-  return `${dy(d.getDate())}.${dy(d.getMonth() + 1)} · ${dy(d.getHours())}:${dy(d.getMinutes())}`;
-}
+const krijoStilet = (c: Ngjyrat) =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    pressed: { opacity: 0.85 },
+    container: { flex: 1, backgroundColor: c.background },
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+    message: { fontSize: 14, color: c.textMuted, marginTop: 6, textAlign: 'center', lineHeight: 20 },
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: HF.background,
-  },
-  hero: {
-    marginHorizontal: -16,
-    backgroundColor: HF.primary,
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 70,
-    borderBottomLeftRadius: 32,
-    borderBottomRightRadius: 32,
-  },
-  heroTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 18,
-  },
-  heroActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: HF.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.25)',
-  },
-  avatarText: {
-    color: HF.onAccent,
-    fontWeight: '700',
-    fontSize: 15,
-  },
-  heroDate: {
-    color: HF.primaryMuted,
-    fontSize: 14,
-    marginBottom: 4,
-  },
-  heroTitle: {
-    color: '#FFFFFF',
-    fontSize: 25,
-    fontWeight: '800',
-    lineHeight: 32,
-  },
-  logoutButton: {
-    backgroundColor: HF.primarySoft,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: Radius.pill,
-  },
-  logoutText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
-    fontSize: 13,
-  },
-  body: {
-    flex: 1,
-  },
-  list: {
-    paddingHorizontal: 16,
-    paddingBottom: 110,
-  },
-  quickCard: {
-    marginTop: -52,
-    backgroundColor: HF.surface,
-    borderRadius: Radius.xl,
-    padding: 18,
-    shadowColor: HF.primary,
-    shadowOpacity: 0.1,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
-  },
-  quickTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: HF.text,
-  },
-  quickSub: {
-    fontSize: 13,
-    color: HF.textMuted,
-    marginTop: 2,
-    marginBottom: 14,
-  },
-  quickGrid: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  quickTile: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 8,
-  },
-  quickIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  quickIconText: {
-    fontSize: 22,
-    fontWeight: '700',
-  },
-  quickLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: HF.text,
-  },
-  filters: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 16,
-  },
-  filterChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: HF.surface,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-    borderColor: HF.border,
-  },
-  filterChipActive: {
-    backgroundColor: HF.primary,
-    borderColor: HF.primary,
-  },
-  filterDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  filterText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: HF.text,
-  },
-  filterCount: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: HF.textMuted,
-  },
-  filterTextActive: {
-    color: '#FFFFFF',
-  },
-  listHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 20,
-    marginBottom: 10,
-  },
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: HF.text,
-  },
-  refreshText: {
-    color: HF.accent,
-    fontWeight: '600',
-    fontSize: 14,
-  },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    backgroundColor: HF.surface,
-    padding: 14,
-    paddingLeft: 18,
-    borderRadius: Radius.lg,
-    marginBottom: 10,
-    overflow: 'hidden',
-  },
-  cardStripe: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 5,
-  },
-  cardIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardIconText: {
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  cardBody: {
-    flex: 1,
-  },
-  cardTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-  },
-  room: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: HF.text,
-  },
-  time: {
-    fontSize: 12,
-    color: HF.textMuted,
-    fontWeight: '600',
-  },
-  description: {
-    fontSize: 14,
-    color: HF.textMuted,
-    marginTop: 2,
-    lineHeight: 20,
-  },
-  badges: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 8,
-  },
-  badge: {
-    paddingVertical: 3,
-    paddingHorizontal: 10,
-    borderRadius: Radius.pill,
-  },
-  badgeText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  doneButton: {
-    alignSelf: 'flex-start',
-    marginTop: 10,
-    backgroundColor: HF.successSoft,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: Radius.pill,
-    minWidth: 96,
-    alignItems: 'center',
-  },
-  doneButtonText: {
-    color: HF.success,
-    fontWeight: '700',
-    fontSize: 13,
-  },
-  dateSmall: {
-    fontSize: 11,
-    color: HF.placeholder,
-    marginLeft: 'auto',
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  stateBox: {
-    alignItems: 'center',
-    paddingVertical: 32,
-    paddingHorizontal: 24,
-  },
-  stateIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  stateIconText: {
-    fontSize: 26,
-    fontWeight: '800',
-  },
-  stateTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: HF.text,
-  },
-  message: {
-    fontSize: 15,
-    color: HF.textMuted,
-    marginTop: 6,
-    textAlign: 'center',
-    lineHeight: 21,
-  },
-  retryButton: {
-    marginTop: 18,
-    backgroundColor: HF.accent,
-    paddingVertical: 12,
-    paddingHorizontal: 22,
-    borderRadius: Radius.md,
-  },
-  retryText: {
-    color: HF.onAccent,
-    fontWeight: '700',
-    fontSize: 15,
-  },
-  fabWrap: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-  },
-  fab: {
-    backgroundColor: HF.accent,
-    paddingVertical: 17,
-    borderRadius: Radius.lg,
-    alignItems: 'center',
-    shadowColor: HF.primary,
-    shadowOpacity: 0.25,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
-  },
-  fabText: {
-    color: HF.onAccent,
-    fontWeight: '700',
-    fontSize: 16,
-  },
-  pressed: {
-    opacity: 0.85,
-  },
-});
+    // Laptop
+    desktop: { flexDirection: 'row' },
+    sidebar: {
+      width: 230,
+      backgroundColor: c.sidebar,
+      borderRightWidth: 1,
+      borderRightColor: c.border,
+      paddingHorizontal: 14,
+      paddingVertical: 18,
+    },
+    brand: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 22, paddingHorizontal: 6 },
+    brandMark: {
+      width: 28,
+      height: 28,
+      borderRadius: 8,
+      backgroundColor: c.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    brandMarkText: { color: c.primaryText, fontSize: 11, fontWeight: '800' },
+    brandText: { color: c.text, fontSize: 15, fontWeight: '700' },
+    navItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 9,
+      paddingVertical: 9,
+      paddingHorizontal: 10,
+      borderRadius: 8,
+    },
+    navItemActive: { backgroundColor: c.accentSoft },
+    navDot: { width: 7, height: 7, borderRadius: 4 },
+    navText: { flex: 1, color: c.textMuted, fontSize: 14, fontWeight: '500' },
+    navTextActive: { color: c.text, fontWeight: '600' },
+    navCount: { color: c.textFaint, fontSize: 12, fontWeight: '600' },
+    sidebarFooter: { gap: 14, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 14 },
+    userRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+    avatar: {
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      backgroundColor: c.accentSoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    avatarText: { color: c.accent, fontSize: 11, fontWeight: '700' },
+    userName: { flex: 1, color: c.text, fontSize: 13, fontWeight: '600' },
+    logoutLink: { color: c.textMuted, fontSize: 13, fontWeight: '600' },
+    desktopMain: { padding: 28, paddingBottom: 48, maxWidth: 1180, width: '100%' },
+
+    // Koka
+    mobileHeader: { marginBottom: 16, gap: 14 },
+    mobileTopBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    brandMobile: { marginBottom: 0, paddingHorizontal: 0 },
+    titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 },
+    date: { color: c.textFaint, fontSize: 13, marginBottom: 2 },
+    greeting: { color: c.text, fontSize: 22, fontWeight: '700', letterSpacing: -0.3 },
+    headerActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    primaryButton: {
+      backgroundColor: c.primary,
+      paddingVertical: 10,
+      paddingHorizontal: 16,
+      borderRadius: 10,
+      alignItems: 'center',
+    },
+    primaryButtonText: { color: c.primaryText, fontSize: 14, fontWeight: '700' },
+    ghostButton: {
+      height: 34,
+      justifyContent: 'center',
+      paddingHorizontal: 10,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.surface,
+    },
+    ghostButtonText: { color: c.text, fontSize: 13, fontWeight: '600' },
+    retry: { marginTop: 16 },
+
+    // KPI
+    kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 18 },
+    kpi: {
+      flexGrow: 1,
+      flexBasis: 140,
+      backgroundColor: c.surface,
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: 12,
+      paddingVertical: 12,
+      paddingHorizontal: 14,
+    },
+    kpiLabel: { color: c.textFaint, fontSize: 12, fontWeight: '500' },
+    kpiValue: { fontSize: 24, fontWeight: '700', marginTop: 2, letterSpacing: -0.5 },
+
+    // Veprime te shpejta
+    quick: { marginBottom: 18 },
+    sectionLabel: { color: c.textMuted, fontSize: 13, fontWeight: '600', marginBottom: 8 },
+    quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    quickButton: {
+      flexGrow: 1,
+      flexBasis: 140,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 9,
+      backgroundColor: c.surface,
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: 10,
+      paddingVertical: 11,
+      paddingHorizontal: 12,
+    },
+    quickDot: { width: 8, height: 8, borderRadius: 4 },
+    quickText: { flex: 1, color: c.text, fontSize: 14, fontWeight: '600' },
+    quickPlus: { color: c.textFaint, fontSize: 16, fontWeight: '600' },
+
+    // Filtrat
+    tabsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 10,
+      marginBottom: 10,
+      flexWrap: 'wrap',
+    },
+    tabs: {
+      flexShrink: 1,
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 4,
+      backgroundColor: c.surfaceAlt,
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: 10,
+      padding: 3,
+    },
+    tab: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 7 },
+    tabActive: { backgroundColor: c.surface, shadowColor: c.shadow, shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+    tabText: { color: c.textMuted, fontSize: 13, fontWeight: '600' },
+    tabTextActive: { color: c.text },
+    tabCount: { color: c.textFaint, fontWeight: '500' },
+    refreshText: { color: c.accent, fontSize: 13, fontWeight: '600' },
+
+    // Tabela (laptop)
+    table: { backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 12, overflow: 'hidden' },
+    tr: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 16, gap: 12 },
+    trBorder: { borderBottomWidth: 1, borderBottomColor: c.borderSoft },
+    thead: { backgroundColor: c.surfaceAlt, borderBottomWidth: 1, borderBottomColor: c.border, paddingVertical: 9 },
+    th: { color: c.textFaint, fontSize: 12, fontWeight: '600' },
+    td: { color: c.textMuted, fontSize: 14 },
+    colRoom: { width: 80 },
+    colDesc: { flex: 1 },
+    colStatus: { width: 130 },
+    colPrio: { width: 90 },
+    colTime: { width: 70 },
+    colAction: { width: 110, alignItems: 'flex-end' },
+    roomCell: { color: c.text, fontSize: 15, fontWeight: '700' },
+    timeCell: { color: c.textFaint, fontSize: 12, fontWeight: '500' },
+
+    // Etiketat
+    pill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'flex-start',
+      gap: 6,
+      paddingVertical: 3,
+      paddingHorizontal: 9,
+      borderRadius: 999,
+    },
+    pillDot: { width: 6, height: 6, borderRadius: 3 },
+    pillText: { fontSize: 12, fontWeight: '600' },
+    prio: { fontSize: 13, fontWeight: '500' },
+    doneButton: {
+      paddingVertical: 6,
+      paddingHorizontal: 11,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.surface,
+      minWidth: 84,
+      alignItems: 'center',
+    },
+    doneButtonText: { color: c.success, fontSize: 12, fontWeight: '700' },
+
+    // Telefon
+    mobileList: { padding: 16, paddingBottom: 110 },
+    mobileRow: {
+      backgroundColor: c.surface,
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: 12,
+      padding: 14,
+      marginBottom: 8,
+    },
+    mobileRowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+    mobileDesc: { color: c.textMuted, fontSize: 14, marginTop: 2, lineHeight: 20 },
+    mobileMeta: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
+    fabWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingBottom: 14 },
+    fab: {
+      backgroundColor: c.primary,
+      paddingVertical: 15,
+      borderRadius: 12,
+      alignItems: 'center',
+      shadowColor: c.shadow,
+      shadowOpacity: 0.2,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 4 },
+      elevation: 5,
+    },
+
+    // Dritarja e konfirmimit
+    modalBackdrop: {
+      flex: 1,
+      backgroundColor: 'rgba(8, 20, 33, 0.55)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 24,
+    },
+    modalCard: {
+      width: '100%',
+      maxWidth: 380,
+      backgroundColor: c.surface,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: c.border,
+      padding: 22,
+      alignItems: 'center',
+    },
+    modalIcon: {
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      backgroundColor: c.successSoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 12,
+    },
+    modalIconText: { color: c.success, fontSize: 22, fontWeight: '800' },
+    modalTitle: { color: c.text, fontSize: 18, fontWeight: '700', textAlign: 'center' },
+    modalRoom: { color: c.text, fontSize: 14, fontWeight: '600', marginTop: 8, textAlign: 'center' },
+    modalBody: { color: c.textMuted, fontSize: 14, lineHeight: 20, marginTop: 6, textAlign: 'center' },
+    modalActions: { flexDirection: 'row', gap: 10, marginTop: 20, alignSelf: 'stretch' },
+    modalButton: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },
+    successButton: { backgroundColor: c.success, borderRadius: 10 },
+    successButtonText: { color: c.onSuccess, fontSize: 14, fontWeight: '700' },
+
+    // Gjendjet
+    stateBox: { alignItems: 'center', paddingVertical: 36, paddingHorizontal: 24 },
+    stateTitle: { color: c.text, fontSize: 16, fontWeight: '700' },
+  });

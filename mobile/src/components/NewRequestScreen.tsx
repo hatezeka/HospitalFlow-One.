@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -15,7 +15,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { supabase } from '../../lib/supabase';
-import { HF, Radius } from '@/constants/theme';
+import { Radius } from '@/constants/theme';
+import { useTema, type Ngjyrat } from '@/tema/tema';
+import { ButoniTemes } from '@/tema/ButoniTemes';
 import { useGjuha } from '@/i18n/gjuha';
 import type { CelesiTekstit } from '@/i18n/teksti';
 
@@ -50,6 +52,8 @@ export default function NewRequestScreen({
   llojiFillestar,
 }: Props) {
   const { t } = useGjuha();
+  const { c } = useTema();
+  const styles = useMemo(() => krijoStilet(c), [c]);
   const [dhoma, setDhoma] = useState('');
   const [pershkrimi, setPershkrimi] = useState(() => {
     const l = LLOJET.find((x) => x.id === llojiFillestar);
@@ -120,7 +124,8 @@ export default function NewRequestScreen({
           >
             <Text style={styles.backText}>←</Text>
           </Pressable>
-          <Text style={styles.title}>{t('new_title')}</Text>
+          <Text style={[styles.title, { flex: 1 }]}>{t('new_title')}</Text>
+          <ButoniTemes />
         </View>
 
         <ScrollView
@@ -131,7 +136,7 @@ export default function NewRequestScreen({
           <TextInput
             style={[styles.roomInput, dhoma.trim() !== '' && styles.roomInputActive]}
             placeholder="106"
-            placeholderTextColor={HF.placeholder}
+            placeholderTextColor={c.placeholder}
             value={dhoma}
             onChangeText={setDhoma}
             autoCapitalize="none"
@@ -192,7 +197,7 @@ export default function NewRequestScreen({
           <TextInput
             style={[styles.input, styles.textArea]}
             placeholder={t('desc_ph')}
-            placeholderTextColor={HF.placeholder}
+            placeholderTextColor={c.placeholder}
             value={pershkrimi}
             onChangeText={setPershkrimi}
             multiline
@@ -241,7 +246,7 @@ export default function NewRequestScreen({
             disabled={loading}
           >
             {loading ? (
-              <ActivityIndicator color={HF.onAccent} />
+              <ActivityIndicator color={c.onAccent} />
             ) : (
               <Text style={styles.submitText}>{t('send')}</Text>
             )}
@@ -260,10 +265,11 @@ export default function NewRequestScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const krijoStilet = (c: Ngjyrat) =>
+  StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: HF.background,
+    backgroundColor: c.background,
   },
   topBar: {
     flexDirection: 'row',
@@ -277,19 +283,19 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: Radius.md,
-    backgroundColor: HF.surface,
+    backgroundColor: c.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   backText: {
     fontSize: 20,
-    color: HF.text,
+    color: c.text,
     fontWeight: '700',
   },
   title: {
     fontSize: 22,
     fontWeight: '700',
-    color: HF.text,
+    color: c.text,
   },
   content: {
     padding: 18,
@@ -298,24 +304,24 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: HF.textMuted,
+    color: c.textMuted,
     marginBottom: 8,
     marginTop: 6,
   },
   roomInput: {
-    backgroundColor: HF.surface,
+    backgroundColor: c.surface,
     borderRadius: Radius.lg,
     borderWidth: 1.5,
-    borderColor: HF.border,
+    borderColor: c.border,
     paddingVertical: 14,
     fontSize: 28,
     fontWeight: '700',
     textAlign: 'center',
-    color: HF.text,
+    color: c.text,
     marginBottom: 10,
   },
   roomInputActive: {
-    borderColor: HF.accent,
+    borderColor: c.accent,
   },
   chipsRow: {
     flexDirection: 'row',
@@ -326,25 +332,25 @@ const styles = StyleSheet.create({
   },
   chipsHint: {
     fontSize: 13,
-    color: HF.textMuted,
+    color: c.textMuted,
     marginRight: 2,
   },
   roomChip: {
-    backgroundColor: HF.accentSoft,
+    backgroundColor: c.accentSoft,
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: Radius.pill,
   },
   roomChipActive: {
-    backgroundColor: HF.accent,
+    backgroundColor: c.accent,
   },
   roomChipText: {
-    color: HF.accent,
+    color: c.accent,
     fontWeight: '600',
     fontSize: 14,
   },
   roomChipTextActive: {
-    color: HF.onAccent,
+    color: c.onAccent,
   },
   typeGrid: {
     flexDirection: 'row',
@@ -359,39 +365,39 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: HF.surface,
+    backgroundColor: c.surface,
     paddingVertical: 14,
     borderRadius: Radius.md,
   },
   typeButtonActive: {
-    backgroundColor: HF.primary,
+    backgroundColor: c.primary,
   },
   typeSymbol: {
     fontSize: 16,
-    color: HF.accent,
+    color: c.accent,
   },
   typeText: {
     fontSize: 15,
     fontWeight: '600',
-    color: HF.text,
+    color: c.text,
   },
   typeTextActive: {
     color: '#FFFFFF',
   },
   input: {
-    backgroundColor: HF.surface,
+    backgroundColor: c.surface,
     borderRadius: Radius.md,
     padding: 14,
     fontSize: 16,
     marginBottom: 12,
-    color: HF.text,
+    color: c.text,
   },
   textArea: {
     minHeight: 90,
   },
   segment: {
     flexDirection: 'row',
-    backgroundColor: HF.surface,
+    backgroundColor: c.surface,
     borderRadius: Radius.md,
     padding: 4,
     gap: 4,
@@ -404,30 +410,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   segmentActive: {
-    backgroundColor: HF.accentSoft,
+    backgroundColor: c.accentSoft,
   },
   segmentUrgent: {
-    backgroundColor: HF.dangerSoft,
+    backgroundColor: c.dangerSoft,
   },
   segmentText: {
     fontSize: 14,
     fontWeight: '600',
-    color: HF.textMuted,
+    color: c.textMuted,
   },
   segmentActiveText: {
-    color: HF.accent,
+    color: c.accent,
   },
   segmentUrgentText: {
-    color: HF.danger,
+    color: c.danger,
   },
   submitButton: {
-    backgroundColor: HF.accent,
+    backgroundColor: c.accent,
     paddingVertical: 17,
     borderRadius: Radius.lg,
     alignItems: 'center',
   },
   submitText: {
-    color: HF.onAccent,
+    color: c.onAccent,
     fontSize: 16,
     fontWeight: '700',
   },
@@ -436,7 +442,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cancelText: {
-    color: HF.textMuted,
+    color: c.textMuted,
     fontSize: 15,
   },
   pressed: {

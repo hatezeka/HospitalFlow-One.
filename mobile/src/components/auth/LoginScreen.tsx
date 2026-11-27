@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -13,7 +13,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../../../lib/supabase';
-import { HF, Radius } from '@/constants/theme';
+import { Radius } from '@/constants/theme';
+import { useTema, type Ngjyrat } from '@/tema/tema';
+import { ButoniTemes } from '@/tema/ButoniTemes';
+import { Logo } from '@/components/Logo';
 import { useGjuha } from '@/i18n/gjuha';
 import { ZgjedhesiGjuhes } from '@/i18n/ZgjedhesiGjuhes';
 
@@ -25,6 +28,8 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const { t } = useGjuha();
+  const { c } = useTema();
+  const styles = useMemo(() => krijoStilet(c), [c]);
 
   const isSignup = mode === 'signup';
 
@@ -92,14 +97,17 @@ export default function LoginScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.langRow}>
-            <ZgjedhesiGjuhes />
+            <ZgjedhesiGjuhes mbiSfondTeErret />
+            <ButoniTemes mbiSfondTeErret />
           </View>
 
           <View style={styles.header}>
-            <View style={styles.logoBadge}>
-              <Text style={styles.logoBadgeText}>HF</Text>
+            <View style={styles.logoWrap}>
+              <Logo size={68} />
             </View>
-            <Text style={styles.logo}>HospitalFlow One</Text>
+            <Text style={styles.logo}>
+              HospitalFlow <Text style={styles.logoOne}>One</Text>
+            </Text>
             <Text style={styles.subtitle}>
               {isSignup ? t('signup_subtitle') : t('login_subtitle')}
             </Text>
@@ -114,7 +122,7 @@ export default function LoginScreen() {
             <TextInput
               style={styles.input}
               placeholder="emri@spitali.com"
-              placeholderTextColor={HF.placeholder}
+              placeholderTextColor={c.placeholder}
               keyboardType="email-address"
               autoCapitalize="none"
               autoComplete="email"
@@ -128,7 +136,7 @@ export default function LoginScreen() {
               <TextInput
                 style={[styles.input, styles.passwordInput]}
                 placeholder={t('password_ph')}
-                placeholderTextColor={HF.placeholder}
+                placeholderTextColor={c.placeholder}
                 secureTextEntry={!showPassword}
                 autoComplete={isSignup ? 'new-password' : 'current-password'}
                 value={password}
@@ -152,7 +160,7 @@ export default function LoginScreen() {
                 <TextInput
                   style={styles.input}
                   placeholder={t('confirm_ph')}
-                  placeholderTextColor={HF.placeholder}
+                  placeholderTextColor={c.placeholder}
                   secureTextEntry={!showPassword}
                   autoComplete="new-password"
                   value={confirmPassword}
@@ -172,7 +180,7 @@ export default function LoginScreen() {
               disabled={loading}
             >
               {loading ? (
-                <ActivityIndicator color={HF.onAccent} />
+                <ActivityIndicator color={c.onAccent} />
               ) : (
                 <Text style={styles.buttonText}>
                   {isSignup ? t('signup_btn') : t('login_btn')}
@@ -202,10 +210,11 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const krijoStilet = (c: Ngjyrat) =>
+  StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: HF.primary,
+    backgroundColor: c.loginBg,
   },
   content: {
     flexGrow: 1,
@@ -216,24 +225,32 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   langRow: {
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 6,
     marginBottom: 12,
   },
   header: {
     alignItems: 'center',
     marginBottom: 28,
   },
+  logoOne: {
+    color: '#9FE1CB',
+  },
+  logoWrap: {
+    marginBottom: 14,
+  },
   logoBadge: {
     width: 64,
     height: 64,
     borderRadius: 22,
-    backgroundColor: HF.accent,
+    backgroundColor: c.accent,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
   },
   logoBadgeText: {
-    color: HF.onAccent,
+    color: c.onAccent,
     fontSize: 24,
     fontWeight: '800',
     letterSpacing: 1,
@@ -245,35 +262,35 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 15,
-    color: HF.primaryMuted,
+    color: '#A9C3D9',
     textAlign: 'center',
     marginTop: 6,
   },
   form: {
-    backgroundColor: HF.surface,
+    backgroundColor: c.surface,
     borderRadius: Radius.xl,
     padding: 22,
   },
   formTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: HF.text,
+    color: c.text,
     marginBottom: 18,
   },
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: HF.textMuted,
+    color: c.textMuted,
     marginBottom: 6,
   },
   input: {
-    backgroundColor: HF.background,
+    backgroundColor: c.background,
     borderRadius: Radius.md,
     paddingVertical: 14,
     paddingHorizontal: 14,
     fontSize: 16,
     marginBottom: 16,
-    color: HF.text,
+    color: c.text,
   },
   passwordRow: {
     justifyContent: 'center',
@@ -287,12 +304,12 @@ const styles = StyleSheet.create({
     top: 14,
   },
   showText: {
-    color: HF.accent,
+    color: c.accent,
     fontWeight: '600',
     fontSize: 14,
   },
   button: {
-    backgroundColor: HF.accent,
+    backgroundColor: c.accent,
     paddingVertical: 16,
     borderRadius: Radius.md,
     alignItems: 'center',
@@ -305,7 +322,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   buttonText: {
-    color: HF.onAccent,
+    color: c.onAccent,
     fontSize: 16,
     fontWeight: '700',
   },
@@ -314,11 +331,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   switchMuted: {
-    color: HF.textMuted,
+    color: c.textMuted,
     fontSize: 14,
   },
   switchText: {
-    color: HF.accent,
+    color: c.accent,
     fontWeight: '700',
   },
 });

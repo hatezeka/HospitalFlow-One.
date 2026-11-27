@@ -5,6 +5,7 @@ import { ActivityIndicator, View, useColorScheme } from 'react-native';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { SesioniProvider, useSesioni } from '@/providers/sesioni';
 import { GjuhaProvider } from '@/i18n/gjuha';
+import { TemaProvider } from '@/tema/tema';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -38,12 +39,14 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <GjuhaProvider>
-        <SesioniProvider>
-          <AnimatedSplashOverlay />
-          <ProtectedNavigation />
-        </SesioniProvider>
-      </GjuhaProvider>
+      <TemaProvider>
+        <GjuhaProvider>
+          <SesioniProvider>
+            <AnimatedSplashOverlay />
+            <ProtectedNavigation />
+          </SesioniProvider>
+        </GjuhaProvider>
+      </TemaProvider>
     </ThemeProvider>
   );
 }
