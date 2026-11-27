@@ -18,7 +18,8 @@ export const supabase = createClient(
   supabaseKey,
   {
     auth: {
-      storage: localStorage,
+      // Web-i parapergatitet ne Node, ku nuk ka localStorage.
+      storage: typeof localStorage === 'undefined' ? undefined : localStorage,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,

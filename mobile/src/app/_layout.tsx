@@ -1,9 +1,10 @@
-﻿import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { ActivityIndicator, View, useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { SesioniProvider, useSesioni } from '@/providers/sesioni';
+import { GjuhaProvider } from '@/i18n/gjuha';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -37,10 +38,12 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <SesioniProvider>
-        <AnimatedSplashOverlay />
-        <ProtectedNavigation />
-      </SesioniProvider>
+      <GjuhaProvider>
+        <SesioniProvider>
+          <AnimatedSplashOverlay />
+          <ProtectedNavigation />
+        </SesioniProvider>
+      </GjuhaProvider>
     </ThemeProvider>
   );
 }

@@ -16,6 +16,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { supabase } from '../../lib/supabase';
 import { HF, Radius } from '@/constants/theme';
+import { useGjuha } from '@/i18n/gjuha';
+import type { CelesiTekstit } from '@/i18n/teksti';
 
 type Prioriteti = 'ulet' | 'normal' | 'larte';
 
@@ -23,41 +25,48 @@ type Props = {
   onSuccess: () => void;
   onCancel: () => void;
   dhomatEFundit?: string[];
+  /** Lloji i zgjedhur nga butonat e shpejte te kryefaqes. */
+  llojiFillestar?: string;
 };
 
 // Zgjedhje te shpejta: mbushin pershkrimin me nje prekje
-const LLOJET = [
-  { simboli: '✦', label: 'Pastrim', tekst: 'Pastrim i plotë i dhomës' },
-  { simboli: '▭', label: 'Çarçafë', tekst: 'Ndërrim i çarçafëve' },
-  { simboli: '◍', label: 'Derdhje', tekst: 'Pastrim i një derdhjeje në dysheme' },
-  { simboli: '⌫', label: 'Mbeturina', tekst: 'Zbrazje e mbeturinave' },
-] as const;
+const LLOJET: { id: string; simboli: string; label: CelesiTekstit; tekst: CelesiTekstit }[] = [
+  { id: 'pastrim', simboli: '✦', label: 'type_cleaning', tekst: 'desc_cleaning' },
+  { id: 'carcafe', simboli: '▭', label: 'type_sheets', tekst: 'desc_sheets' },
+  { id: 'derdhje', simboli: '◍', label: 'type_spill', tekst: 'desc_spill' },
+  { id: 'mbeturina', simboli: '⌫', label: 'type_trash', tekst: 'desc_trash' },
+];
 
-const PRIORITETET = [
-  { value: 'ulet', label: 'I ulët' },
-  { value: 'normal', label: 'Normal' },
-  { value: 'larte', label: 'I lartë' },
-] as const;
+const PRIORITETET: { value: Prioriteti; label: CelesiTekstit }[] = [
+  { value: 'ulet', label: 'prio_ulet' },
+  { value: 'normal', label: 'prio_normal' },
+  { value: 'larte', label: 'prio_larte' },
+];
 
 export default function NewRequestScreen({
   onSuccess,
   onCancel,
   dhomatEFundit = [],
+  llojiFillestar,
 }: Props) {
+  const { t } = useGjuha();
   const [dhoma, setDhoma] = useState('');
-  const [pershkrimi, setPershkrimi] = useState('');
+  const [pershkrimi, setPershkrimi] = useState(() => {
+    const l = LLOJET.find((x) => x.id === llojiFillestar);
+    return l ? t(l.tekst) : '';
+  });
   const [prioriteti, setPrioriteti] =
     useState<Prioriteti>('normal');
   const [loading, setLoading] = useState(false);
 
   const dergoKerkesen = async () => {
     if (!dhoma.trim()) {
-      Alert.alert('Gabim', 'Shkruaj numrin e dhomës.');
+      Alert.alert(t('err_title'), t('err_room'));
       return;
     }
 
     if (!pershkrimi.trim()) {
-      Alert.alert('Gabim', 'Zgjidh llojin ose shkruaj përshkrimin e pastrimit.');
+      Alert.alert(t('err_title'), t('err_desc'));
       return;
     }
 
@@ -81,7 +90,7 @@ export default function NewRequestScreen({
       setPershkrimi('');
       setPrioriteti('normal');
 
-      Alert.alert('Sukses', 'Kërkesa u regjistrua me sukses!');
+      Alert.alert(t('sent_title'), t('sent_body'));
 
       onSuccess();
     } catch (error) {
@@ -90,7 +99,7 @@ export default function NewRequestScreen({
           ? error.message
           : 'Nuk u arrit të regjistrohej kërkesa.';
 
-      Alert.alert('Gabim gjatë regjistrimit', message);
+      Alert.alert(t('send_failed'), message);
     } finally {
       setLoading(false);
     }
@@ -111,14 +120,14 @@ export default function NewRequestScreen({
           >
             <Text style={styles.backText}>←</Text>
           </Pressable>
-          <Text style={styles.title}>Kërkesë e re</Text>
+          <Text style={styles.title}>{t('new_title')}</Text>
         </View>
 
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
         >
-          <Text style={styles.label}>Numri i dhomës</Text>
+          <Text style={styles.label}>{t('room_number')}</Text>
           <TextInput
             style={[styles.roomInput, dhoma.trim() !== '' && styles.roomInputActive]}
             placeholder="106"
@@ -132,7 +141,7 @@ export default function NewRequestScreen({
 
           {dhomatEFundit.length > 0 && (
             <View style={styles.chipsRow}>
-              <Text style={styles.chipsHint}>Së fundi:</Text>
+              <Text style={styles.chipsHint}>{t('recent')}</Text>
               {dhomatEFundit.map((d) => (
                 <Pressable
                   key={d}
@@ -153,36 +162,36 @@ export default function NewRequestScreen({
             </View>
           )}
 
-          <Text style={styles.label}>Çfarë duhet?</Text>
+          <Text style={styles.label}>{t('what_needed')}</Text>
           <View style={styles.typeGrid}>
             {LLOJET.map((lloji) => {
-              const aktiv = pershkrimi === lloji.tekst;
+              const aktiv = pershkrimi === t(lloji.tekst);
               return (
                 <Pressable
-                  key={lloji.label}
+                  key={lloji.id}
                   style={({ pressed }) => [
                     styles.typeButton,
                     aktiv && styles.typeButtonActive,
                     pressed && styles.pressed,
                   ]}
-                  onPress={() => setPershkrimi(lloji.tekst)}
+                  onPress={() => setPershkrimi(t(lloji.tekst))}
                   disabled={loading}
                 >
                   <Text style={[styles.typeSymbol, aktiv && styles.typeTextActive]}>
                     {lloji.simboli}
                   </Text>
                   <Text style={[styles.typeText, aktiv && styles.typeTextActive]}>
-                    {lloji.label}
+                    {t(lloji.label)}
                   </Text>
                 </Pressable>
               );
             })}
           </View>
 
-          <Text style={styles.label}>Përshkrimi</Text>
+          <Text style={styles.label}>{t('description')}</Text>
           <TextInput
             style={[styles.input, styles.textArea]}
-            placeholder="Zgjidh më lart ose shkruaj vetë..."
+            placeholder={t('desc_ph')}
             placeholderTextColor={HF.placeholder}
             value={pershkrimi}
             onChangeText={setPershkrimi}
@@ -192,7 +201,7 @@ export default function NewRequestScreen({
             editable={!loading}
           />
 
-          <Text style={styles.label}>Prioriteti</Text>
+          <Text style={styles.label}>{t('priority')}</Text>
           <View style={styles.segment}>
             {PRIORITETET.map((item) => {
               const aktiv = prioriteti === item.value;
@@ -215,7 +224,7 @@ export default function NewRequestScreen({
                     ]}
                   >
                     {urgjent ? '! ' : ''}
-                    {item.label}
+                    {t(item.label)}
                   </Text>
                 </Pressable>
               );
@@ -234,7 +243,7 @@ export default function NewRequestScreen({
             {loading ? (
               <ActivityIndicator color={HF.onAccent} />
             ) : (
-              <Text style={styles.submitText}>Dërgo kërkesën  ➤</Text>
+              <Text style={styles.submitText}>{t('send')}</Text>
             )}
           </Pressable>
 
@@ -243,7 +252,7 @@ export default function NewRequestScreen({
             onPress={onCancel}
             disabled={loading}
           >
-            <Text style={styles.cancelText}>Anulo</Text>
+            <Text style={styles.cancelText}>{t('cancel')}</Text>
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>

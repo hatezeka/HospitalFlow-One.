@@ -14,6 +14,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../../../lib/supabase';
 import { HF, Radius } from '@/constants/theme';
+import { useGjuha } from '@/i18n/gjuha';
+import { ZgjedhesiGjuhes } from '@/i18n/ZgjedhesiGjuhes';
 
 export default function LoginScreen() {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
@@ -22,6 +24,7 @@ export default function LoginScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const { t } = useGjuha();
 
   const isSignup = mode === 'signup';
 
@@ -29,17 +32,17 @@ export default function LoginScreen() {
     const cleanEmail = email.trim().toLowerCase();
 
     if (!cleanEmail || !password) {
-      Alert.alert('Gabim', 'Plotëso emailin dhe fjalëkalimin.');
+      Alert.alert(t('err_title'), t('err_fill'));
       return;
     }
 
     if (isSignup && password.length < 6) {
-      Alert.alert('Gabim', 'Fjalëkalimi duhet të ketë të paktën 6 karaktere.');
+      Alert.alert(t('err_title'), t('err_min'));
       return;
     }
 
     if (isSignup && password !== confirmPassword) {
-      Alert.alert('Gabim', 'Fjalëkalimet nuk përputhen.');
+      Alert.alert(t('err_title'), t('err_match'));
       return;
     }
 
@@ -55,12 +58,9 @@ export default function LoginScreen() {
         if (error) throw error;
 
         if (data.session) {
-          Alert.alert('Sukses', 'Llogaria u krijua me sukses!');
+          Alert.alert(t('success_title'), t('account_created'));
         } else {
-          Alert.alert(
-            'Kontrollo emailin',
-            'Nëse regjistrimi u pranua, kontrollo emailin për konfirmim para hyrjes.'
-          );
+          Alert.alert(t('check_email_title'), t('check_email_body'));
           setMode('login');
         }
       } else {
@@ -73,8 +73,8 @@ export default function LoginScreen() {
       }
     } catch (error) {
       Alert.alert(
-        'Gabim',
-        error instanceof Error ? error.message : 'Veprimi dështoi.'
+        t('err_title'),
+        error instanceof Error ? error.message : t('action_failed')
       );
     } finally {
       setLoading(false);
@@ -91,24 +91,26 @@ export default function LoginScreen() {
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
         >
+          <View style={styles.langRow}>
+            <ZgjedhesiGjuhes />
+          </View>
+
           <View style={styles.header}>
             <View style={styles.logoBadge}>
               <Text style={styles.logoBadgeText}>HF</Text>
             </View>
             <Text style={styles.logo}>HospitalFlow One</Text>
             <Text style={styles.subtitle}>
-              {isSignup
-                ? 'Krijo llogarinë tënde'
-                : 'Dhoma e pastër, me një prekje'}
+              {isSignup ? t('signup_subtitle') : t('login_subtitle')}
             </Text>
           </View>
 
           <View style={styles.form}>
             <Text style={styles.formTitle}>
-              {isSignup ? 'Regjistrohu' : 'Identifikohu'}
+              {isSignup ? t('signup_title') : t('login_title')}
             </Text>
 
-            <Text style={styles.label}>Email</Text>
+            <Text style={styles.label}>{t('email')}</Text>
             <TextInput
               style={styles.input}
               placeholder="emri@spitali.com"
@@ -121,11 +123,11 @@ export default function LoginScreen() {
               editable={!loading}
             />
 
-            <Text style={styles.label}>Fjalëkalimi</Text>
+            <Text style={styles.label}>{t('password')}</Text>
             <View style={styles.passwordRow}>
               <TextInput
                 style={[styles.input, styles.passwordInput]}
-                placeholder="Shkruaj fjalëkalimin"
+                placeholder={t('password_ph')}
                 placeholderTextColor={HF.placeholder}
                 secureTextEntry={!showPassword}
                 autoComplete={isSignup ? 'new-password' : 'current-password'}
@@ -139,17 +141,17 @@ export default function LoginScreen() {
                 hitSlop={8}
               >
                 <Text style={styles.showText}>
-                  {showPassword ? 'Fshih' : 'Shfaq'}
+                  {showPassword ? t('hide') : t('show')}
                 </Text>
               </Pressable>
             </View>
 
             {isSignup && (
               <>
-                <Text style={styles.label}>Konfirmo fjalëkalimin</Text>
+                <Text style={styles.label}>{t('confirm_password')}</Text>
                 <TextInput
                   style={styles.input}
-                  placeholder="Përsërit fjalëkalimin"
+                  placeholder={t('confirm_ph')}
                   placeholderTextColor={HF.placeholder}
                   secureTextEntry={!showPassword}
                   autoComplete="new-password"
@@ -173,7 +175,7 @@ export default function LoginScreen() {
                 <ActivityIndicator color={HF.onAccent} />
               ) : (
                 <Text style={styles.buttonText}>
-                  {isSignup ? 'Krijo llogarinë' : 'Hyr  →'}
+                  {isSignup ? t('signup_btn') : t('login_btn')}
                 </Text>
               )}
             </Pressable>
@@ -187,9 +189,9 @@ export default function LoginScreen() {
               }}
             >
               <Text style={styles.switchMuted}>
-                {isSignup ? 'Ke llogari? ' : 'Nuk ke llogari? '}
+                {isSignup ? t('have_account') : t('no_account')}
                 <Text style={styles.switchText}>
-                  {isSignup ? 'Identifikohu' : 'Regjistrohu'}
+                  {isSignup ? t('login_title') : t('signup_title')}
                 </Text>
               </Text>
             </Pressable>
@@ -212,6 +214,10 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 480,
     alignSelf: 'center',
+  },
+  langRow: {
+    alignItems: 'flex-end',
+    marginBottom: 12,
   },
   header: {
     alignItems: 'center',

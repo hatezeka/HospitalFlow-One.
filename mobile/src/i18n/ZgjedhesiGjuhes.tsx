@@ -1,0 +1,193 @@
+import { useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { HF, Radius } from '@/constants/theme';
+
+import { useGjuha } from './gjuha';
+import { GJUHET } from './teksti';
+
+/**
+ * Zgjedhesi i gjuhes: nje buton i vogel (per sfond navy) qe hap
+ * listen me te gjitha gjuhet.
+ */
+export function ZgjedhesiGjuhes() {
+  const { gjuha, ndrysho } = useGjuha();
+  const [hapur, setHapur] = useState(false);
+  const [kerko, setKerko] = useState('');
+  const aktuale = GJUHET.find((g) => g.kodi === gjuha) ?? GJUHET[0];
+
+  const fjala = kerko.trim().toLowerCase();
+  const teFiltruara = fjala
+    ? GJUHET.filter((g) =>
+        [g.emri, g.shqip, g.shkurt].some((v) => v.toLowerCase().includes(fjala))
+      )
+    : GJUHET;
+
+  const mbyll = () => {
+    setHapur(false);
+    setKerko('');
+  };
+
+  return (
+    <>
+      <Pressable
+        style={({ pressed }) => [s.button, pressed && s.pressed]}
+        onPress={() => setHapur(true)}
+        accessibilityRole="button"
+        accessibilityLabel={`Gjuha: ${aktuale.emri}`}
+        hitSlop={6}
+      >
+        <Text style={s.buttonText}>🌐 {aktuale.shkurt} ▾</Text>
+      </Pressable>
+
+      <Modal visible={hapur} transparent animationType="fade" onRequestClose={mbyll}>
+        <View style={s.backdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={mbyll} />
+          <View style={s.sheet}>
+            <Text style={s.sheetTitle}>🌐</Text>
+            <TextInput
+              style={s.search}
+              placeholder="🔍  Gjuha / Language"
+              placeholderTextColor={HF.placeholder}
+              value={kerko}
+              onChangeText={setKerko}
+              autoCorrect={false}
+              autoCapitalize="none"
+            />
+            <ScrollView style={s.list} keyboardShouldPersistTaps="handled">
+              {teFiltruara.map((g) => {
+                const aktiv = g.kodi === gjuha;
+                return (
+                  <Pressable
+                    key={g.kodi}
+                    style={({ pressed }) => [s.row, aktiv && s.rowActive, pressed && s.pressed]}
+                    onPress={() => {
+                      ndrysho(g.kodi);
+                      mbyll();
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: aktiv }}
+                  >
+                    <View style={[s.code, aktiv && s.codeActive]}>
+                      <Text style={[s.codeText, aktiv && s.codeTextActive]}>{g.shkurt}</Text>
+                    </View>
+                    <View style={s.names}>
+                      <Text style={[s.name, aktiv && s.nameActive]}>{g.emri}</Text>
+                      {g.kodi !== 'sq' ? <Text style={s.nameSq}>{g.shqip}</Text> : null}
+                    </View>
+                    {aktiv ? <Text style={s.check}>✓</Text> : null}
+                  </Pressable>
+                );
+              })}
+              {teFiltruara.length === 0 ? <Text style={s.none}>—</Text> : null}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+const s = StyleSheet.create({
+  button: {
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: Radius.pill,
+  },
+  buttonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  pressed: {
+    opacity: 0.8,
+  },
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 47, 71, 0.45)',
+    justifyContent: 'center',
+    padding: 28,
+  },
+  sheet: {
+    backgroundColor: HF.surface,
+    borderRadius: Radius.xl,
+    padding: 14,
+    width: '100%',
+    maxWidth: 360,
+    alignSelf: 'center',
+  },
+  sheetTitle: {
+    fontSize: 22,
+    textAlign: 'center',
+    marginBottom: 6,
+  },
+  search: {
+    backgroundColor: HF.background,
+    borderRadius: Radius.md,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    fontSize: 15,
+    color: HF.text,
+    marginBottom: 8,
+  },
+  list: {
+    maxHeight: 420,
+  },
+  names: {
+    flex: 1,
+  },
+  nameSq: {
+    fontSize: 12,
+    color: HF.textMuted,
+    marginTop: 1,
+  },
+  none: {
+    textAlign: 'center',
+    color: HF.textMuted,
+    paddingVertical: 16,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    borderRadius: Radius.md,
+  },
+  rowActive: {
+    backgroundColor: HF.accentSoft,
+  },
+  code: {
+    width: 38,
+    height: 30,
+    borderRadius: Radius.sm,
+    backgroundColor: HF.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  codeActive: {
+    backgroundColor: HF.accent,
+  },
+  codeText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: HF.textMuted,
+  },
+  codeTextActive: {
+    color: HF.onAccent,
+  },
+  name: {
+    fontSize: 16,
+    color: HF.text,
+    fontWeight: '600',
+  },
+  nameActive: {
+    color: HF.accent,
+  },
+  check: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: HF.accent,
+  },
+});
