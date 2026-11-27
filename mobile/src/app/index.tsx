@@ -4,6 +4,8 @@ import type { Session } from '@supabase/supabase-js';
 
 import {
   ActivityIndicator,
+  Alert,
+  Platform,
   FlatList,
   Pressable,
   StyleSheet,
@@ -41,7 +43,8 @@ export default function HomeScreen() {
 
   const [showNewRequest, setShowNewRequest] = useState(false);
   const [llojiFillestar, setLlojiFillestar] = useState<string | undefined>();
-  const [filtri, setFiltri] = useState<Filtri>('te_gjitha');
+  const [filtri, setFiltri] = useState<Filtri>('aktive');
+  const [duke_kryer, setDukeKryer] = useState<string | null>(null);
   const { t } = useGjuha();
 
   // Roli nga tabela user_roles: undefined = ende po lexohet, null = pa rol.
@@ -203,6 +206,7 @@ export default function HomeScreen() {
   // Numrat per filtrat (llogariten nga te dhenat reale)
   const eshteUrgjente = (k: Kerkesa) => k.prioriteti === 'larte' && k.statusi !== 'perfunduar';
   const numrat: Record<Filtri, number> = {
+    aktive: kerkesat.filter((k) => k.statusi !== 'perfunduar').length,
     te_gjitha: kerkesat.length,
     urgjente: kerkesat.filter(eshteUrgjente).length,
     ne_pritje: kerkesat.filter((k) => k.statusi === 'ne_pritje').length,
@@ -210,7 +214,9 @@ export default function HomeScreen() {
   };
 
   const kerkesatEFiltruara = kerkesat.filter((k) =>
-    filtri === 'urgjente'
+    filtri === 'aktive'
+      ? k.statusi !== 'perfunduar'
+      : filtri === 'urgjente'
       ? eshteUrgjente(k)
       : filtri === 'ne_pritje'
         ? k.statusi === 'ne_pritje'
@@ -296,11 +302,33 @@ export default function HomeScreen() {
     ora < 12 ? t('greeting_morning') : ora < 18 ? t('greeting_afternoon') : t('greeting_evening');
 
   const FILTRAT: { value: Filtri; label: string; ngjyra: string }[] = [
-    { value: 'te_gjitha', label: t('filter_all'), ngjyra: HF.accent },
+    { value: 'aktive', label: t('filter_active'), ngjyra: HF.accent },
     { value: 'urgjente', label: t('filter_urgent'), ngjyra: HF.danger },
     { value: 'ne_pritje', label: t('filter_pending'), ngjyra: HF.warning },
     { value: 'kryer', label: t('filter_done'), ngjyra: HF.success },
+    { value: 'te_gjitha', label: t('filter_all'), ngjyra: HF.textMuted },
   ];
+
+  // Shenon kerkesen si te kryer (RLS lejon vetem pronarin). Pas konfirmimit
+  // kerkesa largohet nga lista "Aktive" dhe ruhet te "Kryer".
+  const shenoSiTeKryer = async (id: string) => {
+    const poKonfirmon = await konfirmo(t('done_title'), t('done_body'), t('yes_done'), t('no'));
+    if (!poKonfirmon) return;
+
+    setDukeKryer(id);
+    try {
+      const { error: gabimi } = await supabase
+        .from('kerkesat_pastrimit')
+        .update({ statusi: 'perfunduar' })
+        .eq('id', id);
+      if (gabimi) throw new Error(gabimi.message);
+      await merrKerkesat();
+    } catch (err) {
+      njofto(t('err_title'), err instanceof Error ? err.message : t('action_failed'));
+    } finally {
+      setDukeKryer(null);
+    }
+  };
 
   const koka = (
   <View style={styles.hero}>
@@ -476,6 +504,19 @@ export default function HomeScreen() {
                   </View>
                   <Text style={styles.dateSmall}>{oraEData(item.created_at)}</Text>
                 </View>
+                {item.statusi !== 'perfunduar' ? (
+                  <Pressable
+                    style={({ pressed }) => [styles.doneButton, pressed && styles.pressed]}
+                    onPress={() => void shenoSiTeKryer(item.id)}
+                    disabled={duke_kryer === item.id}
+                  >
+                    {duke_kryer === item.id ? (
+                      <ActivityIndicator size="small" color={HF.success} />
+                    ) : (
+                      <Text style={styles.doneButtonText}>{t('mark_done')}</Text>
+                    )}
+                  </Pressable>
+                ) : null}
               </View>
             </View>
           );
@@ -494,7 +535,32 @@ export default function HomeScreen() {
   );
 }
 
-type Filtri = 'te_gjitha' | 'urgjente' | 'ne_pritje' | 'kryer';
+type Filtri = 'aktive' | 'urgjente' | 'ne_pritje' | 'kryer' | 'te_gjitha';
+
+// Alert me butona nuk punon ne web, prandaj ne web perdoret window.confirm.
+function konfirmo(titulli: string, teksti: string, po: string, jo: string): Promise<boolean> {
+  if (Platform.OS === 'web') {
+    return Promise.resolve(window.confirm(`${titulli}
+
+${teksti}`));
+  }
+  return new Promise((resolve) => {
+    Alert.alert(titulli, teksti, [
+      { text: jo, style: 'cancel', onPress: () => resolve(false) },
+      { text: po, onPress: () => resolve(true) },
+    ]);
+  });
+}
+
+function njofto(titulli: string, teksti: string) {
+  if (Platform.OS === 'web') {
+    window.alert(`${titulli}
+
+${teksti}`);
+  } else {
+    Alert.alert(titulli, teksti);
+  }
+}
 
 // Butonat e shpejte; id perputhet me llojet te NewRequestScreen
 const LLOJET_E_SHPEJTA = [
@@ -795,6 +861,21 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 12,
     fontWeight: '600',
+  },
+  doneButton: {
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    backgroundColor: HF.successSoft,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: Radius.pill,
+    minWidth: 96,
+    alignItems: 'center',
+  },
+  doneButtonText: {
+    color: HF.success,
+    fontWeight: '700',
+    fontSize: 13,
   },
   dateSmall: {
     fontSize: 11,
