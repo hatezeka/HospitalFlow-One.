@@ -328,13 +328,15 @@ export default function HomeScreen() {
 
   // Shenon kerkesen si te kryer (RLS lejon vetem pronarin). Pas konfirmimit
   // kerkesa largohet nga lista "Aktive" dhe ruhet te "Kryer".
-  const shenoSiTeKryer = async (id: string) => {
+  // Ndryshon statusin e kerkeses (RLS lejon vetem pronarin):
+  // "perfunduar" e largon nga lista Aktive, "ne_pritje" e kthen mbrapsht.
+  const ndryshoStatusin = async (id: string, statusiIRi: 'perfunduar' | 'ne_pritje') => {
     setPerTuKryer(null);
     setDukeKryer(id);
     try {
       const { error: gabimi } = await supabase
         .from('kerkesat_pastrimit')
-        .update({ statusi: 'perfunduar' })
+        .update({ statusi: statusiIRi })
         .eq('id', id);
       if (gabimi) throw new Error(gabimi.message);
       await merrKerkesat();
@@ -375,7 +377,7 @@ export default function HomeScreen() {
             </Pressable>
             <Pressable
               style={({ pressed }) => [styles.successButton, styles.modalButton, pressed && styles.pressed]}
-              onPress={() => perTuKryer && void shenoSiTeKryer(perTuKryer.id)}
+              onPress={() => perTuKryer && void ndryshoStatusin(perTuKryer.id, 'perfunduar')}
             >
               <Text style={styles.successButtonText}>{t('yes_done')}</Text>
             </Pressable>
@@ -548,7 +550,19 @@ export default function HomeScreen() {
           <Text style={styles.doneButtonText}>{t('mark_done')}</Text>
         )}
       </Pressable>
-    ) : null;
+    ) : (
+      <Pressable
+        style={({ pressed }) => [styles.doneButton, pressed && styles.pressed]}
+        onPress={() => void ndryshoStatusin(item.id, 'ne_pritje')}
+        disabled={dukeKryer === item.id}
+      >
+        {dukeKryer === item.id ? (
+          <ActivityIndicator size="small" color={c.textMuted} />
+        ) : (
+          <Text style={styles.reopenButtonText}>{t('reopen')}</Text>
+        )}
+      </Pressable>
+    );
 
   const statusi = (item: Kerkesa) => {
     const p = pamjaEStatusit(item);
@@ -928,6 +942,7 @@ const krijoStilet = (c: Ngjyrat) =>
       alignItems: 'center',
     },
     doneButtonText: { color: c.success, fontSize: 12, fontWeight: '700' },
+    reopenButtonText: { color: c.textMuted, fontSize: 12, fontWeight: '700' },
 
     // Telefon
     mobileList: { padding: 16, paddingBottom: 110 },
