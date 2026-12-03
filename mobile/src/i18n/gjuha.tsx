@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 import type { ReactNode } from 'react';
 
 import { TEKSTET, type CelesiTekstit, type Gjuha } from './teksti';
+import { TEKSTET_M5, type CelesiM5 } from './tekstiM5';
 
 const CELESI_RUAJTJES = 'hf_gjuha';
 
@@ -18,7 +19,7 @@ type GjuhaContextType = {
   gjuha: Gjuha;
   ndrysho: (g: Gjuha) => void;
   /** Teksti per celesin, me zevendesim te {n}, {emri} etj. */
-  t: (celesi: CelesiTekstit, vlerat?: Record<string, string | number>) => string;
+  t: (celesi: CelesiTekstit | CelesiM5, vlerat?: Record<string, string | number>) => string;
 };
 
 const GjuhaContext = createContext<GjuhaContextType | null>(null);
@@ -36,8 +37,16 @@ export function GjuhaProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const t = useCallback(
-    (celesi: CelesiTekstit, vlerat?: Record<string, string | number>) => {
-      let teksti: string = TEKSTET[gjuha][celesi] ?? TEKSTET.sq[celesi];
+    (celesi: CelesiTekstit | CelesiM5, vlerat?: Record<string, string | number>) => {
+      let teksti: string;
+      if (celesi.startsWith('m5_')) {
+        // Moduli M5 ka shqip dhe anglisht; gjuhet e tjera perdorin anglishten.
+        const k = celesi as CelesiM5;
+        teksti = gjuha === 'sq' ? TEKSTET_M5.sq[k] : TEKSTET_M5.en[k];
+      } else {
+        const k = celesi as CelesiTekstit;
+        teksti = TEKSTET[gjuha][k] ?? TEKSTET.sq[k];
+      }
       if (vlerat) {
         for (const [k, v] of Object.entries(vlerat)) {
           teksti = teksti.replace(`{${k}}`, String(v));

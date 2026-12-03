@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -13,11 +12,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Radius } from '@/constants/theme';
+import { useGjuha } from '@/i18n/gjuha';
 import { useTema, type Ngjyrat } from '@/tema/tema';
 
 import { celesIRi, krijoKerkese, type Prioriteti } from './api';
-import { KATEGORITE, PRIORITETET } from './etiketat';
-import { Butoni, KokaEDetajit, Zgjedhjet, useStilet } from './ui';
+import { useEtiketat } from './etiketat';
+import { Butoni, KokaEDetajit, Zgjedhjet, njofto, useStilet } from './ui';
 
 /**
  * Kerkese e re per asistence (NU-02 / Workflow A).
@@ -33,6 +33,8 @@ export default function KerkeseERe({
   onSukses: () => void;
 }) {
   const { c } = useTema();
+  const { t } = useGjuha();
+  const { kategorite, prioritetet } = useEtiketat();
   const stilet = useStilet();
   const s = useMemo(() => krijoS(c), [c]);
   const [kategoria, setKategoria] = useState<string | null>(null);
@@ -48,17 +50,17 @@ export default function KerkeseERe({
 
   const dergo = async () => {
     if (!kategoria) {
-      Alert.alert('Mungon lloji', 'Zgjidh llojin e ndihmës.');
+      njofto(t('m5_missing_type'), t('m5_pick_help'));
       return;
     }
     if (!dhoma.trim()) {
-      Alert.alert('Mungon dhoma', 'Shkruaj numrin e dhomës.');
+      njofto(t('m5_missing_room'), t('m5_write_room'));
       return;
     }
     const teksti =
-      pershkrimi.trim() || KATEGORITE.find((k) => k.value === kategoria)?.label || '';
+      pershkrimi.trim() || kategorite.find((k) => k.value === kategoria)?.label || '';
     if (teksti.length < 3) {
-      Alert.alert('Mungon përshkrimi', 'Shkruaj një përshkrim të shkurtër.');
+      njofto(t('m5_missing_desc'), t('m5_write_desc'));
       return;
     }
 
@@ -73,10 +75,10 @@ export default function KerkeseERe({
         pacienti: ngaStafi ? pacienti.trim() || undefined : undefined,
         idempotence: celesi,
       });
-      Alert.alert('Kërkesa u dërgua', 'Infermierët e shohin tani në listë.');
+      njofto(t('m5_req_sent'), t('m5_req_sent_body'));
       onSukses();
     } catch (e) {
-      Alert.alert('Kërkesa nuk u dërgua', e instanceof Error ? e.message : 'Provo përsëri.');
+      njofto(t('m5_req_failed'), e instanceof Error ? e.message : t('m5_try_again'));
     } finally {
       setDuke(false);
     }
@@ -89,13 +91,13 @@ export default function KerkeseERe({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <KokaEDetajit
-          titulli={ngaStafi ? 'Kërkesë e re' : 'Kërko ndihmë'}
+          titulli={ngaStafi ? t('m5_new_title') : t('m5_ask_help_title')}
           onKthehu={onAnulo}
         />
         <ScrollView contentContainerStyle={stilet.scroll} keyboardShouldPersistTaps="handled">
-          <Text style={stilet.label}>Çfarë nevojitet?</Text>
+          <Text style={stilet.label}>{t('m5_what_needed')}</Text>
           <View style={s.grid}>
-            {KATEGORITE.map((k) => {
+            {kategorite.map((k) => {
               const aktiv = k.value === kategoria;
               return (
                 <Pressable
@@ -113,7 +115,7 @@ export default function KerkeseERe({
 
           <View style={s.row}>
             <View style={s.col}>
-              <Text style={stilet.label}>Dhoma</Text>
+              <Text style={stilet.label}>{t('m5_room')}</Text>
               <TextInput
                 style={[stilet.input, s.big]}
                 placeholder="106"
@@ -125,7 +127,7 @@ export default function KerkeseERe({
               />
             </View>
             <View style={s.col}>
-              <Text style={stilet.label}>Shtrati (opsional)</Text>
+              <Text style={stilet.label}>{t('m5_bed_opt')}</Text>
               <TextInput
                 style={[stilet.input, s.big]}
                 placeholder="B"
@@ -140,7 +142,7 @@ export default function KerkeseERe({
 
           {ngaStafi && (
             <>
-              <Text style={stilet.label}>Pacienti (vetëm etiketë testuese)</Text>
+              <Text style={stilet.label}>{t('m5_patient_label')}</Text>
               <TextInput
                 style={stilet.input}
                 placeholder="P-104"
@@ -151,14 +153,14 @@ export default function KerkeseERe({
                 autoCapitalize="characters"
                 editable={!duke}
               />
-              <Text style={s.hint}>Mos shkruaj emra realë pacientësh.</Text>
+              <Text style={s.hint}>{t('m5_no_real_names')}</Text>
             </>
           )}
 
-          <Text style={stilet.label}>Përshkrimi (opsional)</Text>
+          <Text style={stilet.label}>{t('m5_desc_opt')}</Text>
           <TextInput
             style={[stilet.input, stilet.textArea]}
-            placeholder="P.sh. Pacienti kërkon ndihmë për t'u ngritur"
+            placeholder={t('m5_desc_ph')}
             placeholderTextColor={c.placeholder}
             value={pershkrimi}
             onChangeText={setPershkrimi}
@@ -167,11 +169,11 @@ export default function KerkeseERe({
             editable={!duke}
           />
 
-          <Text style={stilet.label}>Prioriteti</Text>
-          <Zgjedhjet vlera={prioriteti} opsionet={PRIORITETET} onNdrysho={setPrioriteti} />
+          <Text style={stilet.label}>{t('m5_priority')}</Text>
+          <Zgjedhjet vlera={prioriteti} opsionet={prioritetet} onNdrysho={setPrioriteti} />
 
           <View style={s.submit}>
-            <Butoni titulli="Dërgo kërkesën  ➤" onPress={() => void dergo()} duke={duke} />
+            <Butoni titulli={t('m5_send_request')} onPress={() => void dergo()} duke={duke} />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

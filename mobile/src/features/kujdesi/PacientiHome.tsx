@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, View } from 'react-native';
 
+import { useGjuha } from '@/i18n/gjuha';
 import { useTema } from '@/tema/tema';
 
 import { merrKerkesat, type Kerkesa } from './api';
-import { statusiKerkeses, emriIKategorise, kohaMePare } from './etiketat';
+import { useEtiketat } from './etiketat';
 import {
   Bosh,
   ButoniPoshte,
@@ -32,6 +33,8 @@ export default function PacientiHome({
   onDil: () => void;
 }) {
   const { c } = useTema();
+  const { t } = useGjuha();
+  const { statusiKerkeses, emriIKategorise, kohaMePare } = useEtiketat();
   const stilet = useStilet();
   const [kerkesat, setKerkesat] = useState<Kerkesa[]>([]);
   const [duke, setDuke] = useState(true);
@@ -44,11 +47,11 @@ export default function PacientiHome({
       const te = await merrKerkesat();
       setKerkesat(te.filter((k) => k.krijuar_nga === userId));
     } catch (e) {
-      setGabim(e instanceof Error ? e.message : 'Leximi dështoi.');
+      setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
     } finally {
       setDuke(false);
     }
-  }, [userId]);
+  }, [userId, t]);
 
   useEffect(() => {
     void ngarko();
@@ -60,15 +63,15 @@ export default function PacientiHome({
   return (
     <View style={stilet.container}>
       <Hero
-        nentitulli="HospitalFlow One"
-        titulli={`Mirë se erdhe, ${emri}`}
+        nentitulli={t('m5_role_patient')}
+        titulli={t('m5_welcome', { emri })}
         inicialet={emri.slice(0, 2).toUpperCase() || 'PA'}
         onDil={onDil}
       />
       <Statistikat
         te={[
-          { vlera: duke ? '–' : aktive, label: 'Aktive', ngjyra: c.accent },
-          { vlera: duke ? '–' : kryer, label: 'Kryer', ngjyra: c.success },
+          { vlera: duke ? '–' : aktive, label: t('filter_active'), ngjyra: c.accent },
+          { vlera: duke ? '–' : kryer, label: t('filter_done'), ngjyra: c.success },
         ]}
       />
 
@@ -85,8 +88,8 @@ export default function PacientiHome({
           onRefresh={() => void ngarko()}
           ListEmptyComponent={
             <Bosh
-              titulli="Nuk ke kërkesa"
-              teksti="Shtyp “Kërko ndihmë” dhe infermieri do ta marrë kërkesën."
+              titulli={t('m5_no_requests')}
+              teksti={t('m5_patient_hint')}
             />
           }
           renderItem={({ item }) => {
@@ -97,7 +100,7 @@ export default function PacientiHome({
                 fg={p.fg}
                 bg={p.bg}
                 titulli={emriIKategorise(item.kategoria)}
-                nentitulli={`Dhoma ${item.dhoma} — ${item.pershkrimi}`}
+                nentitulli={`${t('m5_room_n', { n: item.dhoma })} — ${item.pershkrimi}`}
                 koha={kohaMePare(item.krijuar_me)}
                 onPress={() => onHap(item.id)}
                 etiketat={<Etiketa label={p.label} fg={p.fg} bg={p.bg} />}
@@ -107,7 +110,7 @@ export default function PacientiHome({
         />
       )}
 
-      <ButoniPoshte titulli="✋  Kërko ndihmë" onPress={onKerkoNdihme} />
+      <ButoniPoshte titulli={t('m5_ask_help')} onPress={onKerkoNdihme} />
     </View>
   );
 }

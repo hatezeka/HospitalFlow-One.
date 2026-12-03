@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useGjuha } from '@/i18n/gjuha';
 import { useTema } from '@/tema/tema';
 
 import {
@@ -13,14 +14,7 @@ import {
   type DetajetEKerkeses,
   type Eskalimi,
 } from './api';
-import {
-  KATEGORITE_E_PERGJIGJES,
-  statusiEskalimit,
-  emriIKategorise,
-  emriIKategoriseSePergjigjes,
-  emriIPrioritetit,
-  oraEData,
-} from './etiketat';
+import { KATEGORITE_E_PERGJIGJES, oraEData, useEtiketat } from './etiketat';
 import {
   Butoni,
   DukeNgarkuar,
@@ -31,6 +25,8 @@ import {
   Rreshti,
   Seksioni,
   Zgjedhjet,
+  njofto,
+  useKonfirmim,
   useStilet,
 } from './ui';
 
@@ -45,6 +41,15 @@ export default function DetajetEEskalimit({
   onKthehu: () => void;
 }) {
   const { c } = useTema();
+  const { t } = useGjuha();
+  const {
+    statusiEskalimit,
+    emriIKategorise,
+    emriIKategoriseSePergjigjes,
+    emriIPrioritetit,
+    kategoriteEPergjigjes,
+  } = useEtiketat();
+  const { pyet, dritarja } = useKonfirmim();
   const stilet = useStilet();
   const [eskalimi, setEskalimi] = useState<Eskalimi | null>(null);
   const [detajet, setDetajet] = useState<DetajetEKerkeses | null>(null);
@@ -62,17 +67,17 @@ export default function DetajetEEskalimit({
     try {
       const te = await merrEskalimet();
       const e = te.find((x) => x.id === eskalimiId);
-      if (!e) throw new Error('Eskalimi nuk u gjet ose nuk është për ty.');
+      if (!e) throw new Error(t('m5_esc_not_found'));
       setEskalimi(e);
       const d = await merrDetajet(e.kerkesa_id);
       setDetajet(d);
       setEmrat(await merrEmrat([e.infermieri_id, ...d.historia.map((h) => h.aktori_id)]));
     } catch (err) {
-      setGabim(err instanceof Error ? err.message : 'Leximi dështoi.');
+      setGabim(err instanceof Error ? err.message : t('m5_load_failed'));
     } finally {
       setDuke(false);
     }
-  }, [eskalimiId]);
+  }, [eskalimiId, t]);
 
   useEffect(() => {
     void ngarko();
@@ -82,47 +87,43 @@ export default function DetajetEEskalimit({
     setVeprimi(emri);
     try {
       await fn();
-      Alert.alert('U ruajt', mesazhi);
+      njofto(t('m5_saved'), mesazhi);
       await ngarko();
     } catch (err) {
-      Alert.alert('Veprimi nuk u krye', err instanceof Error ? err.message : 'Provo përsëri.');
+      njofto(t('m5_action_failed'), err instanceof Error ? err.message : t('m5_try_again'));
       await ngarko();
     } finally {
       setVeprimi(null);
     }
   };
 
-  const dergoPergjigjen = () => {
+  const dergoPergjigjen = async () => {
     if (!kategoria) {
-      Alert.alert('Zgjidh llojin', 'Zgjidh llojin e përgjigjes.');
+      njofto(t('m5_pick_type'), t('m5_pick_type_body'));
       return;
     }
     if (pergjigjja.trim().length < 3) {
-      Alert.alert('Shkruaj përgjigjen', 'Përgjigjja duhet të ketë të paktën 3 shkronja.');
+      njofto(t('m5_write_reply'), t('m5_reply_min'));
       return;
     }
-    Alert.alert(
-      'Dërgo përgjigjen?',
-      'Përgjigjja ruhet me emrin tënd dhe nuk mund të ndryshohet më vonë.',
-      [
-        { text: 'Jo', style: 'cancel' },
-        {
-          text: 'Po, dërgo',
-          onPress: () =>
-            void kryej(
-              'pergjigju',
-              () => mjekuPergjigjet(eskalimiId, kategoria, pergjigjja.trim()),
-              'Përgjigjja iu dërgua infermierit.'
-            ),
-        },
-      ]
+    const po = await pyet({
+      titulli: t('m5_send_reply_q'),
+      teksti: t('m5_send_reply_body'),
+      po: t('m5_yes_send'),
+      jo: t('m5_no'),
+    });
+    if (!po) return;
+    void kryej(
+      'pergjigju',
+      () => mjekuPergjigjet(eskalimiId, kategoria, pergjigjja.trim()),
+      t('m5_reply_sent')
     );
   };
 
   if (duke && !eskalimi) {
     return (
       <SafeAreaView style={stilet.container}>
-        <KokaEDetajit titulli="Eskalimi" onKthehu={onKthehu} />
+        <KokaEDetajit titulli={t('m5_esc_title')} onKthehu={onKthehu} />
         <DukeNgarkuar />
       </SafeAreaView>
     );
@@ -131,8 +132,8 @@ export default function DetajetEEskalimit({
   if (gabim || !eskalimi || !detajet) {
     return (
       <SafeAreaView style={stilet.container}>
-        <KokaEDetajit titulli="Eskalimi" onKthehu={onKthehu} />
-        <Gabim mesazhi={gabim ?? 'Eskalimi nuk u gjet.'} onProvo={() => void ngarko()} />
+        <KokaEDetajit titulli={t('m5_esc_title')} onKthehu={onKthehu} />
+        <Gabim mesazhi={gabim ?? t('m5_esc_not_found_short')} onProvo={() => void ngarko()} />
       </SafeAreaView>
     );
   }
@@ -143,9 +144,9 @@ export default function DetajetEEskalimit({
 
   return (
     <SafeAreaView style={stilet.container}>
-      <KokaEDetajit titulli={`Dhoma ${kerkesa.dhoma}`} onKthehu={onKthehu} />
+      <KokaEDetajit titulli={t('m5_room_n', { n: kerkesa.dhoma })} onKthehu={onKthehu} />
       <ScrollView contentContainerStyle={stilet.scroll} keyboardShouldPersistTaps="handled">
-        <Seksioni titulli="ESKALIMI">
+        <Seksioni titulli={t('m5_sec_esc')}>
           <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>
             <Etiketa label={pe.label} fg={pe.fg} bg={pe.bg} />
             <Etiketa
@@ -154,33 +155,33 @@ export default function DetajetEEskalimit({
               bg={eskalimi.prioriteti === 'larte' ? c.dangerSoft : c.background}
             />
           </View>
-          <Text style={stilet.muted}>Arsyeja e infermierit</Text>
+          <Text style={stilet.muted}>{t('m5_nurse_reason')}</Text>
           <Text style={stilet.body}>{eskalimi.arsyeja}</Text>
           <View style={stilet.gap} />
-          <Rreshti label="Infermieri" vlera={emrat[eskalimi.infermieri_id] ?? 'Infermieri'} />
-          <Rreshti label="Dërguar" vlera={oraEData(eskalimi.krijuar_me)} />
+          <Rreshti label={t('m5_nurse')} vlera={emrat[eskalimi.infermieri_id] ?? t('m5_nurse')} />
+          <Rreshti label={t('m5_sent')} vlera={oraEData(eskalimi.krijuar_me)} />
         </Seksioni>
 
-        <Seksioni titulli="KËRKESA ORIGJINALE">
+        <Seksioni titulli={t('m5_sec_original')}>
           <Text style={stilet.body}>{kerkesa.pershkrimi}</Text>
           <View style={stilet.gap} />
-          <Rreshti label="Lloji" vlera={emriIKategorise(kerkesa.kategoria)} />
-          <Rreshti label="Dhoma" vlera={kerkesa.dhoma} />
-          {kerkesa.shtrati ? <Rreshti label="Shtrati" vlera={kerkesa.shtrati} /> : null}
+          <Rreshti label={t('m5_type')} vlera={emriIKategorise(kerkesa.kategoria)} />
+          <Rreshti label={t('m5_room')} vlera={kerkesa.dhoma} />
+          {kerkesa.shtrati ? <Rreshti label={t('m5_bed')} vlera={kerkesa.shtrati} /> : null}
           {kerkesa.pacienti_etiketa ? (
-            <Rreshti label="Pacienti" vlera={kerkesa.pacienti_etiketa} />
+            <Rreshti label={t('m5_patient')} vlera={kerkesa.pacienti_etiketa} />
           ) : null}
         </Seksioni>
 
         {pergjigjetEKetij.map((p) => {
           const k = konfirmimet.find((x) => x.pergjigjja_id === p.id);
           return (
-            <Seksioni key={p.id} titulli="PËRGJIGJJA JOTE">
+            <Seksioni key={p.id} titulli={t('m5_sec_your_reply')}>
               <Text style={stilet.muted}>{emriIKategoriseSePergjigjes(p.kategoria)}</Text>
               <Text style={stilet.body}>{p.pergjigjja}</Text>
               <Text style={[stilet.muted, { fontSize: 12, marginTop: 6 }]}>
                 {oraEData(p.krijuar_me)} ·{' '}
-                {k ? `Infermieri e konfirmoi ${oraEData(k.konfirmuar_me)}` : 'Pret konfirmimin e infermierit'}
+                {k ? t('m5_ack_by_nurse', { ora: oraEData(k.konfirmuar_me) }) : t('m5_waiting_ack')}
               </Text>
             </Seksioni>
           );
@@ -189,23 +190,23 @@ export default function DetajetEEskalimit({
         {eskalimi.statusi === 'PENDING_REVIEW' && (
           <View style={{ marginBottom: 16 }}>
             <Butoni
-              titulli="Prano rishikimin"
+              titulli={t('m5_accept_review')}
               duke={veprimi === 'prano'}
               onPress={() =>
-                void kryej('prano', () => mjekuPranon(eskalimi.id), 'Rishikimi është tani nën përgjegjësinë tënde.')
+                void kryej('prano', () => mjekuPranon(eskalimi.id), t('m5_accept_review_ok'))
               }
             />
           </View>
         )}
 
         {eskalimi.statusi === 'ACCEPTED' && (
-          <Seksioni titulli="PËRGJIGJU INFERMIERIT">
-            <Text style={stilet.label}>Lloji i përgjigjes</Text>
-            <Zgjedhjet vlera={kategoria} opsionet={KATEGORITE_E_PERGJIGJES} onNdrysho={setKategoria} />
-            <Text style={stilet.label}>Përgjigjja / udhëzimi</Text>
+          <Seksioni titulli={t('m5_sec_reply')}>
+            <Text style={stilet.label}>{t('m5_reply_type')}</Text>
+            <Zgjedhjet vlera={kategoria} opsionet={kategoriteEPergjigjes} onNdrysho={setKategoria} />
+            <Text style={stilet.label}>{t('m5_reply_text')}</Text>
             <TextInput
               style={[stilet.input, stilet.textArea, { backgroundColor: c.background }]}
-              placeholder="Shkruaj përgjigjen tënde profesionale"
+              placeholder={t('m5_reply_ph')}
               placeholderTextColor={c.placeholder}
               value={pergjigjja}
               onChangeText={setPergjigjja}
@@ -213,15 +214,16 @@ export default function DetajetEEskalimit({
               maxLength={2000}
             />
             <View style={{ marginTop: 14 }}>
-              <Butoni titulli="Dërgo përgjigjen  ➤" duke={veprimi === 'pergjigju'} onPress={dergoPergjigjen} />
+              <Butoni titulli={t('m5_send_reply')} duke={veprimi === 'pergjigju'} onPress={() => void dergoPergjigjen()} />
             </View>
           </Seksioni>
         )}
 
-        <Seksioni titulli="HISTORIKU">
+        <Seksioni titulli={t('m5_history')}>
           <Historiku historia={historia} emrat={emrat} />
         </Seksioni>
       </ScrollView>
+      {dritarja}
     </SafeAreaView>
   );
 }

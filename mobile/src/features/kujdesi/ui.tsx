@@ -1,6 +1,9 @@
-import { useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Alert,
+  Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -9,12 +12,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Logo } from '@/components/Logo';
+import { useGjuha } from '@/i18n/gjuha';
 import { ZgjedhesiGjuhes } from '@/i18n/ZgjedhesiGjuhes';
 import { ButoniTemes } from '@/tema/ButoniTemes';
 import { useTema, type Ngjyrat } from '@/tema/tema';
 
 import type { Historia } from './api';
-import { emriIStatusit, oraEData } from './etiketat';
+import { oraEData, useEtiketat } from './etiketat';
 
 // Stilet e perbashketa ndryshojne me temen (light / dark).
 function useS() {
@@ -44,6 +48,7 @@ export function Hero({
   onDil: () => void;
 }) {
   const { s } = useS();
+  const { t } = useGjuha();
   return (
     <SafeAreaView edges={['top']} style={s.hero}>
       <View style={s.topBar}>
@@ -58,7 +63,7 @@ export function Hero({
             style={({ pressed }) => [s.ghost, pressed && s.pressed]}
             onPress={onDil}
           >
-            <Text style={s.ghostText}>Dil</Text>
+            <Text style={s.ghostText}>{t('logout')}</Text>
           </Pressable>
         </View>
       </View>
@@ -243,27 +248,29 @@ export function ButoniPoshte({ titulli, onPress }: { titulli: string; onPress: (
 // Gjendjet: Loading, Error, Empty
 // ---------------------------------------------------------------
 
-export function DukeNgarkuar({ teksti = 'Duke marrë të dhënat...' }: { teksti?: string }) {
+export function DukeNgarkuar({ teksti }: { teksti?: string }) {
   const { s, c } = useS();
+  const { t } = useGjuha();
   return (
     <View style={s.center}>
       <ActivityIndicator size="large" color={c.accent} />
-      <Text style={s.message}>{teksti}</Text>
+      <Text style={s.message}>{teksti ?? t('loading')}</Text>
     </View>
   );
 }
 
 export function Gabim({ mesazhi, onProvo }: { mesazhi: string; onProvo: () => void }) {
   const { s, c } = useS();
+  const { t } = useGjuha();
   return (
     <View style={s.center}>
       <View style={[s.stateIcon, { backgroundColor: c.dangerSoft }]}>
         <Text style={[s.stateIconText, { color: c.danger }]}>!</Text>
       </View>
-      <Text style={s.stateTitle}>Diçka nuk shkoi mirë</Text>
+      <Text style={s.stateTitle}>{t('m5_something_wrong')}</Text>
       <Text style={s.message}>{mesazhi}</Text>
       <View style={s.retryWrap}>
-        <Butoni titulli="Provo përsëri" onPress={onProvo} />
+        <Butoni titulli={t('m5_retry_btn')} onPress={onProvo} />
       </View>
     </View>
   );
@@ -330,8 +337,10 @@ export function Historiku({
   emrat: Record<string, string>;
 }) {
   const { s } = useS();
+  const { t } = useGjuha();
+  const { emriIStatusit } = useEtiketat();
   if (historia.length === 0) {
-    return <Text style={s.muted}>Nuk ka histori ende.</Text>;
+    return <Text style={s.muted}>{t('m5_no_history')}</Text>;
   }
 
   return (
@@ -384,6 +393,69 @@ export function Zgjedhjet<T extends string>({
       })}
     </View>
   );
+}
+
+// ---------------------------------------------------------------
+// Njoftimet dhe konfirmimet
+// ---------------------------------------------------------------
+
+/** Mesazh i shkurte. Ne web Alert i React Native nuk shfaqet. */
+export function njofto(titulli: string, mesazhi = '') {
+  if (Platform.OS === 'web') {
+    if (typeof window !== 'undefined') window.alert(mesazhi ? `${titulli}
+
+${mesazhi}` : titulli);
+  } else {
+    Alert.alert(titulli, mesazhi);
+  }
+}
+
+type Pyetja = { titulli: string; teksti: string; po: string; jo: string };
+
+/**
+ * Dritare konfirmimi brenda aplikacionit (punon njesoj ne telefon dhe ne web).
+ * `pyet(...)` kthen true nese perdoruesi konfirmon. `dritarja` vendoset ne ekran.
+ */
+export function useKonfirmim() {
+  const { s } = useS();
+  const [pyetja, setPyetja] = useState<Pyetja | null>(null);
+  const zgjidh = useRef<((po: boolean) => void) | null>(null);
+
+  const pyet = useCallback(
+    (p: Pyetja) =>
+      new Promise<boolean>((resolve) => {
+        zgjidh.current = resolve;
+        setPyetja(p);
+      }),
+    []
+  );
+
+  const mbyll = (po: boolean) => {
+    zgjidh.current?.(po);
+    zgjidh.current = null;
+    setPyetja(null);
+  };
+
+  const dritarja = (
+    <Modal visible={pyetja !== null} transparent animationType="fade" onRequestClose={() => mbyll(false)}>
+      <View style={s.modalBg}>
+        <View style={s.modalCard}>
+          <Text style={s.modalTitle}>{pyetja?.titulli}</Text>
+          <Text style={s.modalText}>{pyetja?.teksti}</Text>
+          <View style={s.modalActions}>
+            <View style={s.flex}>
+              <Butoni titulli={pyetja?.jo ?? ''} lloji="dytesor" onPress={() => mbyll(false)} />
+            </View>
+            <View style={s.flex}>
+              <Butoni titulli={pyetja?.po ?? ''} onPress={() => mbyll(true)} />
+            </View>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+
+  return { pyet, dritarja };
 }
 
 // ---------------------------------------------------------------
@@ -620,4 +692,25 @@ const krijoS = (c: Ngjyrat) =>
     chipActive: { backgroundColor: c.primary, borderColor: c.primary },
     chipText: { color: c.text, fontSize: 14, fontWeight: '600' },
     chipTextActive: { color: c.primaryText },
+
+    // Dritarja e konfirmimit
+    modalBg: {
+      flex: 1,
+      backgroundColor: 'rgba(5, 15, 25, 0.55)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 24,
+    },
+    modalCard: {
+      width: '100%',
+      maxWidth: 400,
+      backgroundColor: c.surface,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: c.border,
+      padding: 20,
+    },
+    modalTitle: { fontSize: 18, fontWeight: '700', color: c.text },
+    modalText: { fontSize: 14, color: c.textMuted, marginTop: 8, lineHeight: 20 },
+    modalActions: { flexDirection: 'row', gap: 10, marginTop: 20 },
   });
