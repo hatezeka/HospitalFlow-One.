@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, View } from 'react-native';
 
-import { HF } from '@/constants/theme';
+import { useTema } from '@/tema/tema';
 
 import { merrKerkesat, type Kerkesa } from './api';
 import {
-  STATUSI_KERKESES,
+  statusiKerkeses,
   emriIKategorise,
   emriIPrioritetit,
   kohaMePare,
@@ -20,7 +20,7 @@ import {
   Kartela,
   Skedat,
   Statistikat,
-  stilet,
+  useStilet,
 } from './ui';
 
 type Skeda = 'te_reja' | 'te_miat' | 'perfunduara';
@@ -41,6 +41,8 @@ export default function InfermieriHome({
   onKerkeseERe: () => void;
   onDil: () => void;
 }) {
+  const { c } = useTema();
+  const stilet = useStilet();
   const [kerkesat, setKerkesat] = useState<Kerkesa[]>([]);
   const [duke, setDuke] = useState(true);
   const [gabim, setGabim] = useState<string | null>(null);
@@ -95,10 +97,10 @@ export default function InfermieriHome({
       />
       <Statistikat
         te={[
-          { vlera: duke ? '–' : teReja.length, label: 'Të reja', ngjyra: HF.warning },
-          { vlera: duke ? '–' : teMiat.length, label: 'Të miat', ngjyra: HF.accent },
-          { vlera: duke ? '–' : teMjeku, label: 'Te mjeku', ngjyra: HF.danger },
-          { vlera: duke ? '–' : pergjigje, label: 'Përgjigje', ngjyra: HF.success },
+          { vlera: duke ? '–' : teReja.length, label: 'Të reja', ngjyra: c.warning },
+          { vlera: duke ? '–' : teMiat.length, label: 'Të miat', ngjyra: c.accent },
+          { vlera: duke ? '–' : teMjeku, label: 'Te mjeku', ngjyra: c.danger },
+          { vlera: duke ? '–' : pergjigje, label: 'Përgjigje', ngjyra: c.success },
         ]}
       />
       <Skedat
@@ -135,7 +137,7 @@ export default function InfermieriHome({
             />
           }
           renderItem={({ item }) => {
-            const p = STATUSI_KERKESES[item.statusi];
+            const p = statusiKerkeses(c)[item.statusi];
             const larte = item.prioriteti === 'larte';
             return (
               <Kartela
@@ -152,8 +154,8 @@ export default function InfermieriHome({
                     <Etiketa label={p.label} fg={p.fg} bg={p.bg} />
                     <Etiketa
                       label={emriIPrioritetit(item.prioriteti)}
-                      fg={larte ? HF.danger : HF.textMuted}
-                      bg={larte ? HF.dangerSoft : HF.background}
+                      fg={larte ? c.danger : c.textMuted}
+                      bg={larte ? c.dangerSoft : c.background}
                     />
                   </>
                 }

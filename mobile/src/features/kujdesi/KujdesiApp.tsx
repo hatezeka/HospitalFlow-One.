@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { View } from 'react-native';
+
+import { useTema } from '@/tema/tema';
 
 import type { Roli } from './api';
 import DetajetEEskalimit from './DetajetEEskalimit';
@@ -39,6 +42,13 @@ export default function KujdesiApp({
   email: string;
   onDil: () => void;
 }) {
+  const { c } = useTema();
+  // Ne laptop ekranet qendrojne ne mes me gjeresi maksimale.
+  const mbeshtjell = (permbajtja: ReactNode) => (
+    <View style={{ flex: 1, backgroundColor: c.background, alignItems: 'center' }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: 980 }}>{permbajtja}</View>
+    </View>
+  );
   const [pamja, setPamja] = useState<Pamja>({ lloji: 'home' });
   // Rritet pas cdo kthimi ne home, qe lista te lexohet perseri.
   const [rifresko, setRifresko] = useState(0);
@@ -49,51 +59,55 @@ export default function KujdesiApp({
     setPamja({ lloji: 'home' });
   };
 
-  if (pamja.lloji === 'e_re') {
-    return <KerkeseERe ngaStafi={roli !== 'PATIENT'} onAnulo={home} onSukses={home} />;
-  }
+  const ekrani = (() => {
+    if (pamja.lloji === 'e_re') {
+      return <KerkeseERe ngaStafi={roli !== 'PATIENT'} onAnulo={home} onSukses={home} />;
+    }
 
-  if (pamja.lloji === 'kerkesa') {
-    return <DetajetEKerkeses kerkesaId={pamja.id} userId={userId} roli={roli} onKthehu={home} />;
-  }
+    if (pamja.lloji === 'kerkesa') {
+      return <DetajetEKerkeses kerkesaId={pamja.id} userId={userId} roli={roli} onKthehu={home} />;
+    }
 
-  if (pamja.lloji === 'eskalimi') {
-    return <DetajetEEskalimit eskalimiId={pamja.id} onKthehu={home} />;
-  }
+    if (pamja.lloji === 'eskalimi') {
+      return <DetajetEEskalimit eskalimiId={pamja.id} onKthehu={home} />;
+    }
 
-  if (roli === 'DOCTOR') {
+    if (roli === 'DOCTOR') {
+      return (
+        <MjekuHome
+          key={rifresko}
+          userId={userId}
+          emri={emri}
+          onHap={(id) => setPamja({ lloji: 'eskalimi', id })}
+          onDil={onDil}
+        />
+      );
+    }
+
+    if (roli === 'PATIENT') {
+      return (
+        <PacientiHome
+          key={rifresko}
+          userId={userId}
+          emri={emri}
+          onHap={(id) => setPamja({ lloji: 'kerkesa', id })}
+          onKerkoNdihme={() => setPamja({ lloji: 'e_re' })}
+          onDil={onDil}
+        />
+      );
+    }
+
     return (
-      <MjekuHome
-        key={rifresko}
-        userId={userId}
-        emri={emri}
-        onHap={(id) => setPamja({ lloji: 'eskalimi', id })}
-        onDil={onDil}
-      />
-    );
-  }
-
-  if (roli === 'PATIENT') {
-    return (
-      <PacientiHome
+      <InfermieriHome
         key={rifresko}
         userId={userId}
         emri={emri}
         onHap={(id) => setPamja({ lloji: 'kerkesa', id })}
-        onKerkoNdihme={() => setPamja({ lloji: 'e_re' })}
+        onKerkeseERe={() => setPamja({ lloji: 'e_re' })}
         onDil={onDil}
       />
     );
-  }
+  })();
 
-  return (
-    <InfermieriHome
-      key={rifresko}
-      userId={userId}
-      emri={emri}
-      onHap={(id) => setPamja({ lloji: 'kerkesa', id })}
-      onKerkeseERe={() => setPamja({ lloji: 'e_re' })}
-      onDil={onDil}
-    />
-  );
+  return mbeshtjell(ekrani);
 }

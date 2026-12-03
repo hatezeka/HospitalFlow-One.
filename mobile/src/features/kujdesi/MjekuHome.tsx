@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, View } from 'react-native';
 
-import { HF } from '@/constants/theme';
+import { useTema } from '@/tema/tema';
 
 import { merrEskalimet, type EskalimiMeKerkese, type StatusiEskalimit } from './api';
-import { STATUSI_ESKALIMIT, emriIPrioritetit, kohaMePare } from './etiketat';
+import { statusiEskalimit, emriIPrioritetit, kohaMePare } from './etiketat';
 import {
   Bosh,
   DukeNgarkuar,
@@ -14,7 +14,7 @@ import {
   Kartela,
   Skedat,
   Statistikat,
-  stilet,
+  useStilet,
 } from './ui';
 
 type Skeda = 'te_reja' | 'ne_rishikim' | 'pergjigjur';
@@ -37,6 +37,8 @@ export default function MjekuHome({
   onHap: (eskalimiId: string) => void;
   onDil: () => void;
 }) {
+  const { c } = useTema();
+  const stilet = useStilet();
   const [eskalimet, setEskalimet] = useState<EskalimiMeKerkese[]>([]);
   const [duke, setDuke] = useState(true);
   const [gabim, setGabim] = useState<string | null>(null);
@@ -73,9 +75,9 @@ export default function MjekuHome({
       />
       <Statistikat
         te={[
-          { vlera: duke ? '–' : numero('te_reja'), label: 'Të reja', ngjyra: HF.danger },
-          { vlera: duke ? '–' : numero('ne_rishikim'), label: 'Në rishikim', ngjyra: HF.accent },
-          { vlera: duke ? '–' : numero('pergjigjur'), label: 'Përgjigjur', ngjyra: HF.success },
+          { vlera: duke ? '–' : numero('te_reja'), label: 'Të reja', ngjyra: c.danger },
+          { vlera: duke ? '–' : numero('ne_rishikim'), label: 'Në rishikim', ngjyra: c.accent },
+          { vlera: duke ? '–' : numero('pergjigjur'), label: 'Përgjigjur', ngjyra: c.success },
         ]}
       />
       <Skedat
@@ -106,7 +108,7 @@ export default function MjekuHome({
             />
           }
           renderItem={({ item }) => {
-            const p = STATUSI_ESKALIMIT[item.statusi];
+            const p = statusiEskalimit(c)[item.statusi];
             const larte = item.prioriteti === 'larte';
             return (
               <Kartela
@@ -123,8 +125,8 @@ export default function MjekuHome({
                     <Etiketa label={p.label} fg={p.fg} bg={p.bg} />
                     <Etiketa
                       label={emriIPrioritetit(item.prioriteti)}
-                      fg={larte ? HF.danger : HF.textMuted}
-                      bg={larte ? HF.dangerSoft : HF.background}
+                      fg={larte ? c.danger : c.textMuted}
+                      bg={larte ? c.dangerSoft : c.background}
                     />
                   </>
                 }

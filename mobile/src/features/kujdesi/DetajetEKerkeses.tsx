@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HF } from '@/constants/theme';
+import { useTema } from '@/tema/tema';
 
 import {
   eskaloTeMjeku,
@@ -17,8 +17,8 @@ import {
   type Roli,
 } from './api';
 import {
-  STATUSI_ESKALIMIT,
-  STATUSI_KERKESES,
+  statusiEskalimit,
+  statusiKerkeses,
   emriIKategorise,
   emriIKategoriseSePergjigjes,
   emriIPrioritetit,
@@ -34,7 +34,7 @@ import {
   Rreshti,
   Seksioni,
   Zgjedhjet,
-  stilet,
+  useStilet,
 } from './ui';
 
 /**
@@ -53,6 +53,8 @@ export default function DetajetEKerkeses({
   roli: Roli;
   onKthehu: () => void;
 }) {
+  const { c } = useTema();
+  const stilet = useStilet();
   const [detajet, setDetajet] = useState<Detajet | null>(null);
   const [emrat, setEmrat] = useState<Record<string, string>>({});
   const [duke, setDuke] = useState(true);
@@ -151,7 +153,7 @@ export default function DetajetEKerkeses({
   }
 
   const { kerkesa, historia, eskalimet, pergjigjet, konfirmimet } = detajet;
-  const p = STATUSI_KERKESES[kerkesa.statusi];
+  const p = statusiKerkeses(c)[kerkesa.statusi];
   const eMia = kerkesa.infermieri_id === userId;
   const eskalimiAktiv = eskalimet[eskalimet.length - 1];
   const pergjigjjaPaKonfirmim = pergjigjet.find(
@@ -167,8 +169,8 @@ export default function DetajetEKerkeses({
             <Etiketa label={p.label} fg={p.fg} bg={p.bg} />
             <Etiketa
               label={emriIPrioritetit(kerkesa.prioriteti)}
-              fg={kerkesa.prioriteti === 'larte' ? HF.danger : HF.textMuted}
-              bg={kerkesa.prioriteti === 'larte' ? HF.dangerSoft : HF.background}
+              fg={kerkesa.prioriteti === 'larte' ? c.danger : c.textMuted}
+              bg={kerkesa.prioriteti === 'larte' ? c.dangerSoft : c.background}
             />
           </View>
           <Text style={stilet.body}>{kerkesa.pershkrimi}</Text>
@@ -193,7 +195,7 @@ export default function DetajetEKerkeses({
         </Seksioni>
 
         {eskalimet.map((e) => {
-          const pe = STATUSI_ESKALIMIT[e.statusi];
+          const pe = statusiEskalimit(c)[e.statusi];
           const pg = pergjigjet.filter((x) => x.eskalimi_id === e.id);
           return (
             <Seksioni key={e.id} titulli="ESKALIMI TE MJEKU">
@@ -287,9 +289,9 @@ export default function DetajetEKerkeses({
                 )}
                 <Text style={stilet.label}>Arsyeja</Text>
                 <TextInput
-                  style={[stilet.input, stilet.textArea, { backgroundColor: HF.background }]}
+                  style={[stilet.input, stilet.textArea, { backgroundColor: c.background }]}
                   placeholder="Përshkruaj shkurt pse nevojitet rishikimi i mjekut"
-                  placeholderTextColor={HF.placeholder}
+                  placeholderTextColor={c.placeholder}
                   value={arsyeja}
                   onChangeText={setArsyeja}
                   multiline
@@ -318,7 +320,7 @@ export default function DetajetEKerkeses({
 
             {eMia && kerkesa.statusi === 'ESCALATED' && eskalimiAktiv && (
               <Text style={[stilet.muted, { textAlign: 'center' }]}>
-                Në pritje të mjekut ({STATUSI_ESKALIMIT[eskalimiAktiv.statusi].label.toLowerCase()}).
+                Në pritje të mjekut ({statusiEskalimit(c)[eskalimiAktiv.statusi].label.toLowerCase()}).
               </Text>
             )}
           </View>

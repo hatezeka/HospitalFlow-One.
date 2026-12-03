@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -12,11 +12,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HF, Radius } from '@/constants/theme';
+import { Radius } from '@/constants/theme';
+import { useTema, type Ngjyrat } from '@/tema/tema';
 
 import { celesIRi, krijoKerkese, type Prioriteti } from './api';
 import { KATEGORITE, PRIORITETET } from './etiketat';
-import { Butoni, KokaEDetajit, Zgjedhjet, stilet } from './ui';
+import { Butoni, KokaEDetajit, Zgjedhjet, useStilet } from './ui';
 
 /**
  * Kerkese e re per asistence (NU-02 / Workflow A).
@@ -31,6 +32,9 @@ export default function KerkeseERe({
   onAnulo: () => void;
   onSukses: () => void;
 }) {
+  const { c } = useTema();
+  const stilet = useStilet();
+  const s = useMemo(() => krijoS(c), [c]);
   const [kategoria, setKategoria] = useState<string | null>(null);
   const [dhoma, setDhoma] = useState('');
   const [shtrati, setShtrati] = useState('');
@@ -113,7 +117,7 @@ export default function KerkeseERe({
               <TextInput
                 style={[stilet.input, s.big]}
                 placeholder="106"
-                placeholderTextColor={HF.placeholder}
+                placeholderTextColor={c.placeholder}
                 value={dhoma}
                 onChangeText={setDhoma}
                 maxLength={30}
@@ -125,7 +129,7 @@ export default function KerkeseERe({
               <TextInput
                 style={[stilet.input, s.big]}
                 placeholder="B"
-                placeholderTextColor={HF.placeholder}
+                placeholderTextColor={c.placeholder}
                 value={shtrati}
                 onChangeText={setShtrati}
                 maxLength={20}
@@ -140,7 +144,7 @@ export default function KerkeseERe({
               <TextInput
                 style={stilet.input}
                 placeholder="P-104"
-                placeholderTextColor={HF.placeholder}
+                placeholderTextColor={c.placeholder}
                 value={pacienti}
                 onChangeText={setPacienti}
                 maxLength={60}
@@ -155,7 +159,7 @@ export default function KerkeseERe({
           <TextInput
             style={[stilet.input, stilet.textArea]}
             placeholder="P.sh. Pacienti kërkon ndihmë për t'u ngritur"
-            placeholderTextColor={HF.placeholder}
+            placeholderTextColor={c.placeholder}
             value={pershkrimi}
             onChangeText={setPershkrimi}
             multiline
@@ -175,12 +179,13 @@ export default function KerkeseERe({
   );
 }
 
-const s = StyleSheet.create({
+const krijoS = (c: Ngjyrat) =>
+  StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: {
     flexBasis: '47%',
     flexGrow: 1,
-    backgroundColor: HF.surface,
+    backgroundColor: c.surface,
     borderRadius: Radius.md,
     paddingVertical: 14,
     paddingHorizontal: 12,
@@ -188,14 +193,14 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  tileActive: { backgroundColor: HF.primary },
-  tileSymbol: { fontSize: 16, color: HF.accent, width: 20, textAlign: 'center' },
-  tileText: { fontSize: 14, fontWeight: '600', color: HF.text, flexShrink: 1 },
+  tileActive: { backgroundColor: c.primary },
+  tileSymbol: { fontSize: 16, color: c.accent, width: 20, textAlign: 'center' },
+  tileText: { fontSize: 14, fontWeight: '600', color: c.text, flexShrink: 1 },
   tileTextActive: { color: '#FFFFFF' },
   pressed: { opacity: 0.85 },
   row: { flexDirection: 'row', gap: 10 },
   col: { flex: 1 },
   big: { fontSize: 20, fontWeight: '700', textAlign: 'center' },
-  hint: { fontSize: 12, color: HF.textMuted, marginTop: 6 },
+  hint: { fontSize: 12, color: c.textMuted, marginTop: 6 },
   submit: { marginTop: 24 },
 });

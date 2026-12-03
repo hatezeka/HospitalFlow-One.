@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -8,13 +8,28 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HF, Radius } from '@/constants/theme';
+import { Logo } from '@/components/Logo';
+import { ZgjedhesiGjuhes } from '@/i18n/ZgjedhesiGjuhes';
+import { ButoniTemes } from '@/tema/ButoniTemes';
+import { useTema, type Ngjyrat } from '@/tema/tema';
 
 import type { Historia } from './api';
 import { emriIStatusit, oraEData } from './etiketat';
 
+// Stilet e perbashketa ndryshojne me temen (light / dark).
+function useS() {
+  const { c } = useTema();
+  return { c, s: useMemo(() => krijoS(c), [c]) };
+}
+
+/** Stilet e perbashketa per ekranet e modulit (sipas temes aktive). */
+export function useStilet() {
+  const { c } = useTema();
+  return useMemo(() => krijoStilet(c), [c]);
+}
+
 // ---------------------------------------------------------------
-// Koka navy (si te kryefaqja ekzistuese)
+// Koka: shiriti lart (logo, gjuha, tema, dil) + pershendetja
 // ---------------------------------------------------------------
 
 export function Hero({
@@ -28,28 +43,37 @@ export function Hero({
   inicialet: string;
   onDil: () => void;
 }) {
+  const { s } = useS();
   return (
-    <View style={s.hero}>
-      <SafeAreaView edges={['top']}>
-        <View style={s.heroRow}>
-          <View style={s.avatar}>
-            <Text style={s.avatarText}>{inicialet}</Text>
-          </View>
-          <View style={s.flex}>
-            <Text style={s.heroSmall}>{nentitulli}</Text>
-            <Text style={s.heroTitle} numberOfLines={1}>
-              {titulli}
-            </Text>
-          </View>
+    <SafeAreaView edges={['top']} style={s.hero}>
+      <View style={s.topBar}>
+        <View style={s.brand}>
+          <Logo size={30} />
+          <Text style={s.brandText}>HospitalFlow</Text>
+        </View>
+        <View style={s.actions}>
+          <ZgjedhesiGjuhes />
+          <ButoniTemes />
           <Pressable
-            style={({ pressed }) => [s.logoutButton, pressed && s.pressed]}
+            style={({ pressed }) => [s.ghost, pressed && s.pressed]}
             onPress={onDil}
           >
-            <Text style={s.logoutText}>Dil</Text>
+            <Text style={s.ghostText}>Dil</Text>
           </Pressable>
         </View>
-      </SafeAreaView>
-    </View>
+      </View>
+      <View style={s.greetRow}>
+        <View style={s.avatar}>
+          <Text style={s.avatarText}>{inicialet}</Text>
+        </View>
+        <View style={s.flex}>
+          <Text style={s.heroSmall}>{nentitulli}</Text>
+          <Text style={s.heroTitle} numberOfLines={2}>
+            {titulli}
+          </Text>
+        </View>
+      </View>
+    </SafeAreaView>
   );
 }
 
@@ -58,13 +82,16 @@ export function Statistikat({
 }: {
   te: { vlera: number | string; label: string; ngjyra: string }[];
 }) {
+  const { s, c } = useS();
   return (
     <View style={s.stats}>
-      {te.map((t, i) => (
-        <View key={t.label} style={[s.stat, i > 0 && s.statBorder]}>
-          <Text style={[s.statNumber, { color: t.ngjyra }]}>{t.vlera}</Text>
+      {te.map((t) => (
+        <View key={t.label} style={s.stat}>
           <Text style={s.statLabel} numberOfLines={1}>
             {t.label}
+          </Text>
+          <Text style={[s.statNumber, { color: t.ngjyra === c.accent ? c.text : t.ngjyra }]}>
+            {t.vlera}
           </Text>
         </View>
       ))}
@@ -85,22 +112,25 @@ export function Skedat<T extends string>({
   opsionet: { value: T; label: string }[];
   onNdrysho: (v: T) => void;
 }) {
+  const { s } = useS();
   return (
-    <View style={s.segment}>
-      {opsionet.map((o) => {
-        const aktiv = o.value === vlera;
-        return (
-          <Pressable
-            key={o.value}
-            style={[s.segmentItem, aktiv && s.segmentActive]}
-            onPress={() => onNdrysho(o.value)}
-          >
-            <Text style={[s.segmentText, aktiv && s.segmentActiveText]} numberOfLines={1}>
-              {o.label}
-            </Text>
-          </Pressable>
-        );
-      })}
+    <View style={s.segmentWrap}>
+      <View style={s.segment}>
+        {opsionet.map((o) => {
+          const aktiv = o.value === vlera;
+          return (
+            <Pressable
+              key={o.value}
+              style={[s.segmentItem, aktiv && s.segmentActive]}
+              onPress={() => onNdrysho(o.value)}
+            >
+              <Text style={[s.segmentText, aktiv && s.segmentActiveText]} numberOfLines={1}>
+                {o.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -110,8 +140,10 @@ export function Skedat<T extends string>({
 // ---------------------------------------------------------------
 
 export function Etiketa({ label, fg, bg }: { label: string; fg: string; bg: string }) {
+  const { s } = useS();
   return (
     <View style={[s.badge, { backgroundColor: bg }]}>
+      <View style={[s.badgeDot, { backgroundColor: fg }]} />
       <Text style={[s.badgeText, { color: fg }]}>{label}</Text>
     </View>
   );
@@ -138,11 +170,13 @@ export function Kartela({
   etiketat?: ReactNode;
   onPress?: () => void;
 }) {
+  const { s, c } = useS();
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [s.card, urgjente && s.cardUrgent, pressed && s.pressed]}
+      style={({ pressed }) => [s.card, urgjente && { borderColor: c.dangerBorder }, pressed && s.pressed]}
     >
+      <View style={[s.cardStripe, { backgroundColor: fg }]} />
       <View style={[s.cardIcon, { backgroundColor: bg }]}>
         <Text style={[s.cardIconText, { color: fg }]}>{simboli}</Text>
       </View>
@@ -158,6 +192,7 @@ export function Kartela({
         </Text>
         {etiketat ? <View style={s.badges}>{etiketat}</View> : null}
       </View>
+      <Text style={s.chevron}>›</Text>
     </Pressable>
   );
 }
@@ -173,14 +208,10 @@ export function Butoni({
   lloji?: 'kryesor' | 'dytesor' | 'rrezik';
   duke?: boolean;
 }) {
-  const stili =
-    lloji === 'kryesor' ? s.btnPrimary : lloji === 'rrezik' ? s.btnDanger : s.btnSecondary;
+  const { s, c } = useS();
+  const stili = lloji === 'kryesor' ? s.btnPrimary : lloji === 'rrezik' ? s.btnDanger : s.btnSecondary;
   const teksti =
-    lloji === 'kryesor'
-      ? s.btnPrimaryText
-      : lloji === 'rrezik'
-        ? s.btnDangerText
-        : s.btnSecondaryText;
+    lloji === 'kryesor' ? s.btnPrimaryText : lloji === 'rrezik' ? s.btnDangerText : s.btnSecondaryText;
 
   return (
     <Pressable
@@ -189,7 +220,7 @@ export function Butoni({
       disabled={duke}
     >
       {duke ? (
-        <ActivityIndicator color={lloji === 'kryesor' ? HF.onAccent : HF.accent} />
+        <ActivityIndicator color={lloji === 'kryesor' ? c.primaryText : c.accent} />
       ) : (
         <Text style={[s.btnText, teksti]}>{titulli}</Text>
       )}
@@ -198,6 +229,7 @@ export function Butoni({
 }
 
 export function ButoniPoshte({ titulli, onPress }: { titulli: string; onPress: () => void }) {
+  const { s } = useS();
   return (
     <SafeAreaView edges={['bottom']} style={s.fabWrap}>
       <Pressable style={({ pressed }) => [s.fab, pressed && s.pressed]} onPress={onPress}>
@@ -212,19 +244,21 @@ export function ButoniPoshte({ titulli, onPress }: { titulli: string; onPress: (
 // ---------------------------------------------------------------
 
 export function DukeNgarkuar({ teksti = 'Duke marrë të dhënat...' }: { teksti?: string }) {
+  const { s, c } = useS();
   return (
     <View style={s.center}>
-      <ActivityIndicator size="large" color={HF.accent} />
+      <ActivityIndicator size="large" color={c.accent} />
       <Text style={s.message}>{teksti}</Text>
     </View>
   );
 }
 
 export function Gabim({ mesazhi, onProvo }: { mesazhi: string; onProvo: () => void }) {
+  const { s, c } = useS();
   return (
     <View style={s.center}>
-      <View style={[s.stateIcon, { backgroundColor: HF.dangerSoft }]}>
-        <Text style={[s.stateIconText, { color: HF.danger }]}>!</Text>
+      <View style={[s.stateIcon, { backgroundColor: c.dangerSoft }]}>
+        <Text style={[s.stateIconText, { color: c.danger }]}>!</Text>
       </View>
       <Text style={s.stateTitle}>Diçka nuk shkoi mirë</Text>
       <Text style={s.message}>{mesazhi}</Text>
@@ -236,11 +270,9 @@ export function Gabim({ mesazhi, onProvo }: { mesazhi: string; onProvo: () => vo
 }
 
 export function Bosh({ titulli, teksti }: { titulli: string; teksti: string }) {
+  const { s } = useS();
   return (
     <View style={s.emptyBox}>
-      <View style={[s.stateIcon, { backgroundColor: HF.accentSoft }]}>
-        <Text style={[s.stateIconText, { color: HF.accent }]}>✓</Text>
-      </View>
       <Text style={s.stateTitle}>{titulli}</Text>
       <Text style={s.message}>{teksti}</Text>
     </View>
@@ -252,8 +284,9 @@ export function Bosh({ titulli, teksti }: { titulli: string; teksti: string }) {
 // ---------------------------------------------------------------
 
 export function KokaEDetajit({ titulli, onKthehu }: { titulli: string; onKthehu: () => void }) {
+  const { s } = useS();
   return (
-    <View style={s.topBar}>
+    <View style={s.topBarDetail}>
       <Pressable
         style={({ pressed }) => [s.backButton, pressed && s.pressed]}
         onPress={onKthehu}
@@ -264,11 +297,13 @@ export function KokaEDetajit({ titulli, onKthehu }: { titulli: string; onKthehu:
       <Text style={s.topTitle} numberOfLines={1}>
         {titulli}
       </Text>
+      <ButoniTemes />
     </View>
   );
 }
 
 export function Seksioni({ titulli, children }: { titulli: string; children: ReactNode }) {
+  const { s } = useS();
   return (
     <View style={s.section}>
       <Text style={s.sectionTitle}>{titulli}</Text>
@@ -278,6 +313,7 @@ export function Seksioni({ titulli, children }: { titulli: string; children: Rea
 }
 
 export function Rreshti({ label, vlera }: { label: string; vlera: string }) {
+  const { s } = useS();
   return (
     <View style={s.row}>
       <Text style={s.rowLabel}>{label}</Text>
@@ -293,6 +329,7 @@ export function Historiku({
   historia: Historia[];
   emrat: Record<string, string>;
 }) {
+  const { s } = useS();
   if (historia.length === 0) {
     return <Text style={s.muted}>Nuk ka histori ende.</Text>;
   }
@@ -306,9 +343,7 @@ export function Historiku({
             {i < historia.length - 1 ? <View style={s.timelineLine} /> : null}
           </View>
           <View style={s.flex}>
-            <Text style={s.timelineTitle}>
-              {h.shenim ?? emriIStatusit(h.statusi_ri)}
-            </Text>
+            <Text style={s.timelineTitle}>{h.shenim ?? emriIStatusit(h.statusi_ri)}</Text>
             <Text style={s.timelineMeta}>
               {oraEData(h.ndodhur_me)}
               {emrat[h.aktori_id] ? ` · ${emrat[h.aktori_id]}` : ''}
@@ -332,6 +367,7 @@ export function Zgjedhjet<T extends string>({
   opsionet: readonly { value: T; label: string }[];
   onNdrysho: (v: T) => void;
 }) {
+  const { s } = useS();
   return (
     <View style={s.chips}>
       {opsionet.map((o) => {
@@ -350,178 +386,238 @@ export function Zgjedhjet<T extends string>({
   );
 }
 
-export const stilet = StyleSheet.create({
-  container: { flex: 1, backgroundColor: HF.background },
-  list: { padding: 16, paddingBottom: 110 },
-  scroll: { padding: 16, paddingBottom: 40 },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: HF.textMuted,
-    marginBottom: 8,
-    marginTop: 10,
-  },
-  input: {
-    backgroundColor: HF.surface,
-    borderRadius: Radius.md,
-    padding: 14,
-    fontSize: 16,
-    color: HF.text,
-  },
-  textArea: { minHeight: 90, textAlignVertical: 'top' },
-  muted: { color: HF.textMuted, fontSize: 14, lineHeight: 20 },
-  body: { color: HF.text, fontSize: 15, lineHeight: 22 },
-  gap: { height: 10 },
-});
+// ---------------------------------------------------------------
+// Stilet
+// ---------------------------------------------------------------
 
-const s = StyleSheet.create({
-  flex: { flex: 1 },
-  pressed: { opacity: 0.85 },
-  hero: {
-    backgroundColor: HF.primary,
-    paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 54,
-    borderBottomLeftRadius: 30,
-    borderBottomRightRadius: 30,
-  },
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: HF.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { color: HF.onAccent, fontWeight: '700', fontSize: 15 },
-  heroSmall: { color: HF.primaryMuted, fontSize: 13 },
-  heroTitle: { color: '#FFFFFF', fontSize: 19, fontWeight: '700' },
-  logoutButton: {
-    backgroundColor: HF.primarySoft,
-    paddingVertical: 9,
-    paddingHorizontal: 14,
-    borderRadius: Radius.pill,
-  },
-  logoutText: { color: '#FFFFFF', fontWeight: '600', fontSize: 14 },
-  stats: {
-    flexDirection: 'row',
-    backgroundColor: HF.surface,
-    marginHorizontal: 16,
-    marginTop: -38,
-    borderRadius: Radius.lg,
-    paddingVertical: 14,
-    shadowColor: HF.primary,
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
-  },
-  stat: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
-  statBorder: { borderLeftWidth: 1, borderColor: HF.border },
-  statNumber: { fontSize: 22, fontWeight: '700' },
-  statLabel: { fontSize: 12, color: HF.textMuted, marginTop: 2 },
-  segment: {
-    flexDirection: 'row',
-    backgroundColor: HF.surface,
-    borderRadius: Radius.md,
-    padding: 4,
-    gap: 4,
-    marginHorizontal: 16,
-    marginTop: 14,
-  },
-  segmentItem: { flex: 1, paddingVertical: 10, borderRadius: Radius.sm, alignItems: 'center' },
-  segmentActive: { backgroundColor: HF.accentSoft },
-  segmentText: { fontSize: 13, fontWeight: '600', color: HF.textMuted },
-  segmentActiveText: { color: HF.accent },
-  card: {
-    flexDirection: 'row',
-    gap: 12,
-    backgroundColor: HF.surface,
-    padding: 14,
-    borderRadius: Radius.lg,
-    marginBottom: 10,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-  },
-  cardUrgent: { borderColor: HF.dangerBorder },
-  cardIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardIconText: { fontSize: 20, fontWeight: '800' },
-  cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
-  cardTitle: { flex: 1, fontSize: 16, fontWeight: '700', color: HF.text },
-  cardSub: { fontSize: 14, color: HF.textMuted, marginTop: 2, lineHeight: 20 },
-  time: { fontSize: 12, color: HF.textMuted },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
-  badge: { paddingVertical: 3, paddingHorizontal: 10, borderRadius: Radius.pill },
-  badgeText: { fontSize: 12, fontWeight: '600' },
-  btn: { paddingVertical: 15, borderRadius: Radius.lg, alignItems: 'center' },
-  btnPrimary: { backgroundColor: HF.accent },
-  btnSecondary: { backgroundColor: HF.accentSoft },
-  btnDanger: { backgroundColor: HF.dangerSoft },
-  btnText: { fontSize: 16, fontWeight: '700' },
-  btnPrimaryText: { color: HF.onAccent },
-  btnSecondaryText: { color: HF.accent },
-  btnDangerText: { color: HF.danger },
-  fabWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingBottom: 14 },
-  fab: {
-    backgroundColor: HF.accent,
-    paddingVertical: 17,
-    borderRadius: Radius.lg,
-    alignItems: 'center',
-    shadowColor: HF.primary,
-    shadowOpacity: 0.25,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
-  },
-  fabText: { color: HF.onAccent, fontWeight: '700', fontSize: 16 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  emptyBox: { alignItems: 'center', paddingVertical: 40, paddingHorizontal: 24 },
-  stateIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  stateIconText: { fontSize: 26, fontWeight: '800' },
-  stateTitle: { fontSize: 17, fontWeight: '700', color: HF.text },
-  message: { fontSize: 15, color: HF.textMuted, marginTop: 6, textAlign: 'center', lineHeight: 21 },
-  retryWrap: { marginTop: 18, minWidth: 180 },
-  topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6 },
-  backButton: {
-    width: 42,
-    height: 42,
-    borderRadius: Radius.md,
-    backgroundColor: HF.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backText: { fontSize: 20, color: HF.text, fontWeight: '700' },
-  topTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: HF.text },
-  section: { marginBottom: 14 },
-  sectionTitle: { fontSize: 13, fontWeight: '700', color: HF.textMuted, marginBottom: 6, marginLeft: 4 },
-  sectionBody: { backgroundColor: HF.surface, borderRadius: Radius.lg, padding: 14 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5, gap: 12 },
-  rowLabel: { color: HF.textMuted, fontSize: 14 },
-  rowValue: { color: HF.text, fontSize: 14, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
-  muted: { color: HF.textMuted, fontSize: 14 },
-  timelineRow: { flexDirection: 'row', gap: 10 },
-  timelineDotCol: { alignItems: 'center', width: 14 },
-  timelineDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: HF.accent, marginTop: 5 },
-  timelineLine: { flex: 1, width: 2, backgroundColor: HF.border, marginVertical: 2 },
-  timelineTitle: { color: HF.text, fontSize: 14, fontWeight: '600' },
-  timelineMeta: { color: HF.textMuted, fontSize: 12, marginBottom: 12, marginTop: 1 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { backgroundColor: HF.surface, paddingVertical: 10, paddingHorizontal: 14, borderRadius: Radius.pill },
-  chipActive: { backgroundColor: HF.primary },
-  chipText: { color: HF.text, fontSize: 14, fontWeight: '600' },
-  chipTextActive: { color: '#FFFFFF' },
-});
+const krijoStilet = (c: Ngjyrat) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: c.background },
+    list: { padding: 16, paddingBottom: 110 },
+    scroll: { padding: 16, paddingBottom: 40 },
+    label: { fontSize: 13, fontWeight: '600', color: c.textMuted, marginBottom: 8, marginTop: 10 },
+    input: {
+      backgroundColor: c.surface,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: c.border,
+      padding: 13,
+      fontSize: 16,
+      color: c.text,
+    },
+    textArea: { minHeight: 90, textAlignVertical: 'top' },
+    muted: { color: c.textMuted, fontSize: 14, lineHeight: 20 },
+    body: { color: c.text, fontSize: 15, lineHeight: 22 },
+    gap: { height: 10 },
+  });
+
+const krijoS = (c: Ngjyrat) =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    pressed: { opacity: 0.85 },
+
+    // Koka
+    hero: {
+      backgroundColor: c.background,
+      paddingHorizontal: 16,
+      paddingTop: 12,
+      paddingBottom: 4,
+    },
+    topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+    brand: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+    brandText: { color: c.text, fontSize: 15, fontWeight: '700' },
+    actions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    ghost: {
+      height: 34,
+      justifyContent: 'center',
+      paddingHorizontal: 10,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.surface,
+    },
+    ghostText: { color: c.text, fontSize: 13, fontWeight: '600' },
+    greetRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
+    avatar: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: c.accentSoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    avatarText: { color: c.accent, fontWeight: '700', fontSize: 15 },
+    heroSmall: { color: c.textFaint, fontSize: 13 },
+    heroTitle: { color: c.text, fontSize: 22, fontWeight: '700', letterSpacing: -0.3 },
+
+    // Numrat
+    stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 16, marginBottom: 6 },
+    stat: {
+      flexGrow: 1,
+      flexBasis: 140,
+      backgroundColor: c.surface,
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: 12,
+      paddingVertical: 12,
+      paddingHorizontal: 14,
+    },
+    statLabel: { color: c.textFaint, fontSize: 12, fontWeight: '500' },
+    statNumber: { fontSize: 24, fontWeight: '700', marginTop: 2, letterSpacing: -0.5 },
+
+    // Skedat
+    segmentWrap: { paddingHorizontal: 16, marginTop: 10 },
+    segment: {
+      flexDirection: 'row',
+      backgroundColor: c.surfaceAlt,
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: 10,
+      padding: 3,
+      gap: 3,
+    },
+    segmentItem: { flex: 1, paddingVertical: 8, borderRadius: 7, alignItems: 'center' },
+    segmentActive: {
+      backgroundColor: c.surface,
+      shadowColor: c.shadow,
+      shadowOpacity: 0.08,
+      shadowRadius: 3,
+      shadowOffset: { width: 0, height: 1 },
+      elevation: 1,
+    },
+    segmentText: { fontSize: 13, fontWeight: '600', color: c.textMuted },
+    segmentActiveText: { color: c.text },
+
+    // Kartela
+    card: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      backgroundColor: c.surface,
+      padding: 14,
+      paddingLeft: 18,
+      borderRadius: 12,
+      marginBottom: 8,
+      borderWidth: 1,
+      borderColor: c.border,
+      overflow: 'hidden',
+    },
+    cardStripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
+    cardIcon: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+    cardIconText: { fontSize: 17, fontWeight: '800' },
+    cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
+    cardTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: c.text },
+    cardSub: { fontSize: 14, color: c.textMuted, marginTop: 2, lineHeight: 20 },
+    chevron: { color: c.textFaint, fontSize: 22, fontWeight: '400' },
+    time: { fontSize: 12, color: c.textFaint, fontWeight: '500' },
+    badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+    badge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingVertical: 3,
+      paddingHorizontal: 9,
+      borderRadius: 999,
+    },
+    badgeDot: { width: 6, height: 6, borderRadius: 3 },
+    badgeText: { fontSize: 12, fontWeight: '600' },
+
+    // Butonat
+    btn: { paddingVertical: 14, borderRadius: 10, alignItems: 'center' },
+    btnPrimary: { backgroundColor: c.primary },
+    btnSecondary: { backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
+    btnDanger: { backgroundColor: c.dangerSoft, borderWidth: 1, borderColor: c.dangerBorder },
+    btnText: { fontSize: 15, fontWeight: '700' },
+    btnPrimaryText: { color: c.primaryText },
+    btnSecondaryText: { color: c.text },
+    btnDangerText: { color: c.danger },
+    fabWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingBottom: 14 },
+    fab: {
+      backgroundColor: c.primary,
+      paddingVertical: 15,
+      borderRadius: 12,
+      alignItems: 'center',
+      shadowColor: c.shadow,
+      shadowOpacity: 0.2,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 4 },
+      elevation: 5,
+    },
+    fabText: { color: c.primaryText, fontWeight: '700', fontSize: 15 },
+
+    // Gjendjet
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+    emptyBox: { alignItems: 'center', paddingVertical: 36, paddingHorizontal: 24 },
+    stateIcon: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 12,
+    },
+    stateIconText: { fontSize: 24, fontWeight: '800' },
+    stateTitle: { fontSize: 16, fontWeight: '700', color: c.text },
+    message: { fontSize: 14, color: c.textMuted, marginTop: 6, textAlign: 'center', lineHeight: 20 },
+    retryWrap: { marginTop: 18, minWidth: 180 },
+
+    // Detajet
+    topBarDetail: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      paddingHorizontal: 16,
+      paddingTop: 12,
+      paddingBottom: 6,
+    },
+    backButton: {
+      width: 38,
+      height: 38,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    backText: { fontSize: 18, color: c.text, fontWeight: '700' },
+    topTitle: { flex: 1, fontSize: 19, fontWeight: '700', color: c.text },
+    section: { marginBottom: 14 },
+    sectionTitle: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: c.textFaint,
+      marginBottom: 6,
+      marginLeft: 2,
+      letterSpacing: 0.4,
+    },
+    sectionBody: {
+      backgroundColor: c.surface,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: c.border,
+      padding: 14,
+    },
+    row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5, gap: 12 },
+    rowLabel: { color: c.textMuted, fontSize: 14 },
+    rowValue: { color: c.text, fontSize: 14, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
+    muted: { color: c.textMuted, fontSize: 14 },
+    timelineRow: { flexDirection: 'row', gap: 10 },
+    timelineDotCol: { alignItems: 'center', width: 14 },
+    timelineDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: c.accent, marginTop: 5 },
+    timelineLine: { flex: 1, width: 2, backgroundColor: c.border, marginVertical: 2 },
+    timelineTitle: { color: c.text, fontSize: 14, fontWeight: '600' },
+    timelineMeta: { color: c.textFaint, fontSize: 12, marginBottom: 12, marginTop: 1 },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    chip: {
+      backgroundColor: c.surface,
+      borderWidth: 1,
+      borderColor: c.border,
+      paddingVertical: 9,
+      paddingHorizontal: 13,
+      borderRadius: 999,
+    },
+    chipActive: { backgroundColor: c.primary, borderColor: c.primary },
+    chipText: { color: c.text, fontSize: 14, fontWeight: '600' },
+    chipTextActive: { color: c.primaryText },
+  });

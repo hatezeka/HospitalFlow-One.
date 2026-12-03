@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, View } from 'react-native';
 
-import { HF } from '@/constants/theme';
+import { useTema } from '@/tema/tema';
 
 import { merrKerkesat, type Kerkesa } from './api';
-import { STATUSI_KERKESES, emriIKategorise, kohaMePare } from './etiketat';
+import { statusiKerkeses, emriIKategorise, kohaMePare } from './etiketat';
 import {
   Bosh,
   ButoniPoshte,
@@ -14,7 +14,7 @@ import {
   Hero,
   Kartela,
   Statistikat,
-  stilet,
+  useStilet,
 } from './ui';
 
 /** Pacienti: kerkon ndihme me nje prekje dhe ndjek statusin (Workflow A). */
@@ -31,6 +31,8 @@ export default function PacientiHome({
   onKerkoNdihme: () => void;
   onDil: () => void;
 }) {
+  const { c } = useTema();
+  const stilet = useStilet();
   const [kerkesat, setKerkesat] = useState<Kerkesa[]>([]);
   const [duke, setDuke] = useState(true);
   const [gabim, setGabim] = useState<string | null>(null);
@@ -65,8 +67,8 @@ export default function PacientiHome({
       />
       <Statistikat
         te={[
-          { vlera: duke ? '–' : aktive, label: 'Aktive', ngjyra: HF.accent },
-          { vlera: duke ? '–' : kryer, label: 'Kryer', ngjyra: HF.success },
+          { vlera: duke ? '–' : aktive, label: 'Aktive', ngjyra: c.accent },
+          { vlera: duke ? '–' : kryer, label: 'Kryer', ngjyra: c.success },
         ]}
       />
 
@@ -88,7 +90,7 @@ export default function PacientiHome({
             />
           }
           renderItem={({ item }) => {
-            const p = STATUSI_KERKESES[item.statusi];
+            const p = statusiKerkeses(c)[item.statusi];
             return (
               <Kartela
                 simboli={p.simboli}

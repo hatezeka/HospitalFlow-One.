@@ -1,26 +1,26 @@
-import { HF } from '@/constants/theme';
+import { NGJYRAT_LIGHT, type Ngjyrat } from '@/tema/tema';
 
 import type { StatusiEskalimit, StatusiKerkeses } from './api';
 
 type Pamja = { label: string; simboli: string; fg: string; bg: string };
 
-export const STATUSI_KERKESES: Record<StatusiKerkeses, Pamja> = {
-  PENDING: { label: 'Në pritje', simboli: '…', fg: HF.warning, bg: HF.warningSoft },
-  ACCEPTED: { label: 'Pranuar', simboli: '✓', fg: HF.accent, bg: HF.accentSoft },
-  IN_PROGRESS: { label: 'Në proces', simboli: '↻', fg: HF.accent, bg: HF.accentSoft },
-  ESCALATED: { label: 'Te mjeku', simboli: '⇡', fg: HF.danger, bg: HF.dangerSoft },
-  DOCTOR_RESPONDED: { label: 'Mjeku u përgjigj', simboli: '✉', fg: HF.success, bg: HF.successSoft },
-  FOLLOW_UP: { label: 'Vazhdim', simboli: '↺', fg: HF.warning, bg: HF.warningSoft },
-  COMPLETED: { label: 'Përfunduar', simboli: '✓', fg: HF.success, bg: HF.successSoft },
-  CANCELLED: { label: 'Anuluar', simboli: '×', fg: HF.textMuted, bg: HF.background },
-};
+export const statusiKerkeses = (c: Ngjyrat): Record<StatusiKerkeses, Pamja> => ({
+  PENDING: { label: 'Në pritje', simboli: '…', fg: c.warning, bg: c.warningSoft },
+  ACCEPTED: { label: 'Pranuar', simboli: '✓', fg: c.accent, bg: c.accentSoft },
+  IN_PROGRESS: { label: 'Në proces', simboli: '↻', fg: c.accent, bg: c.accentSoft },
+  ESCALATED: { label: 'Te mjeku', simboli: '⇡', fg: c.danger, bg: c.dangerSoft },
+  DOCTOR_RESPONDED: { label: 'Mjeku u përgjigj', simboli: '✉', fg: c.success, bg: c.successSoft },
+  FOLLOW_UP: { label: 'Vazhdim', simboli: '↺', fg: c.warning, bg: c.warningSoft },
+  COMPLETED: { label: 'Përfunduar', simboli: '✓', fg: c.success, bg: c.successSoft },
+  CANCELLED: { label: 'Anuluar', simboli: '×', fg: c.textMuted, bg: c.surfaceAlt },
+});
 
-export const STATUSI_ESKALIMIT: Record<StatusiEskalimit, Pamja> = {
-  PENDING_REVIEW: { label: 'E re', simboli: '!', fg: HF.danger, bg: HF.dangerSoft },
-  ACCEPTED: { label: 'Në rishikim', simboli: '↻', fg: HF.accent, bg: HF.accentSoft },
-  RESPONDED: { label: 'Përgjigjur', simboli: '✉', fg: HF.success, bg: HF.successSoft },
-  ACKNOWLEDGED: { label: 'Konfirmuar', simboli: '✓', fg: HF.success, bg: HF.successSoft },
-};
+export const statusiEskalimit = (c: Ngjyrat): Record<StatusiEskalimit, Pamja> => ({
+  PENDING_REVIEW: { label: 'E re', simboli: '!', fg: c.danger, bg: c.dangerSoft },
+  ACCEPTED: { label: 'Në rishikim', simboli: '↻', fg: c.accent, bg: c.accentSoft },
+  RESPONDED: { label: 'Përgjigjur', simboli: '✉', fg: c.success, bg: c.successSoft },
+  ACKNOWLEDGED: { label: 'Konfirmuar', simboli: '✓', fg: c.success, bg: c.successSoft },
+});
 
 export const KATEGORITE = [
   { value: 'asistence', label: 'Ndihmë e përgjithshme', simboli: '✋' },
@@ -63,7 +63,7 @@ export function emriIPrioritetit(value: string): string {
 
 export function emriIStatusit(value: string | null): string {
   if (!value) return '';
-  return STATUSI_KERKESES[value as StatusiKerkeses]?.label ?? value;
+  return statusiKerkeses(NGJYRAT_LIGHT)[value as StatusiKerkeses]?.label ?? value;
 }
 
 /** Koha relative, p.sh. "10 min". */

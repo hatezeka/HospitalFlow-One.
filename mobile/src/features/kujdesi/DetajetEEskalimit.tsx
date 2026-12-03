@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HF } from '@/constants/theme';
+import { useTema } from '@/tema/tema';
 
 import {
   merrDetajet,
@@ -15,7 +15,7 @@ import {
 } from './api';
 import {
   KATEGORITE_E_PERGJIGJES,
-  STATUSI_ESKALIMIT,
+  statusiEskalimit,
   emriIKategorise,
   emriIKategoriseSePergjigjes,
   emriIPrioritetit,
@@ -31,7 +31,7 @@ import {
   Rreshti,
   Seksioni,
   Zgjedhjet,
-  stilet,
+  useStilet,
 } from './ui';
 
 type KategoriaPergjigjes = (typeof KATEGORITE_E_PERGJIGJES)[number]['value'];
@@ -44,6 +44,8 @@ export default function DetajetEEskalimit({
   eskalimiId: string;
   onKthehu: () => void;
 }) {
+  const { c } = useTema();
+  const stilet = useStilet();
   const [eskalimi, setEskalimi] = useState<Eskalimi | null>(null);
   const [detajet, setDetajet] = useState<DetajetEKerkeses | null>(null);
   const [emrat, setEmrat] = useState<Record<string, string>>({});
@@ -136,7 +138,7 @@ export default function DetajetEEskalimit({
   }
 
   const { kerkesa, historia, pergjigjet, konfirmimet } = detajet;
-  const pe = STATUSI_ESKALIMIT[eskalimi.statusi];
+  const pe = statusiEskalimit(c)[eskalimi.statusi];
   const pergjigjetEKetij = pergjigjet.filter((p) => p.eskalimi_id === eskalimi.id);
 
   return (
@@ -148,8 +150,8 @@ export default function DetajetEEskalimit({
             <Etiketa label={pe.label} fg={pe.fg} bg={pe.bg} />
             <Etiketa
               label={emriIPrioritetit(eskalimi.prioriteti)}
-              fg={eskalimi.prioriteti === 'larte' ? HF.danger : HF.textMuted}
-              bg={eskalimi.prioriteti === 'larte' ? HF.dangerSoft : HF.background}
+              fg={eskalimi.prioriteti === 'larte' ? c.danger : c.textMuted}
+              bg={eskalimi.prioriteti === 'larte' ? c.dangerSoft : c.background}
             />
           </View>
           <Text style={stilet.muted}>Arsyeja e infermierit</Text>
@@ -202,9 +204,9 @@ export default function DetajetEEskalimit({
             <Zgjedhjet vlera={kategoria} opsionet={KATEGORITE_E_PERGJIGJES} onNdrysho={setKategoria} />
             <Text style={stilet.label}>Përgjigjja / udhëzimi</Text>
             <TextInput
-              style={[stilet.input, stilet.textArea, { backgroundColor: HF.background }]}
+              style={[stilet.input, stilet.textArea, { backgroundColor: c.background }]}
               placeholder="Shkruaj përgjigjen tënde profesionale"
-              placeholderTextColor={HF.placeholder}
+              placeholderTextColor={c.placeholder}
               value={pergjigjja}
               onChangeText={setPergjigjja}
               multiline
