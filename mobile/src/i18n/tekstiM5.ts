@@ -29,7 +29,7 @@ const sq = {
   m5_es_responded: 'Përgjigjur',
   m5_es_acknowledged: 'Konfirmuar',
 
-  m5_cat_asistence: 'Ndihmë e përgjithshme',
+  m5_cat_asistence: 'Ndihmë',
   m5_cat_levizje: 'Lëvizje',
   m5_cat_kujdes_personal: 'Kujdes personal',
   m5_cat_shqetesim: 'Shqetësim',

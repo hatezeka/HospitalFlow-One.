@@ -1,52 +1,59 @@
 import { useMemo } from 'react';
 
 import { useGjuha } from '@/i18n/gjuha';
+import type { SymbolViewProps } from 'expo-symbols';
+
+import type { EmriIkones } from '@/components/Ikona';
 import type { CelesiM5 } from '@/i18n/tekstiM5';
 import type { Ngjyrat } from '@/tema/tema';
 
 import type { StatusiEskalimit, StatusiKerkeses } from './api';
 
-type Pamja = { label: string; simboli: string; fg: string; bg: string };
+type Pamja = { label: string; ikona: EmriIkones; fg: string; bg: string };
 type Perkthe = (celesi: CelesiM5 | 'prio_ulet' | 'prio_normal' | 'prio_larte') => string;
 
 const STATUSET_E_KERKESES: Record<
   StatusiKerkeses,
-  { celesi: CelesiM5; simboli: string; ngjyra: (c: Ngjyrat) => [string, string] }
+  { celesi: CelesiM5; ikona: EmriIkones; ngjyra: (c: Ngjyrat) => [string, string] }
 > = {
-  PENDING: { celesi: 'm5_st_pending', simboli: '…', ngjyra: (c) => [c.warning, c.warningSoft] },
-  ACCEPTED: { celesi: 'm5_st_accepted', simboli: '✓', ngjyra: (c) => [c.accent, c.accentSoft] },
-  IN_PROGRESS: { celesi: 'm5_st_in_progress', simboli: '↻', ngjyra: (c) => [c.accent, c.accentSoft] },
-  ESCALATED: { celesi: 'm5_st_escalated', simboli: '⇡', ngjyra: (c) => [c.danger, c.dangerSoft] },
+  PENDING: { celesi: 'm5_st_pending', ikona: 'pritje', ngjyra: (c) => [c.warning, c.warningSoft] },
+  ACCEPTED: { celesi: 'm5_st_accepted', ikona: 'pranuar', ngjyra: (c) => [c.accent, c.accentSoft] },
+  IN_PROGRESS: { celesi: 'm5_st_in_progress', ikona: 'proces', ngjyra: (c) => [c.accent, c.accentSoft] },
+  ESCALATED: { celesi: 'm5_st_escalated', ikona: 'mjeku', ngjyra: (c) => [c.danger, c.dangerSoft] },
   DOCTOR_RESPONDED: {
     celesi: 'm5_st_doctor_responded',
-    simboli: '✉',
+    ikona: 'pergjigje',
     ngjyra: (c) => [c.success, c.successSoft],
   },
-  FOLLOW_UP: { celesi: 'm5_st_follow_up', simboli: '↺', ngjyra: (c) => [c.warning, c.warningSoft] },
-  COMPLETED: { celesi: 'm5_st_completed', simboli: '✓', ngjyra: (c) => [c.success, c.successSoft] },
-  CANCELLED: { celesi: 'm5_st_cancelled', simboli: '×', ngjyra: (c) => [c.textMuted, c.surfaceAlt] },
+  FOLLOW_UP: { celesi: 'm5_st_follow_up', ikona: 'vazhdim', ngjyra: (c) => [c.warning, c.warningSoft] },
+  COMPLETED: { celesi: 'm5_st_completed', ikona: 'kryer', ngjyra: (c) => [c.success, c.successSoft] },
+  CANCELLED: { celesi: 'm5_st_cancelled', ikona: 'anuluar', ngjyra: (c) => [c.textMuted, c.surfaceAlt] },
 };
 
 const STATUSET_E_ESKALIMIT: Record<
   StatusiEskalimit,
-  { celesi: CelesiM5; simboli: string; ngjyra: (c: Ngjyrat) => [string, string] }
+  { celesi: CelesiM5; ikona: EmriIkones; ngjyra: (c: Ngjyrat) => [string, string] }
 > = {
-  PENDING_REVIEW: { celesi: 'm5_es_pending_review', simboli: '!', ngjyra: (c) => [c.danger, c.dangerSoft] },
-  ACCEPTED: { celesi: 'm5_es_accepted', simboli: '↻', ngjyra: (c) => [c.accent, c.accentSoft] },
-  RESPONDED: { celesi: 'm5_es_responded', simboli: '✉', ngjyra: (c) => [c.success, c.successSoft] },
-  ACKNOWLEDGED: { celesi: 'm5_es_acknowledged', simboli: '✓', ngjyra: (c) => [c.success, c.successSoft] },
+  PENDING_REVIEW: { celesi: 'm5_es_pending_review', ikona: 'urgjent', ngjyra: (c) => [c.danger, c.dangerSoft] },
+  ACCEPTED: { celesi: 'm5_es_accepted', ikona: 'proces', ngjyra: (c) => [c.accent, c.accentSoft] },
+  RESPONDED: { celesi: 'm5_es_responded', ikona: 'pergjigje', ngjyra: (c) => [c.success, c.successSoft] },
+  ACKNOWLEDGED: { celesi: 'm5_es_acknowledged', ikona: 'kryer', ngjyra: (c) => [c.success, c.successSoft] },
 };
 
+/**
+ * Llojet e ndihmes. Ikonat vijne nga `expo-symbols` (tashme ne projekt):
+ * SF Symbols ne iPhone dhe Material Symbols ne Android dhe web.
+ */
 export const KATEGORITE = [
-  { value: 'asistence', celesi: 'm5_cat_asistence', simboli: '✋' },
-  { value: 'levizje', celesi: 'm5_cat_levizje', simboli: '⇄' },
-  { value: 'kujdes_personal', celesi: 'm5_cat_kujdes_personal', simboli: '♡' },
-  { value: 'shqetesim', celesi: 'm5_cat_shqetesim', simboli: '!' },
-  { value: 'pajisje', celesi: 'm5_cat_pajisje', simboli: '⚙' },
-  { value: 'sherbime', celesi: 'm5_cat_sherbime', simboli: '☰' },
-  { value: 'koordinim_mjekesor', celesi: 'm5_cat_koordinim_mjekesor', simboli: '✚' },
-  { value: 'tjeter', celesi: 'm5_cat_tjeter', simboli: '…' },
-] as const satisfies readonly { value: string; celesi: CelesiM5; simboli: string }[];
+  { value: 'asistence', celesi: 'm5_cat_asistence', ikona: { ios: 'hand.raised', android: 'pan_tool', web: 'pan_tool' } },
+  { value: 'levizje', celesi: 'm5_cat_levizje', ikona: { ios: 'figure.walk', android: 'directions_walk', web: 'directions_walk' } },
+  { value: 'kujdes_personal', celesi: 'm5_cat_kujdes_personal', ikona: { ios: 'heart', android: 'favorite', web: 'favorite' } },
+  { value: 'shqetesim', celesi: 'm5_cat_shqetesim', ikona: { ios: 'exclamationmark.triangle', android: 'warning', web: 'warning' } },
+  { value: 'pajisje', celesi: 'm5_cat_pajisje', ikona: { ios: 'wrench.and.screwdriver', android: 'build', web: 'build' } },
+  { value: 'sherbime', celesi: 'm5_cat_sherbime', ikona: { ios: 'bell', android: 'room_service', web: 'room_service' } },
+  { value: 'koordinim_mjekesor', celesi: 'm5_cat_koordinim_mjekesor', ikona: { ios: 'stethoscope', android: 'medical_services', web: 'medical_services' } },
+  { value: 'tjeter', celesi: 'm5_cat_tjeter', ikona: { ios: 'ellipsis.circle', android: 'more_horiz', web: 'more_horiz' } },
+] as const satisfies readonly { value: string; celesi: CelesiM5; ikona: SymbolViewProps['name'] }[];
 
 export const KATEGORITE_E_PERGJIGJES = [
   { value: 'rishikimi_perfundoi', celesi: 'm5_rc_rishikimi_perfundoi' },
@@ -69,7 +76,7 @@ function krijoEtiketat(t: Perkthe, tAgo: (n: number, njesia: 'min' | 'h' | 'd' |
     const r = {} as Record<StatusiKerkeses, Pamja>;
     for (const [k, v] of Object.entries(STATUSET_E_KERKESES)) {
       const [fg, bg] = v.ngjyra(c);
-      r[k as StatusiKerkeses] = { label: t(v.celesi), simboli: v.simboli, fg, bg };
+      r[k as StatusiKerkeses] = { label: t(v.celesi), ikona: v.ikona, fg, bg };
     }
     return r;
   };
@@ -78,12 +85,12 @@ function krijoEtiketat(t: Perkthe, tAgo: (n: number, njesia: 'min' | 'h' | 'd' |
     const r = {} as Record<StatusiEskalimit, Pamja>;
     for (const [k, v] of Object.entries(STATUSET_E_ESKALIMIT)) {
       const [fg, bg] = v.ngjyra(c);
-      r[k as StatusiEskalimit] = { label: t(v.celesi), simboli: v.simboli, fg, bg };
+      r[k as StatusiEskalimit] = { label: t(v.celesi), ikona: v.ikona, fg, bg };
     }
     return r;
   };
 
-  const kategorite = KATEGORITE.map((k) => ({ value: k.value, simboli: k.simboli, label: t(k.celesi) }));
+  const kategorite = KATEGORITE.map((k) => ({ value: k.value, ikona: k.ikona, label: t(k.celesi) }));
   const kategoriteEPergjigjes = KATEGORITE_E_PERGJIGJES.map((k) => ({
     value: k.value,
     label: t(k.celesi),

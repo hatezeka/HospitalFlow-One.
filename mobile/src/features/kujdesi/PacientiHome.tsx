@@ -96,7 +96,7 @@ export default function PacientiHome({
             const p = statusiKerkeses(c)[item.statusi];
             return (
               <Kartela
-                simboli={p.simboli}
+                ikona={p.ikona}
                 fg={p.fg}
                 bg={p.bg}
                 titulli={emriIKategorise(item.kategoria)}

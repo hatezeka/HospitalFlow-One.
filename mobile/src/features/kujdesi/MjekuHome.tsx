@@ -115,7 +115,7 @@ export default function MjekuHome({
             const larte = item.prioriteti === 'larte';
             return (
               <Kartela
-                simboli={p.simboli}
+                ikona={p.ikona}
                 fg={p.fg}
                 bg={p.bg}
                 titulli={item.kerkesa ? t('m5_room_n', { n: item.kerkesa.dhoma }) : t('m5_request')}

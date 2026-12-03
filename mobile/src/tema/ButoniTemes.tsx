@@ -1,8 +1,10 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+
+import { Ikona } from '@/components/Ikona';
 
 import { useTema } from './tema';
 
-/** Celesi ☀ / ☾ per te nderruar light dhe dark mode. */
+/** Celesi diell / hene per te nderruar light dhe dark mode. */
 export function ButoniTemes({ mbiSfondTeErret = false }: { mbiSfondTeErret?: boolean }) {
   const { eErret, ndrysho, c } = useTema();
 
@@ -21,9 +23,7 @@ export function ButoniTemes({ mbiSfondTeErret = false }: { mbiSfondTeErret?: boo
         pressed && s.pressed,
       ]}
     >
-      <Text style={[s.icon, { color: mbiSfondTeErret ? '#FFFFFF' : c.text }]}>
-        {eErret ? '☾' : '☀'}
-      </Text>
+      <Ikona emri={eErret ? 'hena' : 'diell'} ngjyra={mbiSfondTeErret ? '#FFFFFF' : c.text} madhesia={17} />
     </Pressable>
   );
 }
@@ -36,10 +36,6 @@ const s = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  icon: {
-    fontSize: 16,
-    fontWeight: '700',
   },
   pressed: {
     opacity: 0.8,

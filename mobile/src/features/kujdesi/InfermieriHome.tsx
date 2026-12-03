@@ -139,7 +139,7 @@ export default function InfermieriHome({
             const larte = item.prioriteti === 'larte';
             return (
               <Kartela
-                simboli={p.simboli}
+                ikona={p.ikona}
                 fg={p.fg}
                 bg={p.bg}
                 titulli={`${t('m5_room_n', { n: item.dhoma })}${item.shtrati ? ` · ${item.shtrati}` : ''}`}

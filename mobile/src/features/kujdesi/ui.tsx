@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Ikona, type EmriIkones } from '@/components/Ikona';
 import { Logo } from '@/components/Logo';
 import { useGjuha } from '@/i18n/gjuha';
 import { ZgjedhesiGjuhes } from '@/i18n/ZgjedhesiGjuhes';
@@ -155,7 +156,7 @@ export function Etiketa({ label, fg, bg }: { label: string; fg: string; bg: stri
 }
 
 export function Kartela({
-  simboli,
+  ikona,
   fg,
   bg,
   titulli,
@@ -165,7 +166,7 @@ export function Kartela({
   etiketat,
   onPress,
 }: {
-  simboli: string;
+  ikona: EmriIkones;
   fg: string;
   bg: string;
   titulli: string;
@@ -183,7 +184,7 @@ export function Kartela({
     >
       <View style={[s.cardStripe, { backgroundColor: fg }]} />
       <View style={[s.cardIcon, { backgroundColor: bg }]}>
-        <Text style={[s.cardIconText, { color: fg }]}>{simboli}</Text>
+        <Ikona emri={ikona} ngjyra={fg} madhesia={18} />
       </View>
       <View style={s.flex}>
         <View style={s.cardTop}>
@@ -291,7 +292,7 @@ export function Bosh({ titulli, teksti }: { titulli: string; teksti: string }) {
 // ---------------------------------------------------------------
 
 export function KokaEDetajit({ titulli, onKthehu }: { titulli: string; onKthehu: () => void }) {
-  const { s } = useS();
+  const { s, c } = useS();
   return (
     <View style={s.topBarDetail}>
       <Pressable
@@ -299,7 +300,7 @@ export function KokaEDetajit({ titulli, onKthehu }: { titulli: string; onKthehu:
         onPress={onKthehu}
         hitSlop={8}
       >
-        <Text style={s.backText}>←</Text>
+        <Ikona emri="prapa" ngjyra={c.text} madhesia={18} />
       </Pressable>
       <Text style={s.topTitle} numberOfLines={1}>
         {titulli}

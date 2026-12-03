@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { SymbolView } from 'expo-symbols';
 
 import { Radius } from '@/constants/theme';
 import { useGjuha } from '@/i18n/gjuha';
@@ -106,7 +107,14 @@ export default function KerkeseERe({
                   onPress={() => setKategoria(k.value)}
                   disabled={duke}
                 >
-                  <Text style={[s.tileSymbol, aktiv && s.tileTextActive]}>{k.simboli}</Text>
+                  <View style={[s.tileIcon, aktiv && s.tileIconActive]}>
+                    <SymbolView
+                      name={k.ikona}
+                      size={18}
+                      tintColor={aktiv ? '#FFFFFF' : c.accent}
+                      weight="medium"
+                    />
+                  </View>
                   <Text style={[s.tileText, aktiv && s.tileTextActive]}>{k.label}</Text>
                 </Pressable>
               );
@@ -187,17 +195,24 @@ const krijoS = (c: Ngjyrat) =>
   tile: {
     flexBasis: '47%',
     flexGrow: 1,
+    minHeight: 92,
     backgroundColor: c.surface,
     borderRadius: Radius.md,
-    paddingVertical: 14,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+    padding: 12,
+    alignItems: 'flex-start',
+    gap: 10,
   },
   tileActive: { backgroundColor: c.primary },
-  tileSymbol: { fontSize: 16, color: c.accent, width: 20, textAlign: 'center' },
-  tileText: { fontSize: 14, fontWeight: '600', color: c.text, flexShrink: 1 },
+  tileIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: c.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tileIconActive: { backgroundColor: 'rgba(255,255,255,0.16)' },
+  tileText: { alignSelf: 'stretch', fontSize: 14, fontWeight: '600', color: c.text },
   tileTextActive: { color: '#FFFFFF' },
   pressed: { opacity: 0.85 },
   row: { flexDirection: 'row', gap: 10 },
