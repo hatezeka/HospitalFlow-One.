@@ -3,6 +3,7 @@ import { ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useGjuha } from '@/i18n/gjuha';
+import type { CelesiM5 } from '@/i18n/tekstiM5';
 import { useTema } from '@/tema/tema';
 
 import {
@@ -13,6 +14,7 @@ import {
   mjekuPranon,
   type DetajetEKerkeses,
   type Eskalimi,
+  type StatusiEskalimit,
 } from './api';
 import { KATEGORITE_E_PERGJIGJES, oraEData, useEtiketat } from './etiketat';
 import {
@@ -23,12 +25,20 @@ import {
   Historiku,
   KokaEDetajit,
   Rreshti,
+  Rrjedha,
   Seksioni,
   Zgjedhjet,
   njofto,
   useKonfirmim,
   useStilet,
 } from './ui';
+
+const HAPI_TJETER: Record<StatusiEskalimit, CelesiM5> = {
+  PENDING_REVIEW: 'm5_nx_d_pending',
+  ACCEPTED: 'm5_nx_d_accepted',
+  RESPONDED: 'm5_nx_d_responded',
+  ACKNOWLEDGED: 'm5_nx_d_ack',
+};
 
 type KategoriaPergjigjes = (typeof KATEGORITE_E_PERGJIGJES)[number]['value'];
 
@@ -146,6 +156,11 @@ export default function DetajetEEskalimit({
     <SafeAreaView style={stilet.container}>
       <KokaEDetajit titulli={t('m5_room_n', { n: kerkesa.dhoma })} onKthehu={onKthehu} />
       <ScrollView contentContainerStyle={stilet.scroll} keyboardShouldPersistTaps="handled">
+        <Rrjedha
+          statusi={kerkesa.statusi}
+          uEskalua
+          hapiTjeter={t(HAPI_TJETER[eskalimi.statusi])}
+        />
         <Seksioni titulli={t('m5_sec_esc')}>
           <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>
             <Etiketa label={pe.label} fg={pe.fg} bg={pe.bg} />

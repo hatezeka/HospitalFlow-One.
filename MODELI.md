@@ -122,7 +122,7 @@ e verifikuara, por nuk është migrim i plotë i databazës.
 - Tabela `kerkesat_pastrimit` ka kolonën `pronari_id` (default `auth.uid()`), që e vendos serveri. Aplikacioni nuk e dërgon.
 - Policy-të e zhvillimit të javës 5 janë hequr. `anon` nuk ka qasje në tabelë.
 - SQL-i i plotë është te `supabase/j6-hyrja-rls.sql`.
-- Sesioni rifreskohet vetëm kur aplikacioni është në ekran (AppState) dhe mbyllet pas më shumë se 5 minutash larg aplikacionit.
+- Sesioni rifreskohet vetëm kur aplikacioni është në ekran (AppState) dhe mbyllet pas më shumë se 60 minutash larg aplikacionit (rifreskimi i faqes nuk e nxjerr përdoruesin).
 
 ## 12. Kush sheh çka
 
@@ -154,7 +154,7 @@ Aplikacioni mobil ka vetëm leje `SELECT` në tabelat e M5. Çdo krijim dhe ndry
 |---|---|
 | Ide për dizajnin e aplikacionit, bazuar në aplikacione shëndetësore | Dizajni navy/blu me ngjyrat që i zgjodhëm vetë (#113855, #3276A9) |
 | Pse aplikacioni jepte "hostname could not be found" | `.env` kishte adresë dhe çelës shembull; i zëvendësuam me ato të projektit |
-| Si të mos kërkohet hyrja sa herë hapet aplikacioni | Rifreskimi me AppState dhe dalja automatike pas 5 minutash pa aktivitet |
+| Si të mos kërkohet hyrja sa herë hapet aplikacioni | Rifreskimi me AppState dhe dalja automatike pas 60 minutash pa aktivitet |
 | Si të implementohet moduli Mjek & Infermier nga `README.md` | Rritja 1: motori i kërkesave, RPC + RLS, panelet e infermierit dhe mjekut, testet E2E (24/24) |
 | Si të krahasohet projekti me kërkesat e J5–J6 | Lista e asaj që mungonte (ky seksion, `PROGRES.md`, fikja e "Confirm email") |
 

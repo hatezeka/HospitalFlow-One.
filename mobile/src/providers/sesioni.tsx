@@ -1,4 +1,4 @@
-﻿import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppState } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
@@ -7,7 +7,7 @@ import { supabase } from '../../lib/supabase';
 
 // Sa kohe mund te qendroje perdoruesi larg aplikacionit
 // para se t'i kerkohet identifikimi perseri.
-const KOHA_MAKSIMALE_MS = 5 * 60 * 1000; // 5 minuta
+const KOHA_MAKSIMALE_MS = 60 * 60 * 1000; // 60 minuta
 const CELESI_AKTIVITETIT = 'hf_aktiviteti_fundit';
 
 function ruajAktivitetin() {
@@ -55,7 +55,7 @@ export function SesioniProvider({ children }: { children: ReactNode }) {
 
     const { data: listener } = supabase.auth.onAuthStateChange(
       (event, nextSession) => {
-        // Sesioni fillestar kontrollohet me poshte (bashke me kohen 5 min),
+        // Sesioni fillestar kontrollohet me poshte (bashke me kohen e mungeses),
         // qe kryefaqja te mos shfaqet per nje cast para daljes automatike.
         if (!active || event === 'INITIAL_SESSION') return;
 
@@ -70,7 +70,7 @@ export function SesioniProvider({ children }: { children: ReactNode }) {
     const kontrolloSesionin = async () => {
       const { data } = await supabase.auth.getSession();
 
-      // Nese perdoruesi ka qene larg me shume se 5 minuta, mbyll sesionin.
+      // Nese perdoruesi ka qene larg me shume se 60 minuta, mbyll sesionin.
       if (data.session && kaSkaduar()) {
         await supabase.auth.signOut();
         if (active) {
@@ -108,11 +108,20 @@ export function SesioniProvider({ children }: { children: ReactNode }) {
       if (AppState.currentState === 'active') ruajAktivitetin();
     }, 30 * 1000);
 
+    // Ne web: rifreskimi i faqes nuk llogaritet si mungese.
+    const neLargim = () => ruajAktivitetin();
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('pagehide', neLargim);
+    }
+
     return () => {
       active = false;
       listener.subscription.unsubscribe();
       appState.remove();
       clearInterval(intervali);
+      if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+        window.removeEventListener('pagehide', neLargim);
+      }
     };
   }, []);
 

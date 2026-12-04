@@ -23,6 +23,7 @@ import NewRequestScreen from '../components/NewRequestScreen';
 import { supabase } from '../../lib/supabase';
 import { HF, Radius } from '@/constants/theme';
 import KujdesiApp, { ROLET_E_KUJDESIT } from '../features/kujdesi/KujdesiApp';
+import { ROLET_E_HYRJES, merrDhePastroRolin, perputhet } from '../components/auth/rolet';
 import { useGjuha } from '@/i18n/gjuha';
 import { ZgjedhesiGjuhes } from '@/i18n/ZgjedhesiGjuhes';
 import type { CelesiTekstit } from '@/i18n/teksti';
@@ -71,8 +72,17 @@ export default function HomeScreen() {
 
     let aktiv = true;
     merrRolin(session.user.id)
-      .then((r) => {
-        if (aktiv) setRoli(r);
+      .then(async (r) => {
+        if (!aktiv) return;
+        // Roli i zgjedhur ne ekranin e hyrjes duhet te perputhet me llogarine.
+        const zgjedhur = merrDhePastroRolin();
+        if (zgjedhur && !perputhet(zgjedhur, r)) {
+          const emri = ROLET_E_HYRJES.find((x) => x.value === zgjedhur)?.emri;
+          njofto(t('m5_wrong_role'), t('m5_wrong_role_body', { roli: emri ? t(emri) : '' }));
+          await supabase.auth.signOut();
+          return;
+        }
+        setRoli(r);
       })
       .catch((err) => {
         // Pa tabele user_roles ose pa rol: vazhdon me rrjedhen e pastrimit.

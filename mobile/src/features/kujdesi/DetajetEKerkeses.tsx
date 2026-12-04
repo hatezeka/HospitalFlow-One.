@@ -3,6 +3,7 @@ import { ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useGjuha } from '@/i18n/gjuha';
+import type { CelesiM5 } from '@/i18n/tekstiM5';
 import { useTema } from '@/tema/tema';
 
 import {
@@ -16,6 +17,7 @@ import {
   pranoKerkesen,
   type DetajetEKerkeses as Detajet,
   type Roli,
+  type StatusiKerkeses,
 } from './api';
 import { oraEData, useEtiketat } from './etiketat';
 import {
@@ -26,6 +28,7 @@ import {
   Historiku,
   KokaEDetajit,
   Rreshti,
+  Rrjedha,
   Seksioni,
   Zgjedhjet,
   njofto,
@@ -38,6 +41,17 @@ import {
  * pacientin (vetem lexim). Butonat shfaqen sipas statusit, por vendimi
  * perfundimtar merret gjithmone nga serveri (RPC).
  */
+const HAPI_TJETER: Record<StatusiKerkeses, CelesiM5> = {
+  PENDING: 'm5_nx_pending_n',
+  ACCEPTED: 'm5_nx_accepted',
+  IN_PROGRESS: 'm5_nx_progress',
+  ESCALATED: 'm5_nx_escalated',
+  DOCTOR_RESPONDED: 'm5_nx_responded',
+  FOLLOW_UP: 'm5_nx_follow',
+  COMPLETED: 'm5_nx_done',
+  CANCELLED: 'm5_nx_done',
+};
+
 export default function DetajetEKerkeses({
   kerkesaId,
   userId,
@@ -169,6 +183,13 @@ export default function DetajetEKerkeses({
     <SafeAreaView style={stilet.container}>
       <KokaEDetajit titulli={t('m5_room_n', { n: kerkesa.dhoma })} onKthehu={onKthehu} />
       <ScrollView contentContainerStyle={stilet.scroll}>
+        {eshteInfermier && (
+          <Rrjedha
+            statusi={kerkesa.statusi}
+            uEskalua={eskalimet.length > 0}
+            hapiTjeter={t(HAPI_TJETER[kerkesa.statusi])}
+          />
+        )}
         <Seksioni titulli={t('m5_sec_request')}>
           <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>
             <Etiketa label={p.label} fg={p.fg} bg={p.bg} />

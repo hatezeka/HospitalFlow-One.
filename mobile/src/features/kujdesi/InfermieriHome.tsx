@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Ikona } from '@/components/Ikona';
 
 import { useGjuha } from '@/i18n/gjuha';
 import { useTema } from '@/tema/tema';
@@ -71,7 +73,8 @@ export default function InfermieriHome({
     (k) => k.infermieri_id === userId && k.statusi === 'COMPLETED'
   );
   const teMjeku = teMiat.filter((k) => k.statusi === 'ESCALATED').length;
-  const pergjigje = teMiat.filter((k) => k.statusi === 'DOCTOR_RESPONDED').length;
+  const mePergjigje = teMiat.filter((k) => k.statusi === 'DOCTOR_RESPONDED');
+  const pergjigje = mePergjigje.length;
 
   const lista = useMemo(() => {
     const zgjedhur =
@@ -101,6 +104,28 @@ export default function InfermieriHome({
           { vlera: duke ? '–' : pergjigje, label: t('m5_responses'), ngjyra: c.success },
         ]}
       />
+      {!duke && pergjigje > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            b.banner,
+            { backgroundColor: c.successSoft, borderColor: c.success },
+            pressed && { opacity: 0.85 },
+          ]}
+          onPress={() => onHap(mePergjigje[0].id)}
+        >
+          <View style={[b.bannerIcon, { backgroundColor: c.success }]}>
+            <Ikona emri="pergjigje" ngjyra={c.onSuccess} madhesia={18} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[b.bannerTitle, { color: c.text }]}>
+              {t('m5_banner_replies', { n: pergjigje })}
+            </Text>
+            <Text style={[b.bannerSub, { color: c.textMuted }]}>{t('m5_banner_sub')}</Text>
+          </View>
+          <Ikona emri="perpara" ngjyra={c.success} madhesia={18} />
+        </Pressable>
+      )}
       <Skedat
         vlera={skeda}
         onNdrysho={setSkeda}
@@ -167,3 +192,20 @@ export default function InfermieriHome({
     </View>
   );
 }
+
+const b = StyleSheet.create({
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginHorizontal: 16,
+    marginTop: 6,
+    marginBottom: 4,
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  bannerIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  bannerTitle: { fontSize: 15, fontWeight: '700' },
+  bannerSub: { fontSize: 13, marginTop: 2 },
+});

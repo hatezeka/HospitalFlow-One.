@@ -29,6 +29,14 @@ export const IKONAT = {
   hena: ik('moon', 'dark_mode'),
   gjuha: ik('globe', 'language'),
   kerko: ik('magnifyingglass', 'search'),
+  rregullime: ik('gearshape', 'settings'),
+  dil: ik('rectangle.portrait.and.arrow.right', 'logout'),
+  perpara: ik('chevron.right', 'chevron_right'),
+  shto: ik('plus', 'add'),
+  // Rolet
+  infermiere: ik('cross.case', 'medical_information'),
+  pacient: ik('person', 'person'),
+  staf: ik('sparkles', 'cleaning_services'),
 } as const;
 
 export type EmriIkones = keyof typeof IKONAT;

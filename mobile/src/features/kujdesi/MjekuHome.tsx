@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
 
 import { useGjuha } from '@/i18n/gjuha';
 import { useTema } from '@/tema/tema';
 
-import { merrEskalimet, type EskalimiMeKerkese, type StatusiEskalimit } from './api';
+import { merrEmrat, merrEskalimet, type EskalimiMeKerkese, type StatusiEskalimit } from './api';
 import { useEtiketat } from './etiketat';
 import {
   Bosh,
@@ -40,12 +40,13 @@ export default function MjekuHome({
 }) {
   const { c } = useTema();
   const { t } = useGjuha();
-  const { statusiEskalimit, emriIPrioritetit, kohaMePare } = useEtiketat();
+  const { statusiEskalimit, emriIPrioritetit, emriIKategorise, kohaMePare } = useEtiketat();
   const stilet = useStilet();
   const [eskalimet, setEskalimet] = useState<EskalimiMeKerkese[]>([]);
   const [duke, setDuke] = useState(true);
   const [gabim, setGabim] = useState<string | null>(null);
   const [skeda, setSkeda] = useState<Skeda>('te_reja');
+  const [emrat, setEmrat] = useState<Record<string, string>>({});
 
   const ngarko = useCallback(async () => {
     setDuke(true);
@@ -53,7 +54,9 @@ export default function MjekuHome({
     try {
       // RLS i kthen mjekut vetem eskalimet qe i jane derguar atij.
       const te = await merrEskalimet();
-      setEskalimet(te.filter((e) => e.mjeku_id === userId));
+      const teMiat = te.filter((e) => e.mjeku_id === userId);
+      setEskalimet(teMiat);
+      setEmrat(await merrEmrat(teMiat.map((e) => e.infermieri_id)));
     } catch (e) {
       setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
     } finally {
@@ -83,6 +86,17 @@ export default function MjekuHome({
           { vlera: duke ? '–' : numero('pergjigjur'), label: t('m5_responded'), ngjyra: c.success },
         ]}
       />
+      <View
+        style={{
+          marginHorizontal: 16,
+          marginTop: 6,
+          padding: 12,
+          borderRadius: 12,
+          backgroundColor: c.accentSoft,
+        }}
+      >
+        <Text style={{ color: c.text, fontSize: 13, lineHeight: 19 }}>{t('m5_doctor_intro')}</Text>
+      </View>
       <Skedat
         vlera={skeda}
         onNdrysho={setSkeda}
@@ -118,8 +132,12 @@ export default function MjekuHome({
                 ikona={p.ikona}
                 fg={p.fg}
                 bg={p.bg}
-                titulli={item.kerkesa ? t('m5_room_n', { n: item.kerkesa.dhoma }) : t('m5_request')}
-                nentitulli={item.arsyeja}
+                titulli={
+                  item.kerkesa
+                    ? `${t('m5_room_n', { n: item.kerkesa.dhoma })}${item.kerkesa.pacienti_etiketa ? ` · ${item.kerkesa.pacienti_etiketa}` : ''} · ${emriIKategorise(item.kerkesa.kategoria)}`
+                    : t('m5_request')
+                }
+                nentitulli={`${t('m5_from_nurse', { emri: emrat[item.infermieri_id] ?? t('m5_nurse') })}: ${item.arsyeja}`}
                 koha={kohaMePare(item.krijuar_me)}
                 urgjente={larte && item.statusi === 'PENDING_REVIEW'}
                 onPress={() => onHap(item.id)}

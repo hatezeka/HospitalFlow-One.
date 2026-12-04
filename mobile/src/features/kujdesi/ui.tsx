@@ -14,11 +14,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ikona, type EmriIkones } from '@/components/Ikona';
 import { Logo } from '@/components/Logo';
 import { useGjuha } from '@/i18n/gjuha';
-import { ZgjedhesiGjuhes } from '@/i18n/ZgjedhesiGjuhes';
+import { GJUHET } from '@/i18n/teksti';
+import { useSesioni } from '@/providers/sesioni';
 import { ButoniTemes } from '@/tema/ButoniTemes';
 import { useTema, type Ngjyrat } from '@/tema/tema';
 
-import type { Historia } from './api';
+import type { Historia, StatusiKerkeses } from './api';
 import { oraEData, useEtiketat } from './etiketat';
 
 // Stilet e perbashketa ndryshojne me temen (light / dark).
@@ -48,8 +49,9 @@ export function Hero({
   inicialet: string;
   onDil: () => void;
 }) {
-  const { s } = useS();
+  const { s, c } = useS();
   const { t } = useGjuha();
+  const [rregullimet, setRregullimet] = useState(false);
   return (
     <SafeAreaView edges={['top']} style={s.hero}>
       <View style={s.topBar}>
@@ -57,17 +59,24 @@ export function Hero({
           <Logo size={30} />
           <Text style={s.brandText}>HospitalFlow</Text>
         </View>
-        <View style={s.actions}>
-          <ZgjedhesiGjuhes />
-          <ButoniTemes />
-          <Pressable
-            style={({ pressed }) => [s.ghost, pressed && s.pressed]}
-            onPress={onDil}
-          >
-            <Text style={s.ghostText}>{t('logout')}</Text>
-          </Pressable>
-        </View>
+        <Pressable
+          style={({ pressed }) => [s.ghost, s.gearBtn, pressed && s.pressed]}
+          onPress={() => setRregullimet(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t('m5_settings')}
+          hitSlop={6}
+        >
+          <Ikona emri="rregullime" ngjyra={c.text} madhesia={17} />
+          <Text style={s.ghostText}>{t('m5_settings')}</Text>
+        </Pressable>
       </View>
+      <Rregullimet
+        hapur={rregullimet}
+        onMbyll={() => setRregullimet(false)}
+        roli={nentitulli}
+        inicialet={inicialet}
+        onDil={onDil}
+      />
       <View style={s.greetRow}>
         <View style={s.avatar}>
           <Text style={s.avatarText}>{inicialet}</Text>
@@ -80,6 +89,97 @@ export function Hero({
         </View>
       </View>
     </SafeAreaView>
+  );
+}
+
+/** Rregullimet ne nje vend: profili, gjuha, tema dhe dalja. */
+export function Rregullimet({
+  hapur,
+  onMbyll,
+  roli,
+  inicialet,
+  onDil,
+}: {
+  hapur: boolean;
+  onMbyll: () => void;
+  roli: string;
+  inicialet: string;
+  onDil: () => void;
+}) {
+  const { s, c } = useS();
+  const { t, gjuha, ndrysho } = useGjuha();
+  const { eErret, ndrysho: ndryshoTemen } = useTema();
+  const { session } = useSesioni();
+
+  return (
+    <Modal visible={hapur} transparent animationType="fade" onRequestClose={onMbyll}>
+      <View style={s.modalBg}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onMbyll} />
+        <View style={[s.modalCard, s.settingsCard]}>
+          <View style={s.settingsHead}>
+            <Text style={s.modalTitle}>{t('m5_settings')}</Text>
+            <Pressable onPress={onMbyll} hitSlop={8} accessibilityLabel={t('m5_close')}>
+              <Ikona emri="anuluar" ngjyra={c.textMuted} madhesia={20} />
+            </Pressable>
+          </View>
+
+          <Text style={s.settingsLabel}>{t('m5_profile')}</Text>
+          <View style={s.profileRow}>
+            <View style={s.avatar}>
+              <Text style={s.avatarText}>{inicialet}</Text>
+            </View>
+            <View style={s.flex}>
+              <Text style={s.profileEmail} numberOfLines={1}>
+                {session?.user.email ?? ''}
+              </Text>
+              <Text style={s.muted}>{roli}</Text>
+            </View>
+          </View>
+
+          <Text style={s.settingsLabel}>{t('m5_language')}</Text>
+          <View style={s.chips}>
+            {GJUHET.map((g) => {
+              const aktiv = g.kodi === gjuha;
+              return (
+                <Pressable
+                  key={g.kodi}
+                  style={[s.chip, s.langChip, aktiv && s.chipActive]}
+                  onPress={() => ndrysho(g.kodi)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: aktiv }}
+                >
+                  <Text style={[s.chipText, aktiv && s.chipTextActive]}>{g.emri}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <Pressable
+            style={s.themeRow}
+            onPress={ndryshoTemen}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: eErret }}
+          >
+            <Ikona emri={eErret ? 'hena' : 'diell'} ngjyra={c.text} madhesia={18} />
+            <Text style={[s.profileEmail, s.flex]}>{t('m5_theme_dark')}</Text>
+            <View style={[s.switchTrack, eErret && { backgroundColor: c.primary }]}>
+              <View style={[s.switchThumb, eErret && { alignSelf: 'flex-end' }]} />
+            </View>
+          </Pressable>
+
+          <View style={{ marginTop: 18 }}>
+            <Butoni
+              titulli={t('logout')}
+              lloji="rrezik"
+              onPress={() => {
+                onMbyll();
+                onDil();
+              }}
+            />
+          </View>
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -364,6 +464,87 @@ export function Historiku({
           </View>
         </View>
       ))}
+    </View>
+  );
+}
+
+const HAPI_I_STATUSIT: Record<StatusiKerkeses, number> = {
+  PENDING: 1,
+  ACCEPTED: 1,
+  IN_PROGRESS: 1,
+  ESCALATED: 2,
+  DOCTOR_RESPONDED: 3,
+  FOLLOW_UP: 3,
+  COMPLETED: 4,
+  CANCELLED: 4,
+};
+
+/**
+ * Rrjedha Kerkese -> Infermierja -> Mjeku -> Pergjigje -> Mbyllur,
+ * me hapin aktual dhe cfare duhet bere me tej.
+ */
+export function Rrjedha({
+  statusi,
+  uEskalua,
+  hapiTjeter,
+}: {
+  statusi: StatusiKerkeses;
+  uEskalua: boolean;
+  hapiTjeter: string;
+}) {
+  const { s, c } = useS();
+  const { t } = useGjuha();
+  const aktual = HAPI_I_STATUSIT[statusi];
+  const hapat = [
+    t('m5_flow_created'),
+    t('m5_flow_nurse'),
+    t('m5_flow_doctor'),
+    t('m5_flow_reply'),
+    t('m5_flow_done'),
+  ];
+
+  return (
+    <View style={s.flowBox}>
+      <View style={s.flowRow}>
+        {hapat.map((h, i) => {
+          // Pa eskalim, hapat e mjekut anashkalohen kur kerkesa mbyllet.
+          const anashkaluar = !uEskalua && aktual === 4 && (i === 2 || i === 3);
+          const bere = i < aktual || (aktual === 4 && i === 4);
+          const tani = i === aktual && aktual !== 4;
+          const ngjyra = anashkaluar ? c.textFaint : bere ? c.success : tani ? c.accent : c.textFaint;
+          return (
+            <View key={h} style={s.flowStep}>
+              <View style={s.flowDotRow}>
+                <View style={[s.flowLine, { opacity: i === 0 ? 0 : 1 }, i <= aktual && !anashkaluar && { backgroundColor: c.success }]} />
+                <View
+                  style={[
+                    s.flowDot,
+                    { borderColor: ngjyra },
+                    (bere || tani) && !anashkaluar && { backgroundColor: ngjyra },
+                  ]}
+                />
+                <View
+                  style={[
+                    s.flowLine,
+                    { opacity: i === hapat.length - 1 ? 0 : 1 },
+                    i < aktual && !anashkaluar && { backgroundColor: c.success },
+                  ]}
+                />
+              </View>
+              <Text
+                style={[s.flowText, { color: ngjyra }, tani && { fontWeight: '800' }]}
+                numberOfLines={1}
+              >
+                {h}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+      <View style={s.flowNext}>
+        <Text style={s.flowNextLabel}>{t('m5_next')}</Text>
+        <Text style={s.flowNextText}>{hapiTjeter}</Text>
+      </View>
     </View>
   );
 }
@@ -714,4 +895,68 @@ const krijoS = (c: Ngjyrat) =>
     modalTitle: { fontSize: 18, fontWeight: '700', color: c.text },
     modalText: { fontSize: 14, color: c.textMuted, marginTop: 8, lineHeight: 20 },
     modalActions: { flexDirection: 'row', gap: 10, marginTop: 20 },
+
+    // Rrjedha
+    flowBox: {
+      backgroundColor: c.surface,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: c.border,
+      paddingVertical: 12,
+      paddingHorizontal: 8,
+      marginBottom: 14,
+    },
+    flowRow: { flexDirection: 'row' },
+    flowStep: { flex: 1, alignItems: 'center' },
+    flowDotRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
+    flowLine: { flex: 1, height: 2, backgroundColor: c.border },
+    flowDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2 },
+    flowText: { fontSize: 11, fontWeight: '600', marginTop: 5 },
+    flowNext: {
+      marginTop: 12,
+      marginHorizontal: 6,
+      padding: 10,
+      borderRadius: 10,
+      backgroundColor: c.accentSoft,
+    },
+    flowNextLabel: { fontSize: 11, fontWeight: '800', color: c.accent, textTransform: 'uppercase', letterSpacing: 0.5 },
+    flowNextText: { fontSize: 14, color: c.text, marginTop: 3, lineHeight: 19 },
+
+    // Rregullimet
+    gearBtn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    settingsCard: { maxWidth: 440 },
+    settingsHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    settingsLabel: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: c.textMuted,
+      textTransform: 'uppercase',
+      letterSpacing: 0.5,
+      marginTop: 18,
+      marginBottom: 8,
+    },
+    profileRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    profileEmail: { color: c.text, fontSize: 15, fontWeight: '600' },
+    langChip: { paddingVertical: 6, paddingHorizontal: 10 },
+    themeRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      marginTop: 18,
+      paddingVertical: 12,
+      paddingHorizontal: 12,
+      borderRadius: 12,
+      backgroundColor: c.surfaceAlt,
+      borderWidth: 1,
+      borderColor: c.border,
+    },
+    switchTrack: {
+      width: 44,
+      height: 26,
+      borderRadius: 13,
+      backgroundColor: c.border,
+      padding: 3,
+      justifyContent: 'center',
+    },
+    switchThumb: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#FFFFFF' },
   });

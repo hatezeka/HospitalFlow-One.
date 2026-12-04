@@ -13,18 +13,19 @@ import PacientiHome from './PacientiHome';
 
 /**
  * Rolet qe hapin modulin Mjek & Infermier.
- * PATIENT nuk eshte ketu: ne projektin e ekipit cdo llogari e re merr
- * automatikisht rolin PATIENT (trigger assign_default_role), keshtu qe
- * pacienti vazhdon me ekranin ekzistues. Ekrani PacientiHome eshte gati
- * dhe aktivizohet duke shtuar 'PATIENT' ketu, kur ekipi ta vendose.
+ * Pacienti hyn ketu qe kerkesat e tij (edhe sherbimet per dhomen) te
+ * shkojne te infermierja dhe ai te ndjeke statusin. Ekrani i pastrimit
+ * (kerkesat_pastrimit) mbetet per personelin e pastrimit.
  */
-export const ROLET_E_KUJDESIT: readonly Roli[] = ['NURSE', 'HEAD_NURSE', 'DOCTOR'];
+export const ROLET_E_KUJDESIT: readonly Roli[] = ['NURSE', 'HEAD_NURSE', 'DOCTOR', 'PATIENT'];
+
+export type SherbimiIZgjedhur = { kategoria: string; pershkrimi: string; titulli: string };
 
 type Pamja =
   | { lloji: 'home' }
   | { lloji: 'kerkesa'; id: string }
   | { lloji: 'eskalimi'; id: string }
-  | { lloji: 'e_re' };
+  | { lloji: 'e_re'; sherbimi?: SherbimiIZgjedhur };
 
 /**
  * Hyrja e modulit Mjek & Infermier (M5). Zgjedh panelin sipas rolit
@@ -61,7 +62,14 @@ export default function KujdesiApp({
 
   const ekrani = (() => {
     if (pamja.lloji === 'e_re') {
-      return <KerkeseERe ngaStafi={roli !== 'PATIENT'} onAnulo={home} onSukses={home} />;
+      return (
+        <KerkeseERe
+          ngaStafi={roli !== 'PATIENT'}
+          sherbimi={pamja.sherbimi}
+          onAnulo={home}
+          onSukses={home}
+        />
+      );
     }
 
     if (pamja.lloji === 'kerkesa') {
@@ -91,7 +99,7 @@ export default function KujdesiApp({
           userId={userId}
           emri={emri}
           onHap={(id) => setPamja({ lloji: 'kerkesa', id })}
-          onKerkoNdihme={() => setPamja({ lloji: 'e_re' })}
+          onZgjidhSherbimin={(sherbimi) => setPamja({ lloji: 'e_re', sherbimi })}
           onDil={onDil}
         />
       );
