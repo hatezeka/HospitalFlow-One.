@@ -33,6 +33,8 @@ export type Ngjyrat = {
   infoSoft: string;
   shadow: string;
   loginBg: string;
+  /** Sfondi i hyrjes: blu e mbyllur lart, me e celur poshte. */
+  loginGradient: string;
 };
 
 export const NGJYRAT_LIGHT: Ngjyrat = {
@@ -63,6 +65,7 @@ export const NGJYRAT_LIGHT: Ngjyrat = {
   infoSoft: '#EFF8FF',
   shadow: '#0F2F47',
   loginBg: '#113855',
+  loginGradient: 'linear-gradient(180deg, #071F36 0%, #113855 45%, #2D6E9E 100%)',
 };
 
 export const NGJYRAT_DARK: Ngjyrat = {
@@ -93,6 +96,7 @@ export const NGJYRAT_DARK: Ngjyrat = {
   infoSoft: '#1B3350',
   shadow: '#000000',
   loginBg: '#0B1622',
+  loginGradient: 'linear-gradient(180deg, #040B15 0%, #0B1F36 45%, #1F4A75 100%)',
 };
 
 export type ModiTemes = 'light' | 'dark';

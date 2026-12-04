@@ -96,7 +96,7 @@ export default function LoginScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
-        style={styles.container}
+        style={styles.inner}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
@@ -277,6 +277,13 @@ const krijoStilet = (c: Ngjyrat) =>
   container: {
     flex: 1,
     backgroundColor: c.loginBg,
+    // Native: experimental_backgroundImage; web: CSS backgroundImage.
+    ...(Platform.OS === 'web'
+      ? ({ backgroundImage: c.loginGradient } as object)
+      : { experimental_backgroundImage: c.loginGradient }),
+  },
+  inner: {
+    flex: 1,
   },
   content: {
     flexGrow: 1,
