@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { supabase } from '../../lib/supabase';
+import { Ikona, type EmriIkones } from '@/components/Ikona';
 import { Radius } from '@/constants/theme';
 import { useTema, type Ngjyrat } from '@/tema/tema';
 import { ButoniTemes } from '@/tema/ButoniTemes';
@@ -32,11 +33,11 @@ type Props = {
 };
 
 // Zgjedhje te shpejta: mbushin pershkrimin me nje prekje
-const LLOJET: { id: string; simboli: string; label: CelesiTekstit; tekst: CelesiTekstit }[] = [
-  { id: 'pastrim', simboli: '✦', label: 'type_cleaning', tekst: 'desc_cleaning' },
-  { id: 'carcafe', simboli: '▭', label: 'type_sheets', tekst: 'desc_sheets' },
-  { id: 'derdhje', simboli: '◍', label: 'type_spill', tekst: 'desc_spill' },
-  { id: 'mbeturina', simboli: '⌫', label: 'type_trash', tekst: 'desc_trash' },
+const LLOJET: { id: EmriIkones; label: CelesiTekstit; tekst: CelesiTekstit }[] = [
+  { id: 'pastrim', label: 'type_cleaning', tekst: 'desc_cleaning' },
+  { id: 'carcafe', label: 'type_sheets', tekst: 'desc_sheets' },
+  { id: 'derdhje', label: 'type_spill', tekst: 'desc_spill' },
+  { id: 'mbeturina', label: 'type_trash', tekst: 'desc_trash' },
 ];
 
 const PRIORITETET: { value: Prioriteti; label: CelesiTekstit }[] = [
@@ -122,7 +123,7 @@ export default function NewRequestScreen({
             disabled={loading}
             hitSlop={8}
           >
-            <Text style={styles.backText}>←</Text>
+            <Ikona emri="prapa" ngjyra={c.text} />
           </Pressable>
           <Text style={[styles.title, { flex: 1 }]}>{t('new_title')}</Text>
           <ButoniTemes />
@@ -182,9 +183,9 @@ export default function NewRequestScreen({
                   onPress={() => setPershkrimi(t(lloji.tekst))}
                   disabled={loading}
                 >
-                  <Text style={[styles.typeSymbol, aktiv && styles.typeTextActive]}>
-                    {lloji.simboli}
-                  </Text>
+                  <View style={[styles.typeIcon, aktiv && styles.typeIconActive]}>
+                    <Ikona emri={lloji.id} ngjyra={aktiv ? '#FFFFFF' : c.accent} />
+                  </View>
                   <Text style={[styles.typeText, aktiv && styles.typeTextActive]}>
                     {t(lloji.label)}
                   </Text>
@@ -361,20 +362,26 @@ const krijoStilet = (c: Ngjyrat) =>
   typeButton: {
     flexGrow: 1,
     flexBasis: '45%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
+    minHeight: 92,
+    alignItems: 'flex-start',
+    gap: 10,
     backgroundColor: c.surface,
-    paddingVertical: 14,
+    padding: 12,
     borderRadius: Radius.md,
   },
   typeButtonActive: {
     backgroundColor: c.primary,
   },
-  typeSymbol: {
-    fontSize: 16,
-    color: c.accent,
+  typeIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: c.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  typeIconActive: {
+    backgroundColor: 'rgba(255,255,255,0.16)',
   },
   typeText: {
     fontSize: 15,

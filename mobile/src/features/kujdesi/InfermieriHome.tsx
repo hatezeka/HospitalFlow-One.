@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Ikona } from '@/components/Ikona';
+
+import { useGjuha } from '@/i18n/gjuha';
 import { useTema } from '@/tema/tema';
 
 import { merrKerkesat, type Kerkesa } from './api';
-import {
-  statusiKerkeses,
-  emriIKategorise,
-  emriIPrioritetit,
-  kohaMePare,
-} from './etiketat';
+import { useEtiketat } from './etiketat';
 import {
   Bosh,
   ButoniPoshte,
@@ -42,6 +40,8 @@ export default function InfermieriHome({
   onDil: () => void;
 }) {
   const { c } = useTema();
+  const { t } = useGjuha();
+  const { statusiKerkeses, emriIKategorise, emriIPrioritetit, kohaMePare } = useEtiketat();
   const stilet = useStilet();
   const [kerkesat, setKerkesat] = useState<Kerkesa[]>([]);
   const [duke, setDuke] = useState(true);
@@ -54,11 +54,11 @@ export default function InfermieriHome({
     try {
       setKerkesat(await merrKerkesat());
     } catch (e) {
-      setGabim(e instanceof Error ? e.message : 'Leximi dështoi.');
+      setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
     } finally {
       setDuke(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void ngarko();
@@ -73,7 +73,8 @@ export default function InfermieriHome({
     (k) => k.infermieri_id === userId && k.statusi === 'COMPLETED'
   );
   const teMjeku = teMiat.filter((k) => k.statusi === 'ESCALATED').length;
-  const pergjigje = teMiat.filter((k) => k.statusi === 'DOCTOR_RESPONDED').length;
+  const mePergjigje = teMiat.filter((k) => k.statusi === 'DOCTOR_RESPONDED');
+  const pergjigje = mePergjigje.length;
 
   const lista = useMemo(() => {
     const zgjedhur =
@@ -90,26 +91,48 @@ export default function InfermieriHome({
   return (
     <View style={stilet.container}>
       <Hero
-        nentitulli="Infermier · HospitalFlow One"
-        titulli={`Mirë se erdhe, ${emri}`}
+        nentitulli={t('m5_role_nurse')}
+        titulli={t('m5_welcome', { emri })}
         inicialet={emri.slice(0, 2).toUpperCase() || 'IN'}
         onDil={onDil}
       />
       <Statistikat
         te={[
-          { vlera: duke ? '–' : teReja.length, label: 'Të reja', ngjyra: c.warning },
-          { vlera: duke ? '–' : teMiat.length, label: 'Të miat', ngjyra: c.accent },
-          { vlera: duke ? '–' : teMjeku, label: 'Te mjeku', ngjyra: c.danger },
-          { vlera: duke ? '–' : pergjigje, label: 'Përgjigje', ngjyra: c.success },
+          { vlera: duke ? '–' : teReja.length, label: t('m5_new'), ngjyra: c.warning },
+          { vlera: duke ? '–' : teMiat.length, label: t('m5_mine'), ngjyra: c.accent },
+          { vlera: duke ? '–' : teMjeku, label: t('m5_with_doctor'), ngjyra: c.danger },
+          { vlera: duke ? '–' : pergjigje, label: t('m5_responses'), ngjyra: c.success },
         ]}
       />
+      {!duke && pergjigje > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            b.banner,
+            { backgroundColor: c.successSoft, borderColor: c.success },
+            pressed && { opacity: 0.85 },
+          ]}
+          onPress={() => onHap(mePergjigje[0].id)}
+        >
+          <View style={[b.bannerIcon, { backgroundColor: c.success }]}>
+            <Ikona emri="pergjigje" ngjyra={c.onSuccess} madhesia={18} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[b.bannerTitle, { color: c.text }]}>
+              {t('m5_banner_replies', { n: pergjigje })}
+            </Text>
+            <Text style={[b.bannerSub, { color: c.textMuted }]}>{t('m5_banner_sub')}</Text>
+          </View>
+          <Ikona emri="perpara" ngjyra={c.success} madhesia={18} />
+        </Pressable>
+      )}
       <Skedat
         vlera={skeda}
         onNdrysho={setSkeda}
         opsionet={[
-          { value: 'te_reja', label: `Të reja (${teReja.length})` },
-          { value: 'te_miat', label: `Të miat (${teMiat.length})` },
-          { value: 'perfunduara', label: 'Përfunduara' },
+          { value: 'te_reja', label: `${t('m5_new')} (${teReja.length})` },
+          { value: 'te_miat', label: `${t('m5_mine')} (${teMiat.length})` },
+          { value: 'perfunduara', label: t('m5_completed_tab') },
         ]}
       />
 
@@ -128,12 +151,12 @@ export default function InfermieriHome({
             <Bosh
               titulli={
                 skeda === 'te_reja'
-                  ? 'Asnjë kërkesë e re'
+                  ? t('m5_empty_new')
                   : skeda === 'te_miat'
-                    ? 'Nuk ke detyra aktive'
-                    : 'Asnjë kërkesë e përfunduar'
+                    ? t('m5_empty_mine')
+                    : t('m5_empty_done')
               }
-              teksti="Tërhiq poshtë për të rifreskuar."
+              teksti={t('m5_pull_refresh')}
             />
           }
           renderItem={({ item }) => {
@@ -141,10 +164,10 @@ export default function InfermieriHome({
             const larte = item.prioriteti === 'larte';
             return (
               <Kartela
-                simboli={p.simboli}
+                ikona={p.ikona}
                 fg={p.fg}
                 bg={p.bg}
-                titulli={`Dhoma ${item.dhoma}${item.shtrati ? ` · ${item.shtrati}` : ''}`}
+                titulli={`${t('m5_room_n', { n: item.dhoma })}${item.shtrati ? ` · ${item.shtrati}` : ''}`}
                 nentitulli={`${emriIKategorise(item.kategoria)} — ${item.pershkrimi}`}
                 koha={kohaMePare(item.krijuar_me)}
                 urgjente={larte && item.statusi !== 'COMPLETED'}
@@ -165,7 +188,24 @@ export default function InfermieriHome({
         />
       )}
 
-      <ButoniPoshte titulli="＋  Kërkesë e re" onPress={onKerkeseERe} />
+      <ButoniPoshte titulli={`＋  ${t('m5_new_title')}`} onPress={onKerkeseERe} />
     </View>
   );
 }
+
+const b = StyleSheet.create({
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginHorizontal: 16,
+    marginTop: 6,
+    marginBottom: 4,
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  bannerIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  bannerTitle: { fontSize: 15, fontWeight: '700' },
+  bannerSub: { fontSize: 13, marginTop: 2 },
+});

@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -19,6 +18,11 @@ import { ButoniTemes } from '@/tema/ButoniTemes';
 import { Logo } from '@/components/Logo';
 import { useGjuha } from '@/i18n/gjuha';
 import { ZgjedhesiGjuhes } from '@/i18n/ZgjedhesiGjuhes';
+import { Ikona } from '@/components/Ikona';
+import { njofto } from '@/features/kujdesi/ui';
+import { ROLET_E_HYRJES, ruajRolinEZgjedhur, type RoliIHyrjes } from './rolet';
+
+const Alert = { alert: (titulli: string, mesazhi?: string) => njofto(titulli, mesazhi) };
 
 export default function LoginScreen() {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
@@ -27,11 +31,13 @@ export default function LoginScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [roliHyrjes, setRoliHyrjes] = useState<RoliIHyrjes | null>(null);
   const { t } = useGjuha();
   const { c } = useTema();
   const styles = useMemo(() => krijoStilet(c), [c]);
 
   const isSignup = mode === 'signup';
+  const roliZgjedhur = ROLET_E_HYRJES.find((r) => r.value === roliHyrjes);
 
   const handleSubmit = async () => {
     const cleanEmail = email.trim().toLowerCase();
@@ -69,6 +75,7 @@ export default function LoginScreen() {
           setMode('login');
         }
       } else {
+        if (roliHyrjes) ruajRolinEZgjedhur(roliHyrjes);
         const { error } = await supabase.auth.signInWithPassword({
           email: cleanEmail,
           password,
@@ -113,9 +120,61 @@ export default function LoginScreen() {
             </Text>
           </View>
 
+          {!roliZgjedhur ? (
           <View style={styles.form}>
+            <Text style={styles.formTitle}>{t('m5_choose_role')}</Text>
+            <Text style={styles.roleSub}>{t('m5_choose_role_sub')}</Text>
+            {ROLET_E_HYRJES.filter((r) => r.pershkrimi).map((r) => (
+              <Pressable
+                key={r.value}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.roleCard, pressed && styles.pressed]}
+                onPress={() => {
+                  setRoliHyrjes(r.value);
+                  setMode('login');
+                }}
+              >
+                <View style={styles.roleIcon}>
+                  <Ikona emri={r.ikona} ngjyra={c.accent} madhesia={22} />
+                </View>
+                <View style={styles.roleTexts}>
+                  <Text style={styles.roleName}>{t(r.emri)}</Text>
+                  {r.pershkrimi ? <Text style={styles.roleDesc}>{t(r.pershkrimi)}</Text> : null}
+                </View>
+                <Ikona emri="perpara" ngjyra={c.textFaint} madhesia={18} />
+              </Pressable>
+            ))}
+            <Pressable
+              accessibilityRole="button"
+              style={styles.staffLink}
+              onPress={() => setRoliHyrjes('staf')}
+            >
+              <Ikona emri="staf" ngjyra={c.textMuted} madhesia={15} />
+              <Text style={styles.staffText}>{t('m5_rl_staff')}</Text>
+            </Pressable>
+          </View>
+          ) : (
+          <View style={styles.form}>
+            <View style={styles.roleChipRow}>
+              <View style={styles.roleChip}>
+                <Ikona emri={roliZgjedhur.ikona} ngjyra={c.accent} madhesia={15} />
+                <Text style={styles.roleChipText}>{t(roliZgjedhur.emri)}</Text>
+              </View>
+              <Pressable
+                hitSlop={8}
+                disabled={loading}
+                onPress={() => {
+                  setRoliHyrjes(null);
+                  setMode('login');
+                }}
+              >
+                <Text style={styles.showText}>{t('m5_change_role')}</Text>
+              </Pressable>
+            </View>
             <Text style={styles.formTitle}>
-              {isSignup ? t('signup_title') : t('login_title')}
+              {isSignup
+                ? t('signup_title')
+                : t('m5_sign_in_as', { roli: t(roliZgjedhur.emri).toLowerCase() })}
             </Text>
 
             <Text style={styles.label}>{t('email')}</Text>
@@ -188,6 +247,7 @@ export default function LoginScreen() {
               )}
             </Pressable>
 
+            {roliHyrjes === 'pacient' && (
             <Pressable
               style={styles.switchButton}
               disabled={loading}
@@ -203,7 +263,9 @@ export default function LoginScreen() {
                 </Text>
               </Text>
             </Pressable>
+            )}
           </View>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -271,6 +333,53 @@ const krijoStilet = (c: Ngjyrat) =>
     borderRadius: Radius.xl,
     padding: 22,
   },
+  roleSub: { fontSize: 14, color: c.textMuted, marginTop: -10, marginBottom: 16 },
+  roleCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surfaceAlt,
+    marginBottom: 10,
+  },
+  roleIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: c.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  roleTexts: { flex: 1 },
+  roleName: { fontSize: 16, fontWeight: '700', color: c.text },
+  roleDesc: { fontSize: 13, color: c.textMuted, marginTop: 2 },
+  staffLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingTop: 10,
+  },
+  staffText: { fontSize: 14, color: c.textMuted, fontWeight: '600' },
+  roleChipRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  roleChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: c.accentSoft,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  roleChipText: { color: c.accent, fontWeight: '700', fontSize: 13 },
   formTitle: {
     fontSize: 20,
     fontWeight: '700',

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
 
+import { useGjuha } from '@/i18n/gjuha';
 import { useTema } from '@/tema/tema';
 
-import { merrEskalimet, type EskalimiMeKerkese, type StatusiEskalimit } from './api';
-import { statusiEskalimit, emriIPrioritetit, kohaMePare } from './etiketat';
+import { merrEmrat, merrEskalimet, type EskalimiMeKerkese, type StatusiEskalimit } from './api';
+import { useEtiketat } from './etiketat';
 import {
   Bosh,
   DukeNgarkuar,
@@ -38,11 +39,14 @@ export default function MjekuHome({
   onDil: () => void;
 }) {
   const { c } = useTema();
+  const { t } = useGjuha();
+  const { statusiEskalimit, emriIPrioritetit, emriIKategorise, kohaMePare } = useEtiketat();
   const stilet = useStilet();
   const [eskalimet, setEskalimet] = useState<EskalimiMeKerkese[]>([]);
   const [duke, setDuke] = useState(true);
   const [gabim, setGabim] = useState<string | null>(null);
   const [skeda, setSkeda] = useState<Skeda>('te_reja');
+  const [emrat, setEmrat] = useState<Record<string, string>>({});
 
   const ngarko = useCallback(async () => {
     setDuke(true);
@@ -50,13 +54,15 @@ export default function MjekuHome({
     try {
       // RLS i kthen mjekut vetem eskalimet qe i jane derguar atij.
       const te = await merrEskalimet();
-      setEskalimet(te.filter((e) => e.mjeku_id === userId));
+      const teMiat = te.filter((e) => e.mjeku_id === userId);
+      setEskalimet(teMiat);
+      setEmrat(await merrEmrat(teMiat.map((e) => e.infermieri_id)));
     } catch (e) {
-      setGabim(e instanceof Error ? e.message : 'Leximi dështoi.');
+      setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
     } finally {
       setDuke(false);
     }
-  }, [userId]);
+  }, [userId, t]);
 
   useEffect(() => {
     void ngarko();
@@ -68,25 +74,36 @@ export default function MjekuHome({
   return (
     <View style={stilet.container}>
       <Hero
-        nentitulli="Mjek · HospitalFlow One"
-        titulli={`Mirë se erdhe, ${emri}`}
+        nentitulli={t('m5_role_doctor')}
+        titulli={t('m5_welcome', { emri })}
         inicialet={emri.slice(0, 2).toUpperCase() || 'MJ'}
         onDil={onDil}
       />
       <Statistikat
         te={[
-          { vlera: duke ? '–' : numero('te_reja'), label: 'Të reja', ngjyra: c.danger },
-          { vlera: duke ? '–' : numero('ne_rishikim'), label: 'Në rishikim', ngjyra: c.accent },
-          { vlera: duke ? '–' : numero('pergjigjur'), label: 'Përgjigjur', ngjyra: c.success },
+          { vlera: duke ? '–' : numero('te_reja'), label: t('m5_new'), ngjyra: c.danger },
+          { vlera: duke ? '–' : numero('ne_rishikim'), label: t('m5_in_review'), ngjyra: c.accent },
+          { vlera: duke ? '–' : numero('pergjigjur'), label: t('m5_responded'), ngjyra: c.success },
         ]}
       />
+      <View
+        style={{
+          marginHorizontal: 16,
+          marginTop: 6,
+          padding: 12,
+          borderRadius: 12,
+          backgroundColor: c.accentSoft,
+        }}
+      >
+        <Text style={{ color: c.text, fontSize: 13, lineHeight: 19 }}>{t('m5_doctor_intro')}</Text>
+      </View>
       <Skedat
         vlera={skeda}
         onNdrysho={setSkeda}
         opsionet={[
-          { value: 'te_reja', label: 'Të reja' },
-          { value: 'ne_rishikim', label: 'Në rishikim' },
-          { value: 'pergjigjur', label: 'Përgjigjur' },
+          { value: 'te_reja', label: t('m5_new') },
+          { value: 'ne_rishikim', label: t('m5_in_review') },
+          { value: 'pergjigjur', label: t('m5_responded') },
         ]}
       />
 
@@ -103,8 +120,8 @@ export default function MjekuHome({
           onRefresh={() => void ngarko()}
           ListEmptyComponent={
             <Bosh
-              titulli={skeda === 'te_reja' ? 'Asnjë eskalim i ri' : 'Asgjë këtu'}
-              teksti="Eskalimet nga infermierët shfaqen këtu. Tërhiq poshtë për të rifreskuar."
+              titulli={skeda === 'te_reja' ? t('m5_empty_esc') : t('m5_nothing')}
+              teksti={t('m5_esc_hint')}
             />
           }
           renderItem={({ item }) => {
@@ -112,11 +129,15 @@ export default function MjekuHome({
             const larte = item.prioriteti === 'larte';
             return (
               <Kartela
-                simboli={p.simboli}
+                ikona={p.ikona}
                 fg={p.fg}
                 bg={p.bg}
-                titulli={item.kerkesa ? `Dhoma ${item.kerkesa.dhoma}` : 'Kërkesë'}
-                nentitulli={item.arsyeja}
+                titulli={
+                  item.kerkesa
+                    ? `${t('m5_room_n', { n: item.kerkesa.dhoma })}${item.kerkesa.pacienti_etiketa ? ` · ${item.kerkesa.pacienti_etiketa}` : ''} · ${emriIKategorise(item.kerkesa.kategoria)}`
+                    : t('m5_request')
+                }
+                nentitulli={`${t('m5_from_nurse', { emri: emrat[item.infermieri_id] ?? t('m5_nurse') })}: ${item.arsyeja}`}
                 koha={kohaMePare(item.krijuar_me)}
                 urgjente={larte && item.statusi === 'PENDING_REVIEW'}
                 onPress={() => onHap(item.id)}

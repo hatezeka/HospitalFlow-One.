@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useGjuha } from '@/i18n/gjuha';
+import type { CelesiM5 } from '@/i18n/tekstiM5';
 import { useTema } from '@/tema/tema';
 
 import {
@@ -15,15 +17,9 @@ import {
   pranoKerkesen,
   type DetajetEKerkeses as Detajet,
   type Roli,
+  type StatusiKerkeses,
 } from './api';
-import {
-  statusiEskalimit,
-  statusiKerkeses,
-  emriIKategorise,
-  emriIKategoriseSePergjigjes,
-  emriIPrioritetit,
-  oraEData,
-} from './etiketat';
+import { oraEData, useEtiketat } from './etiketat';
 import {
   Butoni,
   DukeNgarkuar,
@@ -32,8 +28,11 @@ import {
   Historiku,
   KokaEDetajit,
   Rreshti,
+  Rrjedha,
   Seksioni,
   Zgjedhjet,
+  njofto,
+  useKonfirmim,
   useStilet,
 } from './ui';
 
@@ -42,6 +41,17 @@ import {
  * pacientin (vetem lexim). Butonat shfaqen sipas statusit, por vendimi
  * perfundimtar merret gjithmone nga serveri (RPC).
  */
+const HAPI_TJETER: Record<StatusiKerkeses, CelesiM5> = {
+  PENDING: 'm5_nx_pending_n',
+  ACCEPTED: 'm5_nx_accepted',
+  IN_PROGRESS: 'm5_nx_progress',
+  ESCALATED: 'm5_nx_escalated',
+  DOCTOR_RESPONDED: 'm5_nx_responded',
+  FOLLOW_UP: 'm5_nx_follow',
+  COMPLETED: 'm5_nx_done',
+  CANCELLED: 'm5_nx_done',
+};
+
 export default function DetajetEKerkeses({
   kerkesaId,
   userId,
@@ -54,6 +64,15 @@ export default function DetajetEKerkeses({
   onKthehu: () => void;
 }) {
   const { c } = useTema();
+  const { t } = useGjuha();
+  const {
+    statusiEskalimit,
+    statusiKerkeses,
+    emriIKategorise,
+    emriIKategoriseSePergjigjes,
+    emriIPrioritetit,
+  } = useEtiketat();
+  const { pyet, dritarja } = useKonfirmim();
   const stilet = useStilet();
   const [detajet, setDetajet] = useState<Detajet | null>(null);
   const [emrat, setEmrat] = useState<Record<string, string>>({});
@@ -83,11 +102,11 @@ export default function DetajetEKerkeses({
         ])
       );
     } catch (e) {
-      setGabim(e instanceof Error ? e.message : 'Leximi dështoi.');
+      setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
     } finally {
       setDuke(false);
     }
-  }, [kerkesaId]);
+  }, [kerkesaId, t]);
 
   useEffect(() => {
     void ngarko();
@@ -97,12 +116,12 @@ export default function DetajetEKerkeses({
     setVeprimi(emri);
     try {
       await fn();
-      Alert.alert('U ruajt', mesazhi);
+      njofto(t('m5_saved'), mesazhi);
       setEskalim(false);
       await ngarko();
     } catch (e) {
       // Asnje sukses i rreme: tregojme gabimin dhe rifreskojme gjendjen reale.
-      Alert.alert('Veprimi nuk u krye', e instanceof Error ? e.message : 'Provo përsëri.');
+      njofto(t('m5_action_failed'), e instanceof Error ? e.message : t('m5_try_again'));
       await ngarko();
     } finally {
       setVeprimi(null);
@@ -114,30 +133,30 @@ export default function DetajetEKerkeses({
     try {
       setMjeket(await merrMjeket());
     } catch (e) {
-      Alert.alert('Mjekët nuk u lexuan', e instanceof Error ? e.message : 'Provo përsëri.');
+      njofto(t('m5_doctors_failed'), e instanceof Error ? e.message : t('m5_try_again'));
     }
   };
 
   const dergoEskalimin = () => {
     if (!mjeku) {
-      Alert.alert('Zgjidh mjekun', 'Zgjidh mjekun që do ta rishikojë kërkesën.');
+      njofto(t('m5_pick_doctor'), t('m5_pick_doctor_body'));
       return;
     }
     if (arsyeja.trim().length < 5) {
-      Alert.alert('Shkruaj arsyen', 'Arsyeja duhet të ketë të paktën 5 shkronja.');
+      njofto(t('m5_write_reason'), t('m5_reason_min'));
       return;
     }
     void kryej(
       'eskalo',
       () => eskaloTeMjeku(kerkesaId, mjeku, arsyeja.trim()),
-      'Kërkesa u dërgua te mjeku.'
+      t('m5_sent_doctor_ok')
     );
   };
 
   if (duke && !detajet) {
     return (
       <SafeAreaView style={stilet.container}>
-        <KokaEDetajit titulli="Kërkesa" onKthehu={onKthehu} />
+        <KokaEDetajit titulli={t('m5_request_title')} onKthehu={onKthehu} />
         <DukeNgarkuar />
       </SafeAreaView>
     );
@@ -146,8 +165,8 @@ export default function DetajetEKerkeses({
   if (gabim || !detajet) {
     return (
       <SafeAreaView style={stilet.container}>
-        <KokaEDetajit titulli="Kërkesa" onKthehu={onKthehu} />
-        <Gabim mesazhi={gabim ?? 'Kërkesa nuk u gjet.'} onProvo={() => void ngarko()} />
+        <KokaEDetajit titulli={t('m5_request_title')} onKthehu={onKthehu} />
+        <Gabim mesazhi={gabim ?? t('m5_not_found')} onProvo={() => void ngarko()} />
       </SafeAreaView>
     );
   }
@@ -162,9 +181,16 @@ export default function DetajetEKerkeses({
 
   return (
     <SafeAreaView style={stilet.container}>
-      <KokaEDetajit titulli={`Dhoma ${kerkesa.dhoma}`} onKthehu={onKthehu} />
+      <KokaEDetajit titulli={t('m5_room_n', { n: kerkesa.dhoma })} onKthehu={onKthehu} />
       <ScrollView contentContainerStyle={stilet.scroll}>
-        <Seksioni titulli="KËRKESA">
+        {eshteInfermier && (
+          <Rrjedha
+            statusi={kerkesa.statusi}
+            uEskalua={eskalimet.length > 0}
+            hapiTjeter={t(HAPI_TJETER[kerkesa.statusi])}
+          />
+        )}
+        <Seksioni titulli={t('m5_sec_request')}>
           <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>
             <Etiketa label={p.label} fg={p.fg} bg={p.bg} />
             <Etiketa
@@ -175,21 +201,21 @@ export default function DetajetEKerkeses({
           </View>
           <Text style={stilet.body}>{kerkesa.pershkrimi}</Text>
           <View style={stilet.gap} />
-          <Rreshti label="Lloji" vlera={emriIKategorise(kerkesa.kategoria)} />
-          <Rreshti label="Dhoma" vlera={kerkesa.dhoma} />
-          {kerkesa.shtrati ? <Rreshti label="Shtrati" vlera={kerkesa.shtrati} /> : null}
+          <Rreshti label={t('m5_type')} vlera={emriIKategorise(kerkesa.kategoria)} />
+          <Rreshti label={t('m5_room')} vlera={kerkesa.dhoma} />
+          {kerkesa.shtrati ? <Rreshti label={t('m5_bed')} vlera={kerkesa.shtrati} /> : null}
           {kerkesa.pacienti_etiketa ? (
-            <Rreshti label="Pacienti" vlera={kerkesa.pacienti_etiketa} />
+            <Rreshti label={t('m5_patient')} vlera={kerkesa.pacienti_etiketa} />
           ) : null}
-          <Rreshti label="Krijuar" vlera={oraEData(kerkesa.krijuar_me)} />
+          <Rreshti label={t('m5_created')} vlera={oraEData(kerkesa.krijuar_me)} />
           <Rreshti
-            label="Infermieri"
+            label={t('m5_nurse')}
             vlera={
               kerkesa.infermieri_id
                 ? eMia
-                  ? 'Ti'
-                  : emrat[kerkesa.infermieri_id] ?? 'I caktuar'
-                : 'Ende pa caktuar'
+                  ? t('m5_you')
+                  : emrat[kerkesa.infermieri_id] ?? t('m5_assigned')
+                : t('m5_unassigned')
             }
           />
         </Seksioni>
@@ -198,25 +224,25 @@ export default function DetajetEKerkeses({
           const pe = statusiEskalimit(c)[e.statusi];
           const pg = pergjigjet.filter((x) => x.eskalimi_id === e.id);
           return (
-            <Seksioni key={e.id} titulli="ESKALIMI TE MJEKU">
+            <Seksioni key={e.id} titulli={t('m5_sec_escalation')}>
               <View style={{ flexDirection: 'row', marginBottom: 8 }}>
                 <Etiketa label={pe.label} fg={pe.fg} bg={pe.bg} />
               </View>
-              <Rreshti label="Mjeku" vlera={emrat[e.mjeku_id] ?? 'Mjeku'} />
-              <Rreshti label="Dërguar" vlera={oraEData(e.krijuar_me)} />
-              <Text style={[stilet.muted, { marginTop: 8 }]}>Arsyeja</Text>
+              <Rreshti label={t('m5_doctor')} vlera={emrat[e.mjeku_id] ?? t('m5_doctor')} />
+              <Rreshti label={t('m5_sent')} vlera={oraEData(e.krijuar_me)} />
+              <Text style={[stilet.muted, { marginTop: 8 }]}>{t('m5_reason')}</Text>
               <Text style={stilet.body}>{e.arsyeja}</Text>
               {pg.map((x) => {
                 const konfirmuar = konfirmimet.find((k) => k.pergjigjja_id === x.id);
                 return (
                   <View key={x.id} style={{ marginTop: 12 }}>
                     <Text style={[stilet.muted]}>
-                      Përgjigjja e mjekut · {emriIKategoriseSePergjigjes(x.kategoria)}
+                      {t('m5_doctor_reply')} · {emriIKategoriseSePergjigjes(x.kategoria)}
                     </Text>
                     <Text style={stilet.body}>{x.pergjigjja}</Text>
                     <Text style={[stilet.muted, { fontSize: 12, marginTop: 4 }]}>
                       {oraEData(x.krijuar_me)}
-                      {konfirmuar ? ` · Konfirmuar ${oraEData(konfirmuar.konfirmuar_me)}` : ''}
+                      {konfirmuar ? ` · ${t('m5_acknowledged_at', { ora: oraEData(konfirmuar.konfirmuar_me) })}` : ''}
                     </Text>
                   </View>
                 );
@@ -229,20 +255,20 @@ export default function DetajetEKerkeses({
           <View style={{ gap: 10, marginBottom: 16 }}>
             {kerkesa.statusi === 'PENDING' && (
               <Butoni
-                titulli="Prano kërkesën"
+                titulli={t('m5_accept')}
                 duke={veprimi === 'prano'}
                 onPress={() =>
-                  void kryej('prano', () => pranoKerkesen(kerkesa.id), 'Kërkesa është tani e jotja.')
+                  void kryej('prano', () => pranoKerkesen(kerkesa.id), t('m5_accept_ok'))
                 }
               />
             )}
 
             {eMia && (kerkesa.statusi === 'ACCEPTED' || kerkesa.statusi === 'FOLLOW_UP') && (
               <Butoni
-                titulli={kerkesa.statusi === 'FOLLOW_UP' ? 'Vazhdo punën' : 'Fillo asistencën'}
+                titulli={kerkesa.statusi === 'FOLLOW_UP' ? t('m5_continue') : t('m5_start')}
                 duke={veprimi === 'fillo'}
                 onPress={() =>
-                  void kryej('fillo', () => filloKerkesen(kerkesa.id), 'Asistenca filloi.')
+                  void kryej('fillo', () => filloKerkesen(kerkesa.id), t('m5_started'))
                 }
               />
             )}
@@ -250,25 +276,22 @@ export default function DetajetEKerkeses({
             {eMia && kerkesa.statusi === 'IN_PROGRESS' && !eskalim && (
               <>
                 <Butoni
-                  titulli="Përfundo kërkesën"
+                  titulli={t('m5_complete')}
                   duke={veprimi === 'perfundo'}
-                  onPress={() =>
-                    Alert.alert('Përfundo kërkesën?', 'Konfirmo që asistenca është kryer.', [
-                      { text: 'Jo', style: 'cancel' },
-                      {
-                        text: 'Po, përfundo',
-                        onPress: () =>
-                          void kryej(
-                            'perfundo',
-                            () => perfundoKerkesen(kerkesa.id),
-                            'Kërkesa u përfundua.'
-                          ),
-                      },
-                    ])
-                  }
+                  onPress={async () => {
+                    const po = await pyet({
+                      titulli: t('m5_complete_q'),
+                      teksti: t('m5_complete_body'),
+                      po: t('m5_yes_complete'),
+                      jo: t('m5_no'),
+                    });
+                    if (po) {
+                      void kryej('perfundo', () => perfundoKerkesen(kerkesa.id), t('m5_completed_ok'));
+                    }
+                  }}
                 />
                 <Butoni
-                  titulli="Eskalo te mjeku"
+                  titulli={t('m5_escalate')}
                   lloji="rrezik"
                   onPress={() => void hapEskalimin()}
                 />
@@ -276,10 +299,10 @@ export default function DetajetEKerkeses({
             )}
 
             {eMia && kerkesa.statusi === 'IN_PROGRESS' && eskalim && (
-              <Seksioni titulli="ESKALO TE MJEKU">
-                <Text style={stilet.label}>Mjeku</Text>
+              <Seksioni titulli={t('m5_sec_escalate')}>
+                <Text style={stilet.label}>{t('m5_doctor')}</Text>
                 {mjeket.length === 0 ? (
-                  <Text style={stilet.muted}>Duke kërkuar mjekët...</Text>
+                  <Text style={stilet.muted}>{t('m5_loading_doctors')}</Text>
                 ) : (
                   <Zgjedhjet
                     vlera={mjeku}
@@ -287,10 +310,10 @@ export default function DetajetEKerkeses({
                     onNdrysho={setMjeku}
                   />
                 )}
-                <Text style={stilet.label}>Arsyeja</Text>
+                <Text style={stilet.label}>{t('m5_reason')}</Text>
                 <TextInput
                   style={[stilet.input, stilet.textArea, { backgroundColor: c.background }]}
-                  placeholder="Përshkruaj shkurt pse nevojitet rishikimi i mjekut"
+                  placeholder={t('m5_reason_ph')}
                   placeholderTextColor={c.placeholder}
                   value={arsyeja}
                   onChangeText={setArsyeja}
@@ -298,21 +321,21 @@ export default function DetajetEKerkeses({
                   maxLength={1000}
                 />
                 <View style={{ gap: 8, marginTop: 14 }}>
-                  <Butoni titulli="Dërgo te mjeku" duke={veprimi === 'eskalo'} onPress={dergoEskalimin} />
-                  <Butoni titulli="Anulo" lloji="dytesor" onPress={() => setEskalim(false)} />
+                  <Butoni titulli={t('m5_send_doctor')} duke={veprimi === 'eskalo'} onPress={dergoEskalimin} />
+                  <Butoni titulli={t('m5_cancel')} lloji="dytesor" onPress={() => setEskalim(false)} />
                 </View>
               </Seksioni>
             )}
 
             {eMia && kerkesa.statusi === 'DOCTOR_RESPONDED' && pergjigjjaPaKonfirmim && (
               <Butoni
-                titulli="Konfirmo përgjigjen e mjekut"
+                titulli={t('m5_ack_btn')}
                 duke={veprimi === 'konfirmo'}
                 onPress={() =>
                   void kryej(
                     'konfirmo',
                     () => infermieriKonfirmon(pergjigjjaPaKonfirmim.id),
-                    'Përgjigjja u konfirmua. Vazhdo punën dhe përfundoje kur të jetë kryer.'
+                    t('m5_ack_ok')
                   )
                 }
               />
@@ -320,16 +343,19 @@ export default function DetajetEKerkeses({
 
             {eMia && kerkesa.statusi === 'ESCALATED' && eskalimiAktiv && (
               <Text style={[stilet.muted, { textAlign: 'center' }]}>
-                Në pritje të mjekut ({statusiEskalimit(c)[eskalimiAktiv.statusi].label.toLowerCase()}).
+                {t('m5_waiting_doctor', {
+                  statusi: statusiEskalimit(c)[eskalimiAktiv.statusi].label.toLowerCase(),
+                })}
               </Text>
             )}
           </View>
         )}
 
-        <Seksioni titulli="HISTORIKU">
+        <Seksioni titulli={t('m5_history')}>
           <Historiku historia={historia} emrat={emrat} />
         </Seksioni>
       </ScrollView>
+      {dritarja}
     </SafeAreaView>
   );
 }

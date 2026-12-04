@@ -23,11 +23,13 @@ import NewRequestScreen from '../components/NewRequestScreen';
 import { supabase } from '../../lib/supabase';
 import { HF, Radius } from '@/constants/theme';
 import KujdesiApp, { ROLET_E_KUJDESIT } from '../features/kujdesi/KujdesiApp';
+import { ROLET_E_HYRJES, merrDhePastroRolin, perputhet } from '../components/auth/rolet';
 import { useGjuha } from '@/i18n/gjuha';
 import { ZgjedhesiGjuhes } from '@/i18n/ZgjedhesiGjuhes';
 import type { CelesiTekstit } from '@/i18n/teksti';
 import { useTema, type Ngjyrat } from '@/tema/tema';
 import { ButoniTemes } from '@/tema/ButoniTemes';
+import { Ikona, type EmriIkones } from '@/components/Ikona';
 import { Logo } from '@/components/Logo';
 import { merrRolin, type Roli } from '../features/kujdesi/api';
 
@@ -70,8 +72,17 @@ export default function HomeScreen() {
 
     let aktiv = true;
     merrRolin(session.user.id)
-      .then((r) => {
-        if (aktiv) setRoli(r);
+      .then(async (r) => {
+        if (!aktiv) return;
+        // Roli i zgjedhur ne ekranin e hyrjes duhet te perputhet me llogarine.
+        const zgjedhur = merrDhePastroRolin();
+        if (zgjedhur && !perputhet(zgjedhur, r)) {
+          const emri = ROLET_E_HYRJES.find((x) => x.value === zgjedhur)?.emri;
+          njofto(t('m5_wrong_role'), t('m5_wrong_role_body', { roli: emri ? t(emri) : '' }));
+          await supabase.auth.signOut();
+          return;
+        }
+        setRoli(r);
       })
       .catch((err) => {
         // Pa tabele user_roles ose pa rol: vazhdon me rrjedhen e pastrimit.
@@ -319,7 +330,7 @@ export default function HomeScreen() {
     { value: 'te_gjitha', label: t('filter_all'), ngjyra: c.textFaint },
   ];
 
-  const LLOJET_E_SHPEJTA: { id: string; label: CelesiTekstit; ngjyra: string }[] = [
+  const LLOJET_E_SHPEJTA: { id: EmriIkones; label: CelesiTekstit; ngjyra: string }[] = [
     { id: 'pastrim', label: 'type_cleaning', ngjyra: c.accent },
     { id: 'carcafe', label: 'type_sheets', ngjyra: c.info },
     { id: 'derdhje', label: 'type_spill', ngjyra: c.warning },
@@ -469,7 +480,9 @@ export default function HomeScreen() {
             style={({ pressed }) => [styles.quickButton, pressed && styles.pressed]}
             onPress={() => hapKerkesen(l.id)}
           >
-            <View style={[styles.quickDot, { backgroundColor: l.ngjyra }]} />
+            <View style={styles.quickIcon}>
+              <Ikona emri={l.id} ngjyra={c.accent} madhesia={17} />
+            </View>
             <Text style={styles.quickText} numberOfLines={1}>
               {t(l.label)}
             </Text>
@@ -871,7 +884,14 @@ const krijoStilet = (c: Ngjyrat) =>
       paddingVertical: 11,
       paddingHorizontal: 12,
     },
-    quickDot: { width: 8, height: 8, borderRadius: 4 },
+    quickIcon: {
+      width: 30,
+      height: 30,
+      borderRadius: 8,
+      backgroundColor: c.accentSoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     quickText: { flex: 1, color: c.text, fontSize: 14, fontWeight: '600' },
     quickPlus: { color: c.textFaint, fontSize: 16, fontWeight: '600' },
 

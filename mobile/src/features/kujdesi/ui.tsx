@@ -1,6 +1,9 @@
-import { useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Alert,
+  Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -8,13 +11,16 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Ikona, type EmriIkones } from '@/components/Ikona';
 import { Logo } from '@/components/Logo';
-import { ZgjedhesiGjuhes } from '@/i18n/ZgjedhesiGjuhes';
+import { useGjuha } from '@/i18n/gjuha';
+import { GJUHET } from '@/i18n/teksti';
+import { useSesioni } from '@/providers/sesioni';
 import { ButoniTemes } from '@/tema/ButoniTemes';
 import { useTema, type Ngjyrat } from '@/tema/tema';
 
-import type { Historia } from './api';
-import { emriIStatusit, oraEData } from './etiketat';
+import type { Historia, StatusiKerkeses } from './api';
+import { oraEData, useEtiketat } from './etiketat';
 
 // Stilet e perbashketa ndryshojne me temen (light / dark).
 function useS() {
@@ -43,7 +49,9 @@ export function Hero({
   inicialet: string;
   onDil: () => void;
 }) {
-  const { s } = useS();
+  const { s, c } = useS();
+  const { t } = useGjuha();
+  const [rregullimet, setRregullimet] = useState(false);
   return (
     <SafeAreaView edges={['top']} style={s.hero}>
       <View style={s.topBar}>
@@ -51,17 +59,24 @@ export function Hero({
           <Logo size={30} />
           <Text style={s.brandText}>HospitalFlow</Text>
         </View>
-        <View style={s.actions}>
-          <ZgjedhesiGjuhes />
-          <ButoniTemes />
-          <Pressable
-            style={({ pressed }) => [s.ghost, pressed && s.pressed]}
-            onPress={onDil}
-          >
-            <Text style={s.ghostText}>Dil</Text>
-          </Pressable>
-        </View>
+        <Pressable
+          style={({ pressed }) => [s.ghost, s.gearBtn, pressed && s.pressed]}
+          onPress={() => setRregullimet(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t('m5_settings')}
+          hitSlop={6}
+        >
+          <Ikona emri="rregullime" ngjyra={c.text} madhesia={17} />
+          <Text style={s.ghostText}>{t('m5_settings')}</Text>
+        </Pressable>
       </View>
+      <Rregullimet
+        hapur={rregullimet}
+        onMbyll={() => setRregullimet(false)}
+        roli={nentitulli}
+        inicialet={inicialet}
+        onDil={onDil}
+      />
       <View style={s.greetRow}>
         <View style={s.avatar}>
           <Text style={s.avatarText}>{inicialet}</Text>
@@ -74,6 +89,97 @@ export function Hero({
         </View>
       </View>
     </SafeAreaView>
+  );
+}
+
+/** Rregullimet ne nje vend: profili, gjuha, tema dhe dalja. */
+export function Rregullimet({
+  hapur,
+  onMbyll,
+  roli,
+  inicialet,
+  onDil,
+}: {
+  hapur: boolean;
+  onMbyll: () => void;
+  roli: string;
+  inicialet: string;
+  onDil: () => void;
+}) {
+  const { s, c } = useS();
+  const { t, gjuha, ndrysho } = useGjuha();
+  const { eErret, ndrysho: ndryshoTemen } = useTema();
+  const { session } = useSesioni();
+
+  return (
+    <Modal visible={hapur} transparent animationType="fade" onRequestClose={onMbyll}>
+      <View style={s.modalBg}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onMbyll} />
+        <View style={[s.modalCard, s.settingsCard]}>
+          <View style={s.settingsHead}>
+            <Text style={s.modalTitle}>{t('m5_settings')}</Text>
+            <Pressable onPress={onMbyll} hitSlop={8} accessibilityLabel={t('m5_close')}>
+              <Ikona emri="anuluar" ngjyra={c.textMuted} madhesia={20} />
+            </Pressable>
+          </View>
+
+          <Text style={s.settingsLabel}>{t('m5_profile')}</Text>
+          <View style={s.profileRow}>
+            <View style={s.avatar}>
+              <Text style={s.avatarText}>{inicialet}</Text>
+            </View>
+            <View style={s.flex}>
+              <Text style={s.profileEmail} numberOfLines={1}>
+                {session?.user.email ?? ''}
+              </Text>
+              <Text style={s.muted}>{roli}</Text>
+            </View>
+          </View>
+
+          <Text style={s.settingsLabel}>{t('m5_language')}</Text>
+          <View style={s.chips}>
+            {GJUHET.map((g) => {
+              const aktiv = g.kodi === gjuha;
+              return (
+                <Pressable
+                  key={g.kodi}
+                  style={[s.chip, s.langChip, aktiv && s.chipActive]}
+                  onPress={() => ndrysho(g.kodi)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: aktiv }}
+                >
+                  <Text style={[s.chipText, aktiv && s.chipTextActive]}>{g.emri}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <Pressable
+            style={s.themeRow}
+            onPress={ndryshoTemen}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: eErret }}
+          >
+            <Ikona emri={eErret ? 'hena' : 'diell'} ngjyra={c.text} madhesia={18} />
+            <Text style={[s.profileEmail, s.flex]}>{t('m5_theme_dark')}</Text>
+            <View style={[s.switchTrack, eErret && { backgroundColor: c.primary }]}>
+              <View style={[s.switchThumb, eErret && { alignSelf: 'flex-end' }]} />
+            </View>
+          </Pressable>
+
+          <View style={{ marginTop: 18 }}>
+            <Butoni
+              titulli={t('logout')}
+              lloji="rrezik"
+              onPress={() => {
+                onMbyll();
+                onDil();
+              }}
+            />
+          </View>
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -150,7 +256,7 @@ export function Etiketa({ label, fg, bg }: { label: string; fg: string; bg: stri
 }
 
 export function Kartela({
-  simboli,
+  ikona,
   fg,
   bg,
   titulli,
@@ -160,7 +266,7 @@ export function Kartela({
   etiketat,
   onPress,
 }: {
-  simboli: string;
+  ikona: EmriIkones;
   fg: string;
   bg: string;
   titulli: string;
@@ -178,7 +284,7 @@ export function Kartela({
     >
       <View style={[s.cardStripe, { backgroundColor: fg }]} />
       <View style={[s.cardIcon, { backgroundColor: bg }]}>
-        <Text style={[s.cardIconText, { color: fg }]}>{simboli}</Text>
+        <Ikona emri={ikona} ngjyra={fg} madhesia={18} />
       </View>
       <View style={s.flex}>
         <View style={s.cardTop}>
@@ -243,27 +349,29 @@ export function ButoniPoshte({ titulli, onPress }: { titulli: string; onPress: (
 // Gjendjet: Loading, Error, Empty
 // ---------------------------------------------------------------
 
-export function DukeNgarkuar({ teksti = 'Duke marrë të dhënat...' }: { teksti?: string }) {
+export function DukeNgarkuar({ teksti }: { teksti?: string }) {
   const { s, c } = useS();
+  const { t } = useGjuha();
   return (
     <View style={s.center}>
       <ActivityIndicator size="large" color={c.accent} />
-      <Text style={s.message}>{teksti}</Text>
+      <Text style={s.message}>{teksti ?? t('loading')}</Text>
     </View>
   );
 }
 
 export function Gabim({ mesazhi, onProvo }: { mesazhi: string; onProvo: () => void }) {
   const { s, c } = useS();
+  const { t } = useGjuha();
   return (
     <View style={s.center}>
       <View style={[s.stateIcon, { backgroundColor: c.dangerSoft }]}>
         <Text style={[s.stateIconText, { color: c.danger }]}>!</Text>
       </View>
-      <Text style={s.stateTitle}>Diçka nuk shkoi mirë</Text>
+      <Text style={s.stateTitle}>{t('m5_something_wrong')}</Text>
       <Text style={s.message}>{mesazhi}</Text>
       <View style={s.retryWrap}>
-        <Butoni titulli="Provo përsëri" onPress={onProvo} />
+        <Butoni titulli={t('m5_retry_btn')} onPress={onProvo} />
       </View>
     </View>
   );
@@ -284,7 +392,7 @@ export function Bosh({ titulli, teksti }: { titulli: string; teksti: string }) {
 // ---------------------------------------------------------------
 
 export function KokaEDetajit({ titulli, onKthehu }: { titulli: string; onKthehu: () => void }) {
-  const { s } = useS();
+  const { s, c } = useS();
   return (
     <View style={s.topBarDetail}>
       <Pressable
@@ -292,7 +400,7 @@ export function KokaEDetajit({ titulli, onKthehu }: { titulli: string; onKthehu:
         onPress={onKthehu}
         hitSlop={8}
       >
-        <Text style={s.backText}>←</Text>
+        <Ikona emri="prapa" ngjyra={c.text} madhesia={18} />
       </Pressable>
       <Text style={s.topTitle} numberOfLines={1}>
         {titulli}
@@ -330,8 +438,10 @@ export function Historiku({
   emrat: Record<string, string>;
 }) {
   const { s } = useS();
+  const { t } = useGjuha();
+  const { emriIStatusit } = useEtiketat();
   if (historia.length === 0) {
-    return <Text style={s.muted}>Nuk ka histori ende.</Text>;
+    return <Text style={s.muted}>{t('m5_no_history')}</Text>;
   }
 
   return (
@@ -354,6 +464,87 @@ export function Historiku({
           </View>
         </View>
       ))}
+    </View>
+  );
+}
+
+const HAPI_I_STATUSIT: Record<StatusiKerkeses, number> = {
+  PENDING: 1,
+  ACCEPTED: 1,
+  IN_PROGRESS: 1,
+  ESCALATED: 2,
+  DOCTOR_RESPONDED: 3,
+  FOLLOW_UP: 3,
+  COMPLETED: 4,
+  CANCELLED: 4,
+};
+
+/**
+ * Rrjedha Kerkese -> Infermierja -> Mjeku -> Pergjigje -> Mbyllur,
+ * me hapin aktual dhe cfare duhet bere me tej.
+ */
+export function Rrjedha({
+  statusi,
+  uEskalua,
+  hapiTjeter,
+}: {
+  statusi: StatusiKerkeses;
+  uEskalua: boolean;
+  hapiTjeter: string;
+}) {
+  const { s, c } = useS();
+  const { t } = useGjuha();
+  const aktual = HAPI_I_STATUSIT[statusi];
+  const hapat = [
+    t('m5_flow_created'),
+    t('m5_flow_nurse'),
+    t('m5_flow_doctor'),
+    t('m5_flow_reply'),
+    t('m5_flow_done'),
+  ];
+
+  return (
+    <View style={s.flowBox}>
+      <View style={s.flowRow}>
+        {hapat.map((h, i) => {
+          // Pa eskalim, hapat e mjekut anashkalohen kur kerkesa mbyllet.
+          const anashkaluar = !uEskalua && aktual === 4 && (i === 2 || i === 3);
+          const bere = i < aktual || (aktual === 4 && i === 4);
+          const tani = i === aktual && aktual !== 4;
+          const ngjyra = anashkaluar ? c.textFaint : bere ? c.success : tani ? c.accent : c.textFaint;
+          return (
+            <View key={h} style={s.flowStep}>
+              <View style={s.flowDotRow}>
+                <View style={[s.flowLine, { opacity: i === 0 ? 0 : 1 }, i <= aktual && !anashkaluar && { backgroundColor: c.success }]} />
+                <View
+                  style={[
+                    s.flowDot,
+                    { borderColor: ngjyra },
+                    (bere || tani) && !anashkaluar && { backgroundColor: ngjyra },
+                  ]}
+                />
+                <View
+                  style={[
+                    s.flowLine,
+                    { opacity: i === hapat.length - 1 ? 0 : 1 },
+                    i < aktual && !anashkaluar && { backgroundColor: c.success },
+                  ]}
+                />
+              </View>
+              <Text
+                style={[s.flowText, { color: ngjyra }, tani && { fontWeight: '800' }]}
+                numberOfLines={1}
+              >
+                {h}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+      <View style={s.flowNext}>
+        <Text style={s.flowNextLabel}>{t('m5_next')}</Text>
+        <Text style={s.flowNextText}>{hapiTjeter}</Text>
+      </View>
     </View>
   );
 }
@@ -384,6 +575,69 @@ export function Zgjedhjet<T extends string>({
       })}
     </View>
   );
+}
+
+// ---------------------------------------------------------------
+// Njoftimet dhe konfirmimet
+// ---------------------------------------------------------------
+
+/** Mesazh i shkurte. Ne web Alert i React Native nuk shfaqet. */
+export function njofto(titulli: string, mesazhi = '') {
+  if (Platform.OS === 'web') {
+    if (typeof window !== 'undefined') window.alert(mesazhi ? `${titulli}
+
+${mesazhi}` : titulli);
+  } else {
+    Alert.alert(titulli, mesazhi);
+  }
+}
+
+type Pyetja = { titulli: string; teksti: string; po: string; jo: string };
+
+/**
+ * Dritare konfirmimi brenda aplikacionit (punon njesoj ne telefon dhe ne web).
+ * `pyet(...)` kthen true nese perdoruesi konfirmon. `dritarja` vendoset ne ekran.
+ */
+export function useKonfirmim() {
+  const { s } = useS();
+  const [pyetja, setPyetja] = useState<Pyetja | null>(null);
+  const zgjidh = useRef<((po: boolean) => void) | null>(null);
+
+  const pyet = useCallback(
+    (p: Pyetja) =>
+      new Promise<boolean>((resolve) => {
+        zgjidh.current = resolve;
+        setPyetja(p);
+      }),
+    []
+  );
+
+  const mbyll = (po: boolean) => {
+    zgjidh.current?.(po);
+    zgjidh.current = null;
+    setPyetja(null);
+  };
+
+  const dritarja = (
+    <Modal visible={pyetja !== null} transparent animationType="fade" onRequestClose={() => mbyll(false)}>
+      <View style={s.modalBg}>
+        <View style={s.modalCard}>
+          <Text style={s.modalTitle}>{pyetja?.titulli}</Text>
+          <Text style={s.modalText}>{pyetja?.teksti}</Text>
+          <View style={s.modalActions}>
+            <View style={s.flex}>
+              <Butoni titulli={pyetja?.jo ?? ''} lloji="dytesor" onPress={() => mbyll(false)} />
+            </View>
+            <View style={s.flex}>
+              <Butoni titulli={pyetja?.po ?? ''} onPress={() => mbyll(true)} />
+            </View>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+
+  return { pyet, dritarja };
 }
 
 // ---------------------------------------------------------------
@@ -620,4 +874,89 @@ const krijoS = (c: Ngjyrat) =>
     chipActive: { backgroundColor: c.primary, borderColor: c.primary },
     chipText: { color: c.text, fontSize: 14, fontWeight: '600' },
     chipTextActive: { color: c.primaryText },
+
+    // Dritarja e konfirmimit
+    modalBg: {
+      flex: 1,
+      backgroundColor: 'rgba(5, 15, 25, 0.55)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 24,
+    },
+    modalCard: {
+      width: '100%',
+      maxWidth: 400,
+      backgroundColor: c.surface,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: c.border,
+      padding: 20,
+    },
+    modalTitle: { fontSize: 18, fontWeight: '700', color: c.text },
+    modalText: { fontSize: 14, color: c.textMuted, marginTop: 8, lineHeight: 20 },
+    modalActions: { flexDirection: 'row', gap: 10, marginTop: 20 },
+
+    // Rrjedha
+    flowBox: {
+      backgroundColor: c.surface,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: c.border,
+      paddingVertical: 12,
+      paddingHorizontal: 8,
+      marginBottom: 14,
+    },
+    flowRow: { flexDirection: 'row' },
+    flowStep: { flex: 1, alignItems: 'center' },
+    flowDotRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
+    flowLine: { flex: 1, height: 2, backgroundColor: c.border },
+    flowDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2 },
+    flowText: { fontSize: 11, fontWeight: '600', marginTop: 5 },
+    flowNext: {
+      marginTop: 12,
+      marginHorizontal: 6,
+      padding: 10,
+      borderRadius: 10,
+      backgroundColor: c.accentSoft,
+    },
+    flowNextLabel: { fontSize: 11, fontWeight: '800', color: c.accent, textTransform: 'uppercase', letterSpacing: 0.5 },
+    flowNextText: { fontSize: 14, color: c.text, marginTop: 3, lineHeight: 19 },
+
+    // Rregullimet
+    gearBtn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    settingsCard: { maxWidth: 440 },
+    settingsHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    settingsLabel: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: c.textMuted,
+      textTransform: 'uppercase',
+      letterSpacing: 0.5,
+      marginTop: 18,
+      marginBottom: 8,
+    },
+    profileRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    profileEmail: { color: c.text, fontSize: 15, fontWeight: '600' },
+    langChip: { paddingVertical: 6, paddingHorizontal: 10 },
+    themeRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      marginTop: 18,
+      paddingVertical: 12,
+      paddingHorizontal: 12,
+      borderRadius: 12,
+      backgroundColor: c.surfaceAlt,
+      borderWidth: 1,
+      borderColor: c.border,
+    },
+    switchTrack: {
+      width: 44,
+      height: 26,
+      borderRadius: 13,
+      backgroundColor: c.border,
+      padding: 3,
+      justifyContent: 'center',
+    },
+    switchThumb: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#FFFFFF' },
   });

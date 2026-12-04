@@ -45,7 +45,7 @@ Gjendja: Realizuar. Gjendjet Empty dhe Loading u panë në telefon; Error dhe Re
 - `kerkesat_pastrimit` ka `pronari_id` (default `auth.uid()`) dhe tri policy për përdoruesin e kyçur.
 - Policy-të e zhvillimit të javës 5 janë hequr; `anon` nuk ka qasje.
 - SQL-i është te `supabase/j6-hyrja-rls.sql`.
-- Sesioni rifreskohet me AppState dhe mbyllet pas më shumë se 5 minutash pa aktivitet.
+- Sesioni rifreskohet me AppState dhe mbyllet pas më shumë se 60 minutash pa aktivitet.
 
 Gjendja: Realizuar. Check-off-i me dy telefona bëhet në klasë.
 
@@ -92,6 +92,26 @@ Kodi, vendimet dhe rezultatet u kontrolluan nga ekipi. Detajet: `MODELI.md`, sek
 | Ekranet e infermierit dhe mjekut në telefon | Not Tested |
 | Error dhe Retry në telefon | Not Tested |
 | Versioni web | Failed (expo-sqlite në web) |
+
+## Ridizajnimi sipas feedback-ut (04.12.2026)
+
+- Hyrja fillon me zgjedhjen e rolit (Infermiere, Mjek, Pacient, Personeli i pastrimit). Nëse llogaria nuk ka rolin e zgjedhur, del mesazh dhe sesioni mbyllet.
+- Rifreskimi i faqes nuk e nxjerr përdoruesin; dalja automatike pas 60 minutash larg.
+- Pacienti hyn në modulin M5: shërbimet e grupuara („Shërbime për dhomën“, „Ndihmë nga infermierja“), ndjekja Dërguar → Pranuar → Përfunduar, pa butonin „U krye“. Shërbimet e dhomës ruhen në `service_requests` me kategorinë `sherbime` (pa migrim).
+- Rregullimet (profili, gjuha, tema, dalja) në një dritare.
+- Rrjedha Krijuar → Infermierja → Mjeku → Përgjigje → Mbyllur dhe „Hapi tjetër“ në detajet e infermieres dhe të mjekut; njoftim te infermierja kur mjeku përgjigjet; shpjegim në panelin e mjekut.
+- Formulari i kërkesës kompakt, me butonin e dërgimit gjithmonë poshtë.
+- Ngjyrat e dark mode me kontrast më të lartë.
+
+| Testi | Rezultati |
+|---|---|
+| Zgjedhja e rolit + refuzimi i rolit të gabuar | Passed (web) |
+| Hyrja si infermiere, Rregullimet, dark mode | Passed (web) |
+| Rifreskimi pas hyrjes | Passed (web) |
+| Formulari në ekran telefoni (375 px) | Passed (web) |
+| Paneli i pacientit dhe i mjekut pas ridizajnimit | Not Tested |
+| Tastiera në telefon | Not Tested |
+| TypeScript | Passed |
 
 ## Hapi tjetër
 

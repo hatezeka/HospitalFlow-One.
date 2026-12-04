@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Ikona } from '@/components/Ikona';
 import { Radius } from '@/constants/theme';
 import { useTema, type Ngjyrat } from '@/tema/tema';
 
@@ -40,17 +41,20 @@ export function ZgjedhesiGjuhes({ mbiSfondTeErret = false }: { mbiSfondTeErret?:
         accessibilityLabel={`Gjuha: ${aktuale.emri}`}
         hitSlop={6}
       >
-        <Text style={[s.buttonText, !mbiSfondTeErret && s.buttonTextLight]}>🌐 {aktuale.shkurt} ▾</Text>
+        <Ikona emri="gjuha" madhesia={15} ngjyra={mbiSfondTeErret ? '#FFFFFF' : c.text} />
+        <Text style={[s.buttonText, !mbiSfondTeErret && s.buttonTextLight]}>{aktuale.shkurt} ▾</Text>
       </Pressable>
 
       <Modal visible={hapur} transparent animationType="fade" onRequestClose={mbyll}>
         <View style={s.backdrop}>
           <Pressable style={StyleSheet.absoluteFill} onPress={mbyll} />
           <View style={s.sheet}>
-            <Text style={s.sheetTitle}>🌐</Text>
+            <View style={s.sheetTitle}>
+              <Ikona emri="gjuha" madhesia={24} ngjyra={c.accent} />
+            </View>
             <TextInput
               style={s.search}
-              placeholder="🔍  Gjuha / Language"
+              placeholder="Gjuha / Language"
               placeholderTextColor={c.placeholder}
               value={kerko}
               onChangeText={setKerko}
@@ -94,6 +98,9 @@ export function ZgjedhesiGjuhes({ mbiSfondTeErret = false }: { mbiSfondTeErret?:
 const krijoStilet = (c: Ngjyrat) =>
   StyleSheet.create({
   button: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     backgroundColor: 'rgba(255,255,255,0.14)',
     paddingVertical: 7,
     paddingHorizontal: 12,
@@ -130,9 +137,8 @@ const krijoStilet = (c: Ngjyrat) =>
     alignSelf: 'center',
   },
   sheetTitle: {
-    fontSize: 22,
-    textAlign: 'center',
-    marginBottom: 6,
+    alignItems: 'center',
+    marginBottom: 8,
   },
   search: {
     backgroundColor: c.background,

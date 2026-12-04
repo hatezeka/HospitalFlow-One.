@@ -1,0 +1,48 @@
+import type { Roli } from '@/features/kujdesi/api';
+import type { EmriIkones } from '@/components/Ikona';
+import type { CelesiM5 } from '@/i18n/tekstiM5';
+
+/**
+ * Roli qe perdoruesi zgjedh ne ekranin e pare. Roli i vertete lexohet
+ * nga `user_roles`; zgjedhja perdoret vetem per te kontrolluar qe llogaria
+ * perputhet me rolin e zgjedhur.
+ */
+export type RoliIHyrjes = 'mjek' | 'infermiere' | 'pacient' | 'staf';
+
+export const ROLET_E_HYRJES: {
+  value: RoliIHyrjes;
+  emri: CelesiM5;
+  pershkrimi?: CelesiM5;
+  ikona: EmriIkones;
+  rolet: (Roli | null)[];
+}[] = [
+  { value: 'infermiere', emri: 'm5_rl_nurse', pershkrimi: 'm5_rl_nurse_d', ikona: 'infermiere', rolet: ['NURSE', 'HEAD_NURSE'] },
+  { value: 'mjek', emri: 'm5_rl_doctor', pershkrimi: 'm5_rl_doctor_d', ikona: 'mjeku', rolet: ['DOCTOR'] },
+  { value: 'pacient', emri: 'm5_rl_patient', pershkrimi: 'm5_rl_patient_d', ikona: 'pacient', rolet: ['PATIENT'] },
+  { value: 'staf', emri: 'm5_rl_staff', ikona: 'staf', rolet: ['CLEANER', 'ADMIN', null] },
+];
+
+const CELESI = 'hf_roli_zgjedhur';
+
+export function ruajRolinEZgjedhur(r: RoliIHyrjes) {
+  try {
+    localStorage.setItem(CELESI, r);
+  } catch {
+    // Pa ruajtje: kontrolli i rolit thjesht anashkalohet.
+  }
+}
+
+/** Kthen rolin e zgjedhur (nese ka) dhe e fshin, qe kontrolli te behet vetem nje here. */
+export function merrDhePastroRolin(): RoliIHyrjes | null {
+  try {
+    const v = localStorage.getItem(CELESI) as RoliIHyrjes | null;
+    localStorage.removeItem(CELESI);
+    return v && ROLET_E_HYRJES.some((r) => r.value === v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function perputhet(zgjedhur: RoliIHyrjes, roli: Roli | null): boolean {
+  return ROLET_E_HYRJES.find((r) => r.value === zgjedhur)?.rolet.includes(roli) ?? true;
+}
