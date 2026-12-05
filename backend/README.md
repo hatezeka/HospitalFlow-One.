@@ -130,3 +130,50 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+## Engineering Package 01
+
+Në zhvillim, kopjo .env.example në .env dhe plotëso vlerat për mjedisin tënd.
+Aplikacioni lexon konfigurimin nga direktoria backend. Variablat e procesit
+kanë përparësi ndaj skedarit. Prodhimi merr konfigurimin vetëm nga procesi.
+Porta e parazgjedhur është 3000. Konfigurimi i pavlefshëm ndal nisjen me
+emrin e variablës përkatëse. Për testim, cakto NODE_ENV=test nga procesi.
+Konfigurimi lexon .env.test dhe kërkon TEST_DATABASE_URL në loopback me
+emër databaze që përfundon në _test dhe SUPABASE_URL në loopback. Testet automatike përdorin konfigurim
+fiktiv dhe simulojnë kërkesat në PostgreSQL dhe verifikimin në Supabase.
+
+npm run prisma:generate rigjeneron klientin nga skema dhe npm run prisma:validate
+verifikon skemën. Të dyja punojnë pa kredenciale kur variablat për migrime
+mungojnë. Skriptet për build, test dhe test:e2e gjenerojnë klientin automatikisht.
+Për komandat e migrimit përdoret MIGRATION_DATABASE_URL, ose TEST_DATABASE_URL
+kur NODE_ENV=test. Shih [strategjinë e migrimeve](prisma/migrations/README.md).
+
+GET /health ruan përgjigjen e liveness. GET /health/ready kryen SELECT 1
+me afat 1.5 sekonda dhe kthen HTTP 503 në rast dështimi ose skadimi.
+Pool-i hap lidhje sipas kërkesës dhe mbyllet gjatë fikjes së NestJS.
+DatabaseService.transaction merr një callback me klientin e transaksionit
+Prisma. Prisma kryen commit kur callback përfundon dhe rollback kur dështon.
+Nëse një operacion dështon, thirrësi duhet të kthejë një përgjigje të sigurt
+dhe të shmangë dërgimin e gabimit të driver-it te klienti.
+
+### Regjistri i verifikimit
+
+| Kontrolli | Rezultati | Kodi i daljes |
+| --- | --- | --- |
+| Backend build | Passed | 0 |
+| Testet unitare | Passed, 20/20 | 0 |
+| Testet E2E me PostgreSQL të simuluar | Passed, 5/5 | 0 |
+| Backend lint | Passed | 0 |
+| Mobile TypeScript | Passed | 0 |
+| Gjenerimi i klientit dhe validimi Prisma | Passed | 0 |
+| PostgreSQL 18 i izoluar, readiness dhe commit/rollback | Passed | 0 |
+| Git diff --check | Passed | 0 |
+| npm audit | Failed, 2 low, 3 moderate, 5 high | 1 |
+| npm audit --omit=dev | Failed, 3 high në zinxhirin Prisma CLI | 1 |
+| Rrjedha mobile në telefon dhe Supabase ekzistuese | Not Tested | — |
+
+Testi real përdori një instancë PostgreSQL 18 të përkohshme në loopback.
+Krijoi një databazë testimi dhe verifikoi HTTP 200 te readiness, ruajtjen
+pas commit dhe mungesën e ndryshimit pas rollback. Nuk u aplikuan migrime.
+Auditimi i varësive raporton GHSA-7589-6fvf-x4pw në effect nëpërmjet
+@prisma/config. npm propozon një kthim madhor në Prisma 6.12.0.

@@ -1,0 +1,21 @@
+export type IdentitySyncErrorCode =
+  | 'SYNC_SOURCE_UNAUTHORIZED'
+  | 'SYNC_EVENT_INVALID'
+  | 'SYNC_EVENT_STALE'
+  | 'SYNC_EVENT_UNSUPPORTED'
+  | 'SYNC_EVENT_CONFLICT'
+  | 'SYNC_MAPPING_CONFLICT'
+  | 'SYNC_TRANSACTION_RETRY'
+  | 'SYNC_SUBJECT_UNVERIFIED'
+  | 'SYNC_PROVIDER_UNAVAILABLE'
+  | 'SYNC_CONFIGURATION_INVALID'
+  | 'SYNC_PRINCIPAL_INVALID'
+  | 'SYNC_DATABASE_UNAVAILABLE'
+  | 'SYNC_COMMIT_UNCONFIRMED'
+  | 'SYNC_FAILED';
+
+export class IdentitySyncError extends Error {
+  constructor(readonly code: IdentitySyncErrorCode) {
+    super(code);
+  }
+}

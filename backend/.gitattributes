@@ -1,1 +1,11 @@
 * text=auto eol=lf
+
+# Preserve the validated SHA-256 of versioned migration scripts.
+prisma/migrations/**/migration.sql -text !eol
+
+# Keep the existing whitespace in these validated historical migrations.
+prisma/migrations/20261130170000_create_appointment_scheduling/migration.sql whitespace=blank-at-eol,space-before-tab,-blank-at-eof
+prisma/migrations/20261130180000_create_ambulance_foundation/migration.sql whitespace=blank-at-eol,space-before-tab,-blank-at-eof
+prisma/migrations/20261130110000_create_hospital_foundation/migration.sql whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+prisma/migrations/20261130130000_create_hospital_organization/migration.sql whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+prisma/migrations/20261205120000_integrate_patient_self_service_contracts/migration.sql whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

@@ -302,7 +302,7 @@ Repository i projektit:
 Identiteti i konfiguruar për commit-et:
 
 - Emri: `hatezeka`
-- Emaili: `hata.zeka@umib.net`
+- Project maintainer — contact through an authorized project communication channel.
 
 Agjenti duhet:
 
@@ -380,3 +380,191 @@ Ti je përgjegjës për të kuptuar problemin, për të propozuar zgjidhje të a
 **HospitalFlow One duhet të mbetet një aplikacion mobil i thjeshtë, praktik dhe i fokusuar te krijimi dhe menaxhimi bazë i kërkesave për pastrim.**
 
 Puno gradualisht, verifiko çdo rezultat dhe mos e ngatërro projektin me HospitalFlow Enterprise.
+
+## 16. Engineering Package 01 — zgjerim i miratuar
+
+Engineering Package 01 autorizon zgjerimin gradual të HospitalFlow One duke ruajtur MVP-në e pastrimit. Miratimi mbulon harmonizimin e Prisma, konfigurimin e NestJS, infrastrukturën PostgreSQL dhe migrimet e versionuara, Database Module dhe Database Service, transaksionet, GET /health/ready dhe testet automatike.
+
+Miratimi vlen për këtë paketë në degën feature/hospitalflow-one-architecture. Kufizimet e sigurisë dhe privatësisë vazhdojnë të zbatohen. Testimi përdor mjedise të izoluara. Supabase ekzistuese dhe tabela kerkesat_pastrimit përjashtohen nga migrimet e kësaj pakete. Modulet e reja funksionale kërkojnë miratim të veçantë.
+
+
+## 17. Engineering Package 02.01 — baza e databazës e miratuar
+
+Miratimi për 02.01 në degën feature/hospitalflow-one-architecture mbulon entitetin spital, skemat e dedikuara, migrimin fillestar, kufizimet, RLS, testet e integrimit dhe dokumentimin e kontratës së ardhshme të identitetit. Migrimi dhe testet përdorin vetëm PostgreSQL 18 të sapokrijuar e të izoluar në loopback. MVP-ja, Supabase ekzistuese dhe tabela kerkesat_pastrimit ruhen. Entitetet e identitetit, anëtarësive dhe modulet e tjera kërkojnë paketat dhe miratimet përkatëse.
+
+
+## 18. Engineering Package 02.02 — identiteti dhe autorizimi i miratuar
+
+Miratimi për 02.02 në degën feature/hospitalflow-one-architecture mbulon profilet, katalogun e roleve dhe lejeve, anëtarësitë spitalore, caktimet kontekstuale, auditin e autorizimit, migrimin e dytë dhe testet e sigurisë. Migrimet e kësaj pakete provohen vetëm në PostgreSQL 18 të izoluar. Supabase Auth ruan autoritetin mbi identitetin. Tabela historike e pastrimit, skemat e menaxhuara dhe migrimet paraprake ruhen. Integrimi i plotë RBAC dhe modulet e tjera kërkojnë paketat përkatëse.
+
+
+## 19. Engineering Package 02.03 — struktura organizative e miratuar
+
+P02.03 autorizon ndërtesat, katet, departamentet, repartet, dhomat, shtretërit, caktimet, autorizimin spitalor dhe auditin shoqërues në degën feature/hospitalflow-one-architecture. Migrimi i tretë verifikohet vetëm në PostgreSQL 18 të izoluar. Supabase ekzistuese, tabela historike e pastrimit dhe migrimet paraprake ruhen. Pacientët, personeli, okupimi dhe integrimi i përgjithshëm RBAC kërkojnë paketat përkatëse.
+
+
+## 20. Engineering Package 02.04 — baza e pacientëve dhe personelit e miratuar
+
+P02.04 autorizon regjistrat e pacientit dhe personelit, lidhjet e kontrolluara të llogarisë, episodet, vendndodhjet, okupimin, ekipet, autorizimin dhe auditin në degën feature/hospitalflow-one-architecture. Migrimi përdoret vetëm në PostgreSQL 18 të izoluar. Supabase ekzistuese, tabela e pastrimit dhe migrimet paraprake ruhen. Zbatimi klinik, verifikimi real dhe paketa pasuese kërkojnë autorizimet përkatëse.
+
+
+## 21. Engineering Package 02.05 — motori i përbashkët i workflow-t
+
+P02.05 autorizon kërkesat dhe detyrat e përbashkëta, caktimet, varësitë, prioritetin, eskalimet, verifikimin, idempotencën, auditin dhe outbox-in në degën feature/hospitalflow-one-architecture. Migrimi i pestë provohet vetëm në PostgreSQL 18 të izoluar. Rrjedhat klinike dhe të emergjencës ruajnë lifecycle-in e tyre. Supabase ekzistuese, tabela e pastrimit dhe migrimet e mëparshme ruhen.
+
+
+## 22. Engineering Package 02.06 — koordinimi mjek–infermier
+
+P02.06 autorizon bazën e databazës për asistencë infermierore, eskalim dhe rishikim, përgjigje të versionuara, sqarim, konfirmim, ndjekje, autorizim kontekstual dhe mbrojtjen e mbylljes së episodit në degën `feature/hospitalflow-one-architecture`. Migrimi i gjashtë përdor vetëm PostgreSQL 18 të izoluar për testim. Supabase ekzistuese, tabela e pastrimit, puna ekzistuese dhe pesë migrimet paraprake ruhen. Paketat pasuese kërkojnë miratim të veçantë.
+
+
+## 23. Engineering Package 02.07 — baza e vizitave e miratuar
+
+P02.07 autorizon specializimet, katalogun e mjekëve, oraret, disponueshmërinë, rezervimet, listën e pritjes dhe lifecycle-in e vizitave në degën `feature/hospitalflow-one-architecture`. Migrimi i shtatë dhe testet përdorin PostgreSQL 18 të izoluar. Historiku ekzistues, MVP-ja e pastrimit dhe kufizimet e privatësisë ruhen. Paketat pasuese kërkojnë miratim të veçantë.
+
+
+## 24. Engineering Package 02.08 — baza e ambulancës e miratuar
+
+P02.08 autorizon regjistrin e ambulancës, ekuipazhin, turnet, gatishmërinë, misionet, evidencën paraspitalore minimale, telemetrinë sintetike dhe dorëzimin e anës dërguese në degën `feature/hospitalflow-one-architecture`. Migrimi i tetë testohet vetëm në PostgreSQL 18 të izoluar. MVP-ja e pastrimit, historiku dhe kufijtë e sigurisë ruhen. Pranimi nga spitali pritës dhe dispeçeria e plotë kërkojnë paketën pasuese.
+
+
+## 25. Engineering Package 02.09 — koordinimi i emergjencës i miratuar
+
+P02.09 autorizon bazën PostgreSQL dhe Prisma për dispeçerinë, spitalin pritës, ndarjen e kontrolluar, ekipet, përgatitjen, dorëzimin dhe transferimin e përgjegjësisë në degën `feature/hospitalflow-one-architecture`. Migrimi i nëntë verifikohet vetëm në PostgreSQL 18 të izoluar me të dhëna sintetike. MVP-ja e pastrimit, Supabase ekzistuese, historiku dhe kufizimet e sigurisë ruhen. Integrimet reale të emergjencës, përdorimi klinik e ndërspitalor dhe P02.10 kërkojnë autorizimet përkatëse.
+
+
+## 26. Engineering Package P02.10.01 — pastrimi dhe higjiena e miratuar
+
+P02.10.01 autorizon bazën PostgreSQL dhe Prisma për kërkesat e pastrimit, checklistat e versionuara, caktimin, verifikimin, ripunimin dhe gjenerimin e kontrolluar nga oraret në degën `feature/hospitalflow-one-architecture`. Migrimi i dhjetë testohet me të dhëna sintetike në PostgreSQL 18 të izoluar. MVP-ja, tabela `public.kerkesat_pastrimit`, dokumentimi historik dhe kufizimet e privatësisë ruhen. Migrimi i MVP-së dhe paketat e tjera të P02.10 kërkojnë autorizim të veçantë.
+
+
+## 27. Engineering Package P02.10.02 — transporti i brendshëm i miratuar
+
+P02.10.02 autorizon bazën PostgreSQL dhe Prisma për transportin e brendshëm të pacientit, caktimin, rezervimin e pajisjeve, provat e marrjes dhe dorëzimit, kthimin dhe transferimin e autorizuar nga Care në degën `feature/hospitalflow-one-architecture`. Migrimi i 11-të testohet vetëm në PostgreSQL 18 në loopback me të dhëna sintetike. Masat ekzistuese për MVP-në, Supabase, tabelën historike të pastrimit, privatësinë dhe ruajtjen e punës zbatohen edhe për këtë paketë. Përdorimi klinik, integrimi mobil dhe P02.10.03 kërkojnë autorizim të veçantë.
+
+
+## 28. Engineering Package P02.10.03 — pajisjet dhe mirëmbajtja e miratuar
+
+P02.10.03 autorizon regjistrin kanonik të pajisjeve, rezervimet e përbashkëta me transportin, defektet, mirëmbajtjen, inspektimet, rikthimin e autorizuar dhe oraret parandaluese në degën `feature/hospitalflow-one-architecture`. Migrimi i 12-të verifikohet vetëm me të dhëna sintetike në PostgreSQL 18 në loopback. MVP-ja, Supabase ekzistuese, tabela historike e pastrimit dhe masat e privatësisë mbeten nën kufizimet ekzistuese. Përdorimi fizik, validimi klinik dhe P02.10.04 kërkojnë autorizim të veçantë.
+
+
+## 29. Engineering Package P02.10.04 — koordinimi laboratorik i miratuar
+
+P02.10.04 autorizon bazën PostgreSQL dhe Prisma për katalogun laboratorik, porositë, kujdestarinë e mostrave, përpunimin me rezervimin kanonik, rezultatet e versionuara, verifikimin, publikimin, korrigjimin dhe pranimin klinik në degën `feature/hospitalflow-one-architecture`. Migrimi i 13-të verifikohet në PostgreSQL 18 në loopback me të dhëna sintetike. Zbatohen kufizimet ekzistuese për MVP-në e pastrimit, Supabase, historikun, privatësinë dhe ruajtjen e punës. Përdorimi klinik, pajisjet fizike, LIS, ndërfaqet mobile dhe P02.10.05 kërkojnë autorizim të veçantë.
+
+
+## 30. Engineering Package P02.10.05 — koordinimi radiologjik dhe rezervimet kohore të miratuara
+
+P02.10.05 autorizon bazën PostgreSQL dhe Prisma të radiologjisë, lidhjen e transportit dhe zgjerimin e rezervimit kanonik për intervale, përfshirë mirëmbajtjen e planifikuar, në degën `feature/hospitalflow-one-architecture`. Migrimi i 14-të verifikohet vetëm në PostgreSQL 18 të izoluar me të dhëna sintetike. Kufizimet për MVP-në, Supabase, autentikimin, privatësinë, punën ekzistuese dhe historikun mbeten në fuqi. Integrimet klinike, imazhet, pajisjet fizike, RIS/PACS, ndërfaqja mobile dhe P02.10.06 kërkojnë autorizim të veçantë.
+
+
+## 31. Engineering Package P02.10.06 — koordinimi i farmacisë dhe inventari i miratuar
+
+P02.10.06 autorizon bazën PostgreSQL dhe Prisma për katalogun e versionuar, lotet, sasitë e stokut, regjistrin e lëvizjeve, rezervimet, kërkesat, rishikimin, përgatitjen, verifikimin e pavarur, dorëzimin, kthimet, karantinën dhe rakordimin në degën `feature/hospitalflow-one-architecture`. Migrimi i 15-të testohet vetëm në PostgreSQL 18 të izoluar me të dhëna sintetike. Zbatohen kufizimet për ruajtjen e MVP-së, Supabase, tabelën historike të pastrimit, autentikimin, privatësinë dhe punën ekzistuese. Porositë ose veprimet fizike reale, administrimi i barnave, e-prescribing, integrimet klinike dhe P02.10.07 kërkojnë autorizime të veçanta.
+
+
+## 32. Engineering Package P02.10.07 — shërbimet e ushqyerjes dhe koordinimi dietik i miratuar
+
+P02.10.07 autorizon bazën PostgreSQL dhe Prisma për autorizimet dietike, kufizimet, evidencën e alergjive dhe intolerancave ushqimore, menutë, porcionet, përgatitjen, verifikimin, dorëzimin, pranimin dhe përjashtimet në degën `feature/hospitalflow-one-architecture`. Migrimi i 16-të verifikohet vetëm në PostgreSQL 18 të izoluar me të dhëna sintetike. Mbeten në fuqi masat për ruajtjen e MVP-së, Supabase, autentikimin, tabelën historike të pastrimit, privatësinë dhe punën lokale. Përdorimi real klinik ose fizik, integrimet e jashtme dhe P02.11 kërkojnë autorizime të veçanta.
+
+
+## 33. Engineering Package P02.11 — komunikimi, njoftimet dhe auditi i miratuar
+
+P02.11 autorizon bazën PostgreSQL dhe Prisma për politikat e njoftimit, inbox-in, kontratat e punëve të dorëzimit, komunikimin kontekstual dhe aksesin e mbrojtur në audit në degën `feature/hospitalflow-one-architecture`. Migrimi i 17-të dhe testet përdorin vetëm PostgreSQL 18 në loopback me të dhëna sintetike. Kuadri i sigurisë për MVP-në, Supabase, autentikimin, tabelën historike të pastrimit, privatësinë, historikun e migrimeve dhe punën lokale zbatohet edhe për këtë paketë. Worker-at e vazhdueshëm, ofruesit e jashtëm, përdorimi klinik, P02.12 dhe P15 kërkojnë autorizim të veçantë.
+
+
+## 34. Engineering Package P02.12 — integrimi dhe validimi i databazës i miratuar
+
+P02.12 autorizon integrimin ndërmjet domeneve, korrigjimet shtesë të justifikuara, verifikimin e autorizimit dhe privilegjeve, bootstrap-in sintetik, backup-in dhe rikthimin e izoluar dhe kontratat e databazës në degën `feature/hospitalflow-one-architecture`. Historiku i migrimeve, puna lokale, MVP-ja e pastrimit, Supabase ekzistuese, skemat e autentikimit dhe kufijtë e privatësisë ruhen. Provat përdorin PostgreSQL 18 të izoluar dhe të dhëna sintetike. Përdorimi klinik dhe fazat nga P03 kërkojnë autorizim të veçantë.
+
+
+## 35. Engineering Package P03.01 — autentikimi i besuar i miratuar
+
+P03.01 autorizon forcimin e kufirit HTTP të autentikimit në backend, verifikimin e kontrolluar të token-it Supabase, ruajtjen e kontratës `/auth/me`, rrugët publike të shprehura, testet e izoluara dhe dokumentimin në degën `feature/hospitalflow-one-architecture`. Zbatohen kufizimet për privatësinë, ruajtjen e punës lokale, MVP-në, Supabase ekzistuese dhe historikun e databazës. Sinkronizimi i plotë IAM, konteksti spitalor, RBAC, integrimi RLS në API dhe verifikimi me një Supabase real kërkojnë autorizim të veçantë.
+
+
+## 36. Engineering Package P03.02 — lifecycle-i i profilit i miratuar
+
+P03.02 autorizon leximin e profilit vetjak me identitetin e verifikuar, sinkronizimin e kufizuar nga një proces i besuar, izolimin e principalit, provat sintetike dhe dokumentimin në degën `feature/hospitalflow-one-architecture`. Ruhen MVP-ja, puna lokale, Supabase ekzistuese, historiku i 18 migrimeve, RLS dhe ndarja e principalëve. Ndryshimet e databazës për evidencën e eventeve, integrimi real i ofruesit, konteksti spitalor dhe P03.03 kërkojnë autorizim të veçantë.
+
+
+## 37. Engineering Package P03.02.01 — integriteti i lifecycle-it i miratuar
+
+P03.02.01 autorizon një migrim shtesë IAM, eventet e qëndrueshme, mbrojtjen e çaktivizimit përpara krijimit, përditësimin e kufizuar të emrit, statusin vetjak, testet dhe dokumentimin në degën `feature/hospitalflow-one-architecture`. Vendosja verifikohet vetëm në PostgreSQL 18 të izoluar me të dhëna sintetike. Ruhen 18 migrimet historike, puna lokale, MVP-ja, Supabase ekzistuese, tabela historike e pastrimit dhe kufijtë e privatësisë. Eventet reale të ofruesit, restaurimi i profilit dhe P03.03 kërkojnë autorizimin përkatës.
+
+
+## 38. Engineering Package P03.03 — konteksti spitalor i miratuar
+
+P03.03 autorizon zbulimin vetjak të anëtarësive, përzgjedhjen e kontekstit spitalor, identitetin lokal në transaksion nën principalin runtime, testet dhe dokumentimin në degën `feature/hospitalflow-one-architecture`. Provat përdorin PostgreSQL 18 të izoluar dhe identitete sintetike. Zbatohen kufizimet për 19 migrimet, Supabase ekzistuese, tabelën historike të pastrimit, MVP-në, privatësinë dhe punën lokale. Migrimi shtesë IAM dhe P03.04 kërkojnë autorizim përkatës.
+
+
+## 39. Engineering Package P03.03.01 — anëtarësia vetjake spitalore e miratuar
+
+P03.03.01 autorizon një migrim shtesë IAM për zbulimin dhe përzgjedhjen e anëtarësisë vetjake aktive, të ndara nga kontrolli i lejeve të operacioneve, si dhe integrimin NestJS, testet dhe dokumentimin në degën `feature/hospitalflow-one-architecture`. Migrimi i 20-të provohet vetëm në PostgreSQL 18 të izoluar, me të dhëna sintetike. Ruhen 19 migrimet historike, kufijtë e RLS-së dhe të principalëve, MVP-ja e pastrimit, Supabase ekzistuese dhe puna lokale. P03.04 kërkon miratim të veçantë.
+
+
+## 40. Engineering Package P03.04 — RBAC dhe kontrollet e lejeve të miratuara
+
+P03.04 autorizon katalogun e tipizuar, kontrollet e lejeve dhe riverifikimin në transaksion, projeksionin vetjak të aftësive, provat dhe dokumentimin në degën `feature/hospitalflow-one-architecture`. PostgreSQL IAM, 20 migrimet ekzistuese, RLS dhe ndarja e principalëve mbeten kufijtë e autorizimit. Testet përdorin PostgreSQL 18 të izoluar dhe identitete sintetike. Ruhen MVP-ja, Supabase ekzistuese, tabela historike e pastrimit dhe puna lokale. Migrimi i 21-të dhe P03.05 kërkojnë miratim përkatës.
+
+
+## 41. Engineering Package P03.05 — autorizimi kontekstual dhe integrimi me RLS
+
+P03.05 autorizon adapterët NestJS të burimeve, validimin e identifikuesve, autorizimin brenda transaksionit runtime, provat e izoluara të RLS dhe dokumentimin në degën `feature/hospitalflow-one-architecture`. Ruhen MVP-ja, Supabase ekzistuese, tabela historike e pastrimit, 20 migrimet dhe kufijtë e principalëve. Provat përdorin PostgreSQL 18 në loopback dhe identitete sintetike. Një migrim shtesë, rrugët funksionale të domeneve dhe P03.06 kërkojnë miratimin përkatës.
+
+
+## 42. Engineering Package P03.05.01 — vetëqasja e pacientit e miratuar
+
+P03.05.01 autorizon migrimin e 21-të me një funksion të kufizuar vetëqasjeje, lidhjen e adapterit Care, provat sintetike dhe dokumentimin në degën `feature/hospitalflow-one-architecture`. Provat përdorin vetëm PostgreSQL 18 të izoluar. Ruhen 20 migrimet historike, RLS, rolet, qasja profesionale Care, MVP-ja, Supabase ekzistuese dhe puna lokale. P03.06 dhe rrugët funksionale pasuese kërkojnë autorizim të veçantë.
+
+
+## 43. Engineering Package P03.06 — validimi i integruar i sigurisë i miratuar
+
+P03.06 autorizon forcimin e kufijve HTTP dhe të runtime-it, inventarin e rrugëve, provat e integruara dhe dokumentimin e kontratës për modulet pasuese në degën `feature/hospitalflow-one-architecture`. Provat përdorin PostgreSQL 18 dhe identitete sintetike vetëm në loopback. Ruhen 21 migrimet, puna lokale, MVP-ja, tabela historike e pastrimit, Supabase ekzistuese dhe ndarja e principalëve. P04 dhe çdo migrim shtesë kërkojnë miratim të veçantë.
+
+
+## 44. Engineering Package P04.01 — arkitektura dhe validimi i API-së të miratuara
+
+P04.01 autorizon konventën `/api/v1`, kontratat DTO, validimin HTTP, projeksionet e përgjigjeve, provat dhe dokumentimin në degën `feature/hospitalflow-one-architecture`. Provat përdorin vetëm PostgreSQL 18 në loopback dhe identitete sintetike. Ruhen tetë kontratat ekzistuese HTTP, 21 migrimet, siguria e P03, MVP-ja, Supabase ekzistuese, tabela historike e pastrimit dhe puna lokale. P04.02, modulet funksionale dhe migrimet shtesë kërkojnë autorizimet përkatëse.
+
+
+## 45. Engineering Package P04.02 — gabimet, përgjigjet dhe faqosja e API-së të miratuara
+
+P04.02 autorizon kontratat HTTP të gabimeve dhe përgjigjeve, korrelacionin e kërkesave, faqosjen me cursor, filtrat e kontrolluar, provat dhe dokumentimin në degën `feature/hospitalflow-one-architecture`. Provat përdorin PostgreSQL 18 në loopback dhe identitete sintetike. Ruhen tetë kontratat ekzistuese HTTP, 21 migrimet, RLS, ndarja e principalëve, MVP-ja e pastrimit, Supabase ekzistuese dhe puna lokale. P04.03, migrimet dhe rrugët funksionale pasuese kërkojnë autorizimet përkatëse.
+
+
+## 46. Engineering Package P04.03 — shërbimet transaksionale dhe idempotenca të miratuara
+
+P04.03 autorizon lidhjet me rutinat ekzistuese të Workflow dhe pajisjeve, ekzekutimin e përbërë, Idempotency-Key, riprovimin e kufizuar, provat dhe dokumentimin në degën `feature/hospitalflow-one-architecture`. Ruhen 21 migrimet, ndarja e principalëve, RLS, tetë kontratat ekzistuese HTTP, MVP-ja, Supabase ekzistuese dhe puna lokale. Provat përdorin vetëm PostgreSQL 18 në loopback dhe identitete sintetike. P04.04, rrugët funksionale pasuese dhe ndryshimet e skemës kërkojnë autorizimet përkatëse.
+
+## 47. Engineering Package P04.04 — OpenAPI dhe validimi i backend-it të miratuara
+
+P04.04 autorizon gjenerimin e dokumentit OpenAPI, provat e mbulimit të rrugëve, kontrollin e drift-it, validimin e integruar të P04 dhe udhëzuesin për modulet pasuese në degën `feature/hospitalflow-one-architecture`. Provat përdorin PostgreSQL 18 në loopback dhe identitete sintetike. Ruhen 21 migrimet, RLS, ndarja e principalëve, tetë kontratat ekzistuese HTTP, MVP-ja, Supabase ekzistuese dhe puna lokale. P05.01 dhe çdo rrugë biznesi ose migrim i ri kërkojnë autorizimin përkatës.
+
+## 48. Engineering Package P05.01 — Shared Workflow API e miratuar
+
+P05.01 autorizon rrugët e prodhimit për kërkesat, detyrat dhe caktimet e përgjithshme Workflow me kontratat ekzistuese SQL, OpenAPI dhe provat në degën `feature/hospitalflow-one-architecture`. Ruhen 21 migrimet, RLS, principalët, tetë kontratat GET, MVP-ja e pastrimit, Supabase ekzistuese dhe puna lokale. Provat përdorin PostgreSQL 18 në loopback dhe identitete sintetike. P05.02 dhe ndërhyrjet në databazë kërkojnë miratim të veçantë.
+
+## 49. Engineering Package P05.02 — verifikimi, varësitë dhe eskalimet Workflow të miratuara
+
+P05.02 autorizon API-në e prodhimit për vendimet e verifikimit, radhën e detyrave në pritje, varësitë, eskalimet, provat e integruara dhe pranimin e konsoliduar P05 në degën `feature/hospitalflow-one-architecture`. Zbatohen kontratat SQL dhe RLS ekzistuese. Ruhen 21 migrimet, 27 kontratat HTTP të mëparshme, MVP-ja, Supabase ekzistuese dhe puna lokale. Verifikimi përdor PostgreSQL 18 të izoluar në loopback dhe identitete sintetike. Rutinat e reja SQL për leximet e bllokuara dhe P06 kërkojnë miratim të veçantë.
+
+## 50. Engineering Package P05.02.01 — leximet e autorizuara Workflow dhe migrimi 22
+
+P05.02.01 autorizon një migrim të vetëm shtues për leximet e kufizuara të verifikimeve, varësive dhe eskalimeve, pesë rrugët përkatëse HTTP, OpenAPI, provat dhe pranimin teknik të P05 në degën `feature/hospitalflow-one-architecture`. Migrimi ekzekutohet vetëm në PostgreSQL 18 të izoluar me të dhëna sintetike. Ruhen 21 migrimet historike, RLS, IAM, ndarja e principalëve, kontratat HTTP, MVP-ja dhe puna lokale. Integrimi real dhe P06 kërkojnë miratim të veçantë.
+
+## 51. Engineering Package P06 — Backend-i i pacientëve i miratuar
+
+P06 autorizon API-të e regjistrit të pacientëve, vetëqasjes, episodeve, vendndodhjeve të përhershme, ekipit Care dhe asistencës Workflow, si dhe testet dhe dokumentacionin përkatës në degën `feature/hospitalflow-one-architecture`. API-të duhet të përdorin kontratat native, principalin e kufizuar dhe PostgreSQL 18 të izoluar për validim sintetik. Ruhen MVP-ja, puna lokale, 22 migrimet historike, kufizimet e privatësisë, Supabase dhe tabela `public.kerkesat_pastrimit`. Çdo migrim shtesë dhe P07 kërkojnë autorizim të veçantë.
+
+## 52. Engineering Package P06.01 — vetëshërbimi i pacientit i miratuar
+
+P06.01 autorizon migrimin shtues 23, rutinat e kufizuara SQL për vetëqasjen e pacientit, ruajtjen private të përshkrimit të asistencës, projeksionin e progresit Workflow, integrimin HTTP, testet dhe dokumentimin në degën `feature/hospitalflow-one-architecture`. Vendosja dhe provat përdorin vetëm PostgreSQL 18 të izoluar në loopback dhe identitete sintetike. Mbeten në fuqi kufijtë e RLS-së, ndarja e principalëve, ruajtja e 22 migrimeve historike, puna lokale dhe mbrojtja e MVP-së, Supabase ekzistuese dhe `public.kerkesat_pastrimit`. Politikat demografike, qasja pas mbylljes dhe P07 kërkojnë miratim të veçantë.
+
+## 53. Engineering Package P06.02 — kontakti vetjak dhe historiku administrativ të miratuar
+
+P06.02 autorizon migrimin shtues 24, lejet vetjake të kontaktit dhe historikut në rolin `PATIENT`, rutinat e kufizuara SQL, API-në, testet dhe dokumentimin në degën `feature/hospitalflow-one-architecture`. Pacienti i lidhur dhe i verifikuar mund të lexojë dhe të përditësojë vetëm telefonin dhe email-in e kontaktit dhe të lexojë metadatat e veta administrative të episodeve, përfshirë përfundimet dhe anulimet. Mbrojtja e identitetit ligjor, autentikimit, përmbajtjes klinike dhe qasjes profesionale pas mbylljes mbetet nën qeverisjen përkatëse. Provat përdorin vetëm PostgreSQL 18 të izoluar dhe të dhëna sintetike. Ruhen 23 migrimet historike, puna lokale, MVP-ja, Supabase ekzistuese dhe `public.kerkesat_pastrimit`. P07 kërkon autorizim të veçantë.
+
+## 54. Engineering Package P07 — backend-i i infermierisë i miratuar
+
+P07 autorizon operacionet HTTP të infermierisë, ripërdorimin e Care, Workflow dhe koordinimit klinik, migrimin e vetëm shtues 25 për leximet e kufizuara dhe testet me PostgreSQL 18 të izoluar. Qasja te përshkrimi privat i asistencës kërkon lejet përkatëse dhe caktimin infermieror aktual. Paketës i përkasin provat dhe dokumentimi në degën `feature/hospitalflow-one-architecture`. Ruhen MVP-ja, puna lokale, 24 migrimet historike, Supabase ekzistuese, `public.kerkesat_pastrimit` dhe kufijtë e sigurisë. Politikat e reja klinike dhe P08 kërkojnë autorizim të veçantë.

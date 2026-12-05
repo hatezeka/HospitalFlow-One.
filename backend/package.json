@@ -19,36 +19,70 @@
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
-    "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+    "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
+    "prisma:generate": "prisma generate",
+    "prisma:validate": "prisma validate",
+    "prebuild": "npm run prisma:generate",
+    "pretest": "npm run prisma:generate",
+    "pretest:e2e": "npm run prisma:generate",
+    "prestart": "npm run prisma:generate",
+    "prestart:dev": "npm run prisma:generate",
+    "prestart:debug": "npm run prisma:generate",
+    "prepare:runtime": "node scripts/prepare-runtime.mjs",
+    "pretest:db": "npm run prisma:generate",
+    "test:db": "vitest run --config ./vitest.config.db.ts",
+    "preopenapi:generate": "npm run build",
+    "openapi:generate": "node scripts/openapi.mjs generate",
+    "openapi:validate": "node scripts/openapi.mjs validate",
+    "preopenapi:check": "npm run build",
+    "openapi:check": "node scripts/openapi.mjs check"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
     "@nestjs/core": "^12.0.1",
     "@nestjs/platform-express": "^12.0.1",
-    "@prisma/adapter-pg": "^7.10.1",
-    "@prisma/client": "^7.10.1",
-    "pg": "^8.23.1",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "@supabase/supabase-js": "^2.119.0",
+    "pg": "8.23.1",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@nestjs/cli": "^12.0.0",
+    "@nestjs/cli": "12.0.15",
     "@nestjs/mau": "^0.2.6",
     "@nestjs/schematics": "^12.0.0",
     "@nestjs/testing": "^12.0.1",
+    "@readme/openapi-schemas": "5.0.0",
     "@types/express": "^5.0.0",
     "@types/node": "^24.0.0",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.0.0",
     "@vitest/coverage-v8": "^4.1.2",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
     "oxlint": "^1.58.0",
     "oxlint-tsgolint": "^7.0.2001",
     "prettier": "^3.4.2",
-    "prisma": "^8.0.0-rc.30",
+    "prisma": "7.10.1",
     "source-map-support": "^0.5.21",
     "supertest": "^7.0.0",
     "typescript": "^6.0.2",
     "vite": "^8.0.0",
     "vitest": "^4.1.2"
+  },
+  "overrides": {
+    "@prisma/config@7.10.1": {
+      "effect": "3.22.5"
+    },
+    "@nestjs/cli@12.0.15": {
+      "minimatch": "11.0.10"
+    },
+    "@nestjs/mau": {
+      ".": "$@nestjs/mau",
+      "inquirer": "8.2.7",
+      "undici": "6.29.1"
+    }
   }
 }

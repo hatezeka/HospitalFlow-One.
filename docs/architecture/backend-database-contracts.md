@@ -1,0 +1,131 @@
+# Kontratat e databazës për backend-in — P02.12
+
+## Inventari i thirrjeve
+
+Manifesti gjenerohet nga `pg_proc`, `pg_class`, `pg_constraint`, `pg_policy` dhe katalogu IAM në PostgreSQL 18 të migruar. Për çdo overload ai ruan skemën, emrin, argumentet me tipat dhe parazgjedhjet, strukturën e rezultatit, pronarin, `search_path` dhe `EXECUTE` për runtime, worker dhe sync. Fushat `referencedPermissions.direct` dhe `viaHelpers` nxirren nga referencat e kodit. Ato përfshijnë degë kushtëzuese dhe overload-e të mundshme. Vendimi efektiv për çdo veprim qëndron në implementimin SQL dhe në kontratën përkatëse të domenit. Fushat `idempotency` dhe `auditsOrPublishes` sinjalizojnë thirrjet e drejtpërdrejta nga trupi i rutinës. Wrapper-at mund të trashëgojnë këto sjellje përmes funksioneve të brendshme. [Manifesti i ekzekutueshëm dhe katalogu i roleve](database-operation-manifest.json).
+
+| Domeni | Thirrje për wrapper-in e shërbimit | Kriteret dhe efekti i transaksionit |
+| --- | --- | --- |
+| Hospital | Administrimi i kontrolluar i `hospitalflow.hospitals` | Pronari administron rrënjën me identitet spitali dhe timezone. Funksionet e domeneve e përdorin statusin aktiv. [Kontrata](database-foundation.md) |
+| IAM | `has_hospital_permission`, `set_membership_role` dhe `own_profile_status()` | Subjekti i verifikuar, roli spitalor, grant-i aktual dhe auditimi i ndryshimit. `apply_profile_sync_event`, `provision_verified_profile` dhe `disable_verified_profile` përdorin principalin sync. [Kontratat IAM dhe lifecycle](identity-synchronization.md#p030201--integriteti-i-lifecycle-it-dhe-eventet-e-qëndrueshme) |
+| IAM · P03.03.01 | `own_active_hospital_memberships(target_hospital uuid)` | `TABLE(hospital_id uuid, membership_id uuid)` nga subjekti lokal. `NULL` zbulon anëtarësitë e veta dhe UUID-ja zgjedh një spital. Rezultatet aktive kyçen me `FOR SHARE` në transaksion të shkrueshëm. `EXECUTE` vetëm për `hospitalflow_runtime` dhe pronarin e migrimeve. [Kontrata e kontekstit](hospital-transaction-context.md) |
+| Organization | Operacione të strukturuara me Prisma në tabelat e lejuara nga RLS | Spitali, struktura dhe FK-të e përbëra. Trigger-at regjistrojnë veprimet e administruara. [Kontrata](hospital-organization.md) |
+| Care | `register_patient`, `register_staff`, `register_encounter`, `move_encounter`, `set_team_assignment`, `transition_encounter` | Akses sipas anëtarësisë dhe kujdesit. `move_encounter` kërkon vendndodhjen e pritshme. Verifikimi dhe lidhja e pacientit janë operacione sync të besuara. [Kontrata](patient-staff-foundation.md) |
+| Workflow | `create_request`, `create_task`, `assign_task`, `respond_assignment`, `advance_task`, `verify_task`, `finish_request` | Kategoria, aktori, detyra, versioni dhe idempotenca. Kategoritë e menaxhuara kalojnë te domeni përkatës. [Kontrata](shared-workflow.md) |
+| Koordinimi | `escalate_to_doctor`, `submit_response`, `supply_clarification`, `acknowledge_response`, `resolve_review` | Detyrë e pranuar, Care aktiv, rol dhe version. Përgjigjja dhe konfirmimi lidhen me të njëjtin review. Audit dhe outbox atomik. [Kontrata](clinical-coordination.md) |
+| Appointment | Katalogu, oraret, booking-u, reschedule, check-in dhe lista e pritjes | Pacient i lidhur, recepsion i departamentit ose mjek i autorizuar. Instanti dhe timezone, versioni dhe intervali kontrollohen në databazë. [Kontrata](appointment-scheduling.md) |
+| Ambulance | Flota, turni dhe ekuipazhi, `advance_mission`, `set_destination`, `submit_prearrival`, `submit_handover` | Aktori, turni dhe revizioni i misionit. Lifecycle-i ruan gatishmërinë dhe provat e veçanta. [Kontrata](ambulance-management.md) |
+| Emergency | `register_case`, `assign_mission`, `offer_incoming`, `process_alert`, `assign_team`, `review_handover`, `accept_handover`, `complete_transport` | Dërgues, pritës, grant dhe destinacion efektiv. Transferimi atomik është detyrim për përfundimin e misionit. [Kontrata](emergency-coordination-contract.md) |
+| Cleaning | Konfigurimi i checklistës dhe kërkesës, tentativa, prova dhe vendimi | Kërkesë, vendndodhje, aktor operativ dhe version checklist. Eksplorimi i statusit gjenerik nuk zëvendëson provën e domenit. [Kontrata](cleaning-and-hygiene.md) |
+| Transport | Kërkesë, caktim, pickup, handover, kthim dhe transferim | Episod, kërkesë, vendndodhje, pastrim i vlefshëm dhe përgjegjësi për lëvizjen. Transferimi autorizohet veçmas në Care. [Kontrata](internal-patient-transport.md) |
+| Equipment | Pajisja, gjendja dhe rezervimi, defekti dhe mirëmbajtja | Caktim teknik, interval kanonik, kusht efektiv dhe okupim aktual. Shkrimet dhe lirimet ruajnë aktorin. [Kontrata](equipment-and-maintenance.md) |
+| Laboratory | `create_order`, kujdestaria, përpunimi, `record_result`, `verify_result`, `release_result`, `correct_result`, `acknowledge_result` | Profesionist i autorizuar, porosi dhe version dhe provë verifikimi e saktë. [Kontrata](laboratory-coordination.md) |
+| Radiology | Orari, përgatitja, ekzaminimi, studimi, raporti dhe korrigjimi | Ora UTC dhe konteksti Care. Verifikimi i pavarur kontrollon versionin. [Kontrata](radiology-coordination.md) |
+| Pharmacy | Kërkesa, provat e alokimit, përgatitja, verifikimi, custody, kthimi dhe rakordimi | Sasia dhe njësia ekzakte, revizioni i produktit dhe stoku. Ledger-i dhe balanca ndryshojnë bashkë. [Kontrata](pharmacy-coordination.md) |
+| Nutrition | Dieta dhe ndjeshmëria, menuja, kërkesa, alokimi, përgatitja, verifikimi, transporti dhe pranimi | Care aktiv ose pacient i lidhur, program dhe kapacitet efektiv. Evidenca ushqimore ruhet te burimi. [Kontrata](nutrition-services.md) |
+| Communication | Politika, preferencat, inbox, endpoint, konfirmim, thread, audit dhe role | Akses sipas pronësisë dhe lidhjes aktuale. Worker-i merr handoff dhe kontratat e delivery me lease. [Kontrata](communication-notifications-audit.md) |
+
+## Identiteti, mutacionet dhe retry
+
+1. Guard-i i backend-it verifikon identitetin e ofruesit. `DatabaseService.runtimeTransactionAs` verifikon principalin runtime dhe vendos subjektin me `set_config(..., true)` në transaksionin e klientit Prisma. Leximi vetjak dhe kontrolli paraprak i spitalit përdorin `READ COMMITTED`. Ekzekutuesi spitalor përdor `REPEATABLE READ` të shkrueshëm për ta mbajtur autorizimin e riverifikuar gjatë operacionit. [Kontrata e P03.03](hospital-transaction-context.md)
+2. Përdor thirrje me parametra të lidhur, emër të fiksuar të funksionit dhe caste të qarta PostgreSQL. `SELECT namespace.function($1::uuid, ...)` përdoret për rezultat skalar. `SELECT * FROM namespace.function(...)` përdoret për rezultat tabular. Nënshkrimet e sakta dhe tipat e rezultatit janë në manifest.
+3. Backend-i e merr `hospital_id` nga anëtarësia vetjake e riverifikuar në transaksion. Funksioni i P03.03.01 vendos pranueshmërinë e kontekstit sipas lifecycle-it. Funksionet dhe RLS të domenit verifikojnë lejen dhe marrëdhënien me burimin. ID-të e kërkesës, pacientit, episodit dhe asetit referojnë rreshta. Grant-i i Emergjencës autorizon vetëm projeksionin e misionit dhe destinacionit.
+4. Për mutacionet që pretendojnë çelës retry, ruaj të njëjtin çelës dhe të njëjtat argumente pas dështimit teknik. `hospitalflow_workflow.idempotency` e shtrin çelësin mbi spitalin, subjektin dhe operacionin. Të njëjtat argumente japin rezultatin ekzistues kur autorizimi vazhdon. Çelës i njëjtë me payload tjetër jep konflikt. Përdor versionin e fundit për vendim të ri.
+5. Kontrollo klasën SQLSTATE nga adapter-i i Prisma edhe kur gabimi mbështillet. `40001` rimerr të gjithë transaksionin dhe kontrollon versionin. `40P01` kërkon retry të kufizuar kur operacioni është idempotent. `42501`, `23503`, `23514` dhe `23P01` kërkojnë trajtim të autorizimit, referencës, tranzicionit ose konfliktit. `23505` dallon përplasjen e identitetit dhe përplasjen e një çelësi me payload tjetër. Mesazhet e databazës transformohen në gabime të përshtatshme pa rrjedhje PII.
+6. Shkrimi, auditi, outbox-i dhe rezultati idempotent komitohen bashkë aty ku prodhuesi i domenit i jep këto prova. Komitet e roleve, kujdestarisë dhe konfirmimit pas aktit fizik ndjekin operacionet e tyre. Auditi i aksesit projekton metadata dhe kontrollon grant-in. Correlation ID dhe Causation ID projektohen vetëm kur burimi i ka.
+7. Funksionet e `SECURITY DEFINER` dhe grant-et e skemës janë kufiri SQL. Helper-at e pabotuar internë, identiteti i sinkronizimit, trigger-at dhe pronari i migrimeve qëndrojnë jashtë controller-ave dhe klientit mobil.
+
+## Handoff për P15
+
+| Kontrata | Principal | Rezultati dhe kufiri transaksional |
+| --- | --- | --- |
+| `hospitalflow_communication.pending_event_handoffs(h uuid, max_rows integer)` | `hospitalflow_notification_worker` në spitalin e lejuar | `event_id uuid`, `event_type text`, `schema_version integer`, `created_at timestamptz`. Zgjedh rreshtat e pazgjidhur në rend `(created_at,event_id)`. Batch 1–100. Vetëm metadata. |
+| `hospitalflow_communication.materialize_event(h uuid, event_key uuid)` | Worker me grant për spitalin burim | `event_id uuid`, `outcome text`, `recipient_count integer`. Rruga kontrollon kontekstin aktual dhe fiksimin e politikës. Dy konsumatorë mund të marrin të njëjtën kandidaturë. Materializimi dhe radhitja deduplikohen. |
+| `claim_jobs`, `begin_submission`, `renew_lease`, `record_outcome` | Worker | Qiraja, token-i dhe autorizimi valid. Commit para ndërveprimit me transportin. Dështimet e përkohshme, të përhershme dhe të paqarta kanë prova të ndryshme. |
+| `confirm_provider_receipt`, `escalate_due`, `verify_endpoint` | Worker | Prova e konfirmimit kërkon evidencë të veçantë. Eskalimi kërkon detyrim dhe afat të vlefshëm. Endpoint-i ruan referencë opake. |
+
+Marrja e kandidaturës nga outbox-i, materializimi, `published_at`, pranimi i ofruesit dhe dorëzimi përfundimtar kanë përgjegjësi të ndryshme. `pending_event_handoffs` nuk cakton qira mbi outbox-in. Publisher-i në P15 merr kontratë të veçantë nëse i duhet shkrimi i `published_at`. Pas `begin_submission` dhe përpara rrjetit mbetet një dritare për revokim ose humbje përgjigjeje. Rakordimi, deduplikimi i ofruesit dhe kufijtë at-least-once duhen trajtuar te adapter-i real. Dështimi i paqartë qëndron `UNKNOWN` deri te prova e autorizuar.
+
+## Varësitë e P03
+
+- Formalizimi i verifikimit të token-it real të Supabase në backend dhe identiteti i shërbimit sync. Ndërfaqja e përdoruesit nuk merr principalin e databazës.
+- Mapimi i lifecycle-it të profilit dhe anëtarësisë, çaktivizimi, ndërprerja e lidhjeve dhe kontrolli i roleve në secilën rrugë të shërbimit.
+- Wrapper-a NestJS të tipizuar me validim inputi dhe rezultate të lejuara për çdo kontratë. Çelësat e klientit dhe kontrolli i versionit lidhen me operacionin e saktë.
+- Teste të munguara të integrimit të identitetit real, mjedis i autorizuar i provës, kontrolle të aksesit në API dhe trajtim i RLS në lidhjet e ripërdorura.
+- Akses operacional për administratorët e autorizuar, sekrete jashtë kodit, actor mapping me gjurmë auditi dhe provisionim i ndarë i principalëve teknikë.
+
+Fushëveprimi i këtij dokumenti përfundon te kontrata e databazës. Rrugët e shërbimit, DTO-të, UI-ja dhe ofruesit e jashtëm dokumentohen si varësi për fazat përkatëse.
+
+
+## P03.04 — Lejet e operacionit në ekzekutuesin e backend-it
+
+`has_hospital_permission(uuid, text)` vlerëson lejet aktuale të subjektit për spitalin e verifikuar. Guard-i i aplikacionit lidh deklaratat e metodës me kërkesën. `HospitalContextService.execute` i riverifikon në transaksionin e shkrueshëm që furnizon klientin Prisma dhe argumentin e spitalit për operacionin e mbrojtur. Funksioni SQL i domenit kryen edhe autorizimin e burimit. [Kontrata e RBAC dhe kthimit të aftësive vetjake](rbac-permission-guards.md)
+
+
+## P03.05 — Operacionet me kontekst burimi
+
+`ContextualOperationService.execute` merr kontratën e deklaruar të operacionit, kontekstin e riverifikuar të spitalit dhe klientin runtime të të njëjtit transaksion. Adapteri fiks i domenit lidh spitalin dhe çelësat e burimit me parametrat SQL. Leximet përdorin RLS ku runtime ka grant dhe projeksionin `SECURITY DEFINER` të miratuar në rastet e tjera. Mutacionet përdorin funksionin e domenit për marrëdhënien, lifecycle-in, versionin, retry, auditin dhe outbox-in.
+
+Adapterët e P03.05 përdorin `READ COMMITTED` të shkrueshëm për të vlerësuar marrëdhëniet aktuale në query terminal. Ekzekutuesi spitalor i përdorur nga P03.03 dhe P03.04 ruan `REPEATABLE READ` si parazgjedhje. Kontratat që kyçin rreshta mbeten të varura nga një transaksion i shkrueshëm. Zgjedhja e izolimit për një operacion të ri varet nga predikatet dhe kyçjet reale SQL. [Kufijtë, adapterët dhe provat](contextual-authorization-rls.md)
+
+
+## P03.05.01 — Kontrata SQL e vetëqasjes
+
+`hospitalflow_care.own_verified_patient_context(target_hospital uuid, target_patient uuid)` kthen një ose zero rreshta me `patient_id uuid`. Runtime lidh spitalin nga transaksioni dhe pacientin nga parametri i validuar. Funksioni kontrollon profilin, lifecycle-in, anëtarësinë dhe grantin `identity.membership.read.self` dhe kyç pacientin e verifikuar dhe lidhjen aktive të atij profili. Në `READ COMMITTED` leja riverifikohet pas pritjes së mundshme për kyçje. RLS e përgjithshme `may_read_patient` ruan qasjen e kombinuar. `readEncounter` mbetet rruga profesionale. [Nënshkrimi dhe grantet në manifest](database-operation-manifest.json) · [Provat e izolimit](contextual-authorization-rls.md#kufizimi-historik-dhe-korrigjimi-i-ctx-02)
+
+## P05.02.01 — Leximet e kufizuara të Workflow
+
+Tre rutinat `SECURITY DEFINER` në `hospitalflow_workflow` zotërohen nga principali i dedikuar i migrimeve. Vetëm `hospitalflow_runtime` merr `EXECUTE` për përdorim nga aplikacioni. Helper-at mbeten privatë. Tabelat, grantet direkte, politikat RLS, katalogu IAM dhe kufijtë e identity sync dhe notification worker ruhen.
+
+| Funksioni | Nënshkrimi i argumenteve | Projekcioni i autorizuar |
+| --- | --- | --- |
+| `read_verifications` | `(uuid, uuid, uuid, text, timestamptz, uuid, integer)` | Spitali, një detyrë ose një verifikim, statusi opsional, çifti i cursor-it dhe kufiri. Vendimi, versioni i provueshëm, aktori minimal dhe kohët UTC. |
+| `read_dependencies` | `(uuid, uuid, text, timestamptz, uuid, integer)` | Spitali, detyra, drejtimi dhe faqja. Skaje vetëm mes detyrave të dukshme. Bllokimi i detyrës së zgjedhur nga rutina `blocked`. |
+| `read_escalations` | `(uuid, uuid, uuid, boolean, timestamptz, uuid, integer)` | Spitali, një detyrë ose një eskalim, zgjidhja opsionale dhe faqja. Statusi, destinacioni, anëtarësitë e aktorëve dhe kronologjia UTC. |
+
+Leximi ekzekutohet në `READ COMMITTED` pas kyçjes ekzistuese të kontekstit IAM. Kyçi i përbashkët mbi prindin dhe riverifikimi kufizojnë përdorimin e marrëdhënieve të vjetëruara. `42501` dallon qasjen e mohuar nën kontekst, ndërsa `40001` mbyll thirrjen në izolim me snapshot të fiksuar. Kodet HTTP përdorin hartëzimin ekzistues. [Manifesti i funksioneve dhe privilegjeve](database-operation-manifest.json) · [API dhe autorizimi](workflow-api-verifications-dependencies-escalations.md#leximet-e-autorizuara-p050201)
+
+## P06.01 — Rutinat e vetëshërbimit dhe asistencës
+
+| Funksioni i ri | Kthimi |
+| --- | --- |
+| `hospitalflow_care.read_own_encounters(uuid, uuid, text, timestamptz, uuid, integer)` | `TABLE(encounter_id uuid, encounter_type text, status text, opened_at_utc text, closed_at_utc text)`. |
+| `hospitalflow_care.read_own_encounter_location(uuid, uuid, uuid)` | `TABLE(location_id uuid, room_id uuid, bed_id uuid, started_at_utc text)`. |
+| `hospitalflow_care.read_own_care_team(uuid, uuid, uuid, timestamptz, uuid, integer)` | `TABLE(assignment_id uuid, duty text, started_at_utc text)`. |
+| `hospitalflow_workflow.create_patient_assistance(uuid, uuid, uuid, text, uuid)` | UUID e kërkesës Workflow. |
+| `hospitalflow_workflow.read_own_patient_request_progress(uuid, uuid, uuid)` | `TABLE(request_id uuid, encounter_id uuid, status text, description text, created_at_utc text, updated_at_utc text, tasks jsonb, verifications jsonb, escalations jsonb)`. |
+
+Pronari i migrimeve mban pesë funksionet `SECURITY DEFINER` me `SET search_path = pg_catalog, pg_temp`. Për secilin nënshkrim migrimi revokon privilegjet nga `PUBLIC`, `anon`, `authenticated`, runtime, sync dhe worker. Vetëm `hospitalflow_runtime` rimerr `EXECUTE`. Katër funksionet ndihmëse `hospitalflow_care.require_self_service_patient(uuid,uuid)`, `hospitalflow_care.check_self_service_page(timestamptz,uuid,integer)`, `hospitalflow_workflow.valid_patient_assistance_description(text)` dhe `hospitalflow_workflow.create_request_internal(uuid,text,uuid,uuid,uuid,uuid,uuid,uuid,text)` mbeten të pronarit.
+
+Kontrolli përdor lidhjen e kyçur dhe të verifikuar nga migrimi 21. Rutinat pranojnë `READ COMMITTED`, njësoj si adapteri kontekstual dhe leximet e kufizuara të Workflow. Për projeksionin e progresit kërkohet edhe `workflow.request.read.self`, anëtarësia që krijoi kërkesën, kategoria `PATIENT_ASSISTANCE` dhe filtrimi ekzistues `read_request`. Për krijimin kërkohet `workflow.request.create` dhe episodi duhet t'i përkasë të njëjtit pacient aktiv në spitalin e përzgjedhur.
+
+Rutina e mëparshme `hospitalflow_workflow.create_request(uuid,text,uuid,uuid,uuid,uuid,uuid,uuid)` ruan nënshkrimin dhe grantet. Të dy hyrjet përdorin shkruesin privat me të njëjtën rezervë native të çelësit. Përshkrimi hyn në fingerprint vetëm kur dërgohet. Detaji ruhet me FK `(hospital_id,request_id)` drejt `service_requests`, me RLS dhe pa `SELECT` ose DML për principalët e aplikacionit. Auditi dhe outbox-i vazhdojnë të përdorin trigger-at mbi kërkesën ekzistuese. [Migrimi 23](../../backend/prisma/migrations/20261205120000_integrate_patient_self_service_contracts/migration.sql) · [Manifesti i privilegjeve](database-operation-manifest.json)
+
+## P06.02 — Kontaktet dhe historiku administrativ
+
+| Funksioni i `hospitalflow_care` | Rezultati dhe përdorimi |
+| --- | --- |
+| `read_own_patient_contact(uuid, uuid)` | `TABLE(telephone text, email text, version integer)`. Leximi i vetëkontaktit me vlerat fillestare `null`, `null`, `0` pa rresht të ruajtur. |
+| `update_own_patient_contact(uuid, uuid, integer, boolean, text, boolean, text)` | I njëjti projeksion. Argumentet janë spitali, pacienti, versioni i pritur dhe nga një çift prani–vlerë për telefonin dhe email-in. |
+| `own_encounter_history_cursor_binding(uuid, uuid)` | UUID e lidhjes aktive për nënshkrimin e cursor-it nga backend-i. UUID-ja e lidhjes nuk është fushë e përgjigjes ose e payload-it të cursor-it. |
+| `read_own_encounter_history(uuid, uuid, text, timestamptz, uuid, integer)` | `TABLE(encounter_id uuid, encounter_type text, status text, opened_at_utc text, activation_recorded_at_utc text, closed_at_utc text)`. Argumentet shtesë janë statusi, çifti çelës i faqes dhe kufiri maksimal 101. |
+
+Katër rutinat `SECURITY DEFINER` kanë pronarin e migrimit dhe `search_path = pg_catalog, pg_temp`. `hospitalflow_runtime` merr vetëm `EXECUTE` mbi këto katër nënshkrime. `PUBLIC`, `anon`, `authenticated`, identity sync dhe notification worker përjashtohen nga grantet. Rutinat `valid_patient_contact_email(text)` dhe `require_patient_information_permission(uuid, uuid, text)` mbeten private për pronarin.
+
+Funksionet ripërdorin `require_self_service_patient` nga migrimi 23 dhe kërkojnë `READ COMMITTED`. Kyçjet e IAM dhe Care mbajnë profilin, lifecycle-in, spitalin, anëtarësinë dhe lidhjen e verifikuar brenda vendimit. Kyçjet e përbashkëta mbi caktimin e rolit dhe hartëzimin e lejeve në përdorim mbrojnë nga revokimi konkurrues. Të dy lejet e reja u hartëzuan vetëm te roli ekzistues spitalor `PATIENT`.
+
+Kodi `42501` refuzon kontekstin ose lejen e munguar. Kodi `22023` refuzon vlera të pavlefshme, kombinime të gabuara të pranisë ose faqosje të pakufizuar. Mesazhi i saktë i konfliktit të versionit me `40001` hartëzohet në `409 EXPECTED_VERSION_CONFLICT`. Futja e parë përdor unikësinë e çiftit spital–pacient dhe ndryshimet pasuese kyçin rreshtin aktual. Shkrimi dhe auditi Care janë atomikë. Identiteti i auditit vjen nga subjekti i transaksionit dhe anëtarësia e autorizuar. Auditi mbart emrat e fushave dhe versionin. `patient_contacts` ka RLS, politikë kufizuese, FK të përbërë, kontrolle formati dhe zero grante direkte për principalët e aplikacionit. [Migrimi 24](../../backend/prisma/migrations/20261205130000_integrate_patient_contact_and_encounter_history/migration.sql) · [Manifesti](database-operation-manifest.json)
+
+## P07 — Kontratat e kufizuara të infermierisë
+
+| Funksioni i `hospitalflow_coordination` | Projekcioni |
+| --- | --- |
+| `own_nursing_staff(uuid)` | `staff_id` dhe rolet e autorizuara infermierore të subjektit aktual. |
+| `read_nursing_departments(uuid,timestamptz,uuid,integer)` | Caktimi i vet, departamenti, reparti dhe fillimi në UTC. |
+| `read_nursing_assignments(uuid,boolean,uuid,timestamptz,uuid,integer)` | Caktimi, kërkesa, episodi, detyra, rishikimi opsional, gjendjet, versioni i detyrës dhe kohët UTC. |
+| `read_assigned_patient_assistance(uuid,uuid)` | Kërkesa, episodi dhe përshkrimi i lejuar pas verifikimit të përgjegjësisë aktuale. |
+| `read_nursing_review(uuid,uuid)` | Rishikimi i infermierit origjinal, statusi i detyrës së mjekut, përgjigjja efektive, sqarimi, konfirmimi dhe ndjekja. |
+
+Të pesë funksionet `SECURITY DEFINER` kanë pronarin e migrimit dhe `search_path = pg_catalog, pg_temp`. Granti i aplikacionit është `EXECUTE` për `hospitalflow_runtime`. `require_nursing_staff(uuid,text[])` është i pronarit. Rutinat kërkojnë `READ COMMITTED` dhe kontrollojnë rreshtat aktualë të IAM dhe Care. Leximi i asistencës kyç prindin Workflow dhe kontekstin Care dhe riverifikon kualifikimin e caktimit përpara projeksionit.
+
+Komandat e prodhimit thërrasin nënshkrimet ekzistuese `escalate_to_doctor(uuid,uuid,uuid,uuid,hospitalflow_workflow.escalation_reason,integer,uuid)`, `supply_clarification(uuid,uuid,hospitalflow_coordination.clarification_answer,integer,uuid)`, `acknowledge_response(uuid,uuid,integer,uuid)` dhe `resolve_review(uuid,uuid,integer,uuid)`. Versioni është i detyrës infermierore. Identifikuesi i përgjigjes lidh versionin efektiv. [Migrimi](../../backend/prisma/migrations/20261205140000_integrate_nurse_management_contracts/migration.sql) · [P07](nurse-management-api.md)

@@ -1,0 +1,506 @@
+import { readFileSync } from 'node:fs';
+import { Get, type Type } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import * as z from 'zod';
+import {
+  createResponseValidator,
+  validateOpenApi,
+} from '../scripts/openapi-validation.mjs';
+import { AppModule } from '../src/app.module.js';
+import { AppConfig, validateConfig } from '../src/config/app-config.js';
+import { HospitalApiController } from '../src/http/api-routes.js';
+import {
+  assertOpenApiMatches,
+  buildOpenApiDocument,
+  type OpenApiDocument,
+} from '../src/http/openapi-document.js';
+import { DocumentHttpOperation } from '../src/http/openapi-operation.js';
+import { inspectHttpRouteAuthorization } from '../src/modules/authorization/http-route-inventory.js';
+import {
+  RequireAllPermissions,
+  RequireAnyPermission,
+} from '../src/modules/authorization/permission-requirements.js';
+import { DatabaseService } from '../src/modules/database/database.service.js';
+import {
+  startApiTestApp,
+  withApiHttp,
+  apiProbePath,
+} from './support/api-http.js';
+import {
+  InboxApiProbeController,
+  inboxProbePath,
+} from './support/inbox-http.js';
+import { startTlsSyntheticAuthProvider } from './support/synthetic-auth-tls.js';
+import {
+  EquipmentTransactionProbeController,
+  WorkflowTransactionProbeController,
+  equipmentTransactionPath,
+  workflowTransactionPath,
+} from './support/transaction-http.js';
+
+const dbUrl = 'postgresql://127.0.0.1:1/openapi_contract_test';
+const artifactPath = new URL(
+  '../../docs/architecture/openapi.json',
+  import.meta.url,
+);
+const subject = 'a3469f6e-8afe-4eca-84ed-83902752f45e';
+
+@HospitalApiController('permission-doc-test')
+@RequireAllPermissions('identity.membership.read.self')
+class PermissionDocProbeController {
+  @Get()
+  @RequireAnyPermission('organization.hospital.read', 'patient.record.create')
+  @DocumentHttpOperation({
+    operationId: 'probeAllAndAny',
+    summary: 'Check permission metadata in the documentation builder',
+    success: { kind: 'plain', schema: z.strictObject({}) },
+  })
+  read() {
+    return {};
+  }
+}
+
+@HospitalApiController('undocumented-test')
+class UndocumentedProbeController {
+  @Get()
+  @RequireAllPermissions('identity.membership.read.self')
+  read() {
+    return {};
+  }
+}
+
+describe('OpenAPI contract of the configured production app', () => {
+  let app: NestExpressApplication;
+  let provider: Awaited<ReturnType<typeof startTlsSyntheticAuthProvider>>;
+  let artifact: OpenApiDocument;
+  let generated: OpenApiDocument;
+  const isReady = vi.fn<() => Promise<boolean>>();
+
+  beforeAll(async () => {
+    provider = await startTlsSyntheticAuthProvider();
+    const testing = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(AppConfig)
+      .useValue({
+        settings: validateConfig({
+          NODE_ENV: 'test',
+          TEST_DATABASE_URL: dbUrl,
+          ...provider.config,
+        }),
+      })
+      .overrideProvider(DatabaseService)
+      .useValue({ isReady })
+      .compile();
+    app = (await startApiTestApp(testing)).app;
+    artifact = JSON.parse(
+      readFileSync(artifactPath, 'utf8'),
+    ) as OpenApiDocument;
+    generated = buildOpenApiDocument(app);
+  }, 30_000);
+
+  afterAll(async () => {
+    try {
+      await app?.close();
+    } finally {
+      await provider?.close();
+    }
+  });
+
+  it('validates a reproducible OpenAPI 3.1 document for all eight production routes', () => {
+    validateOpenApi(artifact);
+    expect(artifact.openapi).toBe('3.1.2');
+    assertOpenApiMatches(artifact, generated);
+    expect(JSON.stringify(buildOpenApiDocument(app))).toBe(
+      JSON.stringify(generated),
+    );
+    const routes = inspectHttpRouteAuthorization(app);
+    const legacy = routes.filter(
+      (route) => route.boundary !== 'permission-protected',
+    );
+    expect(legacy).toHaveLength(8);
+    expect(
+      Object.keys(artifact.paths).filter(
+        (path) => !path.startsWith('/api/v1/'),
+      ),
+    ).toEqual(legacy.map((route) => route.path));
+    expect(legacy.map(({ path }) => Object.keys(artifact.paths[path]))).toEqual(
+      legacy.map(({ method }) => [method.toLowerCase()]),
+    );
+    const documented = Object.values(artifact.paths).flatMap((item) =>
+      Object.values(item),
+    );
+    expect(documented).toHaveLength(routes.length);
+    expect(
+      new Set(documented.map((operation) => operation.operationId)).size,
+    ).toBe(routes.length);
+  });
+
+  it('rejects both kinds of route coverage drift without updating the artifact', () => {
+    const modified = structuredClone(artifact);
+    modified.paths['/absent'] = modified.paths['/health'];
+    delete modified.paths['/health'];
+    expect(() => assertOpenApiMatches(modified, generated)).toThrow(
+      'Missing: GET /health. Extra: GET /absent.',
+    );
+    expect(JSON.parse(readFileSync(artifactPath, 'utf8'))).toEqual(artifact);
+  });
+
+  it('rejects schema or security changes on an existing operation', () => {
+    const modified = structuredClone(artifact);
+    modified.paths['/auth/me'].get.security = [];
+    expect(() => assertOpenApiMatches(modified, generated)).toThrow(
+      'OpenAPI contract drift',
+    );
+    modified.paths['/auth/me'].get.security =
+      artifact.paths['/auth/me'].get.security;
+    modified.paths['/auth/me'].get.responses[200].content = {
+      'application/json': { schema: { type: 'string' } },
+    };
+    expect(() => assertOpenApiMatches(modified, generated)).toThrow(
+      'OpenAPI contract drift',
+    );
+  });
+
+  it.each([
+    ['#/components/schemas/Absent', 'does not resolve'],
+    ['#/info/title', 'resolves to an invalid object'],
+    ['https://example.invalid/schema', 'resolve within the artifact'],
+  ])('rejects broken or external references (%#)', (ref, message) => {
+    const modified = structuredClone(artifact);
+    modified.paths['/health'].get.responses[200].content = {
+      'application/json': { schema: { $ref: ref } },
+    };
+    expect(() => validateOpenApi(modified)).toThrow(message);
+  });
+
+  it('rejects invalid OpenAPI structure, invalid schemas and duplicate operation IDs', () => {
+    const modified = structuredClone(artifact);
+    expect(() => validateOpenApi({ ...modified, info: {} })).toThrow(
+      'Invalid OpenAPI document',
+    );
+    modified.components.schemas.LegacyError = { type: 'invalid' };
+    expect(() => validateOpenApi(modified)).toThrow(
+      'Invalid OpenAPI component schema',
+    );
+    modified.components.schemas.LegacyError =
+      artifact.components.schemas.LegacyError;
+    modified.paths['/health'].get.operationId =
+      modified.paths['/'].get.operationId;
+    expect(() => validateOpenApi(modified)).toThrow(
+      'Duplicate OpenAPI operationId',
+    );
+  });
+
+  it('derives public, authenticated, profile and hospital requirements from the runtime inventory', () => {
+    for (const route of inspectHttpRouteAuthorization(app)) {
+      const path = route.path.replace(/:([A-Za-z_][A-Za-z0-9_]*)/g, '{$1}');
+      const operation = generated.paths[path][route.method.toLowerCase()];
+      expect(operation['x-authorization'].boundary).toBe(route.boundary);
+      expect(operation['x-authorization'].requirements).toEqual(
+        route.requirements,
+      );
+      expect(operation.security).toEqual(
+        route.boundary === 'public' ? [] : [{ BearerAuth: [] }],
+      );
+    }
+    expect(
+      generated.paths['/auth/me'].get['x-authorization'].activeProfileRequired,
+    ).toBe(false);
+    expect(
+      generated.paths['/identity/profile'].get['x-authorization']
+        .activeProfileRequired,
+    ).toBe(true);
+    expect(generated.paths['/identity/hospitals'].get.parameters).toHaveLength(
+      1,
+    );
+    expect(generated.paths['/hospitals/context'].get.parameters).toContainEqual(
+      {
+        $ref: '#/components/parameters/HospitalSelection',
+      },
+    );
+    expect(generated.components.parameters.HospitalSelection).toMatchObject({
+      name: 'X-Hospital-Id',
+      required: true,
+      schema: { minLength: 36, maxLength: 36, format: 'uuid' },
+    });
+  });
+
+  it('validates real compatibility bodies and headers, including readiness and nullable identity email', async () => {
+    const http = request(app.getHttpServer());
+    const verify = createResponseValidator(artifact);
+    isReady.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    const calls = [
+      ['/', await http.get('/').expect(200)],
+      ['/health', await http.get('/health').expect(200)],
+      ['/health/ready', await http.get('/health/ready').expect(200)],
+      ['/health/ready', await http.get('/health/ready').expect(503)],
+      ['/auth/me', await http.get('/auth/me').expect(401)],
+      [
+        '/auth/me',
+        await http
+          .get('/auth/me')
+          .auth(provider.token(subject), { type: 'bearer' })
+          .expect(200),
+      ],
+    ] as const;
+    for (const [path, res] of calls) {
+      const contentType = res.header['content-type'] as string;
+      verify({
+        method: 'GET',
+        path,
+        status: res.status,
+        headers: res.headers,
+        body: contentType.startsWith('application/json') ? res.body : res.text,
+      });
+    }
+    expect(() =>
+      verify({
+        method: 'GET',
+        path: '/auth/me',
+        status: 200,
+        headers: calls[5][1].headers,
+        body: { user: { id: subject, email: null } },
+      }),
+    ).not.toThrow();
+    expect(() =>
+      verify({
+        method: 'GET',
+        path: '/auth/me',
+        status: 200,
+        headers: calls[5][1].headers,
+        body: { user: { id: subject, email: null, internalRole: 'synthetic' } },
+      }),
+    ).toThrow('violates OpenAPI');
+  });
+
+  it('ships no documentation HTTP route, fixtures, credentials or database addresses', async () => {
+    const http = request(app.getHttpServer());
+    for (const path of [
+      '/openapi.json',
+      '/docs',
+      '/api/docs',
+      '/swagger',
+      '/swagger-json',
+    ]) {
+      await http.get(path).expect(404);
+    }
+    const serialized = JSON.stringify(artifact);
+    expect(serialized).not.toMatch(
+      /contract-probe|transaction-probe|identity-sync|postgres(?:ql)?:\/\/|sb_(?:publishable|secret)_|api_cursor_signing_key|prisma.*(?:Error|stack)/i,
+    );
+    const nursingPaths = new Set([
+      'assignments',
+      'me',
+      'me/departments',
+      'patients',
+      'patients/{patientId}/encounters',
+      'requests/{requestId}/assistance',
+      'responses/{responseId}/acknowledge',
+      'responses/{responseId}/clarify',
+      'reviews/{reviewId}',
+      'reviews/{reviewId}/resolve',
+      'tasks/{taskId}/doctor-review',
+    ].map((path) => '/api/v1/hospitals/nursing/' + path));
+    expect(
+      Object.keys(artifact.paths)
+        .filter((path) => path.startsWith('/api/v1/'))
+        .every((path) =>
+          path.startsWith('/api/v1/hospitals/workflow/') ||
+          path === '/api/v1/hospitals/patients' ||
+          path.startsWith('/api/v1/hospitals/patients/') ||
+          path.startsWith('/api/v1/hospitals/encounters/') ||
+          nursingPaths.has(path),
+        ),
+    ).toBe(true);
+  });
+});
+
+describe('Reusable OpenAPI contract for isolated domain examples', () => {
+  function inspectFixtures(
+    exercise: (app: NestExpressApplication) => Promise<void>,
+    ...controllers: Type[]
+  ) {
+    return withApiHttp(dbUrl, exercise, ...controllers);
+  }
+
+  it('reflects actual Workflow and Equipment DTOs, required UUIDs and the idempotency header', async () => {
+    await inspectFixtures(
+      async (app) => {
+        const doc = buildOpenApiDocument(app);
+        validateOpenApi(doc);
+        const start =
+          doc.paths[
+            workflowTransactionPath +
+              '/requests/{requestId}/tasks/{taskId}/start'
+          ].post;
+        const reserve =
+          doc.paths[equipmentTransactionPath + '/assets/{assetId}/reserve']
+            .post;
+        const open = doc.paths[workflowTransactionPath + '/intake'].post;
+        for (const mutation of [start, reserve, open]) {
+          expect(mutation.parameters).toContainEqual({
+            $ref: '#/components/parameters/IdempotencyKey',
+          });
+          expect(mutation.requestBody?.required).toBe(true);
+          expect(mutation['x-query-schema']).toMatchObject({
+            additionalProperties: false,
+          });
+          expect(JSON.stringify(mutation.responses[409])).toContain(
+            'IDEMPOTENCY_CONFLICT',
+          );
+          expect(JSON.stringify(mutation.responses[503])).toContain(
+            'TRANSACTION_OUTCOME_UNKNOWN',
+          );
+        }
+        expect(start.parameters).toContainEqual(
+          expect.objectContaining({
+            name: 'taskId',
+            in: 'path',
+            required: true,
+            schema: expect.objectContaining({ minLength: 36, maxLength: 36 }),
+          }),
+        );
+        expect(
+          start.requestBody?.content['application/json'].schema,
+        ).toMatchObject({
+          type: 'object',
+          required: ['version'],
+          additionalProperties: false,
+          properties: {
+            version: { type: 'integer', minimum: 0, maximum: 2_147_483_647 },
+          },
+        });
+        expect(
+          open.requestBody?.content['application/json'].schema.required,
+        ).toEqual(['roomId', 'taskCode']);
+      },
+      WorkflowTransactionProbeController,
+      EquipmentTransactionProbeController,
+    );
+  });
+
+  it('describes the strict Inbox wire query, page limits, and nullable projected timestamps', async () => {
+    await inspectFixtures(async (app) => {
+      const doc = buildOpenApiDocument(app);
+      const inbox = doc.paths[inboxProbePath].get;
+      expect(inbox['x-query-schema']).toMatchObject({
+        additionalProperties: false,
+        properties: {
+          limit: {
+            type: 'string',
+            default: '20',
+            'x-integer-range': { minimum: 1, maximum: 99 },
+          },
+          includeArchived: { enum: ['true', 'false'], default: 'false' },
+          category: {
+            enum: ['WORKFLOW', 'CLINICAL', 'EMERGENCY', 'OPERATIONS'],
+          },
+          priority: { enum: ['LOW', 'NORMAL', 'HIGH', 'CRITICAL'] },
+          sort: { const: 'createdAt' },
+          direction: { const: 'desc' },
+        },
+      });
+      expect(JSON.stringify(inbox.responses[200])).toContain('"maxItems":99');
+      const valid = createResponseValidator(doc);
+      const response = {
+        method: 'GET',
+        path: inboxProbePath,
+        status: 200,
+        headers: {
+          'content-type': 'application/json',
+          'cache-control': 'no-store',
+          'x-request-id': subject,
+        },
+        body: {
+          data: [
+            {
+              recipientId: subject,
+              category: 'WORKFLOW',
+              priority: 'NORMAL',
+              createdAt: '2026-12-05T00:00:00.000Z',
+              readAt: null,
+              acknowledgedAt: null,
+            },
+          ],
+          meta: {
+            requestId: subject,
+            pagination: { limit: 99, hasMore: false, nextCursor: null },
+          },
+        },
+      };
+      expect(() => valid(response)).not.toThrow();
+      response.body.meta.pagination.hasMore = true;
+      expect(() => valid(response)).toThrow('violates OpenAPI');
+    }, InboxApiProbeController);
+  });
+
+  it('derives exact scalar, nullable and nested collection shapes from the existing validation DTO', async () => {
+    await inspectFixtures(async (app) => {
+      const doc = buildOpenApiDocument(app);
+      const values = doc.paths[apiProbePath + '/values'].post;
+      expect(
+        values.requestBody?.content['application/json'].schema,
+      ).toMatchObject({
+        additionalProperties: false,
+        properties: {
+          quantity: {
+            type: 'string',
+            'x-decimal': { precision: 24, scale: 6 },
+          },
+          day: { format: 'date' },
+          window: {
+            additionalProperties: false,
+            required: ['startsAt', 'endsAt'],
+          },
+          details: {
+            additionalProperties: false,
+            required: ['items'],
+            properties: {
+              note: {
+                anyOf: [
+                  expect.objectContaining({ type: 'string' }),
+                  { type: 'null' },
+                ],
+              },
+              items: { type: 'array', minItems: 1, maxItems: 3 },
+            },
+          },
+        },
+      });
+      expect(JSON.stringify(values.responses[200])).toContain(
+        'Date.toISOString()',
+      );
+      expect(JSON.stringify(values.responses[200])).not.toContain(
+        'internalField',
+      );
+    });
+  });
+
+  it('propagates real ALL and ANY groups and fails generation for an undocumented route', async () => {
+    await inspectFixtures(async (app) => {
+      const doc = buildOpenApiDocument(app);
+      expect(
+        doc.paths['/api/v1/hospitals/permission-doc-test'].get[
+          'x-authorization'
+        ],
+      ).toEqual({
+        boundary: 'permission-protected',
+        activeProfileRequired: true,
+        hospitalContextRequired: true,
+        requirements: [
+          { mode: 'ALL', codes: ['identity.membership.read.self'] },
+          {
+            mode: 'ANY',
+            codes: ['organization.hospital.read', 'patient.record.create'],
+          },
+        ],
+      });
+    }, PermissionDocProbeController);
+    await inspectFixtures(async (app) => {
+      expect(() => buildOpenApiDocument(app)).toThrow(
+        'Missing OpenAPI documentation for GET /api/v1/hospitals/undocumented-test',
+      );
+    }, UndocumentedProbeController);
+  });
+});

@@ -1,0 +1,197 @@
+# Migrimet e backend-it
+
+Prisma Migrate mban historikun e vetëm për skemën e administruar nga backend-i. Paketa 01 nuk përmban modele domeni ose migrime SQL. Tabela ekzistuese `kerkesat_pastrimit` mbetet në Supabase dhe jashtë këtij historiku.
+
+Për ndryshimet e ardhshme, gjenero migrimin me `prisma migrate dev --create-only` në PostgreSQL të izoluar. Përfshi në të njëjtin `migration.sql` politikat RLS, kufizimet, indekset dhe çdo veçori PostgreSQL që kërkon SQL manual. Rishiko dhe testo migrimin nga fillimi në një databazë të boshatisur dhe në një kopje testuese me historikun paraprak. Verifiko RLS me role me privilegjet e aplikacionit. Pas aplikimit, ruaj skedarin e migrimit dhe bëj korrigjimet në migrime pasuese.
+
+Përdor një lidhje direkte me rol migrimesh. Përdor rol me privilegje minimale për aplikacionin. Çdo aplikim në një mjedis të përbashkët kërkon autorizim për atë mjedis. Mos drejto komandat e migrimit të kësaj pakete në Supabase ekzistuese.
+
+
+## P02.01 — migrimi i parë
+
+Migrimi 20261130110000_create_hospital_foundation krijon skemën hospitalflow
+dhe tabelën hospitals. Prisma CLI regjistron historikun në hospitalflow_meta.
+Roli i migrimeve i zotëron të dyja skemat dhe përdor lidhje të dedikuar.
+Verifiko migrimin me npm run test:db në PostgreSQL 18 të izoluar.
+[Arkitektura dhe rolet](../../../docs/architecture/database-foundation.md).
+
+
+## P02.02 — migrimi i identitetit
+
+Migrimi 20261130120000_create_identity_authorization shton skemën hospitalflow_iam.
+DBA përgatit login-et hospitalflow_runtime dhe hospitalflow_identity_sync me
+CONNECT dhe pa anëtarësi në role të tjera, CREATE në databazë, pronësi ose
+privilegje të ngritura. Migrimi verifikon kufijtë, cakton grantet e ngushta
+dhe regjistron historikun në hospitalflow_meta me migrimin e parë.
+`npm run test:db` mbulon instalimin nga zero dhe kalimin inkremental në PostgreSQL 18.
+[Kontrata dhe matrica e sigurisë](../../../docs/architecture/identity-authorization.md).
+
+
+## P02.03 — struktura organizative
+
+Migrimi 20261130130000_create_hospital_organization shton hospitalflow_org
+dhe zgjeron katalogun e lejeve në IAM. Përdor pronarin dhe rolin runtime
+nga P02.02. Testet mbulojnë instalimin e pastër dhe përditësimin inkremental.
+[Skema dhe autorizimi](../../../docs/architecture/hospital-organization.md).
+
+
+## P02.04 — pacientët dhe personeli
+
+Migrimi 20261130140000_create_patient_staff_foundation shton skemën
+hospitalflow_care dhe dy çelësa kompozitë referencialë në IAM dhe Org.
+Përdor rolet e dedikuara nga P02.02. Testet përdorin vetëm PostgreSQL 18 në loopback.
+[Kontrata e databazës dhe testimit](../../../docs/architecture/patient-staff-foundation.md).
+
+
+## P02.05 — workflow i përbashkët
+
+Migrimi 20261130150000_create_shared_workflow shton hospitalflow_workflow
+dhe zgjeron lejet në IAM. Historiku mbetet në hospitalflow_meta.
+Përdor npm run test:db dhe PostgreSQL 18 në loopback për instalim dhe kalim inkremental.
+[Kontrata e workflow-t](../../../docs/architecture/shared-workflow.md).
+
+
+## P02.06 — koordinimi mjek–infermier
+
+Migrimi `20261130160000_create_clinical_coordination` shton `hospitalflow_coordination`
+dhe ripërdor ekipet e kujdesit, workflow-n, auditin dhe outbox-in. Përdor rolin e
+dedikuar të migrimeve dhe `npm run test:db` në PostgreSQL 18 të izoluar.
+[Kontrata e koordinimit dhe gjurmueshmëria](../../../docs/architecture/clinical-coordination.md).
+
+
+## P02.07 — rezervimi i vizitave
+
+Migrimi `20261130170000_create_appointment_scheduling` shton `hospitalflow_appointments`
+dhe specializimet në `hospitalflow_care`. Kërkon modulin e besuar `btree_gist`, që
+pronari e instalon në `hospitalflow_extensions` në databazën e izoluar.
+Përdor `npm run test:db` për instalimin dhe verifikimin inkremental.
+[Kontrata e planifikimit, autorizimit dhe testimit](../../../docs/architecture/appointment-scheduling.md).
+
+
+## P02.08 — ambulanca dhe misionet
+
+Migrimi `20261130180000_create_ambulance_foundation` shton `hospitalflow_ambulance`
+dhe lidh misionet me IAM, Care, auditin, idempotencën dhe outbox-in ekzistues.
+Përdor `npm run test:db` në PostgreSQL 18 të izoluar për instalim nga zero,
+kalim nga P02.07 dhe përsëritje.
+[Arkitektura, autorizimi dhe provat](../../../docs/architecture/ambulance-management.md).
+
+
+## P02.09 — dispeçeria dhe ekipi pritës
+
+Migrimi `20261201190000_create_emergency_coordination` shton skemën
+`hospitalflow_emergency`, ndarjen e autorizuar sipas destinacionit dhe
+dëshminë e transferimit për të mbyllur misionet e transportit P02.08.
+`npm run test:db` verifikon instalimin nga zero dhe kalimin nga P02.08 në
+PostgreSQL 18 të izoluar.
+[Arkitektura dhe kontratat](../../../docs/architecture/emergency-coordination.md).
+
+
+## P02.10.01 — pastrimi dhe higjiena
+
+Migrimi `20261202100000_create_cleaning_and_hygiene` shton skemën
+`hospitalflow_cleaning` dhe hyrje të autorizuara mbi workflow-n ekzistues.
+`npm run test:db` verifikon instalimin nga zero dhe kalimin nga P02.09 në
+PostgreSQL 18 të izoluar. Tabela historike e MVP-së mbetet pjesë e Supabase.
+[Arkitektura dhe provat](../../../docs/architecture/cleaning-and-hygiene.md).
+
+
+## P02.10.02 — transporti i brendshëm i pacientit
+
+Migrimi `20261202110000_create_internal_patient_transport` shton
+`hospitalflow_transport` dhe përdor kontratat ekzistuese të Care dhe
+Workflow. `npm run test:db` verifikon vendosjen nga zero, kalimin nga
+P02.10.01, integritetin e historikut dhe veprimet në PostgreSQL 18 në
+loopback.
+[Arkitektura, kontratat dhe provat](../../../docs/architecture/internal-patient-transport.md).
+
+
+## P02.10.03 — pajisjet dhe mirëmbajtja
+
+Migrimi `20261202120000_create_equipment_and_maintenance` shton skemën
+`hospitalflow_equipment` dhe lidh referencat e rezervimet ekzistuese të
+transportit me regjistrin kanonik. `npm run test:db` verifikon instalimin
+nga zero, kalimin nga P02.10.02 dhe përsëritjen në PostgreSQL 18 në loopback.
+[Arkitektura, mapimi dhe provat](../../../docs/architecture/equipment-and-maintenance.md).
+
+
+## P02.10.04 — koordinimi laboratorik
+
+Migrimi `20261202130000_create_laboratory_coordination` krijon skemën
+`hospitalflow_laboratory` dhe shton qëllimin laboratorik në rezervimin
+kanonik të pajisjeve. `npm run test:db` kontrollon instalimin nga zero,
+kalimin nga P02.10.03, pavarësinë e domeneve dhe historikun në PostgreSQL 18
+të izoluar. [Arkitektura dhe provat laboratorike](../../../docs/architecture/laboratory-coordination.md).
+
+
+## P02.10.05 — radiologjia dhe rezervimet kohore të pajisjeve
+
+Migrimi `20261202140000_create_radiology_and_temporal_reservations`
+krijon `hospitalflow_radiology` dhe shton intervalet në rezervimin kanonik
+të pajisjeve. Historiku i rezervimeve të menjëhershme ruan kohët e veta
+dhe intervalet mbeten NULL. `npm run test:db` kontrollon vendosjen nga
+zero, kalimin nga P02.10.04, përputhjen me Prisma dhe rezervimet konkurruese
+në PostgreSQL 18 të izoluar. [Raporti i migrimit dhe i radiologjisë](../../../docs/architecture/radiology-coordination.md).
+
+
+## P02.10.06 — farmacia dhe integriteti i inventarit
+
+Migrimi `20261204110000_create_pharmacy_inventory` krijon skemën
+`hospitalflow_pharmacy`, zgjerimin e kërkesës Workflow, sasitë e rezervuara
+dhe regjistrin transaksional me historik të pandryshueshëm. `npm run test:db`
+kontrollon vendosjen nga zero, kalimin nga P02.10.05, historikun e rezervimeve
+kohore të pajisjeve, pavarësinë e domeneve dhe konkurrencën e stokut në
+PostgreSQL 18 të izoluar. [Arkitektura, kontratat dhe provat](../../../docs/architecture/pharmacy-coordination.md).
+
+
+## P02.10.07 — ushqyerja dhe koordinimi dietik
+
+Migrimi `20261204120000_create_nutrition_services` krijon
+`hospitalflow_nutrition`, autorizimin dhe ndjeshmëritë ushqimore, ofertat e
+versionuara dhe regjistrin e porcioneve e kujdestarisë. `npm run test:db`
+kontrollon vendosjen nga zero, kalimin nga P02.10.06, ruajtjen e historikut
+dhe konkurencën e ndryshimeve klinike me dorëzimin në PostgreSQL 18 të izoluar.
+[Arkitektura, kontratat dhe provat](../../../docs/architecture/nutrition-services.md).
+
+
+## P02.11 — komunikimi, njoftimet dhe auditi
+
+Migrimi i 17-të `20261204130000_create_communication_foundation` krijon skemën `hospitalflow_communication`. Ai përdor auditin dhe outbox-in ekzistues të Workflow dhe shton kufizime për politikën, marrësin, qiranë, evidencën, komunikimin dhe auditin e deleguar. Paraprovisiono principalin `hospitalflow_notification_worker` me privilegje minimale përpara `migrate deploy`. Fixture-a e integrimit krijon këtë rol vetëm në PostgreSQL 18 të përkohshëm në loopback.
+
+`npm run test:db` kontrollon vendosjen nga zero, kalimin nga P02.10.07 me të dhëna historike, përsëritjen, checksum-et dhe modelin Prisma. [Arkitektura, kontratat dhe provat](../../../docs/architecture/communication-notifications-audit.md).
+
+
+## P02.12 — integrimi dhe verifikimi i databazës
+
+`20261204140000_integrate_database_foundation` shton korrigjimin e autorizimit IAM me snapshot të fiksuar, kontratën e leximit të kufizuar nga outbox-i dhe katër kontrata njoftimi për koordinimin klinik. Migrimi ruan modelin relacional të Prisma dhe përdor principalin ekzistues `hospitalflow_notification_worker`, të provisionuar nga administrimi i klasterit. Fixture-a lokale provisionon role sintetike dhe kontrollon 18 migrimet, 17 checksum-et historike, instalimin nga zero, kalimin e versionit, riekzekutimin dhe backup/restore. [Harta, provat dhe checksum-et](../../../docs/architecture/database-integration.md).
+
+
+## P03.02.01 — lifecycle-i i qëndrueshëm i identitetit
+
+`20261204190000_integrate_identity_lifecycle` shton regjistrin e eventeve dhe kontrollin e subjektit në IAM. Ai inicializon gjendjet nga profilet ekzistuese pa gjeneruar historik të ri për to. Funksionet historike të sync-it përdorin të njëjtën mbrojtje, ndërsa politika RLS e tabelës së profileve ruhet. SHA-256 `069f01d97d0fcbd8c1f3987c56331ca7a2f7a5aec258ff80a6460766783cfa83`. [Regjistri dhe evidenca](../../../docs/architecture/database-integration.md#regjistri-i-migrimit-p030201).
+
+
+## P03.03.01 — anëtarësia vetjake spitalore
+
+`20261205090000_integrate_own_hospital_membership_context` shton hyrjen `hospitalflow_iam.own_active_hospital_memberships(uuid)` me grant të kufizuar runtime. Provat përdorin PostgreSQL 18 të izoluar për vendosjen e pastër, kalimin nga migrimi 19 dhe përsëritjen. SHA-256 `567803fd609b1762412529193b04ba17ab26e7f8c0cc17047327b2a93010842e`. [Regjistri dhe evidenca](../../../docs/architecture/database-integration.md#regjistri-i-migrimit-p030301)
+
+
+## P03.05.01 — Vetëqasja e pacientit
+
+`20261205100000_integrate_patient_self_access_context` shton `hospitalflow_care.own_verified_patient_context(uuid, uuid)`. Pronari i migrimeve mban funksionin `SECURITY DEFINER` dhe `hospitalflow_runtime` merr vetëm `EXECUTE` për vetëqasjen. Mbrojtja Care nga RLS, lidhjet ekzistuese të pacientëve dhe 20 migrimet historike ruhen. SHA-256 `572c9b9591b859609a3174078c1179321672796537aa2843ecef08822378125d`. [Regjistri dhe provat](../../../docs/architecture/database-integration.md#regjistri-i-migrimit-p030501)
+
+## P05.02.01 — Leximet e autorizuara Workflow
+
+`20261205110000_integrate_workflow_authorized_read_contracts` i jep `hospitalflow_runtime` vetëm `EXECUTE` mbi `read_verifications`, `read_dependencies` dhe `read_escalations`. Rutinat e pronarit të migrimeve përdorin kontekstin e besuar, kyçjet IAM dhe RLS-në e burimit brenda kontratave SQL. SHA-256 `5409335e2ee2492b52dcaa4a21cc108785b9ef6c6c31c45bdf5c9061762bc20c`. [Regjistri dhe provat](../../../docs/architecture/database-integration.md#regjistri-i-migrimit-p050201)
+
+## P06.01 — Vetëshërbimi dhe asistenca e pacientit
+
+`20261205120000_integrate_patient_self_service_contracts` shton pesë funksione të kufizuara runtime dhe një tabelë private RLS të lidhur me kërkesën Workflow. Shkrimi i përshkrimit përdor kërkesën, idempotencën, auditin dhe outbox-in ekzistues. Tabela e detajit mbetet në pronësi të principalit të migrimit. Rutinat `SECURITY DEFINER` kanë `search_path` të fiksuar. SHA-256 `04110791a11024f13fc5f4d0cb9f6e0ed37bdcba055341e9319e88a21023a9ed`. [Regjistri dhe inventari](../../../docs/architecture/database-integration.md#regjistri-i-migrimit-p0601) · [Kontratat SQL](../../../docs/architecture/backend-database-contracts.md#p0601--rutinat-e-vetëshërbimit-dhe-asistencës)
+
+## P06.02 — Kontaktet dhe historiku administrativ
+
+`20261205130000_integrate_patient_contact_and_encounter_history` është migrimi 24. Ai shton `hospitalflow_care.patient_contacts`, katër rutina `SECURITY DEFINER` vetëm për runtime dhe dy leje të kufizuara te roli `PATIENT`. Vendosja ruan pacientët pa rekord kontakti dhe 23 migrimet historike. SHA-256 `11f588889b030107ab21a86a45f27be80411fcce211b11f7cd7b745bd7fc648e`. [Regjistri i migrimit dhe inventari](../../../docs/architecture/database-integration.md#regjistri-i-migrimit-p0602) · [Kontratat SQL](../../../docs/architecture/backend-database-contracts.md#p0602--kontaktet-dhe-historiku-administrativ)
+
+## P07 — Kontratat e kufizuara të infermierisë
+
+`20261205140000_integrate_nurse_management_contracts` shton pesë projeksione runtime me `EXECUTE` të kufizuar dhe një helper privat. Kontratat përdorin personelin aktual Care, lejet IAM dhe caktimet Workflow. SHA-256 `2850149b2f7fe425e06963523e5d611f87a5c76b697c95303e755474dd7f6857`. [Regjistri dhe inventari](../../../docs/architecture/database-integration.md#regjistri-i-migrimit-p07)
