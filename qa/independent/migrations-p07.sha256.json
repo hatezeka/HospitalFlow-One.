@@ -1,0 +1,102 @@
+[
+    {
+        "name":  "20261130110000_create_hospital_foundation",
+        "sha256":  "abbaa7da90db1db300f6ce137b07e6fe624c71ce036b8638913cb48910b0f897"
+    },
+    {
+        "name":  "20261130120000_create_identity_authorization",
+        "sha256":  "62f8fec69e3f83dbb06f7e5106267fa83a63b46c7af562ab5cc8e88157a90178"
+    },
+    {
+        "name":  "20261130130000_create_hospital_organization",
+        "sha256":  "d88930be48b785a601c4cc238d381f11a034a007de4f23eda7469b81b484f37e"
+    },
+    {
+        "name":  "20261130140000_create_patient_staff_foundation",
+        "sha256":  "3b2d09d7192fb4ffb4b24c0ece4a89831e9c13d10043814098c4545c991a95c6"
+    },
+    {
+        "name":  "20261130150000_create_shared_workflow",
+        "sha256":  "607ce3b0c48e98705bef65e9108e73599c823ad925d78a997289abf2732716d5"
+    },
+    {
+        "name":  "20261130160000_create_clinical_coordination",
+        "sha256":  "7f55c875e7182d6bfbfe7f99f8413d62b29edc0f2dd29f39e8c53fb4b79355b9"
+    },
+    {
+        "name":  "20261130170000_create_appointment_scheduling",
+        "sha256":  "8d2c85953122ee3e665284bab4fbcffcf6bc00ac3fe2fd892c09196043203e36"
+    },
+    {
+        "name":  "20261130180000_create_ambulance_foundation",
+        "sha256":  "963fd8f2c584b41a95bcdf9ab754f348be5680bd048d924bae596ae88630638f"
+    },
+    {
+        "name":  "20261201190000_create_emergency_coordination",
+        "sha256":  "093e6339cddc0082fa40fcd34d8f48db376e956f79b071ae5b1081a26f555843"
+    },
+    {
+        "name":  "20261202100000_create_cleaning_and_hygiene",
+        "sha256":  "cde42f9ffd58caa5f27984436c21d95c91ae4e6a1186740f0db9d466195fe75d"
+    },
+    {
+        "name":  "20261202110000_create_internal_patient_transport",
+        "sha256":  "4f3ba9f556c4b0c38776817453fa99b86cc16d961e4c7fff78c4dc06a57b4cb2"
+    },
+    {
+        "name":  "20261202120000_create_equipment_and_maintenance",
+        "sha256":  "d1610be25b1ffe94ce4b505f67e94cab4554c6529fcf1721c926a889bde8410b"
+    },
+    {
+        "name":  "20261202130000_create_laboratory_coordination",
+        "sha256":  "9c1490789eb5808b1e9fa3444763135a7c9ceaba5b110f138729b586fffb84c1"
+    },
+    {
+        "name":  "20261202140000_create_radiology_and_temporal_reservations",
+        "sha256":  "9bf75cd5ec5ce403bb0d77a1b78aabee0bf900bc9c48841847273c675977c54f"
+    },
+    {
+        "name":  "20261204110000_create_pharmacy_inventory",
+        "sha256":  "856046922fc9a497f6bf3589c2bb5ac12711fbe5350f4f90576c0b3a8600d777"
+    },
+    {
+        "name":  "20261204120000_create_nutrition_services",
+        "sha256":  "597ac5b7271e6c98b305c6cc556880ab227e9243f850984d034940e72ff26f64"
+    },
+    {
+        "name":  "20261204130000_create_communication_foundation",
+        "sha256":  "c0738df7a6edb2d56e6bf9362aff0b97dfc4069dda8022140a4b757a333e710e"
+    },
+    {
+        "name":  "20261204140000_integrate_database_foundation",
+        "sha256":  "48def32f428344d8452798f1ad3f183f0ad15877f62341d664c3eb91c7df7785"
+    },
+    {
+        "name":  "20261204190000_integrate_identity_lifecycle",
+        "sha256":  "069f01d97d0fcbd8c1f3987c56331ca7a2f7a5aec258ff80a6460766783cfa83"
+    },
+    {
+        "name":  "20261205090000_integrate_own_hospital_membership_context",
+        "sha256":  "567803fd609b1762412529193b04ba17ab26e7f8c0cc17047327b2a93010842e"
+    },
+    {
+        "name":  "20261205100000_integrate_patient_self_access_context",
+        "sha256":  "572c9b9591b859609a3174078c1179321672796537aa2843ecef08822378125d"
+    },
+    {
+        "name":  "20261205110000_integrate_workflow_authorized_read_contracts",
+        "sha256":  "5409335e2ee2492b52dcaa4a21cc108785b9ef6c6c31c45bdf5c9061762bc20c"
+    },
+    {
+        "name":  "20261205120000_integrate_patient_self_service_contracts",
+        "sha256":  "04110791a11024f13fc5f4d0cb9f6e0ed37bdcba055341e9319e88a21023a9ed"
+    },
+    {
+        "name":  "20261205130000_integrate_patient_contact_and_encounter_history",
+        "sha256":  "11f588889b030107ab21a86a45f27be80411fcce211b11f7cd7b745bd7fc648e"
+    },
+    {
+        "name":  "20261205140000_integrate_nurse_management_contracts",
+        "sha256":  "2850149b2f7fe425e06963523e5d611f87a5c76b697c95303e755474dd7f6857"
+    }
+]

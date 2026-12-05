@@ -1,0 +1,5238 @@
+{
+  "format": 1,
+  "package": "QA01",
+  "baseline": "974448236df38211f291b32618c1d18f4d2878e2",
+  "startedAt": "2026-12-05T23:24:05.691Z",
+  "platform": "win32",
+  "node": "v24.22.1",
+  "mode": "suite",
+  "seeds": {
+    "invalidUuid": 70106,
+    "invalidLimit": 70107
+  },
+  "gates": [
+    {
+      "name": "OpenAPI 3.1.2 request and response compilation for all 76 operations",
+      "exitCode": 0
+    },
+    {
+      "name": "PostgreSQL 18 prerequisite",
+      "exitCode": 0
+    },
+    {
+      "name": "OpenSSL prerequisite",
+      "exitCode": 0
+    },
+    {
+      "name": "P07 ancestry, checkout scope and 25 historical hashes",
+      "exitCode": 0
+    },
+    {
+      "name": "Backend npm ci from P07 lockfile",
+      "exitCode": 0
+    },
+    {
+      "name": "Backend build and Prisma generation",
+      "exitCode": 0
+    },
+    {
+      "name": "PostgreSQL initdb",
+      "exitCode": 0
+    },
+    {
+      "name": "PostgreSQL starts on loopback",
+      "exitCode": 0
+    },
+    {
+      "name": "Prisma deployment to verified QA cluster",
+      "exitCode": 0
+    },
+    {
+      "name": "Applied migration hashes and least-privilege runtime identity",
+      "exitCode": 0
+    },
+    {
+      "name": "Synthetic HTTPS certificate",
+      "exitCode": 0
+    },
+    {
+      "name": "Production HTTP backend readiness",
+      "exitCode": 0
+    },
+    {
+      "name": "Synthetic fixtures and restricted setup principals",
+      "exitCode": 0
+    },
+    {
+      "name": "Backend shutdown",
+      "exitCode": null,
+      "signal": "SIGTERM"
+    },
+    {
+      "name": "PostgreSQL shutdown",
+      "exitCode": 0
+    }
+  ],
+  "tests": [
+    {
+      "id": "A-route-getServiceGreeting",
+      "domain": "A",
+      "name": "GET / boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 4
+    },
+    {
+      "id": "A-route-readAssignedEncounter",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/encounters/{encounterId} boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 4
+    },
+    {
+      "id": "A-route-activateEncounter",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/encounters/{encounterId}/activate boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/encounters/{encounterId}/activate",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 14
+    },
+    {
+      "id": "A-route-cancelEncounter",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/encounters/{encounterId}/cancel boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/encounters/{encounterId}/cancel",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 2
+    },
+    {
+      "id": "A-route-listEncounterCareTeam",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/encounters/{encounterId}/care-team boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}/care-team",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 2
+    },
+    {
+      "id": "A-route-assignEncounterCareTeam",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/encounters/{encounterId}/care-team boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/encounters/{encounterId}/care-team",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 2
+    },
+    {
+      "id": "A-route-endEncounterCareTeam",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/encounters/{encounterId}/care-team/end boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/encounters/{encounterId}/care-team/end",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 2
+    },
+    {
+      "id": "A-route-completeEncounter",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/encounters/{encounterId}/complete boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/encounters/{encounterId}/complete",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 2
+    },
+    {
+      "id": "A-route-assignEncounterLocation",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/encounters/{encounterId}/location boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/encounters/{encounterId}/location",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 2
+    },
+    {
+      "id": "A-route-releaseEncounterLocation",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/encounters/{encounterId}/location/release boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/encounters/{encounterId}/location/release",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 2
+    },
+    {
+      "id": "A-route-listEncounterLocations",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/encounters/{encounterId}/locations boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}/locations",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-transferEncounterLocation",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/encounters/{encounterId}/transfer boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/encounters/{encounterId}/transfer",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-listNursingAssistanceAssignments",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/nursing/assignments boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/nursing/assignments",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-readOwnNursingContext",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/nursing/me boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/nursing/me",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-listOwnNursingDepartmentAssignments",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/nursing/me/departments boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/nursing/me/departments",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-listNursingAssignedPatients",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/nursing/patients boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-listNursingAssignedEncounters",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/nursing/patients/{patientId}/encounters boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients/{patientId}/encounters",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-readNursingAssignedPatientAssistance",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/nursing/requests/{requestId}/assistance boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/nursing/requests/{requestId}/assistance",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-acknowledgeNursingDoctorResponse",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/nursing/responses/{responseId}/acknowledge boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/nursing/responses/{responseId}/acknowledge",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 2
+    },
+    {
+      "id": "A-route-clarifyNursingDoctorResponse",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/nursing/responses/{responseId}/clarify boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/nursing/responses/{responseId}/clarify",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-readNursingDoctorReview",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/nursing/reviews/{reviewId} boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/nursing/reviews/{reviewId}",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-resolveNursingDoctorReview",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/nursing/reviews/{reviewId}/resolve boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/nursing/reviews/{reviewId}/resolve",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-requestNursingDoctorReview",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/nursing/tasks/{taskId}/doctor-review boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/nursing/tasks/{taskId}/doctor-review",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-listAssignedPatients",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/patients boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/patients",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-registerPatient",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/patients boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/patients",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-readAssignedPatient",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/patients/{patientId} boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/patients/{patientId}",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-listAssignedPatientEncounters",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/patients/{patientId}/encounters boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/patients/{patientId}/encounters",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-registerPatientEncounter",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/patients/{patientId}/encounters boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/patients/{patientId}/encounters",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-readOwnPatientProfile",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/patients/me boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/patients/me",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-readOwnPatientContact",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/patients/me/contact boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/contact",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-updateOwnPatientContact",
+      "domain": "A",
+      "name": "PATCH /api/v1/hospitals/patients/me/contact boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "PATCH /api/v1/hospitals/patients/me/contact",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-listOwnPatientEncounters",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/patients/me/encounters boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/encounters",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-listOwnPatientEncounterCareTeam",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/patients/me/encounters/{encounterId}/care-team boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/encounters/{encounterId}/care-team",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-readOwnPatientEncounterLocation",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/patients/me/encounters/{encounterId}/location boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/encounters/{encounterId}/location",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-listOwnPatientEncounterHistory",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/patients/me/encounters/history boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/encounters/history",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-listOwnPatientRequests",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/patients/me/requests boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/requests",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-createOwnPatientAssistance",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/patients/me/requests boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/patients/me/requests",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-readOwnPatientRequest",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/patients/me/requests/{requestId} boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/requests/{requestId}",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-readOwnPatientAssistanceProgress",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/patients/me/requests/{requestId}/progress boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/requests/{requestId}/progress",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-acceptWorkflowAssignment",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/workflow/assignments/{assignmentId}/accept boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/assignments/{assignmentId}/accept",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-rejectWorkflowAssignment",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/workflow/assignments/{assignmentId}/reject boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/assignments/{assignmentId}/reject",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-readWorkflowTaskEscalation",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/workflow/escalations/{escalationId} boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/workflow/escalations/{escalationId}",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-resolveWorkflowTaskEscalation",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/workflow/escalations/{escalationId}/resolve boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/escalations/{escalationId}/resolve",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-listWorkflowRequests",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/workflow/requests boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/workflow/requests",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-createWorkflowRequest",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/workflow/requests boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-readWorkflowRequest",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/workflow/requests/{requestId} boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/workflow/requests/{requestId}",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-cancelWorkflowRequest",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/workflow/requests/{requestId}/cancel boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/cancel",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-completeWorkflowRequest",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/workflow/requests/{requestId}/complete boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/complete",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 2
+    },
+    {
+      "id": "A-route-listWorkflowRequestTasks",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/workflow/requests/{requestId}/tasks boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/workflow/requests/{requestId}/tasks",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-createWorkflowTask",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/workflow/requests/{requestId}/tasks boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/tasks",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 2
+    },
+    {
+      "id": "A-route-startWorkflowTask",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/workflow/requests/{requestId}/tasks/{taskId}/start boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/tasks/{taskId}/start",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 4
+    },
+    {
+      "id": "A-route-listAssignedWorkflowTasks",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/workflow/tasks boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 2
+    },
+    {
+      "id": "A-route-readWorkflowTask",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/workflow/tasks/{taskId} boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-listWorkflowTaskAssignments",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/workflow/tasks/{taskId}/assignments boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}/assignments",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-assignWorkflowTask",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/workflow/tasks/{taskId}/assignments boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/assignments",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-readWorkflowTaskAssignment",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/workflow/tasks/{taskId}/assignments/{assignmentId} boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}/assignments/{assignmentId}",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-cancelWorkflowTask",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/workflow/tasks/{taskId}/cancel boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/cancel",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-completeWorkflowTask",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/workflow/tasks/{taskId}/complete boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/complete",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-listWorkflowTaskDependencies",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/workflow/tasks/{taskId}/dependencies boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}/dependencies",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-addWorkflowTaskDependency",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/workflow/tasks/{taskId}/dependencies boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/dependencies",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-listWorkflowTaskEscalations",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/workflow/tasks/{taskId}/escalations boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}/escalations",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-escalateWorkflowTask",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/workflow/tasks/{taskId}/escalations boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/escalations",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-reassignWorkflowTask",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/workflow/tasks/{taskId}/reassign boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/reassign",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-submitWorkflowTask",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/workflow/tasks/{taskId}/submit boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/submit",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-approveWorkflowTaskVerification",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/workflow/tasks/{taskId}/verification/approve boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/verification/approve",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-rejectWorkflowTaskVerification",
+      "domain": "A",
+      "name": "POST /api/v1/hospitals/workflow/tasks/{taskId}/verification/reject boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/verification/reject",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-listWorkflowTaskVerificationHistory",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/workflow/tasks/{taskId}/verifications boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}/verifications",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-readWorkflowTaskVerification",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/workflow/verifications/{verificationId} boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/workflow/verifications/{verificationId}",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-listPendingWorkflowVerificationTasks",
+      "domain": "A",
+      "name": "GET /api/v1/hospitals/workflow/verifications/pending boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/workflow/verifications/pending",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-getOwnIdentity",
+      "domain": "A",
+      "name": "GET /auth/me boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /auth/me",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-getLiveness",
+      "domain": "A",
+      "name": "GET /health boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /health",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-getReadiness",
+      "domain": "A",
+      "name": "GET /health/ready boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /health/ready",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 2
+    },
+    {
+      "id": "A-route-getHospitalContext",
+      "domain": "A",
+      "name": "GET /hospitals/context boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /hospitals/context",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-listOwnEffectivePermissions",
+      "domain": "A",
+      "name": "GET /hospitals/permissions boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /hospitals/permissions",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-listOwnHospitalMemberships",
+      "domain": "A",
+      "name": "GET /identity/hospitals boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /identity/hospitals",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-route-getOwnProfile",
+      "domain": "A",
+      "name": "GET /identity/profile boundary",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /identity/profile",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_CREDENTIALS_MISSING",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 1
+    },
+    {
+      "id": "A-01",
+      "domain": "A",
+      "name": "Required hospital and idempotency headers",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /hospitals/context",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "HOSPITAL_CONTEXT_REQUIRED",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests",
+          "status": 400,
+          "expectedStatus": 400,
+          "expectedError": "IDEMPOTENCY_KEY_REQUIRED",
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "IDEMPOTENCY_KEY_REQUIRED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /hospitals/context",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "HOSPITAL_CONTEXT_INVALID",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 141
+    },
+    {
+      "id": "A-02",
+      "domain": "A",
+      "name": "UUID validation and strict DTO error shape",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/patients/{patientId}",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests",
+          "status": 400,
+          "expectedStatus": 400,
+          "expectedError": "REQUEST_VALIDATION_FAILED",
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 43
+    },
+    {
+      "id": "A-03",
+      "domain": "A",
+      "name": "Correlation and cache policy across denial and success",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/patients/{patientId}",
+          "status": 404,
+          "expectedStatus": 404,
+          "expectedError": "RESOURCE_NOT_FOUND",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "RESOURCE_NOT_FOUND",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/patients/me",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 77
+    },
+    {
+      "id": "A-04",
+      "domain": "A",
+      "name": "Unsupported JSON media type on versioned mutation",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests",
+          "status": 415,
+          "expectedStatus": 415,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_CONTENT_UNSUPPORTED",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 2
+    },
+    {
+      "id": "B-01",
+      "domain": "B",
+      "name": "Expired, malformed and provider-rejected credentials",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /auth/me",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_TOKEN_INVALID",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /auth/me",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_TOKEN_EXPIRED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /auth/me",
+          "status": 401,
+          "expectedStatus": 401,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "AUTH_TOKEN_INVALID",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /auth/me",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /identity/profile",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /identity/hospitals",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 21
+    },
+    {
+      "id": "B-02",
+      "domain": "B",
+      "name": "Active hospital membership does not imply permissions",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /hospitals/context",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /hospitals/permissions",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/patients",
+          "status": 403,
+          "expectedStatus": 403,
+          "expectedError": "PERMISSION_DENIED",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "PERMISSION_DENIED",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 36
+    },
+    {
+      "id": "B-03",
+      "domain": "B",
+      "name": "Cross-hospital context and resource substitution",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /hospitals/context",
+          "status": 403,
+          "expectedStatus": 403,
+          "expectedError": "HOSPITAL_ACCESS_DENIED",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "HOSPITAL_ACCESS_DENIED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+          "status": 403,
+          "expectedStatus": 403,
+          "expectedError": "HOSPITAL_ACCESS_DENIED",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "HOSPITAL_ACCESS_DENIED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+          "status": 404,
+          "expectedStatus": 404,
+          "expectedError": "RESOURCE_NOT_FOUND",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "RESOURCE_NOT_FOUND",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 36
+    },
+    {
+      "id": "B-04",
+      "domain": "B",
+      "name": "Dual patient and professional use separate resource context",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/patients/me",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "rowCount": 1,
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/encounters/history",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "rowCount": 1,
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/encounters/{encounterId}/care-team",
+          "status": 404,
+          "expectedStatus": 404,
+          "expectedError": "RESOURCE_NOT_FOUND",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "RESOURCE_NOT_FOUND",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 67
+    },
+    {
+      "id": "B-05",
+      "domain": "B",
+      "name": "Current role and Care relationship revocation",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/encounters/{encounterId}/care-team",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients/{patientId}/encounters",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "rowCount": 1,
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/encounters/{encounterId}/care-team/end",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients/{patientId}/encounters",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "rowCount": 0,
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients/{patientId}/encounters",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "rowCount": 0,
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /hospitals/context",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/me",
+          "status": 403,
+          "expectedStatus": 403,
+          "expectedError": "PERMISSION_DENIED",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "PERMISSION_DENIED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients",
+          "status": 403,
+          "expectedStatus": 403,
+          "expectedError": "PERMISSION_DENIED",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "PERMISSION_DENIED",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 91
+    },
+    {
+      "id": "C-01",
+      "domain": "C",
+      "name": "Rejected offer replay, assignment ownership and lifecycle",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/tasks",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/assignments",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/assignments/{assignmentId}/reject",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/assignments/{assignmentId}/reject",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/assignments/{assignmentId}/accept",
+          "status": 404,
+          "expectedStatus": 404,
+          "expectedError": "RESOURCE_NOT_FOUND",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "RESOURCE_NOT_FOUND",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}/assignments/{assignmentId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/assignments",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/assignments/{assignmentId}/accept",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/requests/{requestId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/complete",
+          "status": 409,
+          "expectedStatus": 409,
+          "expectedError": "BUSINESS_STATE_CONFLICT",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "BUSINESS_STATE_CONFLICT",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/tasks/{taskId}/start",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/complete",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/requests/{requestId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/complete",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 349
+    },
+    {
+      "id": "C-02",
+      "domain": "C",
+      "name": "Mandatory dependency and independent verification",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/tasks",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/tasks",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/dependencies",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/assignments",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/assignments/{assignmentId}/accept",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/tasks/{taskId}/start",
+          "status": 409,
+          "expectedStatus": 409,
+          "expectedError": "BUSINESS_STATE_CONFLICT",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "BUSINESS_STATE_CONFLICT",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}/dependencies",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/assignments",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/assignments/{assignmentId}/accept",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/tasks/{taskId}/start",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/complete",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/tasks/{taskId}/start",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/complete",
+          "status": 409,
+          "expectedStatus": 409,
+          "expectedError": "BUSINESS_STATE_CONFLICT",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "BUSINESS_STATE_CONFLICT",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/submit",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/verification/approve",
+          "status": 403,
+          "expectedStatus": 403,
+          "expectedError": "PERMISSION_DENIED",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "PERMISSION_DENIED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/verification/approve",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/complete",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 381
+    },
+    {
+      "id": "C-03",
+      "domain": "C",
+      "name": "Unresolved escalation is accountable and blocks completion",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/tasks",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/assignments",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/assignments/{assignmentId}/accept",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/tasks/{taskId}/start",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/escalations",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/complete",
+          "status": 409,
+          "expectedStatus": 409,
+          "expectedError": "BUSINESS_STATE_CONFLICT",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "BUSINESS_STATE_CONFLICT",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/escalations/{escalationId}/resolve",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/escalations/{escalationId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/complete",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 232
+    },
+    {
+      "id": "C-04",
+      "domain": "C",
+      "name": "Verification entitlement does not permit self-verification",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/tasks",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/assignments",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/assignments/{assignmentId}/accept",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/tasks/{taskId}/start",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/submit",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /hospitals/permissions",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/verification/approve",
+          "status": 404,
+          "expectedStatus": 404,
+          "expectedError": "RESOURCE_NOT_FOUND",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "RESOURCE_NOT_FOUND",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/verification/approve",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/complete",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 196
+    },
+    {
+      "id": "D-01",
+      "domain": "D",
+      "name": "Verified self profile, active and completed encounter history",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/patients/me",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/encounters/history",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "rowCount": 2,
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/encounters",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "rowCount": 1,
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 34
+    },
+    {
+      "id": "D-02",
+      "domain": "D",
+      "name": "Stale contact writes and protected identity fields",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/contact",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "PATCH /api/v1/hospitals/patients/me/contact",
+          "status": 400,
+          "expectedStatus": 400,
+          "expectedError": "REQUEST_VALIDATION_FAILED",
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "PATCH /api/v1/hospitals/patients/me/contact",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "PATCH /api/v1/hospitals/patients/me/contact",
+          "status": 409,
+          "expectedStatus": 409,
+          "expectedError": "EXPECTED_VERSION_CONFLICT",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "EXPECTED_VERSION_CONFLICT",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/contact",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 56
+    },
+    {
+      "id": "D-03",
+      "domain": "D",
+      "name": "Competing active episodes cannot hold the same bed",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/encounters/{encounterId}/location",
+          "status": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/encounters/{encounterId}/location",
+          "status": 409,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "BUSINESS_STATE_CONFLICT",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/encounters/{encounterId}/location",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/encounters/{encounterId}/location",
+          "status": 404,
+          "expectedStatus": 404,
+          "expectedError": "RESOURCE_NOT_FOUND",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "RESOURCE_NOT_FOUND",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/encounters/{encounterId}/location/release",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 156
+    },
+    {
+      "id": "D-04",
+      "domain": "D",
+      "name": "Owner progress retains the description across unrelated reads",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/patients/me/requests",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/requests/{requestId}/progress",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/requests/{requestId}/progress",
+          "status": 404,
+          "expectedStatus": 404,
+          "expectedError": "RESOURCE_NOT_FOUND",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "RESOURCE_NOT_FOUND",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/requests/{requestId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/requests",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "rowCount": 1,
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 101
+    },
+    {
+      "id": "E-01",
+      "domain": "E",
+      "name": "Nursing cohort and current department visibility",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/nursing/me",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/me/departments",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "rowCount": 1,
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "rowCount": 1,
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients/{patientId}/encounters",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "rowCount": 1,
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients/{patientId}/encounters",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "rowCount": 0,
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients/{patientId}/encounters",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "rowCount": 0,
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 77
+    },
+    {
+      "id": "E-02",
+      "domain": "E",
+      "name": "Reassignment transfers inbox and private description authority",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/patients/me/requests",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/tasks",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/assignments",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/assignments",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "rowCount": 1,
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/requests/{requestId}/assistance",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/requests/{requestId}/assistance",
+          "status": 404,
+          "expectedStatus": 404,
+          "expectedError": "RESOURCE_NOT_FOUND",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "RESOURCE_NOT_FOUND",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/reassign",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/requests/{requestId}/assistance",
+          "status": 404,
+          "expectedStatus": 404,
+          "expectedError": "RESOURCE_NOT_FOUND",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "RESOURCE_NOT_FOUND",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/requests/{requestId}/assistance",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/assignments",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "rowCount": 0,
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 167
+    },
+    {
+      "id": "E-03",
+      "domain": "E",
+      "name": "Doctor review requires acknowledgement of the effective response and resolution",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/patients/me/requests",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/tasks",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/assignments",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/assignments/{assignmentId}/accept",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/tasks/{taskId}/start",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/nursing/tasks/{taskId}/doctor-review",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/reviews/{reviewId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/nursing/reviews/{reviewId}/resolve",
+          "status": 409,
+          "expectedStatus": 409,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "BUSINESS_STATE_CONFLICT",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/complete",
+          "status": 409,
+          "expectedStatus": 409,
+          "expectedError": "BUSINESS_STATE_CONFLICT",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "BUSINESS_STATE_CONFLICT",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/nursing/responses/{responseId}/clarify",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/nursing/responses/{responseId}/acknowledge",
+          "status": 409,
+          "expectedStatus": 409,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "BUSINESS_STATE_CONFLICT",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/nursing/responses/{responseId}/acknowledge",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/reviews/{reviewId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/nursing/reviews/{reviewId}/resolve",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/complete",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 745
+    },
+    {
+      "id": "F-01",
+      "domain": "F",
+      "name": "Concurrent same-key creations converge on one request",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/requests/{requestId}",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 109
+    },
+    {
+      "id": "F-02",
+      "domain": "F",
+      "name": "Concurrent same key with different payload commits once",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests",
+          "status": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests",
+          "status": 409,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "IDEMPOTENCY_CONFLICT",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 35
+    },
+    {
+      "id": "F-03",
+      "domain": "F",
+      "name": "Concurrent expected-version contact updates have one winner",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/contact",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "PATCH /api/v1/hospitals/patients/me/contact",
+          "status": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "PATCH /api/v1/hospitals/patients/me/contact",
+          "status": 409,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "EXPECTED_VERSION_CONFLICT",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/patients/me/contact",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 73
+    },
+    {
+      "id": "F-04",
+      "domain": "F",
+      "name": "Signed cursor rejects alteration, changed filters and subject substitution",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "POST /api/v1/hospitals/workflow/requests",
+          "status": 201,
+          "expectedStatus": 201,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/requests",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "rowCount": 1,
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/requests",
+          "status": 200,
+          "expectedStatus": 200,
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "rowCount": 1,
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/requests",
+          "status": 400,
+          "expectedStatus": 400,
+          "expectedError": "CURSOR_INVALID",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "CURSOR_INVALID",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/requests",
+          "status": 400,
+          "expectedStatus": 400,
+          "expectedError": "CURSOR_INVALID",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "CURSOR_INVALID",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/requests",
+          "status": 400,
+          "expectedStatus": 400,
+          "expectedError": "CURSOR_INVALID",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "CURSOR_INVALID",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/workflow/requests",
+          "status": 400,
+          "expectedStatus": 400,
+          "expectedError": "CURSOR_INVALID",
+          "requestValidated": true,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "CURSOR_INVALID",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 93
+    },
+    {
+      "id": "F-05",
+      "domain": "F",
+      "name": "Seeded boundary generation rejects malformed UUIDs and limits",
+      "status": "passed",
+      "requests": [
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        },
+        {
+          "operation": "GET /api/v1/hospitals/nursing/patients",
+          "status": 400,
+          "expectedStatus": 400,
+          "requestValidated": false,
+          "correlation": true,
+          "cacheControl": "no-store",
+          "errorCode": "REQUEST_VALIDATION_FAILED",
+          "responseValidated": true
+        }
+      ],
+      "durationMs": 195
+    },
+    {
+      "id": "E-04",
+      "domain": "E",
+      "name": "Doctor submits and versions responses over HTTP",
+      "status": "skipped",
+      "requests": [],
+      "reason": "P07 has no doctor-side REST submission. E-03 uses the published SQL routine under the restricted runtime principal to arrange doctor-side state."
+    },
+    {
+      "id": "F-06",
+      "domain": "F",
+      "name": "Verify denial while an external authorization change is still uncommitted",
+      "status": "skipped",
+      "requests": [],
+      "reason": "QA01 checks revocation after commit. Directly controlling an in-flight HTTP SQL lock needs a separate scheduling fixture."
+    }
+  ],
+  "operations": [
+    {
+      "operation": "GET /",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/encounters/{encounterId}",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 400,
+          "observed": 16,
+          "validated": 16
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 403,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 404,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/encounters/{encounterId}/care-team",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/encounters/{encounterId}/locations",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/nursing/assignments",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 2,
+          "validated": 2
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/nursing/me",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 403,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/nursing/me/departments",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/nursing/patients",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 2,
+          "validated": 2
+        },
+        {
+          "status": 400,
+          "observed": 16,
+          "validated": 16
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 403,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/nursing/patients/{patientId}/encounters",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 6,
+          "validated": 6
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/nursing/requests/{requestId}/assistance",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 2,
+          "validated": 2
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 404,
+          "observed": 2,
+          "validated": 2
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/nursing/reviews/{reviewId}",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 2,
+          "validated": 2
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/patients",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 403,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/patients/{patientId}",
+      "statuses": [
+        {
+          "status": 400,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 404,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/patients/{patientId}/encounters",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/patients/me",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 3,
+          "validated": 3
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/patients/me/contact",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 4,
+          "validated": 4
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/patients/me/encounters",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/patients/me/encounters/{encounterId}/care-team",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 404,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/patients/me/encounters/{encounterId}/location",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 404,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/patients/me/encounters/history",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 2,
+          "validated": 2
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/patients/me/requests",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/patients/me/requests/{requestId}",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/patients/me/requests/{requestId}/progress",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 404,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/workflow/escalations/{escalationId}",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/workflow/requests",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 2,
+          "validated": 2
+        },
+        {
+          "status": 400,
+          "observed": 4,
+          "validated": 4
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/workflow/requests/{requestId}",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 4,
+          "validated": 4
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/workflow/requests/{requestId}/tasks",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/workflow/tasks",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 50,
+          "validated": 50
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}/assignments",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}/assignments/{assignmentId}",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}/dependencies",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}/escalations",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/workflow/tasks/{taskId}/verifications",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/workflow/verifications/{verificationId}",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /api/v1/hospitals/workflow/verifications/pending",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /auth/me",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 4,
+          "validated": 4
+        }
+      ]
+    },
+    {
+      "operation": "GET /health",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /health/ready",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /hospitals/context",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 2,
+          "validated": 2
+        },
+        {
+          "status": 400,
+          "observed": 2,
+          "validated": 2
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 403,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /hospitals/permissions",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 2,
+          "validated": 2
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /identity/hospitals",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "GET /identity/profile",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "PATCH /api/v1/hospitals/patients/me/contact",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 2,
+          "validated": 2
+        },
+        {
+          "status": 400,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 409,
+          "observed": 2,
+          "validated": 2
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/encounters/{encounterId}/activate",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/encounters/{encounterId}/cancel",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/encounters/{encounterId}/care-team",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/encounters/{encounterId}/care-team/end",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/encounters/{encounterId}/complete",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/encounters/{encounterId}/location",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 409,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/encounters/{encounterId}/location/release",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/encounters/{encounterId}/transfer",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/nursing/responses/{responseId}/acknowledge",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 409,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/nursing/responses/{responseId}/clarify",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/nursing/reviews/{reviewId}/resolve",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 409,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/nursing/tasks/{taskId}/doctor-review",
+      "statuses": [
+        {
+          "status": 201,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/patients",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/patients/{patientId}/encounters",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/patients/me/requests",
+      "statuses": [
+        {
+          "status": 201,
+          "observed": 3,
+          "validated": 3
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/workflow/assignments/{assignmentId}/accept",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 6,
+          "validated": 6
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 404,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/workflow/assignments/{assignmentId}/reject",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 2,
+          "validated": 2
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/workflow/escalations/{escalationId}/resolve",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/workflow/requests",
+      "statuses": [
+        {
+          "status": 201,
+          "observed": 15,
+          "validated": 15
+        },
+        {
+          "status": 400,
+          "observed": 2,
+          "validated": 2
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 409,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 415,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/cancel",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/complete",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 409,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/tasks",
+      "statuses": [
+        {
+          "status": 201,
+          "observed": 7,
+          "validated": 7
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/workflow/requests/{requestId}/tasks/{taskId}/start",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 6,
+          "validated": 6
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 409,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/assignments",
+      "statuses": [
+        {
+          "status": 201,
+          "observed": 8,
+          "validated": 8
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/cancel",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/complete",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 6,
+          "validated": 6
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 409,
+          "observed": 3,
+          "validated": 3
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/dependencies",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/escalations",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/reassign",
+      "statuses": [
+        {
+          "status": 201,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/submit",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 2,
+          "validated": 2
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/verification/approve",
+      "statuses": [
+        {
+          "status": 200,
+          "observed": 2,
+          "validated": 2
+        },
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 403,
+          "observed": 1,
+          "validated": 1
+        },
+        {
+          "status": 404,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    },
+    {
+      "operation": "POST /api/v1/hospitals/workflow/tasks/{taskId}/verification/reject",
+      "statuses": [
+        {
+          "status": 401,
+          "observed": 1,
+          "validated": 1
+        }
+      ]
+    }
+  ],
+  "operationCount": 76,
+  "plannedCases": 103,
+  "checkout": {
+    "branch": "feature/hospitalflow-one-independent-qa",
+    "head": "974448236df38211f291b32618c1d18f4d2878e2"
+  },
+  "postgresVersion": "pg_ctl (PostgreSQL) 18.0",
+  "finishedAt": "2026-12-05T23:25:02.370Z",
+  "totals": {
+    "passed": 101,
+    "failed": 0,
+    "skipped": 2
+  },
+  "byDomain": {
+    "A": {
+      "passed": 80,
+      "failed": 0,
+      "skipped": 0
+    },
+    "B": {
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0
+    },
+    "C": {
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    "D": {
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    "E": {
+      "passed": 3,
+      "failed": 0,
+      "skipped": 1
+    },
+    "F": {
+      "passed": 5,
+      "failed": 0,
+      "skipped": 1
+    }
+  },
+  "observedOperations": 76,
+  "validatedOperations": 76,
+  "positiveOperations": 53
+}
