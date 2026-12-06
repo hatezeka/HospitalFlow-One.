@@ -14,7 +14,7 @@ import { FEATURE_REGISTRY, type FeatureDescriptor, type PlannedPackage } from '@
 import type { TranslationKey } from '@/localization/translator';
 import { OPERATIONS, type OperationId } from '@/services/api/generated/openapi.generated';
 
-import { canPresentOperation } from './operation-access';
+import { canPresentOperation, satisfiesRequirements } from './operation-access';
 
 export type WorkspaceId = 'patient' | 'nursing' | 'careRecords' | 'workflow';
 
@@ -91,8 +91,46 @@ export function presentableOperations(permissions: EffectivePermissions | null, 
   return workspace.operations.filter((id) => canPresentOperation(permissions, id));
 }
 
+type Requirement = { readonly mode: 'ALL' | 'ANY'; readonly codes: readonly string[] };
+const requirementsOf = (id: OperationId): readonly Requirement[] => {
+  const auth = OPERATIONS[id].authorization;
+  return auth && auth.boundary === 'permission-protected' ? (auth.requirements as readonly Requirement[]) : [];
+};
+
+/**
+ * Codes required by at least one patient self-service operation
+ * (`/patients/me*`), derived from the generated contract (F-01, P16.05).
+ */
+export const PATIENT_SELF_SERVICE_CODES: ReadonlySet<string> = new Set(
+  WORKSPACES.find((w) => w.id === 'patient')!.operations.flatMap((id) => requirementsOf(id).flatMap((r) => r.codes)),
+);
+
+/** The same permissions without any code a patient self-service operation uses. */
+function withoutPatientSelfServiceCodes(permissions: EffectivePermissions): EffectivePermissions {
+  return { ...permissions, known: new Set([...permissions.known].filter((c) => !PATIENT_SELF_SERVICE_CODES.has(c))) };
+}
+
+/**
+ * Workspace entry (F-01 correction, P16.05, MOB-CARE-03).
+ *
+ * The P07 contract publishes no audience metadata: generic operations such as
+ * `createWorkflowRequest` (`workflow.request.create`) or `listWorkflowRequests`
+ * (`workflow.request.read.self`) are satisfied by the same codes a patient
+ * holds for self-service. A PROFESSIONAL workspace is therefore entered only
+ * when at least one of its operations is satisfied by codes that no patient
+ * self-service operation requires. Patient-only identities never see a
+ * professional workspace; professionals (e.g. `workflow.task.read.assigned`)
+ * keep it; a member holding both kinds of codes sees both. A professional
+ * whose ONLY codes are shared with patient self-service is hidden (fail
+ * closed) until the contract publishes audience metadata. This decides
+ * presentation only; the backend authorizes every request.
+ */
 export function canEnterWorkspace(permissions: EffectivePermissions | null, id: WorkspaceId): boolean {
-  return presentableOperations(permissions, workspaceById(id)).length > 0;
+  if (!permissions) return false;
+  const workspace = workspaceById(id);
+  if (workspace.audience === 'patient-self-service') return presentableOperations(permissions, workspace).length > 0;
+  const professional = withoutPatientSelfServiceCodes(permissions);
+  return workspace.operations.some((op) => canPresentOperation(permissions, op) && satisfiesRequirements(professional, requirementsOf(op)));
 }
 
 export function visibleWorkspaces(permissions: EffectivePermissions | null): WorkspaceDescriptor[] {

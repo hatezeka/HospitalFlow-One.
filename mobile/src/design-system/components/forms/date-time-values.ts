@@ -122,3 +122,51 @@ export function formatInstant(
 export function compareLocal<T extends LocalDate | LocalTime>(a: T, b: T): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
+
+// ---------------------------------------------------------------- deterministic instant text (P16.05)
+
+const MONTHS: Readonly<Record<Locale, readonly string[]>> = {
+  sq: ['janar', 'shkurt', 'mars', 'prill', 'maj', 'qershor', 'korrik', 'gusht', 'shtator', 'tetor', 'nëntor', 'dhjetor'],
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+};
+
+type WallClock = { readonly year: number; readonly month: number; readonly day: number; readonly hour: number; readonly minute: number };
+
+/** Wall-clock fields of an instant in an IANA zone; null when the zone cannot be applied. */
+export function wallClockIn(value: Instant, timeZone: string): WallClock | null {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  if (timeZone === 'UTC') {
+    return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate(), hour: date.getUTCHours(), minute: date.getUTCMinutes() };
+  }
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      hourCycle: 'h23',
+    }).formatToParts(date);
+    const n = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+    const out = { year: n('year'), month: n('month'), day: n('day'), hour: n('hour') % 24, minute: n('minute') };
+    return Object.values(out).every(Number.isFinite) ? out : null;
+  } catch {
+    return null; // unknown zone: never guessed
+  }
+}
+
+/**
+ * Deterministic, 24-hour instant text: "30 nëntor 2026, 09:15" (sq) or
+ * "30 Nov 2026, 09:15" (en). Month names come from this table, not from the
+ * runtime's locale data, so the Albanian output never depends on whether the
+ * engine ships Albanian CLDR data (and never shows "p.d."/"m.d."). Returns
+ * null when the zone cannot be applied.
+ */
+export function formatInstantInZone(value: Instant, locale: Locale, timeZone: string): string | null {
+  const w = wallClockIn(value, timeZone);
+  if (!w) return null;
+  const pad = (x: number) => String(x).padStart(2, '0');
+  return `${w.day} ${MONTHS[locale][w.month - 1]} ${w.year}, ${pad(w.hour)}:${pad(w.minute)}`;
+}

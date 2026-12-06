@@ -1,0 +1,122 @@
+[
+  {
+    "name": "deep link while signed out lands on sign-in",
+    "ok": true,
+    "detail": "http://localhost:8099/sign-in"
+  },
+  {
+    "name": "no API call before sign-in",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "wrong credentials show a neutral message",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "provider message not shown",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "two memberships require a hospital choice",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "preferences hold no hospital or identity",
+    "ok": true,
+    "detail": "[\"hf1.session.lastActivity\",\"sb-synthetic-project-auth-token\"]"
+  },
+  {
+    "name": "launch deep link /workspace/nursing resumed after authorization into the P16.05 Nurse workspace at /nursing (was the P16.03 shell)",
+    "ok": true,
+    "detail": "http://localhost:8099/nursing"
+  },
+  {
+    "name": "hospital calls carry X-Hospital-Id, Bearer and request id",
+    "ok": true,
+    "detail": "api GET /hospitals/context hospital=5e000000-0000-4000-8000-0000000000a1 bearer=true reqid=true | api GET /hospitals/permissions hospital=5e000000-0000-4000-8000-0000000000a1 bearer=true reqid=true | api GET /api/v1/hospitals/nursing/me hospital=5e000000-0000-4000-8000-0000000000a1 bearer=true reqid=true | api GET /api/v1/hospitals/nursing/me/departments hospital=5e000000-0000-4000-8000-0000000000a1 bearer=true reqid=true"
+  },
+  {
+    "name": "home shows only permitted workspaces",
+    "ok": true,
+    "detail": "workspace-header,workspace-list,workspace-nursing,workspace-careRecords,workspace-workflow"
+  },
+  {
+    "name": "deferred cleaning listed as unavailable",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "unknown permission code reported as ignored",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "reload never trusts a stored hospital: selection required again",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "deep link to a non-permitted workspace is denied",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "switching hospital replaces the workspaces (patient-only there: patient dashboard, no nursing)",
+    "ok": true,
+    "detail": "workspace-header"
+  },
+  {
+    "name": "switch confirmed by a toast",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "navigation reset to home after switch (patient-only: /patient)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "sign-out removes the stored session",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "name": "sign-out confirmed by a toast",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "protected route unreachable after sign-out",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no request to any non-synthetic external host",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "disabled profile stops at the gate (en, dark)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "single membership auto-selected",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "session restored after reload (identity and context re-verified)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no horizontal overflow at 320 px",
+    "ok": true,
+    "detail": ""
+  }
+]

@@ -9,6 +9,7 @@ import {
   canEnterWorkspace,
   deferredFeatures,
   isWorkspaceId,
+  PATIENT_SELF_SERVICE_CODES,
   presentableOperations,
   visibleWorkspaces,
   WORKSPACES,
@@ -82,6 +83,41 @@ describe('presentation authorization', () => {
     expect(visibleWorkspaces(admin)).toEqual([]);
     expect(canEnterWorkspace(admin, 'careRecords')).toBe(false);
     expect(canEnterWorkspace(admin, 'nursing')).toBe(false);
+  });
+
+  describe('F-01 correction (P16.05, MOB-CARE-03)', () => {
+    const PATIENT = ['identity.membership.read.self', 'patient.contact.manage.self', 'encounter.history.read.self', 'workflow.request.read.self', 'workflow.request.create'];
+
+    it('derives the patient self-service codes from the contract, not from role names', () => {
+      expect([...PATIENT_SELF_SERVICE_CODES].sort()).toEqual([...PATIENT].sort());
+    });
+
+    it('a patient-only identity sees the patient workspace and no professional workspace', () => {
+      expect(ids(visibleWorkspaces(perms(...PATIENT)))).toEqual(['patient']);
+      expect(canEnterWorkspace(perms(...PATIENT), 'workflow')).toBe(false);
+      // The underlying operation remains presentable (backend permission untouched); only the workspace is hidden.
+      expect(canPresentOperation(perms(...PATIENT), 'createWorkflowRequest')).toBe(true);
+    });
+
+    it('professionals keep the Workflow workspace', () => {
+      expect(canEnterWorkspace(perms('workflow.task.read.assigned'), 'workflow')).toBe(true);
+      expect(canEnterWorkspace(perms('workflow.task.read.assigned', 'workflow.request.create'), 'workflow')).toBe(true);
+    });
+
+    it('multi-context members (patient and professional) see both kinds of workspace', () => {
+      expect(ids(visibleWorkspaces(perms(...PATIENT, 'encounter.read.assigned', 'workflow.task.read.assigned')))).toEqual(['patient', 'nursing', 'careRecords', 'workflow']);
+    });
+
+    it('fails closed for a professional whose only codes are shared with patient self-service (no audience metadata)', () => {
+      expect(visibleWorkspaces(perms('workflow.request.create'))).toEqual([]);
+      expect(visibleWorkspaces(perms('workflow.request.read.self'))).toEqual([]);
+    });
+
+    it('administrative and unknown codes never imply a clinical workspace', () => {
+      expect(visibleWorkspaces(perms('organization.hospital.manage', 'identity.role.assign'))).toEqual([]);
+      expect(canEnterWorkspace(null, 'nursing')).toBe(false);
+      expect(canEnterWorkspace(null, 'patient')).toBe(false);
+    });
   });
 
   it('lists deferred areas only for related published codes and never as navigable workspaces', () => {

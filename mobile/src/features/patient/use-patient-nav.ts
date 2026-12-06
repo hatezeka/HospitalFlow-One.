@@ -5,19 +5,17 @@
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 
-import { canEnterWorkspace, visibleWorkspaces } from '@/navigation/workspace-catalog';
+import { canEnterWorkspace } from '@/navigation/workspace-catalog';
 import { useReady } from '@/navigation/screens/WorkspaceScreens';
 
 import type { PatientNav } from './screens/PatientShared';
 
 /**
- * "Home" of a patient screen: the patient dashboard. For a member whose only
- * workspace is the patient one that dashboard is `/`; a member with other
- * workspaces returns to `/patient`; without patient access, to `/`.
+ * "Home" of a patient screen: the patient dashboard at `/patient` (patient-only
+ * members are redirected there from `/`); without patient access, `/`.
  */
-export function patientHomePath(permissions: Parameters<typeof visibleWorkspaces>[0]): '/' | '/patient' {
-  if (!canEnterWorkspace(permissions, 'patient')) return '/';
-  return visibleWorkspaces(permissions).length === 1 ? '/' : '/patient';
+export function patientHomePath(permissions: Parameters<typeof canEnterWorkspace>[0]): '/' | '/patient' {
+  return canEnterWorkspace(permissions, 'patient') ? '/patient' : '/';
 }
 
 export function usePatientNav(): PatientNav {

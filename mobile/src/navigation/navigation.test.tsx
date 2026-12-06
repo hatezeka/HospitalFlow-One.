@@ -84,7 +84,7 @@ function services(auth: MockAuth, identity = createMockIdentity()): SessionServi
   return { auth, identity };
 }
 
-const PROTECTED_TEST_IDS = ['screen-workspace-home', 'workspace-header', 'screen-account', 'screen-workspace-nursing'];
+const PROTECTED_TEST_IDS = ['screen-workspace-home', 'workspace-header', 'screen-account', 'screen-workspace-careRecords'];
 function expectNoProtectedContent() {
   for (const id of PROTECTED_TEST_IDS) expect(screen.queryByTestId(id)).toBeNull();
 }
@@ -105,7 +105,7 @@ describe('signed-out and configuration states', () => {
       memberships: [{ hospitalId: SYN.h1, membershipId: SYN.m1 }],
       permissions: { [SYN.h1]: NURSING_CODES },
     });
-    const app = await renderApp({ services: services(auth, identity), initialUrl: '/workspace/nursing' });
+    const app = await renderApp({ services: services(auth, identity), initialUrl: '/workspace/careRecords' });
     expect(await screen.findByTestId('screen-sign-in')).toBeTruthy();
     expect(app.getPathname()).toBe('/sign-in');
     expectNoProtectedContent();
@@ -114,8 +114,8 @@ describe('signed-out and configuration states', () => {
     await fireEvent.changeText(screen.getByTestId('sign-in-email'), 'synthetic.user@hf1.invalid');
     await fireEvent.changeText(screen.getByTestId('sign-in-password'), 'synthetic-password');
     await fireEvent.press(screen.getByTestId('sign-in-submit'));
-    expect(await screen.findByTestId('screen-workspace-nursing')).toBeTruthy();
-    expect(app.getPathname()).toBe('/workspace/nursing');
+    expect(await screen.findByTestId('screen-workspace-careRecords')).toBeTruthy();
+    expect(app.getPathname()).toBe('/workspace/careRecords');
   });
 
   it('a guarded deep link never falls back to the development showcase', async () => {
@@ -167,23 +167,23 @@ describe('identity, hospital selection and workspaces', () => {
 
     await fireEvent.press(screen.getByTestId(`select-hospital-${SYN.h1}`));
     expect(await screen.findByTestId('screen-workspace-home')).toBeTruthy();
-    expect(screen.getByTestId('workspace-nursing')).toBeTruthy();
+    expect(screen.getByTestId('workspace-careRecords')).toBeTruthy();
     expect(screen.getByTestId('workspace-careRecords')).toBeTruthy();
     expect(screen.queryByTestId('workspace-workflow')).toBeNull();
     expect(screen.queryByTestId('workspace-patient')).toBeNull();
     expect(screen.getByTestId('deferred-cleaning')).toBeTruthy();
     expect(screen.getByText('Synthetic User')).toBeTruthy();
 
-    await fireEvent.press(screen.getByTestId('workspace-nursing'));
-    expect(await screen.findByTestId('screen-workspace-nursing')).toBeTruthy();
-    expect(app.getPathname()).toBe('/workspace/nursing');
+    await fireEvent.press(screen.getByTestId('workspace-careRecords'));
+    expect(await screen.findByTestId('screen-workspace-careRecords')).toBeTruthy();
+    expect(app.getPathname()).toBe('/workspace/careRecords');
   });
 
   it('a deep link to a workspace the user may not use shows access denied, never the workspace', async () => {
     const identity = createMockIdentity({ memberships: [{ hospitalId: SYN.h1, membershipId: SYN.m1 }], permissions: { [SYN.h1]: WORKFLOW_CODES } });
-    await renderApp({ services: services(createMockAuth(), identity), initialUrl: '/workspace/nursing' });
+    await renderApp({ services: services(createMockAuth(), identity), initialUrl: '/workspace/careRecords' });
     expect(await screen.findByTestId('access-denied')).toBeTruthy();
-    expect(screen.queryByTestId('screen-workspace-nursing')).toBeNull();
+    expect(screen.queryByTestId('screen-workspace-careRecords')).toBeNull();
     await fireEvent.press(screen.getByTestId('access-denied-home'));
     expect(await screen.findByTestId('workspace-workflow')).toBeTruthy();
   });
@@ -246,8 +246,8 @@ describe('switching, sign-out and revocation', () => {
 
   it('switching hospital resets navigation, replaces workspaces and confirms with a toast', async () => {
     const { app } = await readyInH1();
-    await fireEvent.press(screen.getByTestId('workspace-nursing'));
-    await screen.findByTestId('screen-workspace-nursing');
+    await fireEvent.press(screen.getByTestId('workspace-careRecords'));
+    await screen.findByTestId('screen-workspace-careRecords');
     await fireEvent.press(screen.getByTestId('open-account'));
     await screen.findByTestId('screen-account');
     expect(screen.getByText('Not yet published by the server')).toBeTruthy();
@@ -256,7 +256,7 @@ describe('switching, sign-out and revocation', () => {
     expectNoProtectedContent();
     await fireEvent.press(screen.getByTestId(`select-hospital-${SYN.h2}`));
     expect(await screen.findByTestId('workspace-workflow')).toBeTruthy();
-    expect(screen.queryByTestId('workspace-nursing')).toBeNull();
+    expect(screen.queryByTestId('workspace-careRecords')).toBeNull();
     expect(app.getPathname()).toBe('/');
     expect(screen.getByText('Now working in: Hospital 5E000000')).toBeTruthy();
   });
@@ -289,7 +289,7 @@ describe('switching, sign-out and revocation', () => {
       await app.controller.refreshPermissions();
     });
     expect(await screen.findByTestId('workspace-none')).toBeTruthy();
-    expect(screen.queryByTestId('workspace-nursing')).toBeNull();
+    expect(screen.queryByTestId('workspace-careRecords')).toBeNull();
   });
 
   it('membership revocation returns to hospital selection with a notice', async () => {

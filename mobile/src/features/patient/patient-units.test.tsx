@@ -218,9 +218,10 @@ describe('extension points', () => {
 
 describe('patient home target', () => {
   const perms = (codes: string[]) => parseEffectivePermissions(ID, { permissions: codes });
-  it('is / for patient-only members and without patient access, /patient otherwise', () => {
-    expect(patientHomePath(perms(['identity.membership.read.self']))).toBe('/');
+  it('is /patient with patient access (patient-only or multi-context) and / without it', () => {
+    expect(patientHomePath(perms(['identity.membership.read.self']))).toBe('/patient');
     expect(patientHomePath(perms(['identity.membership.read.self', 'workflow.request.read.self']))).toBe('/patient');
+    expect(patientHomePath(perms(['identity.membership.read.self', 'encounter.read.assigned']))).toBe('/patient');
     expect(patientHomePath(perms(['encounter.read.assigned']))).toBe('/');
     expect(patientHomePath(null)).toBe('/');
   });

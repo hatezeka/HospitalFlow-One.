@@ -35,6 +35,10 @@ export function isResumablePath(path: string): boolean {
   const uuid = '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}';
   return (
     /^\/patient(\/(profile|assistance|history|requests))?$/.test(path) ||
-    new RegExp(`^/patient/(requests|encounter)/${uuid}$`).test(path)
+    new RegExp(`^/patient/(requests|encounter)/${uuid}$`).test(path) ||
+    // Nurse workspace (P16.05): fixed screens and one UUID segment. Query
+    // strings (e.g. a record-code hint) are never remembered.
+    /^\/nursing(\/(tasks|patients|history))?$/.test(path) ||
+    new RegExp(`^/nursing/(tasks|patients|reviews)/${uuid}$`).test(path)
   );
 }

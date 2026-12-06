@@ -11,9 +11,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createUuidV4, type ApiFailure, type ApiResult } from '@/services/api/client/api-client';
 import { toPresentableError } from '@/services/api/errors';
 import type { OperationStatus } from '@/services/operations/operation-status';
+import { useIdempotentCommand } from '@/services/operations/use-idempotent-command';
 
 import type { PatientApi } from './patient-api';
-import { PatientPageError } from './patient-api';
+import { ApiPageError } from '../care/api-helpers';
 
 export type ResourceView<T> =
   | { readonly status: 'loading' }
@@ -64,7 +65,7 @@ export function useApiResource<T>(key: string | null, load: () => Promise<ApiRes
 /** Extracts the structured failure a page loader threw (or a neutral one). */
 export function pageFailure(error: unknown): ApiFailure | null {
   if (!error) return null;
-  if (error instanceof PatientPageError) return error.failure;
+  if (error instanceof ApiPageError) return error.failure;
   return { ok: false, kind: 'invalidResponse', status: null, error: toPresentableError(null), outcomeUnknown: false, requestId: null };
 }
 
@@ -81,12 +82,11 @@ export type SubmissionState = {
   readonly pending: { readonly payload: AssistancePayload; readonly key: string } | null;
 };
 
-const IDLE: SubmissionState = { status: 'idle', requestId: null, failure: null, pending: null };
-
 const samePayload = (a: AssistancePayload, b: AssistancePayload) => a.encounterId === b.encounterId && a.description === b.description;
 
 /**
- * One logical assistance request = one Idempotency-Key (MOB-PAT-09/10).
+ * One logical assistance request = one Idempotency-Key (MOB-PAT-09/10), on the
+ * shared `useIdempotentCommand` model (P16.05):
  *
  *  - The key is created on the first submit and kept for that exact payload.
  *  - After an unknown outcome the payload is LOCKED: the only actions are an
@@ -98,68 +98,15 @@ const samePayload = (a: AssistancePayload, b: AssistancePayload) => a.encounterI
  *    anyone accepted it.
  */
 export function useAssistanceSubmission(api: PatientApi, createKey: () => string | null = createUuidV4) {
-  const [state, setState] = useState<SubmissionState>(IDLE);
-  const inFlight = useRef(false);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-
-  const send = useCallback(
-    async (payload: AssistancePayload, key: string) => {
-      inFlight.current = true;
-      setState((s) => ({ ...s, status: 'submitting', failure: null, pending: { payload, key } }));
-      const r = await api.createAssistance({ ...payload, idempotencyKey: key });
-      inFlight.current = false;
-      if (!mounted.current) return;
-      if (r.ok) {
-        setState({ status: 'confirmed', requestId: r.data.requestId, failure: null, pending: null });
-      } else if (r.outcomeUnknown) {
-        setState({ status: 'outcomeUnknown', requestId: null, failure: r, pending: { payload, key } });
-      } else if (r.kind === 'aborted') {
-        setState(IDLE);
-      } else {
-        const conflict = r.error.code === 'IDEMPOTENCY_CONFLICT';
-        setState({ status: conflict ? 'conflict' : 'failed', requestId: null, failure: r, pending: { payload, key } });
-      }
-    },
-    [api],
+  const command = useIdempotentCommand<AssistancePayload, { readonly requestId: string }>(
+    (payload, key) => api.createAssistance({ ...payload, idempotencyKey: key }),
+    { same: samePayload, createKey },
   );
-
-  /** Submit the form. Ignored while sending or while an unknown outcome is unresolved. */
-  const submit = useCallback(
-    (payload: AssistancePayload): boolean => {
-      if (inFlight.current || state.status === 'outcomeUnknown' || state.status === 'confirmed') return false;
-      const key = state.pending && samePayload(state.pending.payload, payload) ? state.pending.key : createKey();
-      if (!key) {
-        setState({
-          status: 'failed',
-          requestId: null,
-          pending: null,
-          failure: { ok: false, kind: 'invalidRequest', status: null, error: toPresentableError(null), outcomeUnknown: false, requestId: null },
-        });
-        return false;
-      }
-      void send(payload, key);
-      return true;
-    },
-    [createKey, send, state.pending, state.status],
-  );
-
-  /** Explicit re-send of the SAME logical request (same payload, same key). */
-  const resendSame = useCallback((): boolean => {
-    if (inFlight.current || !state.pending || (state.status !== 'outcomeUnknown' && state.status !== 'failed')) return false;
-    void send(state.pending.payload, state.pending.key);
-    return true;
-  }, [send, state.pending, state.status]);
-
-  /** Start a new, separate request after a confirmed one. */
+  const { state: c, submit, resendSame, reset } = command;
+  const state: SubmissionState = { status: c.status, requestId: c.result?.requestId ?? null, failure: c.failure, pending: c.pending };
+  /** Start a new, separate request after a confirmed one (or after an idempotency conflict). */
   const startNew = useCallback(() => {
-    if (state.status === 'confirmed' || state.status === 'conflict') setState(IDLE);
-  }, [state.status]);
-
+    if (c.status === 'confirmed' || c.status === 'conflict') reset();
+  }, [c.status, reset]);
   return { state, submit, resendSame, startNew };
 }

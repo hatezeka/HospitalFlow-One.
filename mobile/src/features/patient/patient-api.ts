@@ -12,9 +12,11 @@
  */
 import { useMemo } from 'react';
 
-import type { ApiFailure, ApiResult } from '@/services/api/client/api-client';
+import type { ApiResult } from '@/services/api/client/api-client';
 import type { CursorPage } from '@/services/pagination/cursor-pagination';
 import { useHospitalApi } from '@/session/SessionProvider';
+
+import { mapResource, pageOf, pageQuery, type HospitalCall } from '../care/api-helpers';
 
 import {
   pageValidator,
@@ -31,40 +33,18 @@ import {
   toRequest,
   type AssistanceProgress,
   type CareTeamAssignment,
-  type Page,
   type PatientContact,
   type PatientEncounter,
   type PatientEncounterHistoryItem,
   type PatientLocation,
   type PatientProfile,
   type PatientRequest,
-  type Resource,
 } from './patient-contracts';
 
-export type HospitalCall = ReturnType<typeof useHospitalApi>;
+export type { HospitalCall } from '../care/api-helpers';
+export { ApiPageError as PatientPageError } from '../care/api-helpers';
 
-/** Thrown by page loaders so `useCursorPagination` keeps the structured failure. */
-export class PatientPageError extends Error {
-  readonly failure: ApiFailure;
-
-  constructor(failure: ApiFailure) {
-    super('Patient page request failed.');
-    this.name = 'PatientPageError';
-    this.failure = failure;
-  }
-}
-
-function mapResource<T>(result: ApiResult<Resource<unknown>>, project: (v: unknown) => T | null): ApiResult<T> {
-  return result.ok ? { ...result, data: project(result.data.data) as T } : result;
-}
-
-async function page<T>(result: Promise<ApiResult<Page<unknown>>>, project: (v: unknown) => T | null): Promise<CursorPage<T>> {
-  const r = await result;
-  if (!r.ok) throw new PatientPageError(r);
-  return { items: projectRows(r.data.data, project), hasMore: r.data.meta.pagination.hasMore, nextCursor: r.data.meta.pagination.nextCursor };
-}
-
-const pageQuery = (cursor: string | null, limit: number) => ({ limit: String(limit), ...(cursor ? { cursor } : {}) });
+const page = pageOf;
 
 export type EncounterHistoryStatus = 'REGISTERED' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
 export type RequestStatusFilter = 'OPEN' | 'COMPLETED' | 'CANCELLED';

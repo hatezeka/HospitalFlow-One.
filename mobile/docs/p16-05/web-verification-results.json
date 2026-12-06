@@ -1,0 +1,112 @@
+[
+  {
+    "name": "chooser offers Nursing to a nurse",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "home: staff code, role, current assignment, departments as references",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "dates are 24-hour Albanian with an explicit UTC label (no device zone)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "every nursing call carries Bearer, X-Hospital-Id and request id",
+    "ok": true,
+    "detail": "3"
+  },
+  {
+    "name": "task detail: operational priority caption and patient words, no clinical inference",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "accept, start and review request: one POST each with its own key and the current version",
+    "ok": true,
+    "detail": "[[\"/workflow/assignments/5e000000-0000-4000-8000-00000000a101/accept\",4],[\"/workflow/requests/5e000000-0000-4000-8000-00000000f001/tasks/5e000000-0000-4000-8000-00000000b001/start\",5],[\"/nursing/tasks/5e000000-0000-4000-8000-00000000b001/doctor-review\",6]]"
+  },
+  {
+    "name": "review request names the chosen physician, destination and reason",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "review: waiting for the doctor, nothing to acknowledge",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "reading the response did not acknowledge it",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "acknowledgement targets the exact effective response id with the nursing task version",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "\"resolved\" is not shown before the server resolves",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "task completed only after the authoritative response",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no nursing or clinical value in browser storage",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no request to any non-synthetic external host",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "unknown outcome: no automatic retry and other steps locked",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "re-send reuses the same key and applies once",
+    "ok": true,
+    "detail": "[\"fcfbbb94-f561-48b3-b8cf-5c734fda7bf2\",\"fcfbbb94-f561-48b3-b8cf-5c734fda7bf2\"]"
+  },
+  {
+    "name": "version conflict: nothing overwritten, no success shown",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "F-01: patient-only deep link to /nursing is denied without a nursing request",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "F-01: patient-only identity is taken to the patient dashboard, no Workflow workspace",
+    "ok": true,
+    "detail": "http://localhost:8099/patient"
+  },
+  {
+    "name": "multi-context member sees patient and nursing workspaces",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no horizontal overflow at 320 px on the task detail",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "every visible button is at least 44×44 px",
+    "ok": true,
+    "detail": "0"
+  }
+]

@@ -133,16 +133,26 @@ describe('A. patient home', () => {
   });
 
   it('a member whose only workspace is the patient one lands directly on the dashboard', async () => {
-    const { app } = await renderPatientApp({ codes: PATIENT_ONLY_CODES, initialUrl: '/' });
+    const { app, backend } = await renderPatientApp({ codes: PATIENT_ONLY_CODES, initialUrl: '/' });
     expect(await screen.findByTestId('screen-patient-home')).toBeTruthy();
-    expect(app.getPathname()).toBe('/');
+    expect(app.getPathname()).toBe('/patient');
     expect(screen.queryByTestId('workspace-list')).toBeNull();
+    // One dashboard instance: the profile is read once.
+    expect(get(backend, '')).toHaveLength(1);
   });
 
-  it('finding F-01: the full patient code set also unlocks the generic workflow request operations (P07), so the chooser is shown', async () => {
-    await renderPatientApp({ initialUrl: '/' });
-    expect(await screen.findByTestId('workspace-patient')).toBeTruthy();
-    expect(screen.getByTestId('workspace-workflow')).toBeTruthy();
+  it('F-01 resolved (P16.05): the full patient code set no longer unlocks the professional Workflow workspace', async () => {
+    const { app } = await renderPatientApp({ initialUrl: '/' });
+    expect(await screen.findByTestId('screen-patient-home')).toBeTruthy();
+    expect(app.getPathname()).toBe('/patient');
+    expect(screen.queryByTestId('workspace-list')).toBeNull();
+    expect(screen.queryByTestId('workspace-workflow')).toBeNull();
+  });
+
+  it('F-01 resolved (P16.05): a deep link to the Workflow workspace is denied for a patient and starts no workflow request', async () => {
+    const { backend } = await renderPatientApp({ initialUrl: '/workspace/workflow' });
+    expect(await screen.findByTestId('screen-workspace-denied')).toBeTruthy();
+    expect(backend.calls.filter((c) => !c.path.startsWith('/api/v1/hospitals/patients/me'))).toEqual([]);
   });
 
   it('opens the patient stack from the workspace chooser for members with more workspaces', async () => {
@@ -393,8 +403,10 @@ describe('E. request progress', () => {
   });
 
   it('a malformed request id at launch is not resumed and makes no request', async () => {
-    const { backend } = await renderPatientApp({ initialUrl: '/patient/requests/not-a-uuid' });
-    expect(await screen.findByTestId('screen-workspace-home')).toBeTruthy();
+    const { backend, app } = await renderPatientApp({ initialUrl: '/patient/requests/not-a-uuid' });
+    // Not resumed: the patient-only member lands on the dashboard instead.
+    expect(await screen.findByTestId('screen-patient-home')).toBeTruthy();
+    expect(app.getPathname()).toBe('/patient');
     expect(backend.calls.some((c) => c.path.includes('not-a-uuid'))).toBe(false);
   });
 });

@@ -6,14 +6,10 @@
  *  - Identifiers are never dressed up as names: the contract has no room,
  *    bed, department, hospital or staff names, so the UI shows a short,
  *    clearly-labelled reference instead.
- *  - Times are shown in the hospital zone when the contract supplies one;
- *    today it does not, so the device zone is used AND named on screen.
+ *  - Times: see `useInstantText` (hospital zone, otherwise labelled UTC).
  */
-import { useCallback } from 'react';
-
 import type { PresentedStatus } from '@/design-system/components/display/Display';
-import { formatInstant, type Instant } from '@/design-system/components/forms/date-time-values';
-import { useI18n } from '@/localization/LocalizationProvider';
+import { useInstantText } from '@/features/care/use-instant-text';
 import type { TranslationKey } from '@/localization/translator';
 import {
   CARE_TEAM_DUTIES,
@@ -26,7 +22,6 @@ import {
   REQUEST_STATUS_PRESENTATION,
   WORKFLOW_REQUEST_STATUSES,
 } from '@/services/api/lifecycle-values';
-import { useSession } from '@/session/SessionProvider';
 
 type T = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
@@ -58,18 +53,8 @@ export function shortRef(id: string): string {
 }
 
 /**
- * Formats authoritative instants. Uses the hospital time zone only when the
- * published contract supplies it; otherwise the device zone, labelled.
+ * Formats authoritative instants: hospital zone when the contract supplies it,
+ * otherwise UTC labelled as such (P16.05 correction: the device zone is no
+ * longer substituted for a missing hospital zone).
  */
-export function usePatientTime() {
-  const { t, locale } = useI18n();
-  const state = useSession();
-  const zone = state.status === 'ready' && state.timezone.status === 'available' ? state.timezone.iana : undefined;
-  return useCallback(
-    (at: Instant) => {
-      const text = formatInstant(at, locale, { timeZone: zone });
-      return zone ? text : t('patient.time.deviceZone', { time: text });
-    },
-    [locale, t, zone],
-  );
-}
+export const usePatientTime = useInstantText;
