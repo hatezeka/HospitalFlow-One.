@@ -1,0 +1,303 @@
+src/access/access.test.tsx :: PresentWhen > hides everything without a provider
+src/access/access.test.tsx :: PresentWhen > renders guarded content only when the requirement is met
+src/access/access.test.tsx :: effective permission parsing > recognises only catalog codes
+src/access/access.test.tsx :: effective permission parsing > separates unknown codes and discards non-strings
+src/access/access.test.tsx :: effective permission parsing > treats malformed payloads as no permissions
+src/access/access.test.tsx :: feature registry > declares the 15 future modules with unique ids, translated titles and valid codes
+src/access/access.test.tsx :: feature registry > domain helper returns only codes of that domain
+src/access/access.test.tsx :: feature registry > marks only the patient module as patient self-service
+src/access/access.test.tsx :: permission catalog snapshot > contains the 340 published permission codes without duplicates
+src/access/access.test.tsx :: permission catalog snapshot > matches the backend generated catalog when the backend source is present
+src/access/access.test.tsx :: presentation snapshot > administrative permissions do not imply clinical presentation
+src/access/access.test.tsx :: presentation snapshot > distinguishes own-scope from hospital-scope codes
+src/access/access.test.tsx :: presentation snapshot > never applies permissions loaded for another hospital
+src/access/access.test.tsx :: presentation snapshot > one identity with several duties sees each corresponding module
+src/access/access.test.tsx :: presentation snapshot > presents nothing until identity is resolved
+src/access/access.test.tsx :: presentation snapshot > requires a selected hospital that is one of the memberships
+src/access/access.test.tsx :: presentation snapshot > switching hospital drops permissions and refuses unknown hospitals
+src/access/access.test.tsx :: requirement evaluation (deny by default) > applies ALL and ANY semantics like the OpenAPI contract
+src/access/access.test.tsx :: requirement evaluation (deny by default) > denies empty requirements, empty any-lists and missing permissions
+src/access/access.test.tsx :: requirement evaluation (deny by default) > never grants anything for unknown codes
+src/config/app-config.test.ts :: development showcase gate > can never be enabled in a release build
+src/config/app-config.test.ts :: development showcase gate > is on in development unless explicitly disabled
+src/config/supabase-client.test.ts :: lib/supabase lazy client > can be imported without configuration (no module-evaluation failure)
+src/config/supabase-client.test.ts :: lib/supabase lazy client > creates exactly one client from a valid configuration with the existing auth options
+src/config/supabase-client.test.ts :: lib/supabase lazy client > fails closed on invalid configuration, including privileged keys
+src/config/supabase-client.test.ts :: lib/supabase lazy client > fails closed when configuration is missing: no client, typed error, no values
+src/config/supabase-config.test.ts :: Supabase configuration validation (fail closed) > accepts a complete HTTPS configuration and trims it
+src/config/supabase-config.test.ts :: Supabase configuration validation (fail closed) > accepts a legacy anon JWT key
+src/config/supabase-config.test.ts :: Supabase configuration validation (fail closed) > development and release separation > allows a local HTTP stack and reserved hosts only in development
+src/config/supabase-config.test.ts :: Supabase configuration validation (fail closed) > development and release separation > rejects loopback and reserved placeholder hosts in release builds
+src/config/supabase-config.test.ts :: Supabase configuration validation (fail closed) > never includes configured values in issue descriptions or errors
+src/config/supabase-config.test.ts :: Supabase configuration validation (fail closed) > refuses placeholder keys in every build
+src/config/supabase-config.test.ts :: Supabase configuration validation (fail closed) > refuses privileged keys in every build
+src/config/supabase-config.test.ts :: Supabase configuration validation (fail closed) > rejects credentials, query strings and fragments in the URL
+src/config/supabase-config.test.ts :: Supabase configuration validation (fail closed) > rejects malformed URLs and keys
+src/config/supabase-config.test.ts :: Supabase configuration validation (fail closed) > reports every missing variable, including empty and blank values
+src/config/supabase-config.test.ts :: Supabase configuration validation (fail closed) > requires HTTPS outside a local development stack
+src/config/supabase-config.test.ts :: Supabase configuration validation (fail closed) > treats undecodable JWT-shaped keys as non-privileged opaque keys
+src/design-system/components/Button.test.tsx :: Button > accepts only one press while an async action is pending, then re-enables
+src/design-system/components/Button.test.tsx :: Button > does not fire when disabled and reports the disabled state
+src/design-system/components/Button.test.tsx :: Button > exposes an accessible button with its label as the name
+src/design-system/components/Button.test.tsx :: Button > ignores presses and announces busy while externally loading
+src/design-system/components/Button.test.tsx :: Button > meets the 48dp touch target and 56dp in comfortable size
+src/design-system/components/Button.test.tsx :: Button > releases the guard when an async action rejects
+src/design-system/components/Button.test.tsx :: Button > styles variants from semantic tokens in light and dark themes
+src/design-system/components/Button.test.tsx :: Button > throttles rapid repeated presses of a synchronous action
+src/design-system/components/Button.test.tsx :: Button > wraps long labels instead of truncating them
+src/design-system/components/Button.test.tsx :: IconButton > does not fire when disabled
+src/design-system/components/Button.test.tsx :: IconButton > requires and exposes an accessible name with a 48dp target
+src/design-system/components/collections/collections.test.tsx :: CollectionList states > disables load-more while loading and shows the end of the list
+src/design-system/components/collections/collections.test.tsx :: CollectionList states > keeps rows visible on refresh/load-more errors and when offline
+src/design-system/components/collections/collections.test.tsx :: CollectionList states > renders rows with stable keys and an explicit load-more
+src/design-system/components/collections/collections.test.tsx :: CollectionList states > shows exactly one first-load state (0)
+src/design-system/components/collections/collections.test.tsx :: CollectionList states > shows exactly one first-load state (1)
+src/design-system/components/collections/collections.test.tsx :: CollectionList states > shows exactly one first-load state (2)
+src/design-system/components/collections/collections.test.tsx :: CollectionList states > shows exactly one first-load state (3)
+src/design-system/components/collections/collections.test.tsx :: CollectionList states > virtualised list only requests more at the end when allowed
+src/design-system/components/collections/collections.test.tsx :: list controls > a pressable row is one button with a 48 px target
+src/design-system/components/collections/collections.test.tsx :: list controls > filters are explicit toggles with a count and a clear action
+src/design-system/components/collections/collections.test.tsx :: list controls > sort control announces the current order and picks another
+src/design-system/components/components.test.tsx :: StatusBadge > carries meaning through text and icon, not colour alone
+src/design-system/components/components.test.tsx :: StatusBadge > keeps status colours consistent with the active theme
+src/design-system/components/components.test.tsx :: StatusBadge > labels operational urgency (not triage) in Albanian and English
+src/design-system/components/components.test.tsx :: StatusBadge > uses a different icon shape for every tone and urgency level
+src/design-system/components/components.test.tsx :: TextField > accepts input and shows an understandable error after blur
+src/design-system/components/components.test.tsx :: TextField > is not editable when disabled
+src/design-system/components/components.test.tsx :: TextField > uses the visible label as accessible name and marks required fields
+src/design-system/components/components.test.tsx :: state views > EmptyState shows default translated copy and an optional action
+src/design-system/components/components.test.tsx :: state views > ErrorState is an alert with retry and a support reference, never raw errors
+src/design-system/components/components.test.tsx :: state views > ErrorState without retry renders no button
+src/design-system/components/components.test.tsx :: state views > LoadingState is an announced progress indicator with a visible label
+src/design-system/components/components.test.tsx :: state views > OfflineState states that unsent actions are not completed
+src/design-system/components/components.test.tsx :: typography and layout primitives > AppText applies token typography and tone colours
+src/design-system/components/components.test.tsx :: typography and layout primitives > Card groups content under one accessible label when given
+src/design-system/components/components.test.tsx :: typography and layout primitives > SectionHeading is exposed as a header
+src/design-system/components/display/display.test.tsx :: display components > clamps progress and exposes min/max/now
+src/design-system/components/display/display.test.tsx :: display components > expands and collapses with an exposed expanded state
+src/design-system/components/display/display.test.tsx :: display components > reads a metric as one sentence and a missing value as "Not provided"
+src/design-system/components/display/display.test.tsx :: display components > shows initials and no contact details in a profile summary
+src/design-system/components/display/display.test.tsx :: display components > states checklist and timeline progress in words, not colour
+src/design-system/components/display/display.test.tsx :: display components > uses semantic surface tokens in light and dark themes
+src/design-system/components/feedback/feedback.test.tsx :: ConfirmDialog > cannot be dismissed or submitted again while the operation is in flight
+src/design-system/components/feedback/feedback.test.tsx :: ConfirmDialog > does not re-offer a failed non-idempotent action unless the caller marks it retry-safe
+src/design-system/components/feedback/feedback.test.tsx :: ConfirmDialog > keeps "accepted, awaiting confirmation" distinct from confirmed
+src/design-system/components/feedback/feedback.test.tsx :: ConfirmDialog > offers no confirm button after an unknown outcome, only a state check
+src/design-system/components/feedback/feedback.test.tsx :: ConfirmDialog > requires acknowledgement for destructive confirmation
+src/design-system/components/feedback/feedback.test.tsx :: ConfirmDialog > starts the operation only on explicit confirmation
+src/design-system/components/feedback/feedback.test.tsx :: ConfirmDialog cancel > cancel closes without starting the operation and clears the acknowledgement
+src/design-system/components/feedback/feedback.test.tsx :: ModalSheet > ignores backdrop and close requests when not dismissible
+src/design-system/components/feedback/feedback.test.tsx :: ModalSheet > is modal, titled and closable when dismissible
+src/design-system/components/feedback/feedback.test.tsx :: OperationFeedback > never presents awaitingConfirmation as success
+src/design-system/components/feedback/feedback.test.tsx :: OperationFeedback > never presents conflict as success
+src/design-system/components/feedback/feedback.test.tsx :: OperationFeedback > never presents failed as success
+src/design-system/components/feedback/feedback.test.tsx :: OperationFeedback > never presents outcomeUnknown as success
+src/design-system/components/feedback/feedback.test.tsx :: OperationFeedback > never presents queuedOffline as success
+src/design-system/components/feedback/feedback.test.tsx :: OperationFeedback > never presents submitting as success
+src/design-system/components/feedback/feedback.test.tsx :: OperationFeedback > offers retry only for a retry-safe failure and never retries by itself
+src/design-system/components/feedback/feedback.test.tsx :: OperationFeedback > renders nothing while idle
+src/design-system/components/feedback/feedback.test.tsx :: Toast > ignores a caller success message for a non-confirmed status
+src/design-system/components/feedback/feedback.test.tsx :: Toast > must be used inside its provider
+src/design-system/components/feedback/feedback.test.tsx :: Toast > uses the success message only for a confirmed operation and announces it
+src/design-system/components/feedback/feedback.test.tsx :: banners and overlays > announces errors assertively and can be dismissed
+src/design-system/components/feedback/feedback.test.tsx :: banners and overlays > loading overlay is a busy progress region only while visible
+src/design-system/components/feedback/feedback.test.tsx :: banners and overlays > offers an explicit retry when offline
+src/design-system/components/forms/forms.test.tsx :: calendar dates, wall-clock times and instants are distinct > formats an instant in an explicit time zone
+src/design-system/components/forms/forms.test.tsx :: calendar dates, wall-clock times and instants are distinct > guards the branded types
+src/design-system/components/forms/forms.test.tsx :: calendar dates, wall-clock times and instants are distinct > never shifts a calendar date across time zones
+src/design-system/components/forms/forms.test.tsx :: calendar dates, wall-clock times and instants are distinct > parses 24-hour times only
+src/design-system/components/forms/forms.test.tsx :: calendar dates, wall-clock times and instants are distinct > parses locale and ISO date input with a real calendar check
+src/design-system/components/forms/forms.test.tsx :: form fields > accepts wall-clock time and reports invalid input
+src/design-system/components/forms/forms.test.tsx :: form fields > counts characters for multi-line text with a contract maximum and accepts very long text
+src/design-system/components/forms/forms.test.tsx :: form fields > emits numbers only when valid and shows the reason after blur
+src/design-system/components/forms/forms.test.tsx :: form fields > enforces date bounds and localises the pattern
+src/design-system/components/forms/forms.test.tsx :: form fields > names text fields with their requirement and exposes errors in the hint
+src/design-system/components/forms/forms.test.tsx :: form fields > shows disabled and loading states without losing the value
+src/design-system/components/forms/forms.test.tsx :: parseNumberInput > accepts plain decimals with either separator and applies only given constraints
+src/design-system/components/forms/forms.test.tsx :: search and select interactions > closing the select sheet changes nothing; a loading select stays closed
+src/design-system/components/forms/forms.test.tsx :: search and select interactions > submits the current search text explicitly
+src/design-system/components/forms/forms.test.tsx :: selection controls > checkbox and switch expose role and state
+src/design-system/components/forms/forms.test.tsx :: selection controls > radio group has no silent default and reports the choice
+src/design-system/components/forms/forms.test.tsx :: selection controls > search field clears its text with a labelled button
+src/design-system/components/forms/forms.test.tsx :: selection controls > select shows the chosen label, flags unknown values and picks from a sheet
+src/design-system/components/use-press-guard.test.ts :: usePressGuard (before any re-render) > blocks a second press of a pending async action even after the cooldown
+src/design-system/components/use-press-guard.test.ts :: usePressGuard (before any re-render) > never calls the handler while disabled
+src/design-system/components/use-press-guard.test.ts :: usePressGuard (before any re-render) > throttles synchronous handlers within the cooldown window
+src/design-system/components/variants.test.tsx :: component variants > Checkbox announces description and error; RadioGroup handles descriptions, disabled options and errors
+src/design-system/components/variants.test.tsx :: component variants > FormField shows helper text, requirement marker and loading
+src/design-system/components/variants.test.tsx :: component variants > InfoCard renders optional subtitle, status, body and footer
+src/design-system/components/variants.test.tsx :: component variants > NotificationBanner runs its actions and uses polite announcements for info
+src/design-system/components/variants.test.tsx :: component variants > StatusBadge keeps long labels inside a rounded rectangle (no clipping ellipse)
+src/design-system/components/variants.test.tsx :: component variants > SummaryMetric speaks the unit and caption
+src/design-system/components/variants.test.tsx :: component variants > hospital patterns render optional details and omit missing ones
+src/design-system/patterns/hospital/HospitalPatterns.test.tsx :: hospital presentation patterns > a calendar slot selects without booking and unavailable slots are disabled
+src/design-system/patterns/hospital/HospitalPatterns.test.tsx :: hospital presentation patterns > ambulance availability states counts and each unit status in text
+src/design-system/patterns/hospital/HospitalPatterns.test.tsx :: hospital presentation patterns > maps workflow priority to operational urgency without the immediate level
+src/design-system/patterns/hospital/HospitalPatterns.test.tsx :: hospital presentation patterns > present published task statuses and flag unknown values instead of guessing
+src/design-system/patterns/hospital/HospitalPatterns.test.tsx :: hospital presentation patterns > renders care team, encounter, room and appointment with caller data only
+src/design-system/patterns/hospital/HospitalPatterns.test.tsx :: hospital presentation patterns > shows request progress from server counts without deriving the status
+src/design-system/patterns/hospital/HospitalPatterns.test.tsx :: hospital presentation patterns > shows the verified mark only for the published APPROVED value
+src/design-system/theme/ThemeProvider.test.tsx :: AppThemeProvider > an explicit preference overrides the system and is persisted
+src/design-system/theme/ThemeProvider.test.tsx :: AppThemeProvider > follows the system appearance when preference is "system"
+src/design-system/theme/ThemeProvider.test.tsx :: AppThemeProvider > restores the stored preference on start
+src/design-system/theme/ThemeProvider.test.tsx :: AppThemeProvider > throws a clear error when used outside the provider
+src/design-system/tokens/tokens.test.ts :: contrast utility > matches the WCAG reference values
+src/design-system/tokens/tokens.test.ts :: contrast utility > rejects malformed colours
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > border.focus/surface ≥ 3:1 (non-text UI)
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > border.strong/surface ≥ 3:1 (non-text UI)
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > disabledFg/disabledBg ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > feedback.error on surface ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > feedback.error ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > feedback.info on surface ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > feedback.info ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > feedback.neutral on surface ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > feedback.neutral ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > feedback.success on surface ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > feedback.success ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > feedback.warning on surface ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > feedback.warning ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > onDestructive/destructive ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > onPrimary/primary ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > onPrimary/primaryPressed ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > onStructural/structural ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > primary/canvas ≥ 3:1 (non-text UI)
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > secondaryFg/secondaryBg ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > text.link/surface ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > text.primary/canvas ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > text.primary/surface ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > text.secondary/canvas ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > text.secondary/surface ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > text.tertiary/surface ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > urgency levels are visually distinct from each other
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > urgency.elevated ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > urgency.immediate ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > urgency.routine ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (dark) > urgency.urgent ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > border.focus/surface ≥ 3:1 (non-text UI)
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > border.strong/surface ≥ 3:1 (non-text UI)
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > disabledFg/disabledBg ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > feedback.error on surface ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > feedback.error ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > feedback.info on surface ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > feedback.info ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > feedback.neutral on surface ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > feedback.neutral ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > feedback.success on surface ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > feedback.success ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > feedback.warning on surface ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > feedback.warning ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > onDestructive/destructive ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > onPrimary/primary ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > onPrimary/primaryPressed ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > onStructural/structural ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > primary/canvas ≥ 3:1 (non-text UI)
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > secondaryFg/secondaryBg ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > text.link/surface ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > text.primary/canvas ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > text.primary/surface ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > text.secondary/canvas ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > text.secondary/surface ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > text.tertiary/surface ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > urgency levels are visually distinct from each other
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > urgency.elevated ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > urgency.immediate ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > urgency.routine ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · WCAG AA contrast (light) > urgency.urgent ≥ 4.5:1
+src/design-system/tokens/tokens.test.ts :: design tokens · structure > every semantic colour is a #RRGGBB value
+src/design-system/tokens/tokens.test.ts :: design tokens · structure > light and dark themes define exactly the same semantic roles
+src/design-system/tokens/tokens.test.ts :: design tokens · structure > radius and type scales are ordered and readable
+src/design-system/tokens/tokens.test.ts :: design tokens · structure > spacing is a 4-point scale (2 allowed for hairline gaps)
+src/design-system/tokens/tokens.test.ts :: design tokens · structure > touch targets meet the 48 logical-pixel minimum
+src/design-system/tokens/tokens.test.ts :: theme resolution > builds distinct light/dark themes from the same token scales
+src/design-system/tokens/tokens.test.ts :: theme resolution > explicit preference wins over the system appearance
+src/design-system/tokens/tokens.test.ts :: theme resolution > system preference follows the OS and defaults to light
+src/design-system/tokens/tokens.test.ts :: theme resolution > validates preference values
+src/errors/AppErrorBoundary.test.tsx :: AppErrorBoundary > contains render errors, hides the message and recovers on retry
+src/errors/AppErrorBoundary.test.tsx :: AppErrorBoundary > renders children normally when nothing fails
+src/features/dev-showcase/ComponentShowcaseSections.test.tsx :: P16.02 showcase sections (synthetic, development only) > after an unknown outcome offers only a state check, never a blind repeat
+src/features/dev-showcase/ComponentShowcaseSections.test.tsx :: P16.02 showcase sections (synthetic, development only) > closes the confirmation and shows success only after the synthetic server confirms
+src/features/dev-showcase/ComponentShowcaseSections.test.tsx :: P16.02 showcase sections (synthetic, development only) > destructive confirmation needs acknowledgement and a failure offers no unsafe retry
+src/features/dev-showcase/ComponentShowcaseSections.test.tsx :: P16.02 showcase sections (synthetic, development only) > pages the synthetic list with an opaque cursor and no duplicate rows
+src/features/dev-showcase/ComponentShowcaseSections.test.tsx :: P16.02 showcase sections (synthetic, development only) > renders every P16.02 section in Albanian and English
+src/features/dev-showcase/ComponentShowcaseSections.test.tsx :: P16.02 showcase sections (synthetic, development only) > restarts from the first page when a filter changes and shows explicit failure with retry
+src/features/dev-showcase/ComponentShowcaseSections.test.tsx :: P16.02 showcase sections (synthetic, development only) > selecting a calendar slot only marks it selected
+src/features/dev-showcase/DesignSystemShowcase.test.tsx :: DesignSystemShowcase (synthetic, development only) > counts only accepted presses of the async demo button
+src/features/dev-showcase/DesignSystemShowcase.test.tsx :: DesignSystemShowcase (synthetic, development only) > presents modules from synthetic permissions and denies unknown codes
+src/features/dev-showcase/DesignSystemShowcase.test.tsx :: DesignSystemShowcase (synthetic, development only) > renders real components and labels all data as synthetic
+src/features/dev-showcase/DesignSystemShowcase.test.tsx :: DesignSystemShowcase (synthetic, development only) > shows pending states before confirmation and never shows queued work as done
+src/features/dev-showcase/DesignSystemShowcase.test.tsx :: DesignSystemShowcase (synthetic, development only) > switches between Albanian and English, including locale formatting
+src/features/dev-showcase/DesignSystemShowcase.test.tsx :: DesignSystemShowcase (synthetic, development only) > switches between light and dark themes and persists the choice
+src/features/dev-showcase/DesignSystemShowcase.test.tsx :: DesignSystemShowcase (synthetic, development only) > validates the text field with an understandable message
+src/localization/localization.test.tsx :: LocalizationProvider > restores a stored locale over the initial one
+src/localization/localization.test.tsx :: LocalizationProvider > switches language at runtime and persists only the locale preference
+src/localization/localization.test.tsx :: locale helpers > maps OS tags and validates locales
+src/localization/localization.test.tsx :: locale-aware formatting > formats dates differently per locale and rejects invalid dates
+src/localization/localization.test.tsx :: locale-aware formatting > formats numbers with locale separators
+src/localization/localization.test.tsx :: translation resources > English defines every Albanian key and vice versa
+src/localization/localization.test.tsx :: translation resources > detects keys missing from a partial resource
+src/localization/localization.test.tsx :: translation resources > no translation is empty and placeholders match across languages
+src/localization/localization.test.tsx :: translation resources > plural keys always come in _one/_other pairs
+src/localization/localization.test.tsx :: translation resources > uses Albanian healthcare terminology for core labels
+src/localization/localization.test.tsx :: translator > falls back to Albanian, then English, and reports the gap
+src/localization/localization.test.tsx :: translator > leaves unknown placeholders visible and never translates values
+src/localization/localization.test.tsx :: translator > selects plural forms with Intl.PluralRules
+src/localization/localization.test.tsx :: translator > shows the key (never blank text) when no resource has it
+src/localization/localization.test.tsx :: translator > translates and interpolates in each locale
+src/preferences/preference-store.test.ts :: preference store > clears a preference
+src/preferences/preference-store.test.ts :: preference store > degrades gracefully when storage is unavailable
+src/preferences/preference-store.test.ts :: preference store > only ever writes allow-listed keys
+src/preferences/preference-store.test.ts :: preference store > rejects invalid values on write and ignores corrupted values on read
+src/preferences/preference-store.test.ts :: preference store > stores and reads validated presentation preferences
+src/security/home-screen-configured.test.tsx :: home screen with a valid (synthetic) configuration > loads requests after sign-in and refreshes on demand
+src/security/home-screen-configured.test.tsx :: home screen with a valid (synthetic) configuration > shows the read error returned by the data source
+src/security/home-screen-configured.test.tsx :: home screen with a valid (synthetic) configuration > signing out returns to sign-in and clears loaded requests
+src/security/home-screen-configured.test.tsx :: home screen with a valid (synthetic) configuration > without a session shows sign-in and requests no data
+src/security/home-screen-unconfigured.test.tsx :: home screen without authentication configuration > P16.02: presents the same fail-closed message from the English resources
+src/security/home-screen-unconfigured.test.tsx :: home screen without authentication configuration > shows a value-free configuration error and never offers sign-in
+src/security/security-invariants.test.ts :: authentication configuration has no insecure defaults > presentation layers never talk to Supabase directly
+src/security/security-invariants.test.ts :: authentication configuration has no insecure defaults > ships no hardcoded Supabase URL, key or fallback client
+src/security/security-invariants.test.ts :: presentation preferences hold no personal data > persists only the theme and locale keys
+src/security/security-invariants.test.ts :: synthetic identities stay synthetic > fixtures are labelled, use the reserved synthetic id prefix and are not an API gateway
+src/security/security-invariants.test.ts :: synthetic identities stay synthetic > only the fixtures and the dev showcase reference synthetic fixtures
+src/security/security-invariants.test.ts :: synthetic identities stay synthetic > the dev showcase route loads only behind __DEV__
+src/security/use-color-scheme-web.test.tsx :: useColorScheme (web) > returns light during static (server) rendering
+src/security/use-color-scheme-web.test.tsx :: useColorScheme (web) > returns the platform scheme on the client
+src/services/api/lifecycle-values.test.ts :: lifecycle values match the published OpenAPI contract > care-team duty is an exact published enum (no invented value)
+src/services/api/lifecycle-values.test.ts :: lifecycle values match the published OpenAPI contract > encounter status is an exact published enum (no invented value)
+src/services/api/lifecycle-values.test.ts :: lifecycle values match the published OpenAPI contract > encounter type is an exact published enum (no invented value)
+src/services/api/lifecycle-values.test.ts :: lifecycle values match the published OpenAPI contract > maps workflow priority to operational urgency, never to the immediate level
+src/services/api/lifecycle-values.test.ts :: lifecycle values match the published OpenAPI contract > narrows only exact published strings
+src/services/api/lifecycle-values.test.ts :: lifecycle values match the published OpenAPI contract > presents every value with labels in both languages
+src/services/api/lifecycle-values.test.ts :: lifecycle values match the published OpenAPI contract > task assignment status is an exact published enum (no invented value)
+src/services/api/lifecycle-values.test.ts :: lifecycle values match the published OpenAPI contract > verification status is an exact published enum (no invented value)
+src/services/api/lifecycle-values.test.ts :: lifecycle values match the published OpenAPI contract > workflow priority is an exact published enum (no invented value)
+src/services/api/lifecycle-values.test.ts :: lifecycle values match the published OpenAPI contract > workflow request status is an exact published enum (no invented value)
+src/services/api/lifecycle-values.test.ts :: lifecycle values match the published OpenAPI contract > workflow task status is an exact published enum (no invented value)
+src/services/pagination/cursor-pagination.test.ts :: signed-cursor contract helpers > appends pages without duplicate keys, keeping the first occurrence
+src/services/pagination/cursor-pagination.test.ts :: signed-cursor contract helpers > clamps the limit to the published 1..100 range with default 20
+src/services/pagination/cursor-pagination.test.ts :: signed-cursor contract helpers > enforces hasMore ⇔ nextCursor and the size limits
+src/services/pagination/cursor-pagination.test.ts :: useCursorPagination > aborts in-flight requests on unmount
+src/services/pagination/cursor-pagination.test.ts :: useCursorPagination > discards a response that belongs to a previous query (no stale replacement)
+src/services/pagination/cursor-pagination.test.ts :: useCursorPagination > does not retry automatically; retry restarts from the first page
+src/services/pagination/cursor-pagination.test.ts :: useCursorPagination > keeps rows after a failed load-more and lets the user try again
+src/services/pagination/cursor-pagination.test.ts :: useCursorPagination > loads the first page without a cursor and follows nextCursor verbatim
+src/services/pagination/cursor-pagination.test.ts :: useCursorPagination > never sends a duplicate load-more while one is in flight
+src/services/pagination/cursor-pagination.test.ts :: useCursorPagination > refresh keeps current rows visible, replaces them on success and keeps them on failure
+src/services/pagination/cursor-pagination.test.ts :: useCursorPagination > reports a contract violation as an error instead of showing the page
+src/services/services.test.ts :: API contract snapshot > contains the 46 published error codes
+src/services/services.test.ts :: API contract snapshot > matches docs/architecture/openapi.json when present
+src/services/services.test.ts :: API contract snapshot > validates backend UUIDs (nonzero, canonical form)
+src/services/services.test.ts :: error presentation > handles unknown bodies and codes safely
+src/services/services.test.ts :: error presentation > maps every published error code to a translated message
+src/services/services.test.ts :: error presentation > never marks an unknown transaction outcome as blindly retryable
+src/services/services.test.ts :: error presentation > reads both legacy and versioned envelopes
+src/services/services.test.ts :: loadAccessSnapshot (through the replaceable gateway) > auto-selects the only membership and loads its permissions
+src/services/services.test.ts :: loadAccessSnapshot (through the replaceable gateway) > does not silently pick a hospital when several are available
+src/services/services.test.ts :: loadAccessSnapshot (through the replaceable gateway) > records unknown codes from the gateway without granting them
+src/services/services.test.ts :: loadAccessSnapshot (through the replaceable gateway) > returns an error snapshot on gateway failure or context mismatch
+src/services/services.test.ts :: loadAccessSnapshot (through the replaceable gateway) > the synthetic gateway refuses hospitals outside the fixture
+src/services/services.test.ts :: operation status (client view) > has a translated label for every status
+src/services/services.test.ts :: operation status (client view) > ignores invalid transitions and keeps controls disabled while in flight
+src/services/services.test.ts :: operation status (client view) > never treats queued offline work as completed
+src/services/services.test.ts :: operation status (client view) > reaches confirmed only through an authoritative server confirmation
+src/services/services.test.ts :: operation status (client view) > reports conflicts and unknown outcomes distinctly

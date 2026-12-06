@@ -61,7 +61,8 @@ export function StatusBadge(props: StatusBadgeProps) {
         gap: theme.spacing.xs,
         paddingVertical: theme.spacing.xs,
         paddingHorizontal: theme.spacing.sm,
-        borderRadius: theme.radius.pill,
+        // `lg`, not `pill`: a pill radius turns multi-line (long or enlarged) labels into a clipping ellipse.
+        borderRadius: theme.radius.lg,
         borderWidth: isUrgency && props.level === 'immediate' ? 2 : 1,
         borderColor: colors.border,
         backgroundColor: colors.bg,

@@ -30,7 +30,8 @@ describe('synthetic identities stay synthetic', () => {
     const importers = productionFiles.filter((f) =>
       /(from|require\()\s*['"][^'"]*fixtures\/synthetic/.test(read(f)),
     );
-    expect(importers.sort()).toEqual(['src/features/dev-showcase/DesignSystemShowcase.tsx']);
+    // Exact list: both files are part of the dev-only showcase (loaded only behind __DEV__).
+    expect(importers.sort()).toEqual(['src/features/dev-showcase/ComponentShowcaseSections.tsx', 'src/features/dev-showcase/DesignSystemShowcase.tsx']);
   });
 
   it('the dev showcase route loads only behind __DEV__', () => {

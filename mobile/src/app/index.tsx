@@ -17,6 +17,7 @@ import LoginScreen from '../components/auth/LoginScreen';
 import NewRequestScreen from '../components/NewRequestScreen';
 import { getSupabase, readSupabaseConfig } from '../../lib/supabase';
 import { describeSupabaseConfigIssues } from '@/config/supabase-config';
+import { LocalizationProvider, useI18n } from '@/localization/LocalizationProvider';
 
 type Kerkesa = {
   id: string;
@@ -72,15 +73,23 @@ export default function HomeScreen() {
 }
 
 function KonfigurimiMungon({ issues }: { issues: string }) {
+  // P16.02: teksti vjen nga burimet e lokalizimit (sq/en); sjellja fail-closed mbetet e njejte.
+  return (
+    <LocalizationProvider>
+      <MesazhiKonfigurimit issues={issues} />
+    </LocalizationProvider>
+  );
+}
+
+function MesazhiKonfigurimit({ issues }: { issues: string }) {
+  const { t } = useI18n();
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.center}>
         <Text style={styles.error} accessibilityRole="header">
-          Identifikimi nuk është i disponueshëm
+          {t('auth.configUnavailable.title')}
         </Text>
-        <Text style={styles.message}>
-          Konfigurimi i identifikimit mungon ose është i pavlefshëm. Hyrja është e çaktivizuar.
-        </Text>
+        <Text style={styles.message}>{t('auth.configUnavailable.body')}</Text>
         {__DEV__ ? <Text style={styles.message}>{issues}</Text> : null}
       </View>
     </SafeAreaView>

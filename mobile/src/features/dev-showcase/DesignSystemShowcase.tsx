@@ -12,11 +12,13 @@ import {
   LoadingState,
   OfflineState,
   PrimaryButton,
+  RadioGroup,
   Screen,
   SecondaryButton,
   SectionHeading,
   StatusBadge,
   TextField,
+  ToastProvider,
 } from '@/design-system/components';
 import { useAppTheme, useThemePreference } from '@/design-system/theme/ThemeProvider';
 import type { ThemePreference } from '@/design-system/theme/theme';
@@ -40,7 +42,7 @@ import {
   type OperationStatus,
 } from '@/services/operations/operation-status';
 
-import { ChoiceGroup } from './ChoiceGroup';
+import { ComponentShowcaseSections } from './ComponentShowcaseSections';
 
 const TONES: readonly FeedbackTone[] = ['success', 'warning', 'error', 'info', 'neutral'];
 const URGENCIES: readonly OperationalUrgency[] = ['routine', 'elevated', 'urgent', 'immediate'];
@@ -58,7 +60,15 @@ type Props = {
  * synthetic, non-sensitive data. It holds no session, calls no backend and
  * is reachable only through the dev-only `/dev` route group.
  */
-export function DesignSystemShowcase({ latencyMs = 1200 }: Props) {
+export function DesignSystemShowcase(props: Props) {
+  return (
+    <ToastProvider>
+      <ShowcaseContent {...props} />
+    </ToastProvider>
+  );
+}
+
+function ShowcaseContent({ latencyMs = 1200 }: Props) {
   const theme = useAppTheme();
   const { colors, spacing } = theme;
   const { preference, setPreference } = useThemePreference();
@@ -129,13 +139,14 @@ export function DesignSystemShowcase({ latencyMs = 1200 }: Props) {
         <Text accessibilityRole="header" style={[theme.typography.title, { color: colors.brand.onStructural }]}>
           {t('common.appName')} · {t('showcase.title')}
         </Text>
-        <Text style={[theme.typography.caption, { color: colors.brand.onStructural }]}>P16.01</Text>
+        <Text style={[theme.typography.caption, { color: colors.brand.onStructural }]}>P16.01 · P16.02</Text>
       </View>
       <StatusBadge kind="feedback" tone="warning" label={t('showcase.synthetic')} testID="synthetic-banner" />
 
       <SectionHeading title={t('showcase.section.preferences')} />
       <Card>
-        <ChoiceGroup<ThemePreference>
+        <RadioGroup<ThemePreference>
+          layout="chips"
           label={t('theme.label')}
           testID="theme-choice"
           value={preference}
@@ -146,7 +157,8 @@ export function DesignSystemShowcase({ latencyMs = 1200 }: Props) {
             { value: 'dark', label: t('theme.dark') },
           ]}
         />
-        <ChoiceGroup<Locale>
+        <RadioGroup<Locale>
+          layout="chips"
           label={t('language.label')}
           testID="locale-choice"
           value={i18n.locale}
@@ -278,7 +290,8 @@ export function DesignSystemShowcase({ latencyMs = 1200 }: Props) {
 
       <SectionHeading title={t('showcase.section.access')} description={t('showcase.access.disclaimer')} />
       <Card>
-        <ChoiceGroup<SyntheticProfileId>
+        <RadioGroup<SyntheticProfileId>
+          layout="chips"
           label={t('showcase.access.fixture')}
           testID="profile-choice"
           value={profile}
@@ -336,6 +349,8 @@ export function DesignSystemShowcase({ latencyMs = 1200 }: Props) {
           {t('showcase.format.number', { value: i18n.formatNumber(12345.67) })}
         </AppText>
       </Card>
+
+      <ComponentShowcaseSections latencyMs={latencyMs} />
     </Screen>
   );
 }
