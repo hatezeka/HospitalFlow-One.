@@ -77,7 +77,7 @@
   {
     "name": "re-send reuses the same key and applies once",
     "ok": true,
-    "detail": "[\"fcfbbb94-f561-48b3-b8cf-5c734fda7bf2\",\"fcfbbb94-f561-48b3-b8cf-5c734fda7bf2\"]"
+    "detail": "[\"827cccfb-ff0e-4465-b31e-ad2563fba0e3\",\"827cccfb-ff0e-4465-b31e-ad2563fba0e3\"]"
   },
   {
     "name": "version conflict: nothing overwritten, no success shown",

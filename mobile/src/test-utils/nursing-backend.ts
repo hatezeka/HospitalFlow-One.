@@ -15,9 +15,26 @@
  *    same key + different body → 409 IDEMPOTENCY_CONFLICT;
  *  - acknowledgement is bound to the EXACT effective response id;
  *  - a NURSING_FOLLOW_UP_REQUIRED acknowledgement creates one follow-up task.
- * The DOCTOR side has no published contract (P08 unavailable). The `doctor`
- * helpers below SIMULATE what the backend would show after doctor actions so
- * that the nurse side can be exercised; they are not doctor UI evidence.
+ * DOCTOR side (P16.05, verified P11 package bae1b57): the 15 published
+ * `/doctors/*` operations are answered over HTTP following the P08 rules in
+ * docs/architecture/doctor-management-api.md @ bae1b57 — and only those:
+ *  - doctor commands check the DOCTOR task `version` → 409 EXPECTED_VERSION_CONFLICT;
+ *  - accept (OFFERED) → start → ONE initial response (final outcome) when no
+ *    response exists; a response before acceptance is masked (404);
+ *  - clarification creates an ADDITIONAL_INFORMATION_REQUIRED version and must
+ *    name the effective version when one exists; an amendment names the
+ *    EXPECTED effective version; both are refused while a clarification is
+ *    unanswered, and once a mandatory follow-up exists;
+ *  - complete requires the effective FINAL version to be acknowledged;
+ *  - reads are limited to the doctor's own review assignment (404 otherwise);
+ *    the inbox lists OFFERED/ACCEPTED, the history FINISHED, the response
+ *    history ACCEPTED/FINISHED; a revoked Care link masks everything (404);
+ *  - the follow-up task is FINISH_TO_START on the doctor task.
+ * Permission checks are made by the app under test (F-01/F-02 and per-operation
+ * gating); the mock does not evaluate permission codes, except that a caller
+ * without a doctor staff record gets 404 on `/doctors/me` as the contract says.
+ * The `doctor` helpers below remain for the P07-era nurse tests: they SIMULATE
+ * doctor effects directly in the state and are labelled as such there.
  */
 import { createApiClient, type ApiClient } from '@/services/api/client/api-client';
 
@@ -41,7 +58,23 @@ export const NUR = {
   asg1: '5e000000-0000-4000-8000-00000000a101',
   physician: '5e000000-0000-4000-8000-00000000a201',
   physician2: '5e000000-0000-4000-8000-00000000a202',
+  docDept: '5e000000-0000-4000-8000-00000000d301',
+  docSpec: '5e000000-0000-4000-8000-00000000d401',
 } as const;
+
+/** Every permission code a full doctor needs for the 15 P08 doctor operations. */
+export const DOCTOR_CODES = [
+  'encounter.read.assigned',
+  'patient.record.read.assigned',
+  'doctor.review.accept',
+  'doctor.review.execute',
+  'doctor.response.create',
+  'doctor.response.amend',
+  'doctor.clarification.request',
+  'workflow.task.accept',
+  'workflow.task.execute',
+  'clinical.coordination.history.read',
+] as const;
 
 /** Every permission code a full nurse needs for the P07 nursing + workflow operations. */
 export const NURSE_CODES = [
@@ -96,7 +129,10 @@ type Response = {
   clarification: { answer: string; recordedAt: string } | null;
   acknowledgedAt: string | null;
 };
+type DoctorAssignment = { assignmentId: string; staffId: string; status: 'OFFERED' | 'ACCEPTED' | 'FINISHED'; assignedAt: string; endedAt: string | null };
 type Review = {
+  /** The doctor's review assignment (created with the review over HTTP). */
+  doctorAssignment?: DoctorAssignment;
   reviewId: string;
   requestId: string;
   encounterId: string;
@@ -163,6 +199,17 @@ export function createNursingBackend(seed: { task?: Partial<Task>; physicians?: 
     reviews: new Map<string, Review>(),
     tasks,
     idempotency: new Map<string, { fingerprint: string; reply: Reply }>(),
+    /** The signed-in doctor (P08 reads are limited to the own staff record and review assignments). */
+    doctorSelf: {
+      present: true,
+      staffId: NUR.physician as string,
+      staffCode: 'DOC-0001',
+      careRevoked: false,
+      departments: [{ assignmentId: '5e000000-0000-4000-8000-00000000d311', departmentId: NUR.docDept, wardId: null as string | null, startedAt: '2026-01-05T07:00:00Z' }],
+      specializations: [{ assignmentId: '5e000000-0000-4000-8000-00000000d411', specializationId: NUR.docSpec, code: 'INTMED', name: 'Synthetic internal medicine', assignedAt: '2026-01-05T07:00:00Z' }],
+      /** Patients assigned to this doctor through Care (patient2 is not). */
+      patientIds: [NUR.patient1 as string],
+    },
   };
   const calls: SyntheticRequest[] = [];
   const faults: { match: (r: SyntheticRequest) => boolean; fault: Fault; once: boolean }[] = [];
@@ -181,6 +228,15 @@ export function createNursingBackend(seed: { task?: Partial<Task>; physicians?: 
     task.updatedAt = NOW;
   };
   const effective = (r: Review) => r.responses[r.responses.length - 1] ?? null;
+  /** Keeps the review's doctor task status and the doctor task itself in step. */
+  const setDoctorTask = (r: Review, status: string) => {
+    r.doctorTaskStatus = status;
+    const dt = tasks.get(r.doctorTaskId);
+    if (dt && dt.taskId !== r.nursingTaskId) {
+      dt.status = status;
+      bump(dt);
+    }
+  };
   const taskRow = (t: Task) => ({ ...t });
   const assignmentRow = (a: Assignment) => {
     const t = tasks.get(a.taskId)!;
@@ -235,6 +291,9 @@ export function createNursingBackend(seed: { task?: Partial<Task>; physicians?: 
       const t = tasks.get(m[2]);
       return command(t?.requestId === m[1] ? t : undefined, body.version, (task) => {
         if (task.status !== 'ACCEPTED') return error(409, 'BUSINESS_STATE_CONFLICT');
+        // FINISH_TO_START: a mandatory follow-up starts only after the doctor task is done.
+        const parent = [...state.reviews.values()].find((r) => r.followUp === task.taskId);
+        if (parent && parent.doctorTaskStatus !== 'COMPLETED' && parent.doctorTaskStatus !== 'VERIFIED') return error(409, 'BUSINESS_STATE_CONFLICT');
         task.status = 'IN_PROGRESS';
         bump(task);
         return resource({ taskId: task.taskId });
@@ -296,6 +355,7 @@ export function createNursingBackend(seed: { task?: Partial<Task>; physicians?: 
           reviewStatus: 'OPEN',
           responses: [],
           followUp: null,
+          doctorAssignment: { assignmentId: nextId('00da'), staffId: body.doctorStaffId as string, status: 'OFFERED', assignedAt: NOW, endedAt: null },
         });
         a.reviewId = reviewId;
         bump(task);
@@ -319,6 +379,17 @@ export function createNursingBackend(seed: { task?: Partial<Task>; physicians?: 
             const f: Task = { ...task, taskId: nextId('00f0'), taskCode: 'NURSING_FOLLOW_UP', status: 'ASSIGNED', version: 0, ownAssignmentId: nextId('00a0') };
             tasks.set(f.taskId, f);
             review.followUp = f.taskId;
+            state.assignments.push({
+              assignmentId: f.ownAssignmentId!,
+              requestId: f.requestId,
+              encounterId: review.encounterId,
+              taskId: f.taskId,
+              reviewId: null,
+              assignmentStatus: 'OFFERED',
+              requestStatus: 'OPEN',
+              assignedAt: NOW,
+              endedAt: null,
+            });
           }
         }
         bump(task);
@@ -338,6 +409,134 @@ export function createNursingBackend(seed: { task?: Partial<Task>; physicians?: 
         return resource({ reviewId: review.reviewId });
       });
     }
+    if ((m = /^\/doctors\/reviews\/([^/]+)\/(accept|start|complete|responses|clarifications|responses\/([^/]+)\/amend)$/.exec(rest))) {
+      const review = ownReview(m[1]);
+      if (!review) return error(404, 'RESOURCE_NOT_FOUND');
+      const da = review.doctorAssignment!;
+      const op = m[3] ? 'amend' : m[2];
+      // A response or execution before acceptance is outside the doctor's accepted assignment: masked.
+      if (op !== 'accept' && da.status !== 'ACCEPTED') return error(404, 'RESOURCE_NOT_FOUND');
+      return command(tasks.get(review.doctorTaskId), body.version, (dt) => {
+        const eff = effective(review);
+        const openClarification = eff?.outcome === 'ADDITIONAL_INFORMATION_REQUIRED' && !eff.clarification;
+        const final = (o: unknown) => o === 'REVIEW_COMPLETED' || o === 'NURSING_FOLLOW_UP_REQUIRED';
+        const append = (outcome: string) => {
+          const response: Response = { responseId: nextId('00ab'), ordinal: review.responses.length + 1, outcome, submittedAt: NOW, clarification: null, acknowledgedAt: null };
+          review.responses.push(response);
+          bump(dt);
+          return resource({ responseId: response.responseId });
+        };
+        switch (op) {
+          case 'accept':
+            if (da.status !== 'OFFERED' || dt.status !== 'ASSIGNED') return error(409, 'BUSINESS_STATE_CONFLICT');
+            da.status = 'ACCEPTED';
+            setDoctorTask(review, 'ACCEPTED');
+            return resource({ assignmentId: da.assignmentId });
+          case 'start':
+            if (dt.status !== 'ACCEPTED') return error(409, 'BUSINESS_STATE_CONFLICT');
+            setDoctorTask(review, 'IN_PROGRESS');
+            return resource({ taskId: dt.taskId });
+          case 'complete':
+            if (dt.status !== 'IN_PROGRESS' || !eff || !final(eff.outcome) || !eff.acknowledgedAt) return error(409, 'BUSINESS_STATE_CONFLICT');
+            setDoctorTask(review, 'COMPLETED');
+            da.status = 'FINISHED';
+            da.endedAt = NOW;
+            return resource({ taskId: dt.taskId });
+          case 'responses':
+            if (!final(body.outcome)) return error(400, 'REQUEST_VALIDATION_FAILED');
+            if (dt.status !== 'IN_PROGRESS' || eff) return error(409, 'BUSINESS_STATE_CONFLICT');
+            return append(body.outcome as string);
+          case 'amend':
+            if (!final(body.outcome)) return error(400, 'REQUEST_VALIDATION_FAILED');
+            if (!eff || eff.responseId !== m![3]) return error(409, 'EXPECTED_VERSION_CONFLICT');
+            if (dt.status !== 'IN_PROGRESS' || openClarification || review.followUp) return error(409, 'BUSINESS_STATE_CONFLICT');
+            return append(body.outcome as string);
+          default: {
+            // clarifications
+            const named = body.effectiveResponseId ?? null;
+            if ((eff?.responseId ?? null) !== named) return error(409, 'EXPECTED_VERSION_CONFLICT');
+            if (dt.status !== 'IN_PROGRESS' || openClarification || review.followUp) return error(409, 'BUSINESS_STATE_CONFLICT');
+            return append('ADDITIONAL_INFORMATION_REQUIRED');
+          }
+        }
+      });
+    }
+    return error(404, 'ROUTE_NOT_FOUND');
+  }
+
+  /** The review if it is assigned to the signed-in doctor (any assignment status) and Care is active. */
+  function ownReview(reviewId: string): Review | undefined {
+    const r = state.reviews.get(reviewId);
+    return r && !state.doctorSelf.careRevoked && r.doctorAssignment?.staffId === state.doctorSelf.staffId ? r : undefined;
+  }
+  const doctorRow = (r: Review) => {
+    const dt = tasks.get(r.doctorTaskId)!;
+    const da = r.doctorAssignment!;
+    return {
+      reviewId: r.reviewId,
+      requestId: r.requestId,
+      encounterId: r.encounterId,
+      doctorTaskId: r.doctorTaskId,
+      taskVersion: dt.version,
+      taskStatus: dt.status,
+      assignmentId: da.assignmentId,
+      assignmentStatus: da.status,
+      assignedAt: da.assignedAt,
+      endedAt: da.endedAt,
+      reviewStatus: r.reviewStatus,
+    };
+  };
+  /** The detail the doctor may see: coordination state only, never the patient's private description. */
+  const doctorDetail = (r: Review) => {
+    const dt = tasks.get(r.doctorTaskId)!;
+    const da = r.doctorAssignment!;
+    const f = r.followUp ? tasks.get(r.followUp)! : null;
+    return {
+      reviewId: r.reviewId,
+      requestId: r.requestId,
+      encounterId: r.encounterId,
+      nursingTaskId: r.nursingTaskId,
+      doctorTaskId: r.doctorTaskId,
+      taskVersion: dt.version,
+      taskStatus: dt.status,
+      assignmentId: da.assignmentId,
+      assignmentStatus: da.status,
+      reviewStatus: r.reviewStatus,
+      response: effective(r),
+      followUp: f ? { taskId: f.taskId, status: f.status, version: f.version } : null,
+    };
+  };
+
+  function doctorRead(rest: string, query: URLSearchParams): Reply | undefined {
+    const me = state.doctorSelf;
+    if (!rest.startsWith('/doctors/')) return undefined;
+    if (!me.present) return error(404, 'RESOURCE_NOT_FOUND');
+    if (rest === '/doctors/me') return resource({ staffId: me.staffId, staffCode: me.staffCode, role: 'DOCTOR' });
+    if (rest === '/doctors/me/departments') return page(me.departments, query);
+    if (rest === '/doctors/me/specializations') return page(me.specializations, query);
+    const assigned = me.careRevoked ? [] : state.patients.filter((p) => me.patientIds.includes(p.patientId));
+    if (rest === '/doctors/patients') {
+      const rows = assigned.filter((p) => (!query.get('recordCode') || p.recordCode === query.get('recordCode')) && (!query.get('identityStatus') || p.identityStatus === query.get('identityStatus')));
+      return page(rows, query);
+    }
+    let m = /^\/doctors\/patients\/([^/]+)\/encounters$/.exec(rest);
+    if (m) {
+      if (!assigned.some((p) => p.patientId === m![1])) return error(404, 'RESOURCE_NOT_FOUND');
+      const rows = state.encounters.filter((e) => e.patientId === m![1] && (!query.get('status') || e.status === query.get('status')) && (!query.get('type') || e.type === query.get('type')));
+      return page(rows, query);
+    }
+    const mine = [...state.reviews.values()].filter((r) => ownReview(r.reviewId));
+    if (rest === '/doctors/reviews') return page(mine.filter((r) => r.doctorAssignment!.status !== 'FINISHED').map(doctorRow), query);
+    if (rest === '/doctors/reviews/history') return page(mine.filter((r) => r.doctorAssignment!.status === 'FINISHED').map(doctorRow), query);
+    m = /^\/doctors\/reviews\/([^/]+)(\/responses)?$/.exec(rest);
+    if (m) {
+      const r = ownReview(m[1]);
+      if (!r) return error(404, 'RESOURCE_NOT_FOUND');
+      if (!m[2]) return resource(doctorDetail(r));
+      if (r.doctorAssignment!.status === 'OFFERED') return error(404, 'RESOURCE_NOT_FOUND');
+      const eff = effective(r);
+      return page([...r.responses].reverse().map((x) => ({ ...x, effective: x === eff })), query);
+    }
     return error(404, 'ROUTE_NOT_FOUND');
   }
 
@@ -356,6 +555,8 @@ export function createNursingBackend(seed: { task?: Partial<Task>; physicians?: 
       return reply;
     }
     if (method !== 'GET') return error(405, 'METHOD_NOT_ALLOWED');
+    const doctorReply = doctorRead(rest, query);
+    if (doctorReply) return doctorReply;
     if (rest === '/nursing/me') return resource(state.context);
     if (rest === '/nursing/me/departments') return page(state.departments, query);
     if (rest === '/nursing/patients') return page(state.patients, query);
@@ -417,7 +618,9 @@ export function createNursingBackend(seed: { task?: Partial<Task>; physicians?: 
   /** SIMULATED doctor side (no published doctor contract). */
   const doctor = {
     accept(reviewId: string) {
-      state.reviews.get(reviewId)!.doctorTaskStatus = 'IN_PROGRESS';
+      const r = state.reviews.get(reviewId)!;
+      if (r.doctorAssignment) r.doctorAssignment.status = 'ACCEPTED';
+      setDoctorTask(r, 'IN_PROGRESS');
     },
     /** Submits a new response version (the first, or an amendment with ordinal + 1). */
     respond(reviewId: string, outcome: 'REVIEW_COMPLETED' | 'ADDITIONAL_INFORMATION_REQUIRED' | 'NURSING_FOLLOW_UP_REQUIRED') {
@@ -427,7 +630,9 @@ export function createNursingBackend(seed: { task?: Partial<Task>; physicians?: 
       return response.responseId;
     },
     complete(reviewId: string) {
-      state.reviews.get(reviewId)!.doctorTaskStatus = 'COMPLETED';
+      const r = state.reviews.get(reviewId)!;
+      if (r.doctorAssignment) r.doctorAssignment.status = 'FINISHED';
+      setDoctorTask(r, 'COMPLETED');
     },
   };
 

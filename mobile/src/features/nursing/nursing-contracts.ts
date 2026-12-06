@@ -10,18 +10,12 @@
  * Enumerated values are accepted as bounded upper-case tokens so a value
  * added by a newer backend is presented as "unknown", never as a known state.
  */
-import { isInstant, type Instant } from '@/design-system/components/forms/date-time-values';
-import { isBackendUuid } from '@/services/api/contracts';
+import type { Instant } from '@/design-system/components/forms/date-time-values';
 import type { OperationId } from '@/services/api/generated/openapi.generated';
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const isToken = (v: unknown): v is string => typeof v === 'string' && /^[A-Z][A-Z_]{0,39}$/.test(v);
-const isNullableInstant = (v: unknown): v is Instant | null => v === null || isInstant(v);
-const isNullableUuid = (v: unknown): v is string | null => v === null || isBackendUuid(v);
-/** Published task / resource version: integer 0..2147483647. */
-export const VERSION_MAX = 2147483647;
-export const isVersion = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= VERSION_MAX;
-const isOrdinal = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v);
+import { idOf, isBackendUuid, isInstant, isNullableInstant, isNullableUuid, isObject, isOrdinal, isToken, isVersion } from '../care/contract-guards';
+
+export { isVersion, VERSION_MAX } from '../care/contract-guards';
 
 // ---------------------------------------------------------------- records
 
@@ -193,7 +187,8 @@ export function toCareTeamMember(v: unknown): CareTeamMember | null {
   return { encounterId: v.encounterId as string, staffId: v.staffId as string, kind: v.kind, assignmentId: v.assignmentId as string, startedAt: v.startedAt, endedAt: v.endedAt };
 }
 
-function toDoctorResponse(v: unknown): DoctorResponse | null | undefined {
+/** The effective response of a review (`null` = none yet; `undefined` = malformed). Shared with the Doctor workspace. */
+export function toDoctorResponse(v: unknown): DoctorResponse | null | undefined {
   if (v === null) return null;
   if (!isObject(v) || !isBackendUuid(v.responseId) || !isOrdinal(v.ordinal) || !isToken(v.outcome) || !isInstant(v.submittedAt)) return undefined;
   if (!isNullableInstant(v.acknowledgedAt)) return undefined;
@@ -231,7 +226,6 @@ export function toDoctorReview(v: unknown): DoctorReview | null {
   };
 }
 
-const idOf = (field: string) => (v: unknown): string | null => (isObject(v) && isBackendUuid(v[field]) ? (v[field] as string) : null);
 export const toTaskIdResult = idOf('taskId');
 export const toAssignmentIdResult = idOf('assignmentId');
 export const toEscalationIdResult = idOf('escalationId');

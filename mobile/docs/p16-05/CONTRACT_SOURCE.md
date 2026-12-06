@@ -1,34 +1,49 @@
-# P16.05 — Contract provenance and Doctor boundary
+# P16.05 — Contract provenance and synchronization
 
-## Contract used: P07 (unchanged since P16.03)
+## Source package (owner-supplied; see decision record D-01)
 
 | Item | Value |
 |---|---|
-| Checkpoint | `974448236df38211f291b32618c1d18f4d2878e2` — `chore(checkpoint): capture validated HospitalFlow One P07 backend` (`feature/hospitalflow-one-architecture`) |
-| `docs/architecture/openapi.json` | SHA-256 `ad2f634c5d5f983ad70a3d4f4990755c7f8b52d58fda821681a37c9a26b280e4` — 76 operations (same bytes in the working tree and in `git show 9744482:…`) |
-| `docs/architecture/clinical-coordination.md` | SHA-256 `7af8f864fa541391a848a4735a7db083fa6f955ae6a60a5f44eef91093c3f2ea` (coordination rules used below; identical to 9744482) |
-| `mobile/src/services/api/generated/openapi.generated.ts` | SHA-256 `2a6e71a79ff86b52cd38804659064f405b5c5424637d9b00cfde754a4a64d90e`; `npm run api:check` exit 0 |
-| `mobile/src/access/permission-codes.generated.ts` | SHA-256 `3eef796a6c580ba04529cbf75cddbd3f94f4e138ede5cbe640dce72f236e3e6a`; 340 codes; `npm run contracts:check` exit 0 |
-| `mobile/src/services/api/error-codes.generated.ts` | SHA-256 `a700f2988f164b471fc7ba23eec1f76a42277c3e7372380e91dfb1f4a4bda11e`; 46 codes |
-| Local `docs/architecture` + `backend` vs P07 | `git diff --quiet 9744482 -- docs/architecture backend` → identical |
+| Archive | `HospitalFlow-One-P11-Contracts-bae1b574.zip`, SHA-256 `d061914be05e0007fd4dc87a4e59932554c3ebf320d68cb6940c3b0dc9b4e63a`. **Matches** the expected value, checked before extraction. Extracted into an empty scratch directory and read as data |
+| Manifest | `CONTRACT_MANIFEST.json`, SHA-256 `c86701f056ebcfa6b9050a8e617b646bbd69fa78b66d387f285e057322c82c5b`. Source commit `bae1b57412fbb35da5850972f1ff562ad0b38879`, parent `974448236df3…` (P07), branch `feature/hospitalflow-one-architecture` |
+| Checksums | All **19** files listed in the package checksum file verified |
+| Inventory (manifest, confirmed against the OpenAPI) | OpenAPI 3.1.2; **218** HTTP operations; 190 paths; **340** permission codes; **46** frontend API error codes |
+| `docs/architecture/doctor-management-api.md` | SHA-256 `d1854678f7c35a2a27a132869ef517e42b0c8e3348598bed5534ca884a52fe5d` (manifest artifact 10). This is the P08 lifecycle the Doctor screens follow |
+| GitHub publication | **Not published.** `git ls-remote origin` (2026-12-06): architecture is still `974448236df3…`. The manifest and the pin record `PENDING_NETWORK`. No independent GitHub verification of `bae1b57` was possible or is claimed |
 
-No generated file was regenerated or edited in P16.05.
+No backend contract was reconstructed. No backend file, migration or branch was modified, merged or copied into mobile, apart from the two **contract inputs** below, which are pinned verbatim.
 
-## Synchronization check (read-only, 2026-12-06)
+## Pinned inputs (`mobile/contracts/source/`)
 
-`git ls-remote origin` (read-only):
-
-| Ref | Commit |
+| File | SHA-256 |
 |---|---|
-| `feature/hospitalflow-one-architecture` | `974448236df3…` (P07 — unchanged) |
-| `feature/hospitalflow-one-frontend` | `c053695fac2a…` (P16.04 publication) |
-| `feature/hospitalflow-one-independent-qa` | `a48d73fe6185…` |
-| `feature/hospitalflow-one-rbac-laptop` | `91795baab44b…` |
-| `master` / `HEAD` | `97a362a0b526…` |
+| `SOURCE.json` (pin: commit, package hashes, inventory, input hashes) | `d5e46248ac1b6619db90e4da4e5917becb0ce62f2c09c94d9fd6446c1f78b961` |
+| `docs/architecture/openapi.json` (3 938 111 bytes; git blob `788bda1a…`) | `781db9914ce426e87e3e3c1ed04abc622ca647f98697d53579ba62f0653a85a5` |
+| `backend/src/modules/authorization/permission-codes.generated.ts` (git blob `73fe57a4…`) | `1fa977d85fd368425b1dda30265f92d64f47a91a6fa408c9740b516cc3a0b290` |
 
-The P11 checkpoint `bae1b57…` (which contains P08 Doctor Management) is **not published**. A fetch of the object fails with "not our ref", and the GitHub commits API answers 422. Neither the architecture nor the QA branch carries a different OpenAPI: `git show a48d73f:docs/architecture/openapi.json | sha256sum` gives `ad2f634c…`. **No synchronization was performed.** Nothing was merged, copied or modified outside `mobile/`.
+- `scripts/import-contract-package.mjs` writes the pin from a verified package; it refuses a hash mismatch.
+- `scripts/contract-source.mjs` re-verifies the pin on **every** run of `api:generate`, `api:check`, `contracts:sync` and `contracts:check`. A changed byte fails the check.
 
-## Operations used by the Nurse workspace (all P07, all verified in the generated client)
+## Generated mobile files
+
+| File | P07 (partial checkpoint) | P11 (now) |
+|---|---|---|
+| `src/services/api/generated/openapi.generated.ts` | `2a6e71a7…` (76 ops) | `acc193e93fad20104658af8a97cffd53130e7dab574eb391d2011f4caf96e6b8` (218 ops) |
+| `src/access/permission-codes.generated.ts` | `3eef796a…` | `6767a518411ec4f448d8cc3deac472aa72b7da56595c35a9b16e4917ad576bbc` (340 codes) |
+| `src/services/api/error-codes.generated.ts` | `a700f298…` | `7930b1af375012e1ac3fee208330d3701f8950b71e27027bcac0e004182585ed` (46 codes) |
+
+They were regenerated by the generators, never edited by hand. Results: `npm run contracts:check` exit 0 ("source: mobile/contracts/source (backend commit bae1b57…); permission codes: 340; API error codes: 46"); `npm run api:check` exit 0 ("218 operations, SHA-256 781db991…").
+
+## P07 → P11 compatibility
+
+Checked by comparing `git show 9744482:docs/architecture/openapi.json` with the pinned P11 document:
+
+- P11 is a **superset**: all 76 P07 operations are present, and 142 are added.
+- For each of the 76, the method and path, `x-authorization`, `requestBody` and `responses` objects are **byte-identical** after key sorting (0 differences). Referenced component schemas are covered by the generated-client check and by the full test suite.
+- Permission codes: 340 in both; error codes: 46 in both.
+- Consequence: the Nurse and Patient workspaces needed **no change** for the synchronization. All 21 nurse operations and the patient operations were revalidated by the full gate.
+
+## Operations used by the Nurse workspace (P07 operations, unchanged in P11)
 
 See [SCREEN_OPERATION_MAPPING.md](SCREEN_OPERATION_MAPPING.md) for the per-screen use. The keys are the ones in `NURSING_OPERATIONS` (`src/features/nursing/nursing-contracts.ts`).
 
@@ -58,32 +73,34 @@ See [SCREEN_OPERATION_MAPPING.md](SCREEN_OPERATION_MAPPING.md) for the per-scree
 
 All POST operations declare `idempotencyKey: true` and a `version` body field in P07. The app sends both, and never sends anything else.
 
-## Doctor boundary (MOB-CARE-09..13): BLOCKED
+## Operations used by the Doctor workspace (P11 / P08)
 
-The only P07 operations whose identifiers mention a doctor are the five **nurse-side** `/nursing/*` operations above. The contract has no `/doctor*` path, and none of the following:
+Keys are those in `DOCTOR_OPERATIONS` (`src/features/doctor/doctor-contracts.ts`). Paths are relative to `/api/v1/hospitals`. Each POST is declared idempotent in the generated contract and carries the doctor task `version`; the unit test "Doctor workspace contract" checks that all 15 are published, permission-protected and (for commands) idempotent.
 
-- a doctor profile, departments or specializations;
-- doctor patient or encounter views;
-- a review inbox or review detail for the doctor;
-- an accept, start or complete action on a review;
-- response submission, clarification request or amendment.
+| Key | Operation | Method | Path | Permission requirements (contract) | Criterion |
+|---|---|---|---|---|---|
+| context | `readOwnDoctorContext` | GET | `/doctors/me` | ALL(encounter.read.assigned) | 09 |
+| departments | `listOwnDoctorDepartmentAssignments` | GET | `/doctors/me/departments` | ALL(encounter.read.assigned) | 09 |
+| specializations | `listOwnDoctorSpecializations` | GET | `/doctors/me/specializations` | ALL(encounter.read.assigned) | 09 |
+| patients | `listDoctorAssignedPatients` | GET | `/doctors/patients` | ALL(patient.record.read.assigned, encounter.read.assigned) | 10 |
+| patientEncounters | `listDoctorAssignedPatientEncounters` | GET | `/doctors/patients/{patientId}/encounters` | ALL(patient.record.read.assigned, encounter.read.assigned) | 10 |
+| inbox | `listOwnDoctorReviewInbox` | GET | `/doctors/reviews` | ALL(encounter.read.assigned, doctor.review.accept, doctor.review.execute) | 11 |
+| history | `listOwnDoctorReviewHistory` | GET | `/doctors/reviews/history` | ALL(encounter.read.assigned, doctor.review.accept, doctor.review.execute, clinical.coordination.history.read) | 11 |
+| review | `readOwnDoctorReview` | GET | `/doctors/reviews/{reviewId}` | same as history | 11 |
+| responses | `listOwnDoctorReviewResponses` | GET | `/doctors/reviews/{reviewId}/responses` | same as history | 11 / 13 |
+| accept | `acceptOwnDoctorReview` | POST | `/doctors/reviews/{reviewId}/accept` | ALL(encounter.read.assigned, doctor.review.accept, workflow.task.accept) | 12 |
+| start | `startOwnDoctorReview` | POST | `/doctors/reviews/{reviewId}/start` | ALL(encounter.read.assigned, doctor.review.execute, workflow.task.execute) | 12 |
+| complete | `completeOwnDoctorReview` | POST | `/doctors/reviews/{reviewId}/complete` | ALL(encounter.read.assigned, doctor.review.execute, workflow.task.execute) | 12 |
+| submit | `submitOwnDoctorReviewResponse` | POST | `/doctors/reviews/{reviewId}/responses` | ALL(encounter.read.assigned, doctor.review.execute, doctor.response.create) | 13 |
+| amend | `amendOwnDoctorReviewResponse` | POST | `/doctors/reviews/{reviewId}/responses/{responseId}/amend` | ALL(encounter.read.assigned, doctor.review.execute, doctor.response.amend) | 13 |
+| clarify | `requestOwnDoctorReviewClarification` | POST | `/doctors/reviews/{reviewId}/clarifications` | ALL(encounter.read.assigned, doctor.review.execute, doctor.clarification.request) | 13 |
 
-`src/features/doctor/doctor-boundary.ts`:
-
-- lists the 14 capabilities that the Doctor workspace needs (`DOCTOR_CAPABILITIES`, mapped to MOB-CARE-09..13);
-- derives `publishedDoctorOperations()` from the generated contract, which returns `[]` for P07;
-- reports `doctorBoundaryStatus()` = `blocked / contractUnavailable`.
-
-The status is never inferred from permission codes, even though P07's permission catalogue contains doctor-sounding codes.
-
-The P16.01 registry keeps "doctor" as a deferred, non-navigable area. **No doctor endpoint, schema, permission or response was created.**
-
-In the synthetic coordination test (scenario I), the doctor's steps are performed by the *mock* (`nursing.doctor.accept / respond / complete`) and are labelled SIMULATED.
+The 15 operations are exactly the 15 listed under `doctorManagement.operations` in the manifest. There is **no doctor reject operation**, so none is offered. The P16.05 partial checkpoint's `doctor-boundary.ts` (which recorded the absence of these operations) is removed, together with its 3 tests; see [TEST_EVIDENCE.md](TEST_EVIDENCE.md#test-inventory).
 
 ## Values the contract does not publish
 
 | Value | Consequence |
 |---|---|
-| Hospital IANA time zone | Instants are shown in **UTC, with an explicit "UTC" label**. The device time zone is never substituted. P16.04 had labelled device-zone times; this is corrected in P16.05 (`useInstantText`). |
+| Hospital IANA time zone | P11 still publishes none. Instants are shown in **UTC, with an explicit "UTC" label**. The device time zone is never substituted. P16.04 had labelled device-zone times; this is corrected in P16.05 (`useInstantText`). |
 | Staff, department, ward and patient names | Only staff codes, record codes and short identifier references (last 8 hex) are shown, with a caption that names are not yet published. |
-| Clinical content of a doctor response | Not in P07. Only the structured outcome is shown; no diagnosis, order or treatment is shown. |
+| Clinical content of a doctor response | Not in P07 or P11. Only the structured outcome is shown; no diagnosis, order or treatment is shown. |

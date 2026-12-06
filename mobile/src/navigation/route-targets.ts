@@ -39,6 +39,11 @@ export function isResumablePath(path: string): boolean {
     // Nurse workspace (P16.05): fixed screens and one UUID segment. Query
     // strings (e.g. a record-code hint) are never remembered.
     /^\/nursing(\/(tasks|patients|history))?$/.test(path) ||
-    new RegExp(`^/nursing/(tasks|patients|reviews)/${uuid}$`).test(path)
+    new RegExp(`^/nursing/(tasks|patients|reviews)/${uuid}$`).test(path) ||
+    // Doctor workspace (P16.05): fixed screens and one UUID segment (plus the
+    // response versions of one review).
+    /^\/doctor(\/(patients|reviews|reviews\/history))?$/.test(path) ||
+    new RegExp(`^/doctor/(patients|reviews)/${uuid}$`).test(path) ||
+    new RegExp(`^/doctor/reviews/${uuid}/responses$`).test(path)
   );
 }

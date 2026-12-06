@@ -1,0 +1,162 @@
+[
+  {
+    "name": "chooser offers the Doctor workspace to a doctor and not Nursing (F-02)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "home: staff code, role, department reference and published specialization name",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "dates are 24-hour Albanian with an explicit UTC label",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "patients: only the assigned patient is listed",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "a malformed record code is refused locally and never sent",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "the exact record code filter is sent to the server",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "encounter type filter is sent to the server",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "review detail never shows the patient’s private description",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "submit is disabled until an outcome is explicitly chosen",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "while the clarification is open no amendment or completion is offered",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "completion is not offered before the nurse acknowledges the final version",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "with a mandatory follow-up no further amendment is offered",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "\"completed\" only after the authoritative response",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "commands: accept, start, clarifications, amend (of the effective version), complete",
+    "ok": true,
+    "detail": "[\"accept\",\"start\",\"clarifications\",\"responses/5e000000-0000-4000-8000-0000000000a1/amend\",\"complete\"]"
+  },
+  {
+    "name": "each command: own Idempotency-Key and the current doctor task version",
+    "ok": true,
+    "detail": "0,1,2,3,4"
+  },
+  {
+    "name": "the clarification named no effective version (none existed)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "every doctor call carries Bearer, X-Hospital-Id and request id",
+    "ok": true,
+    "detail": "22"
+  },
+  {
+    "name": "no doctor or clinical value in browser storage",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no request to any non-synthetic external host",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "unknown outcome: no automatic retry; other steps locked",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "the dialog itself reports the unknown outcome and offers a state check",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "re-send reuses the same key and applies once",
+    "ok": true,
+    "detail": "[\"dbd6e06a-92b5-4e6a-b065-801d0d41f29a\",\"dbd6e06a-92b5-4e6a-b065-801d0d41f29a\"]"
+  },
+  {
+    "name": "stale amendment refused; nothing shown as sent",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "refresh shows the newer version; completion still not offered",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "F-02: a nurse is not offered the Doctor workspace",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "F-02: a nurse’s deep link to the doctor inbox is denied without a doctor request",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "F-01: a patient-only deep link to a doctor review is denied without a doctor request",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no horizontal overflow at 320 px on the review detail",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "every visible button is at least 44×44 px",
+    "ok": true,
+    "detail": "0"
+  },
+  {
+    "name": "coordination: the doctor review screen never shows the nurse-visible private description",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "coordination: an obsolete acknowledgement is refused",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "coordination: every step app-driven, each command with its own key and a version",
+    "ok": true,
+    "detail": "nurse accepts and starts (app) | nurse requests a doctor review (app) | doctor accepts, starts and responds (app) | obsolete acknowledgement refused (app) | nurse acknowledges the exact effective version (app) | doctor completes after acknowledgement (app) | nurse resolves and completes (app)"
+  }
+]

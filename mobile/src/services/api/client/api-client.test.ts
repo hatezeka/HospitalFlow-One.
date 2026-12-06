@@ -58,10 +58,10 @@ const headersOf = (r: Recorded) => r.init.headers as Record<string, string>;
 const anyBody = (_: unknown): _ is never => true;
 
 describe('generated contract', () => {
-  it('exposes exactly the 76 published operations of the pinned OpenAPI document', () => {
-    expect(OPERATION_COUNT).toBe(76);
-    expect(Object.keys(OPERATIONS)).toHaveLength(76);
-    expect(API_CONTRACT_SHA256).toBe('ad2f634c5d5f983ad70a3d4f4990755c7f8b52d58fda821681a37c9a26b280e4');
+  it('exposes exactly the 218 published operations of the pinned OpenAPI document (P11 bae1b57, verified package)', () => {
+    expect(OPERATION_COUNT).toBe(218);
+    expect(Object.keys(OPERATIONS)).toHaveLength(218);
+    expect(API_CONTRACT_SHA256).toBe('781db9914ce426e87e3e3c1ed04abc622ca647f98697d53579ba62f0653a85a5');
     expect(OPERATIONS.getOwnIdentity).toMatchObject({ method: 'GET', path: '/auth/me', hospitalContext: false });
     expect(OPERATIONS.listOwnEffectivePermissions).toMatchObject({ path: '/hospitals/permissions', hospitalContext: true });
   });

@@ -4,30 +4,31 @@ P16.06 has **not** been started. It requires explicit authorization.
 
 ## Preconditions
 
-1. **Authorization to commit and push P16.05.** It is currently uncommitted on `feature/hospitalflow-one-frontend`, on top of `c053695`. The commit must stage the explicit paths listed in TEST_EVIDENCE.md › Isolation. Do not use `git add .` or `-A`, and never include env files, exports, coverage or caches.
-2. **Doctor Management contract.** Publish P11 (`bae1b57…`, containing P08), then verify its OpenAPI SHA-256 and run `npm run api:generate` followed by `contracts:check` and `api:check`.
-   - `publishedDoctorOperations()` will then return the `/doctor*` operations, and `doctorBoundaryStatus()` becomes `contractAvailable`.
-   - Implement MOB-CARE-09..13 against them, then complete MOB-CARE-15 by replacing the SIMULATED steps with real Doctor workspace steps.
-   - Until then P16.05 stays PARTIAL / BLOCKED.
+1. **Authorization to commit and push the completed P16.05** (P11 synchronization and the Doctor workspace). It is uncommitted on `feature/hospitalflow-one-frontend`, on top of `3fd62fc`.
+   - Stage explicit paths only (see TEST_EVIDENCE.md › Isolation), including the deletion of `src/features/doctor/doctor-boundary.ts`.
+   - Never `git add .` or `-A`; never env files, exports, coverage, `node_modules` or caches.
+2. **Publication of the P11 source commit `bae1b57…`** on GitHub (backend owners). Then re-run `npm run contracts:check` and `npm run api:check`: the pin must still verify, and `SOURCE.json` `publication` can be updated from `PENDING_NETWORK` with a fresh `import-contract-package.mjs` run. Until then decision record D-01 stays in force.
 
 ## Open items carried forward
 
 | Item | Where |
 |---|---|
 | Hospital IANA time zone | When published, `useInstantText` applies it (the code path exists and is unit-tested) |
-| Names of staff, departments and patients | Replace the short references once published; keep the "not published" caption until then |
-| Audience metadata on operations | Would allow lifting the F-01 fail-closed limitation for professionals whose codes are all patient-shared |
-| Workflow and Care records workspaces | Still P16.03 shells |
+| Staff, department and patient names | Replace the short references once published |
+| Audience metadata on operations | Would lift the fail-closed limitation of F-01 / F-02 |
+| Workflow and Care records workspaces; deferred P11 areas (appointments, cleaning, ambulance, …) | `DEFERRED_CONTRACT_AREAS` in `workspace-catalog.ts` |
 | Device, screen-reader and native-speaker validation; real backend and real Supabase | None performed |
-| Branch coverage | 90.28 %; nursing projection defensive branches |
+| `use-doctor-nav.ts` coverage (66.7 % statements) | Router callbacks counted only partly |
 
 ## Reusable building blocks
 
 | Block | Location |
 |---|---|
 | Idempotent command model | `src/services/operations/use-idempotent-command.ts` |
-| Action runner with confirmation, unknown outcome, re-send and conflict | `ActionRunner` in `NursingShared.tsx` |
+| Command runner with confirmation, unknown outcome, re-send, conflict and state check | `src/features/care/CommandRunner.tsx` (used by `ActionRunner` and `DoctorActionRunner`) |
+| Contract guards | `src/features/care/contract-guards.ts` |
 | Typed call helpers | `src/features/care/api-helpers.ts`: `mapResource`, `pageOf`, `pageQuery`, `ApiPageError` |
+| Pinned contract source and its verification | `contracts/source/`, `scripts/contract-source.mjs`, `scripts/import-contract-package.mjs` |
+| Contract-derived workspace entry (F-01, F-02) | `canEnterWorkspace` in `workspace-catalog.ts` |
 | Deterministic time | `useInstantText`, `formatInstantInZone`, `wallClockIn` |
-| Contract-derived workspace entry | `canEnterWorkspace` in `workspace-catalog.ts` |
-| Labelled mock backend | `src/test-utils/nursing-backend.ts` (test-only; absent from the release bundles) |
+| Labelled mock backend (P07 nurse and P08 doctor) | `src/test-utils/nursing-backend.ts` (test-only; absent from the release bundles) |

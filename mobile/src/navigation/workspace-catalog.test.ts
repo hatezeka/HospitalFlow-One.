@@ -5,8 +5,11 @@ import { OPERATIONS, type OperationId } from '@/services/api/generated/openapi.g
 import { failureFeedback } from './api-feedback';
 import { canPresentOperation, satisfiesRequirements } from './operation-access';
 import { isResumablePath, routeGroupFor } from './route-targets';
+import { FEATURE_REGISTRY } from '@/features/feature-registry';
+
 import {
   canEnterWorkspace,
+  DEFERRED_CONTRACT_AREAS,
   deferredFeatures,
   isWorkspaceId,
   PATIENT_SELF_SERVICE_CODES,
@@ -22,8 +25,10 @@ const perms = (...codes: string[]) => parseEffectivePermissions(H, { permissions
 const ids = (list: { id: string }[]) => list.map((w) => w.id);
 
 describe('workspace catalog is derived from the published contract', () => {
-  it('assigns every permission-protected operation to exactly one workspace and invents none', () => {
-    const assigned = WORKSPACES.flatMap((w) => w.operations);
+  it('assigns every permission-protected operation to exactly one workspace or deferred contract area and invents none', () => {
+    const inWorkspaces = WORKSPACES.flatMap((w) => w.operations);
+    const deferred = DEFERRED_CONTRACT_AREAS.flatMap((a) => a.operations);
+    const assigned = [...inWorkspaces, ...deferred];
     expect(new Set(assigned).size).toBe(assigned.length);
     const protectedOps = (Object.keys(OPERATIONS) as OperationId[]).filter(
       (id) => OPERATIONS[id].authorization?.boundary === 'permission-protected',
@@ -32,6 +37,26 @@ describe('workspace catalog is derived from the published contract', () => {
     for (const id of assigned) expect(OPERATIONS[id]).toBeDefined();
     expect(workspaceById('patient').operations.every((id) => OPERATIONS[id].path.includes('/patients/me'))).toBe(true);
     expect(workspaceById('careRecords').operations.some((id) => OPERATIONS[id].path.includes('/patients/me'))).toBe(false);
+    expect(workspaceById('doctor').operations.every((id) => OPERATIONS[id].path.startsWith('/api/v1/hospitals/doctors/'))).toBe(true);
+  });
+
+  it('defers published P09–P11 contract areas to their later packages and never offers them (P11 sync, P16.05)', () => {
+    expect(workspaceById('doctor').operations).toHaveLength(15);
+    for (const area of DEFERRED_CONTRACT_AREAS) {
+      expect(area.operations.length).toBeGreaterThan(0);
+      const feature = FEATURE_REGISTRY.find((f) => f.id === area.feature)!;
+      expect(['P16.06', 'P16.07', 'P16.08']).toContain(feature.plannedPackage);
+      for (const id of area.operations) expect(WORKSPACES.some((w) => w.operations.includes(id))).toBe(false);
+    }
+    expect(DEFERRED_CONTRACT_AREAS.map((a) => [a.feature, a.operations.length])).toEqual([
+      ['appointments', 26],
+      ['cleaning', 35],
+      ['ambulance', 66],
+    ]);
+    // Holding every code of a deferred area offers it only as "planned", never as a workspace.
+    const cleaning = perms(...new Set(DEFERRED_CONTRACT_AREAS[1].operations.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
+    expect(ids(visibleWorkspaces(cleaning)).some((id) => !['careRecords', 'workflow', 'nursing', 'doctor'].includes(id))).toBe(false);
+    expect(deferredFeatures(cleaning).map((f) => f.id)).toContain('cleaning');
   });
 
   it('every requirement code in the contract is a known catalog code', () => {
@@ -64,7 +89,9 @@ describe('presentation authorization', () => {
   it('shows only the workspaces the permissions unlock', () => {
     expect(ids(visibleWorkspaces(perms('identity.membership.read.self')))).toEqual(['patient']);
     expect(ids(visibleWorkspaces(perms('workflow.task.read.assigned')))).toEqual(['workflow']);
-    expect(ids(visibleWorkspaces(perms('encounter.read.assigned')))).toEqual(['nursing', 'careRecords']);
+    // F-02 (P16.05): the shared own-context code alone no longer implies a nursing or doctor workspace.
+    expect(ids(visibleWorkspaces(perms('encounter.read.assigned')))).toEqual(['careRecords']);
+    expect(ids(visibleWorkspaces(perms('encounter.read.assigned', 'nursing.review.escalate')))).toEqual(['nursing', 'careRecords']);
     expect(ids(visibleWorkspaces(perms('patient.record.create')))).toEqual(['careRecords']);
     expect(presentableOperations(perms('patient.record.create'), workspaceById('careRecords'))).toEqual(['registerPatient']);
   });
@@ -105,7 +132,12 @@ describe('presentation authorization', () => {
     });
 
     it('multi-context members (patient and professional) see both kinds of workspace', () => {
-      expect(ids(visibleWorkspaces(perms(...PATIENT, 'encounter.read.assigned', 'workflow.task.read.assigned')))).toEqual(['patient', 'nursing', 'careRecords', 'workflow']);
+      expect(ids(visibleWorkspaces(perms(...PATIENT, 'encounter.read.assigned', 'nursing.review.escalate', 'workflow.task.read.assigned')))).toEqual([
+        'patient',
+        'nursing',
+        'careRecords',
+        'workflow',
+      ]);
     });
 
     it('fails closed for a professional whose only codes are shared with patient self-service (no audience metadata)', () => {
@@ -167,5 +199,34 @@ describe('API failure feedback', () => {
     expect(failureFeedback(failure(200, null, 'invalidResponse'))).toMatchObject({ messageKey: 'apiError.invalidResponse' });
     expect(failureFeedback(failure(0, null, 'aborted'))).toBeNull();
     expect(failureFeedback({ ...failure(0, null, 'aborted'), outcomeUnknown: true })).toMatchObject({ messageKey: 'apiError.outcomeUnknown' });
+  });
+});
+
+describe('F-02 correction (P16.05, MOB-CARE-03/09/17): nurse and doctor workspaces are separated by their governed permission domain', () => {
+  const NURSE = ['encounter.read.assigned', 'patient.record.read.assigned', 'workflow.task.read.assigned', 'workflow.task.execute', 'nursing.review.escalate', 'nursing.response.acknowledge'];
+  const DOCTOR = ['encounter.read.assigned', 'patient.record.read.assigned', 'doctor.review.accept', 'doctor.review.execute', 'doctor.response.create', 'clinical.coordination.history.read'];
+
+  it('the shared own-context reads alone would satisfy both workspaces (the defect being corrected)', () => {
+    expect(canPresentOperation(perms('encounter.read.assigned'), 'readOwnDoctorContext')).toBe(true);
+    expect(canPresentOperation(perms('encounter.read.assigned'), 'readOwnNursingContext')).toBe(true);
+  });
+
+  it('a nurse is never offered the Doctor workspace and a doctor never the Nursing workspace', () => {
+    expect(ids(visibleWorkspaces(perms(...NURSE)))).toEqual(['nursing', 'careRecords', 'workflow']);
+    expect(ids(visibleWorkspaces(perms(...DOCTOR)))).toEqual(['doctor', 'careRecords']);
+  });
+
+  it('derives the entry requirement from the P16.01 registry domains, not from role names', () => {
+    expect(workspaceById('doctor').entryFeature).toBe('doctor');
+    expect(workspaceById('nursing').entryFeature).toBe('nurse');
+    const doctorFeature = FEATURE_REGISTRY.find((f) => f.id === 'doctor')!;
+    expect(doctorFeature.entryRequirement.any!.every((c) => c.startsWith('doctor.'))).toBe(true);
+    // A doctor-domain code without any presentable doctor operation still opens nothing.
+    expect(canEnterWorkspace(perms('doctor.review.accept'), 'doctor')).toBe(false);
+  });
+
+  it('a member holding both domains in one hospital sees both workspaces; a patient-only identity sees neither', () => {
+    expect(ids(visibleWorkspaces(perms(...NURSE, ...DOCTOR)))).toEqual(['nursing', 'doctor', 'careRecords', 'workflow']);
+    expect(ids(visibleWorkspaces(perms('identity.membership.read.self', 'patient.contact.manage.self', 'encounter.history.read.self', 'workflow.request.read.self', 'workflow.request.create')))).toEqual(['patient']);
   });
 });

@@ -272,6 +272,92 @@ src/features/dev-showcase/DesignSystemShowcase.test.tsx :: DesignSystemShowcase 
 src/features/dev-showcase/DesignSystemShowcase.test.tsx :: DesignSystemShowcase (synthetic, development only) > switches between Albanian and English, including locale formatting
 src/features/dev-showcase/DesignSystemShowcase.test.tsx :: DesignSystemShowcase (synthetic, development only) > switches between light and dark themes and persists the choice
 src/features/dev-showcase/DesignSystemShowcase.test.tsx :: DesignSystemShowcase (synthetic, development only) > validates the text field with an understandable message
+src/features/doctor/doctor-scenarios.test.tsx :: A. Doctor workspace access, F-01 and F-02 (MOB-CARE-03/09/17) > F-02: a doctor is not offered the Nursing workspace
+src/features/doctor/doctor-scenarios.test.tsx :: A. Doctor workspace access, F-01 and F-02 (MOB-CARE-03/09/17) > F-02: a nurse (with encounter.read.assigned) is not offered the Doctor workspace and its deep link is denied
+src/features/doctor/doctor-scenarios.test.tsx :: A. Doctor workspace access, F-01 and F-02 (MOB-CARE-03/09/17) > a /workspace/doctor link redirects to the implemented Doctor stack
+src/features/doctor/doctor-scenarios.test.tsx :: A. Doctor workspace access, F-01 and F-02 (MOB-CARE-03/09/17) > a doctor sees the Doctor workspace in the chooser and it opens the Doctor home
+src/features/doctor/doctor-scenarios.test.tsx :: A. Doctor workspace access, F-01 and F-02 (MOB-CARE-03/09/17) > a multi-context member (patient, nurse and doctor) is offered every workspace and can return to the chooser
+src/features/doctor/doctor-scenarios.test.tsx :: A. Doctor workspace access, F-01 and F-02 (MOB-CARE-03/09/17) > a patient-only identity is denied /doctor and no doctor request is started
+src/features/doctor/doctor-scenarios.test.tsx :: A. Doctor workspace access, F-01 and F-02 (MOB-CARE-03/09/17) > a patient-only identity is denied /doctor/patients and no doctor request is started
+src/features/doctor/doctor-scenarios.test.tsx :: A. Doctor workspace access, F-01 and F-02 (MOB-CARE-03/09/17) > a patient-only identity is denied /doctor/patients/5e000000-0000-4000-8000-00000000c001 and no doctor request is started
+src/features/doctor/doctor-scenarios.test.tsx :: A. Doctor workspace access, F-01 and F-02 (MOB-CARE-03/09/17) > a patient-only identity is denied /doctor/reviews and no doctor request is started
+src/features/doctor/doctor-scenarios.test.tsx :: A. Doctor workspace access, F-01 and F-02 (MOB-CARE-03/09/17) > a patient-only identity is denied /doctor/reviews/5e000000-0000-4000-8000-00000000f001 and no doctor request is started
+src/features/doctor/doctor-scenarios.test.tsx :: A. Doctor workspace access, F-01 and F-02 (MOB-CARE-03/09/17) > administrative or unknown permission codes never open doctor screens
+src/features/doctor/doctor-scenarios.test.tsx :: A. Doctor workspace access, F-01 and F-02 (MOB-CARE-03/09/17) > without the amend code a clarification after a response is not offered (it is an amendment)
+src/features/doctor/doctor-scenarios.test.tsx :: A. Doctor workspace access, F-01 and F-02 (MOB-CARE-03/09/17) > without the history code there is no history link and its deep link is denied without a request
+src/features/doctor/doctor-scenarios.test.tsx :: B. doctor context, assigned patients and encounters (MOB-CARE-09/10) > a malformed patient or review id is "not available" and sends no request
+src/features/doctor/doctor-scenarios.test.tsx :: B. doctor context, assigned patients and encounters (MOB-CARE-09/10) > a missing doctor staff record is a notice, not an error
+src/features/doctor/doctor-scenarios.test.tsx :: B. doctor context, assigned patients and encounters (MOB-CARE-09/10) > an unassigned patient is "not available" (masked), never guessed
+src/features/doctor/doctor-scenarios.test.tsx :: B. doctor context, assigned patients and encounters (MOB-CARE-09/10) > encounters of an assigned patient use the server status and type filters
+src/features/doctor/doctor-scenarios.test.tsx :: B. doctor context, assigned patients and encounters (MOB-CARE-09/10) > lists only patients assigned to the doctor; the exact record code and identity filters go to the server
+src/features/doctor/doctor-scenarios.test.tsx :: B. doctor context, assigned patients and encounters (MOB-CARE-09/10) > shows own staff code, role, department reference and published specialization name only
+src/features/doctor/doctor-scenarios.test.tsx :: C. review inbox, lifecycle and responses (MOB-CARE-11/12/13/16) > a finished review appears in the history, not the inbox
+src/features/doctor/doctor-scenarios.test.tsx :: C. review inbox, lifecycle and responses (MOB-CARE-11/12/13/16) > a further clarification after a response names the effective version it replaces
+src/features/doctor/doctor-scenarios.test.tsx :: C. review inbox, lifecycle and responses (MOB-CARE-11/12/13/16) > a malformed review body is never shown
+src/features/doctor/doctor-scenarios.test.tsx :: C. review inbox, lifecycle and responses (MOB-CARE-11/12/13/16) > a mandatory follow-up is shown after acknowledgement and blocks any further amendment
+src/features/doctor/doctor-scenarios.test.tsx :: C. review inbox, lifecycle and responses (MOB-CARE-11/12/13/16) > a response needs an explicitly chosen outcome and a confirmation; cancelling sends nothing
+src/features/doctor/doctor-scenarios.test.tsx :: C. review inbox, lifecycle and responses (MOB-CARE-11/12/13/16) > a version conflict on accept changes nothing and the refreshed version is a new logical action
+src/features/doctor/doctor-scenarios.test.tsx :: C. review inbox, lifecycle and responses (MOB-CARE-11/12/13/16) > an amendment made elsewhere after the screen was read is refused; nothing is shown as sent; refresh shows the newer version
+src/features/doctor/doctor-scenarios.test.tsx :: C. review inbox, lifecycle and responses (MOB-CARE-11/12/13/16) > an unknown lifecycle token is presented as unknown and offers no action
+src/features/doctor/doctor-scenarios.test.tsx :: C. review inbox, lifecycle and responses (MOB-CARE-11/12/13/16) > an unknown outcome is never retried automatically; re-sending reuses the same key and applies once
+src/features/doctor/doctor-scenarios.test.tsx :: C. review inbox, lifecycle and responses (MOB-CARE-11/12/13/16) > another doctor’s review is "not available" (masked)
+src/features/doctor/doctor-scenarios.test.tsx :: C. review inbox, lifecycle and responses (MOB-CARE-11/12/13/16) > clarification → nurse answer → amendment of the exact effective version → acknowledgement → completion
+src/features/doctor/doctor-scenarios.test.tsx :: C. review inbox, lifecycle and responses (MOB-CARE-11/12/13/16) > inbox → detail → accept → start: each step sends the doctor task version with its own key; no private description
+src/features/doctor/doctor-scenarios.test.tsx :: C. review inbox, lifecycle and responses (MOB-CARE-11/12/13/16) > premature completion: never offered before acknowledgement; a stale "ready" screen is refused after an amendment; the server refuses it directly too
+src/features/doctor/doctor-scenarios.test.tsx :: C. review inbox, lifecycle and responses (MOB-CARE-11/12/13/16) > repeated presses while a step is in flight send one request
+src/features/doctor/doctor-scenarios.test.tsx :: C. review inbox, lifecycle and responses (MOB-CARE-11/12/13/16) > response versions list every version with its effective flag; reading them is not an acknowledgement
+src/features/doctor/doctor-scenarios.test.tsx :: C. review inbox, lifecycle and responses (MOB-CARE-11/12/13/16) > response versions of a review that is only offered are "not available"
+src/features/doctor/doctor-scenarios.test.tsx :: C. review inbox, lifecycle and responses (MOB-CARE-11/12/13/16) > revoked Care masks the review detail
+src/features/doctor/doctor-scenarios.test.tsx :: C. review inbox, lifecycle and responses (MOB-CARE-11/12/13/16) > without a follow-up an acknowledged version may still be amended; the new version needs a new acknowledgement
+src/features/doctor/doctor-scenarios.test.tsx :: D. isolation, revocation and privacy (MOB-CARE-17/18) > Albanian: centralised strings and a deterministic 24-hour date with an explicit UTC label
+src/features/doctor/doctor-scenarios.test.tsx :: D. isolation, revocation and privacy (MOB-CARE-17/18) > a late doctor answer from the previous hospital is never shown
+src/features/doctor/doctor-scenarios.test.tsx :: D. isolation, revocation and privacy (MOB-CARE-17/18) > doctor deep links: only fixed screens and single UUID segments are resumable
+src/features/doctor/doctor-scenarios.test.tsx :: D. isolation, revocation and privacy (MOB-CARE-17/18) > losing the doctor permissions in the other hospital denies the workspace there and sends no doctor request
+src/features/doctor/doctor-scenarios.test.tsx :: D. isolation, revocation and privacy (MOB-CARE-17/18) > sign-out removes every doctor screen and value; nothing clinical is persisted
+src/features/doctor/doctor-scenarios.test.tsx :: D. isolation, revocation and privacy (MOB-CARE-17/18) > switching hospital discards doctor data and uses the new hospital context only
+src/features/doctor/doctor-scenarios.test.tsx :: E. Patient → Nurse → Doctor → Patient coordination through the app (MOB-CARE-15, synthetic) > runs the 13 conceptual steps on the P07/P08 lifecycles; every patient, nurse and doctor step is app-driven
+src/features/doctor/doctor-units.test.ts :: P08 lifecycle stage and offered actions (MOB-CARE-12/13) > labels: only published values, anything else is "unknown" and neutral
+src/features/doctor/doctor-units.test.ts :: P08 lifecycle stage and offered actions (MOB-CARE-12/13) > offers follow the lifecycle; completion only after acknowledgement; no amendment once a follow-up exists; no reject
+src/features/doctor/doctor-units.test.ts :: P08 lifecycle stage and offered actions (MOB-CARE-12/13) > offers need the published permissions; a clarification after a response also needs the amend code
+src/features/doctor/doctor-units.test.ts :: P08 lifecycle stage and offered actions (MOB-CARE-12/13) > stage accepted for {"taskStatus":"ACCEPTED"}
+src/features/doctor/doctor-units.test.ts :: P08 lifecycle stage and offered actions (MOB-CARE-12/13) > stage awaitingAcknowledgement for {"response":{"responseId":"5e000000-0000-4000-8000-000000000030","ordinal":1,"outcome":"REVIEW_COMPLETED","submittedAt":"2026-12-06T08:05:00Z","clarification":null,"acknowledgedAt":null}}
+src/features/doctor/doctor-units.test.ts :: P08 lifecycle stage and offered actions (MOB-CARE-12/13) > stage awaitingClarification for {"response":{"responseId":"5e000000-0000-4000-8000-000000000030","ordinal":1,"outcome":"ADDITIONAL_INFORMATION_REQUIRED","submittedAt":"2026-12-06T08:05:00Z","clarification":null,"acknowledgedAt":null}}
+src/features/doctor/doctor-units.test.ts :: P08 lifecycle stage and offered actions (MOB-CARE-12/13) > stage clarificationAnswered for {"response":{"responseId":"5e000000-0000-4000-8000-000000000030","ordinal":1,"outcome":"ADDITIONAL_INFORMATION_REQUIRED","submittedAt":"2026-12-06T08:05:00Z","clarification":{"answer":"NO_CHANGE_REPORTED","recordedAt":"2026-12-06T08:05:00Z"},"acknowledgedAt":null}}
+src/features/doctor/doctor-units.test.ts :: P08 lifecycle stage and offered actions (MOB-CARE-12/13) > stage completed for {"taskStatus":"COMPLETED","assignmentStatus":"FINISHED"}
+src/features/doctor/doctor-units.test.ts :: P08 lifecycle stage and offered actions (MOB-CARE-12/13) > stage completed for {"taskStatus":"PENDING_VERIFICATION"}
+src/features/doctor/doctor-units.test.ts :: P08 lifecycle stage and offered actions (MOB-CARE-12/13) > stage offered for {"taskStatus":"ASSIGNED","assignmentStatus":"OFFERED"}
+src/features/doctor/doctor-units.test.ts :: P08 lifecycle stage and offered actions (MOB-CARE-12/13) > stage readyToComplete for {"response":{"responseId":"5e000000-0000-4000-8000-000000000030","ordinal":1,"outcome":"REVIEW_COMPLETED","submittedAt":"2026-12-06T08:05:00Z","clarification":null,"acknowledgedAt":"2026-12-06T08:05:00Z"}}
+src/features/doctor/doctor-units.test.ts :: P08 lifecycle stage and offered actions (MOB-CARE-12/13) > stage resolved for {"reviewStatus":"RESOLVED"}
+src/features/doctor/doctor-units.test.ts :: P08 lifecycle stage and offered actions (MOB-CARE-12/13) > stage respond for {}
+src/features/doctor/doctor-units.test.ts :: P08 lifecycle stage and offered actions (MOB-CARE-12/13) > stage unknown for {"assignmentStatus":"FINISHED"}
+src/features/doctor/doctor-units.test.ts :: P08 lifecycle stage and offered actions (MOB-CARE-12/13) > stage unknown for {"assignmentStatus":"REJECTED"}
+src/features/doctor/doctor-units.test.ts :: P08 lifecycle stage and offered actions (MOB-CARE-12/13) > stage unknown for {"response":{"responseId":"5e000000-0000-4000-8000-000000000030","ordinal":1,"outcome":"FUTURE_OUTCOME","submittedAt":"2026-12-06T08:05:00Z","clarification":null,"acknowledgedAt":null}}
+src/features/doctor/doctor-units.test.ts :: P08 lifecycle stage and offered actions (MOB-CARE-12/13) > stage unknown for {"reviewStatus":"ARCHIVED"}
+src/features/doctor/doctor-units.test.ts :: P08 lifecycle stage and offered actions (MOB-CARE-12/13) > stage unknown for {"taskStatus":"IN_PROGRESS","assignmentStatus":"OFFERED"}
+src/features/doctor/doctor-units.test.ts :: P08 lifecycle stage and offered actions (MOB-CARE-12/13) > stage unknown for {"taskStatus":"PAUSED"}
+src/features/doctor/doctor-units.test.ts :: P08 lifecycle stage and offered actions (MOB-CARE-12/13) > stage unknown for {"taskStatus":"PENDING"}
+src/features/doctor/doctor-units.test.ts :: doctor contract projections (MOB-CARE-02/09..11) > assigned patients and encounters
+src/features/doctor/doctor-units.test.ts :: doctor contract projections (MOB-CARE-02/09..11) > command results are the published identifiers only
+src/features/doctor/doctor-units.test.ts :: doctor contract projections (MOB-CARE-02/09..11) > context: own staff record with the DOCTOR role only
+src/features/doctor/doctor-units.test.ts :: doctor contract projections (MOB-CARE-02/09..11) > departments and specializations
+src/features/doctor/doctor-units.test.ts :: doctor contract projections (MOB-CARE-02/09..11) > every doctor operation is published, permission-protected, and every mutation is idempotent
+src/features/doctor/doctor-units.test.ts :: doctor contract projections (MOB-CARE-02/09..11) > response versions carry their effective flag
+src/features/doctor/doctor-units.test.ts :: doctor contract projections (MOB-CARE-02/09..11) > review detail: effective response, follow-up, and every malformed branch
+src/features/doctor/doctor-units.test.ts :: doctor contract projections (MOB-CARE-02/09..11) > review rows
+src/features/doctor/doctor-units.test.ts :: request shapes of the 15 doctor operations through the real typed client (MOB-CARE-16) > a malformed command result is rejected, never reported as success
+src/features/doctor/doctor-units.test.ts :: request shapes of the 15 doctor operations through the real typed client (MOB-CARE-16) > commands send the doctor task version and the caller key; clarification names the effective version only when there is one
+src/features/doctor/doctor-units.test.ts :: request shapes of the 15 doctor operations through the real typed client (MOB-CARE-16) > reads send only the published filters and paginate with limit/cursor
+src/features/doctor/doctor-units.test.ts :: request shapes of the 15 doctor operations through the real typed client (MOB-CARE-16) > two actions are the same logical mutation only when every field is equal
+src/features/doctor/doctor-units.test.ts :: shared contract guards (P16.05) > accept exactly the published shapes
+src/features/nursing/nursing-projections.test.ts :: nurse contract projections: every defensive branch (MOB-CARE-02) > assigned patients and encounters
+src/features/nursing/nursing-projections.test.ts :: nurse contract projections: every defensive branch (MOB-CARE-02) > assistance assignments and the patient’s own words
+src/features/nursing/nursing-projections.test.ts :: nurse contract projections: every defensive branch (MOB-CARE-02) > command results
+src/features/nursing/nursing-projections.test.ts :: nurse contract projections: every defensive branch (MOB-CARE-02) > department assignments
+src/features/nursing/nursing-projections.test.ts :: nurse contract projections: every defensive branch (MOB-CARE-02) > effective response: null is "none yet", malformed is undefined (never shown)
+src/features/nursing/nursing-projections.test.ts :: nurse contract projections: every defensive branch (MOB-CARE-02) > escalations and the care team
+src/features/nursing/nursing-projections.test.ts :: nurse contract projections: every defensive branch (MOB-CARE-02) > nurse view of a doctor review
+src/features/nursing/nursing-projections.test.ts :: nurse contract projections: every defensive branch (MOB-CARE-02) > own nursing context
+src/features/nursing/nursing-projections.test.ts :: nurse contract projections: every defensive branch (MOB-CARE-02) > workflow tasks
 src/features/nursing/nursing-scenarios.test.tsx :: A. professional workspace presentation and F-01 (MOB-CARE-01/03/17) > a /workspace/nursing link redirects to the implemented Nurse stack
 src/features/nursing/nursing-scenarios.test.tsx :: A. professional workspace presentation and F-01 (MOB-CARE-01/03/17) > a member with several workspaces can return from the Nurse home to the workspace chooser
 src/features/nursing/nursing-scenarios.test.tsx :: A. professional workspace presentation and F-01 (MOB-CARE-01/03/17) > a multi-context member (patient and nurse) is offered both workspaces
@@ -321,9 +407,9 @@ src/features/nursing/nursing-scenarios.test.tsx :: G. privacy and hospital isola
 src/features/nursing/nursing-scenarios.test.tsx :: H. localization and accessibility (MOB-CARE-18) > Albanian: centralised strings and a deterministic 24-hour date with an explicit UTC label
 src/features/nursing/nursing-scenarios.test.tsx :: H. localization and accessibility (MOB-CARE-18) > every action has an accessible name; status is spelled out, not only coloured
 src/features/nursing/nursing-scenarios.test.tsx :: I. Patient → Nurse → Doctor → Patient coordination (MOB-CARE-15, synthetic) > runs the 12 stages: nurse stages through the app, doctor stages SIMULATED (no published doctor contract)
-src/features/nursing/nursing-units.test.tsx :: Doctor workspace boundary (MOB-CARE-09..13 BLOCKED) > doctor stays a deferred, non-navigable area; doctor codes never unlock a workspace
-src/features/nursing/nursing-units.test.tsx :: Doctor workspace boundary (MOB-CARE-09..13 BLOCKED) > names every mandatory doctor capability against MOB-CARE-09..13
-src/features/nursing/nursing-units.test.tsx :: Doctor workspace boundary (MOB-CARE-09..13 BLOCKED) > the P07 contract publishes no doctor operation, so the boundary is blocked
+src/features/nursing/nursing-units.test.tsx :: Doctor workspace contract (MOB-CARE-09..13, P11 bae1b57) > doctor is a navigable workspace entered only with hospital-scoped doctor codes, and is no longer a deferred area
+src/features/nursing/nursing-units.test.tsx :: Doctor workspace contract (MOB-CARE-09..13, P11 bae1b57) > maps every doctor operation to MOB-CARE-09..13 and every criterion to at least one operation
+src/features/nursing/nursing-units.test.tsx :: Doctor workspace contract (MOB-CARE-09..13, P11 bae1b57) > the pinned contract publishes exactly the 15 doctor operations the Doctor UI uses, all protected and idempotent when mutating
 src/features/nursing/nursing-units.test.tsx :: contract projections (MOB-CARE-02/04/05/06) > a review with a malformed effective response or follow-up is rejected as a whole
 src/features/nursing/nursing-units.test.tsx :: contract projections (MOB-CARE-02/04/05/06) > accepts exactly the published shapes and drops unknown fields
 src/features/nursing/nursing-units.test.tsx :: contract projections (MOB-CARE-02/04/05/06) > every operation the Nurse UI uses is published, permission-protected, and every mutation is idempotent
@@ -460,6 +546,10 @@ src/navigation/screens/screens.test.tsx :: workspace screens > header shows the 
 src/navigation/screens/screens.test.tsx :: workspace screens > language and theme switch from the account screen (preferences only)
 src/navigation/screens/screens.test.tsx :: workspace screens > workspace and account screens render nothing outside the ready state
 src/navigation/workspace-catalog.test.ts :: API failure feedback > distinguishes conflicts, unknown outcomes and session-handled failures; stays silent when superseded
+src/navigation/workspace-catalog.test.ts :: F-02 correction (P16.05, MOB-CARE-03/09/17): nurse and doctor workspaces are separated by their governed permission domain > a member holding both domains in one hospital sees both workspaces; a patient-only identity sees neither
+src/navigation/workspace-catalog.test.ts :: F-02 correction (P16.05, MOB-CARE-03/09/17): nurse and doctor workspaces are separated by their governed permission domain > a nurse is never offered the Doctor workspace and a doctor never the Nursing workspace
+src/navigation/workspace-catalog.test.ts :: F-02 correction (P16.05, MOB-CARE-03/09/17): nurse and doctor workspaces are separated by their governed permission domain > derives the entry requirement from the P16.01 registry domains, not from role names
+src/navigation/workspace-catalog.test.ts :: F-02 correction (P16.05, MOB-CARE-03/09/17): nurse and doctor workspaces are separated by their governed permission domain > the shared own-context reads alone would satisfy both workspaces (the defect being corrected)
 src/navigation/workspace-catalog.test.ts :: presentation authorization > F-01 correction (P16.05, MOB-CARE-03) > a patient-only identity sees the patient workspace and no professional workspace
 src/navigation/workspace-catalog.test.ts :: presentation authorization > F-01 correction (P16.05, MOB-CARE-03) > administrative and unknown codes never imply a clinical workspace
 src/navigation/workspace-catalog.test.ts :: presentation authorization > F-01 correction (P16.05, MOB-CARE-03) > derives the patient self-service codes from the contract, not from role names
@@ -474,7 +564,8 @@ src/navigation/workspace-catalog.test.ts :: presentation authorization > rejects
 src/navigation/workspace-catalog.test.ts :: presentation authorization > shows only the workspaces the permissions unlock
 src/navigation/workspace-catalog.test.ts :: route targets > maps every session state to exactly one route group
 src/navigation/workspace-catalog.test.ts :: route targets > resumes only allow-listed in-app paths
-src/navigation/workspace-catalog.test.ts :: workspace catalog is derived from the published contract > assigns every permission-protected operation to exactly one workspace and invents none
+src/navigation/workspace-catalog.test.ts :: workspace catalog is derived from the published contract > assigns every permission-protected operation to exactly one workspace or deferred contract area and invents none
+src/navigation/workspace-catalog.test.ts :: workspace catalog is derived from the published contract > defers published P09–P11 contract areas to their later packages and never offers them (P11 sync, P16.05)
 src/navigation/workspace-catalog.test.ts :: workspace catalog is derived from the published contract > every requirement code in the contract is a known catalog code
 src/preferences/preference-store.test.ts :: preference store > clears a preference
 src/preferences/preference-store.test.ts :: preference store > degrades gracefully when storage is unavailable
@@ -525,7 +616,7 @@ src/services/api/client/api-client.test.ts :: api client responses and errors > 
 src/services/api/client/api-client.test.ts :: api client responses and errors > never returns a malformed success body
 src/services/api/client/api-client.test.ts :: api client responses and errors > treats a lost connection on a write as an unknown outcome, but not on a read
 src/services/api/client/api-client.test.ts :: api client responses and errors > treats an unexplained 5xx on a write as an unknown outcome
-src/services/api/client/api-client.test.ts :: generated contract > exposes exactly the 76 published operations of the pinned OpenAPI document
+src/services/api/client/api-client.test.ts :: generated contract > exposes exactly the 218 published operations of the pinned OpenAPI document (P11 bae1b57, verified package)
 src/services/api/client/api-client.test.ts :: generated contract > marks every mutation that requires Idempotency-Key as a non-GET operation
 src/services/api/client/api-client.test.ts :: identity validators and gateway adapter > adapts the API to the IdentityGateway boundary and surfaces failures as typed errors
 src/services/api/client/api-client.test.ts :: identity validators and gateway adapter > validates identity shapes strictly

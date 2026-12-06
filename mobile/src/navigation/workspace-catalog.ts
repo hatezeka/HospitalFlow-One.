@@ -4,8 +4,10 @@
  * A workspace is offered only when the user may perform at least one of its
  * PUBLISHED operations in the selected hospital. Membership in a workspace is
  * derived from the operation path in the generated contract, never from a
- * role name. Areas without published operations are listed as deferred
- * (from the P16.01 feature registry) and are never navigable.
+ * role name. Areas without published operations, and published contract
+ * areas whose screens belong to a later package (`DEFERRED_CONTRACT_AREAS`),
+ * are listed as deferred (from the P16.01 feature registry) and are never
+ * navigable.
  */
 import type { EffectivePermissions } from '@/access/permissions';
 import { satisfies } from '@/access/permissions';
@@ -16,7 +18,7 @@ import { OPERATIONS, type OperationId } from '@/services/api/generated/openapi.g
 
 import { canPresentOperation, satisfiesRequirements } from './operation-access';
 
-export type WorkspaceId = 'patient' | 'nursing' | 'careRecords' | 'workflow';
+export type WorkspaceId = 'patient' | 'nursing' | 'doctor' | 'careRecords' | 'workflow';
 
 export type WorkspaceDescriptor = {
   readonly id: WorkspaceId;
@@ -27,6 +29,15 @@ export type WorkspaceDescriptor = {
   readonly plannedPackage: PlannedPackage;
   /** Published operations that make up this workspace (generated contract). */
   readonly operations: readonly OperationId[];
+  /**
+   * P16.01 registry feature whose governed entry requirement must ALSO hold
+   * (F-02, P16.05). The P07/P08 own-context reads (`/nursing/me`,
+   * `/doctors/me`) require only `encounter.read.assigned`; the staff role that
+   * separates a nurse from a doctor is checked by the server and is not
+   * expressed in permission codes. Without this, every nurse would be offered
+   * the Doctor workspace and every doctor the Nursing workspace.
+   */
+  readonly entryFeature?: FeatureDescriptor['id'];
 };
 
 const HOSPITAL_API = '/api/v1/hospitals';
@@ -53,6 +64,17 @@ export const WORKSPACES: readonly WorkspaceDescriptor[] = [
     audience: 'professional',
     plannedPackage: 'P16.05',
     operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/nursing/`)),
+    entryFeature: 'nurse',
+  },
+  {
+    id: 'doctor',
+    titleKey: 'workspace.doctor.title',
+    descriptionKey: 'workspace.doctor.description',
+    icon: 'person',
+    audience: 'professional',
+    plannedPackage: 'P16.05',
+    operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/doctors/`)),
+    entryFeature: 'doctor',
   },
   {
     id: 'careRecords',
@@ -77,6 +99,20 @@ export const WORKSPACES: readonly WorkspaceDescriptor[] = [
 ];
 
 export const WORKSPACE_IDS = WORKSPACES.map((w) => w.id);
+
+/**
+ * Published contract areas whose screens belong to a LATER package (P11
+ * contract, P16.05): their operations exist in the generated client but no
+ * workspace offers them yet. They stay "planned, not available" through the
+ * P16.01 registry entry and are never navigable. Every permission-protected
+ * operation belongs to exactly one workspace or exactly one of these areas.
+ */
+export type DeferredContractArea = { readonly feature: FeatureDescriptor['id']; readonly operations: readonly OperationId[] };
+export const DEFERRED_CONTRACT_AREAS: readonly DeferredContractArea[] = [
+  { feature: 'appointments', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/appointments`)) },
+  { feature: 'cleaning', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/cleaning`)) },
+  { feature: 'ambulance', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/ambulances`)) },
+];
 
 export function isWorkspaceId(value: unknown): value is WorkspaceId {
   return typeof value === 'string' && (WORKSPACE_IDS as readonly string[]).includes(value);
@@ -122,14 +158,24 @@ function withoutPatientSelfServiceCodes(permissions: EffectivePermissions): Effe
  * professional workspace; professionals (e.g. `workflow.task.read.assigned`)
  * keep it; a member holding both kinds of codes sees both. A professional
  * whose ONLY codes are shared with patient self-service is hidden (fail
- * closed) until the contract publishes audience metadata. This decides
- * presentation only; the backend authorizes every request.
+ * closed) until the contract publishes audience metadata.
+ *
+ * F-02 (P16.05, P11 sync): a workspace with an `entryFeature` also requires
+ * that registry feature's entry requirement (any hospital-scoped code of its
+ * permission domain, e.g. `doctor.*` for the Doctor workspace), so the shared
+ * own-context reads never offer the Doctor workspace to a nurse or the
+ * Nursing workspace to a doctor. This decides presentation only; the backend
+ * authorizes every request.
  */
 export function canEnterWorkspace(permissions: EffectivePermissions | null, id: WorkspaceId): boolean {
   if (!permissions) return false;
   const workspace = workspaceById(id);
   if (workspace.audience === 'patient-self-service') return presentableOperations(permissions, workspace).length > 0;
   const professional = withoutPatientSelfServiceCodes(permissions);
+  if (workspace.entryFeature) {
+    const feature = FEATURE_REGISTRY.find((f) => f.id === workspace.entryFeature);
+    if (!feature || !satisfies(professional, feature.entryRequirement)) return false;
+  }
   return workspace.operations.some((op) => canPresentOperation(permissions, op) && satisfiesRequirements(professional, requirementsOf(op)));
 }
 
@@ -138,10 +184,11 @@ export function visibleWorkspaces(permissions: EffectivePermissions | null): Wor
 }
 
 /** Registry entries now covered by a contract-backed workspace. */
-const COVERED_FEATURES = new Set<FeatureDescriptor['id']>(['patient', 'nurse']);
+const COVERED_FEATURES = new Set<FeatureDescriptor['id']>(['patient', 'nurse', 'doctor']);
 
 /**
- * Areas with NO published operations. Shown only as "planned, not
+ * Areas without an implemented workspace (no published operations, or a
+ * published contract area deferred to a later package). Shown only as "planned, not
  * available" and only to users holding a related published permission code;
  * never navigable, never backed by legacy tables.
  */

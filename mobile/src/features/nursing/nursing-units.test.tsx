@@ -8,12 +8,12 @@ import { act, renderHook } from '@testing-library/react-native';
 import { parseEffectivePermissions } from '@/access/permissions';
 import { formatInstantInZone, wallClockIn, type Instant } from '@/design-system/components/forms/date-time-values';
 import { FEATURE_REGISTRY } from '@/features/feature-registry';
-import { deferredFeatures, isWorkspaceId } from '@/navigation/workspace-catalog';
+import { canEnterWorkspace, deferredFeatures, isWorkspaceId } from '@/navigation/workspace-catalog';
 import type { ApiResult } from '@/services/api/client/api-client';
 import { OPERATIONS } from '@/services/api/generated/openapi.generated';
 import { useIdempotentCommand } from '@/services/operations/use-idempotent-command';
 
-import { DOCTOR_CAPABILITIES, doctorBoundaryStatus, publishedDoctorOperations } from '../doctor/doctor-boundary';
+import { DOCTOR_OPERATION_CRITERIA, DOCTOR_OPERATIONS } from '../doctor/doctor-contracts';
 import { sameAction, type NursingAction } from './nursing-api';
 import {
   NURSING_OPERATIONS,
@@ -254,20 +254,34 @@ describe('deterministic instant text (MOB-CARE-18)', () => {
   });
 });
 
-describe('Doctor workspace boundary (MOB-CARE-09..13 BLOCKED)', () => {
-  it('the P07 contract publishes no doctor operation, so the boundary is blocked', () => {
-    expect(publishedDoctorOperations()).toEqual([]);
-    expect(doctorBoundaryStatus()).toEqual({ status: 'blocked', reason: 'contractUnavailable' });
+// Replaces the three P07 "Doctor workspace boundary (MOB-CARE-09..13 BLOCKED)"
+// tests: the verified P11 package (bae1b57) publishes the 15 Doctor Management
+// operations, so the boundary module was removed and these tests now assert
+// the opposite, contract-derived facts (documented in docs/p16-05/TEST_EVIDENCE.md).
+describe('Doctor workspace contract (MOB-CARE-09..13, P11 bae1b57)', () => {
+  const DOCTOR_PATH = /^\/api\/v1\/hospitals\/doctors(\/|$)/;
+
+  it('the pinned contract publishes exactly the 15 doctor operations the Doctor UI uses, all protected and idempotent when mutating', () => {
+    const published = (Object.keys(OPERATIONS) as (keyof typeof OPERATIONS)[]).filter((id) => DOCTOR_PATH.test(OPERATIONS[id].path));
+    expect(new Set(published)).toEqual(new Set(Object.values(DOCTOR_OPERATIONS)));
+    expect(published).toHaveLength(15);
+    for (const id of published) {
+      expect(OPERATIONS[id].authorization?.boundary).toBe('permission-protected');
+      if (OPERATIONS[id].method !== 'GET') expect(OPERATIONS[id].idempotencyKey).toBe(true);
+    }
   });
 
-  it('names every mandatory doctor capability against MOB-CARE-09..13', () => {
-    expect(new Set(DOCTOR_CAPABILITIES.map((c) => c.criterion))).toEqual(new Set(['MOB-CARE-09', 'MOB-CARE-10', 'MOB-CARE-11', 'MOB-CARE-12', 'MOB-CARE-13']));
+  it('maps every doctor operation to MOB-CARE-09..13 and every criterion to at least one operation', () => {
+    expect(Object.keys(DOCTOR_OPERATION_CRITERIA).sort()).toEqual(Object.keys(DOCTOR_OPERATIONS).sort());
+    expect(new Set(Object.values(DOCTOR_OPERATION_CRITERIA))).toEqual(new Set(['MOB-CARE-09', 'MOB-CARE-10', 'MOB-CARE-11', 'MOB-CARE-12', 'MOB-CARE-13']));
   });
 
-  it('doctor stays a deferred, non-navigable area; doctor codes never unlock a workspace', () => {
-    expect(isWorkspaceId('doctor')).toBe(false);
-    expect(FEATURE_REGISTRY.find((f) => f.id === 'doctor')?.status).toBe('planned');
-    const doctorCodes = perms('doctor.review.accept', 'doctor.review.execute', 'doctor.response.create');
-    expect(deferredFeatures(doctorCodes).map((f) => f.id)).toContain('doctor');
+  it('doctor is a navigable workspace entered only with hospital-scoped doctor codes, and is no longer a deferred area', () => {
+    expect(isWorkspaceId('doctor')).toBe(true);
+    expect(FEATURE_REGISTRY.find((f) => f.id === 'doctor')).toBeDefined();
+    const doctorCodes = perms('encounter.read.assigned', 'doctor.review.accept', 'doctor.review.execute', 'doctor.response.create');
+    expect(deferredFeatures(doctorCodes).map((f) => f.id)).not.toContain('doctor');
+    expect(canEnterWorkspace(doctorCodes, 'doctor')).toBe(true);
+    expect(canEnterWorkspace(perms('encounter.read.assigned'), 'doctor')).toBe(false);
   });
 });

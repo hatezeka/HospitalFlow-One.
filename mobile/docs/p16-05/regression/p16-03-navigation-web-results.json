@@ -30,19 +30,19 @@
     "detail": "[\"hf1.session.lastActivity\",\"sb-synthetic-project-auth-token\"]"
   },
   {
-    "name": "launch deep link /workspace/nursing resumed after authorization into the P16.05 Nurse workspace at /nursing (was the P16.03 shell)",
+    "name": "launch deep link /workspace/nursing resumed after authorization to /nursing and, without a nursing code (F-02), is denied",
     "ok": true,
     "detail": "http://localhost:8099/nursing"
   },
   {
     "name": "hospital calls carry X-Hospital-Id, Bearer and request id",
     "ok": true,
-    "detail": "api GET /hospitals/context hospital=5e000000-0000-4000-8000-0000000000a1 bearer=true reqid=true | api GET /hospitals/permissions hospital=5e000000-0000-4000-8000-0000000000a1 bearer=true reqid=true | api GET /api/v1/hospitals/nursing/me hospital=5e000000-0000-4000-8000-0000000000a1 bearer=true reqid=true | api GET /api/v1/hospitals/nursing/me/departments hospital=5e000000-0000-4000-8000-0000000000a1 bearer=true reqid=true"
+    "detail": "api GET /hospitals/context hospital=5e000000-0000-4000-8000-0000000000a1 bearer=true reqid=true | api GET /hospitals/permissions hospital=5e000000-0000-4000-8000-0000000000a1 bearer=true reqid=true"
   },
   {
-    "name": "home shows only permitted workspaces",
+    "name": "home shows only permitted workspaces (F-02: no Nursing without a nursing code)",
     "ok": true,
-    "detail": "workspace-header,workspace-list,workspace-nursing,workspace-careRecords,workspace-workflow"
+    "detail": "workspace-header,workspace-list,workspace-careRecords,workspace-workflow"
   },
   {
     "name": "deferred cleaning listed as unavailable",

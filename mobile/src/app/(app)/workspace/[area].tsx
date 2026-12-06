@@ -10,6 +10,8 @@ export default function WorkspaceAreaRoute() {
   if (area === 'patient') return <Redirect href="/patient" />;
   // The Nurse workspace is implemented (P16.05); its screens re-check access.
   if (area === 'nursing') return <Redirect href="/nursing" />;
+  // The Doctor workspace is implemented (P16.05, P11 contracts); its screens re-check access.
+  if (area === 'doctor') return <Redirect href="/doctor" />;
   return (
     <WorkspaceAreaScreen
       area={area}

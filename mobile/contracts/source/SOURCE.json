@@ -1,0 +1,42 @@
+{
+  "pinVersion": 1,
+  "note": "Verified backend contract inputs for mobile generation. Written by scripts/import-contract-package.mjs; verified by scripts/contract-source.mjs on every run. Do not edit.",
+  "source": {
+    "repository": "hatezeka/HospitalFlow-One.",
+    "commit": "bae1b57412fbb35da5850972f1ff562ad0b38879",
+    "parentCommit": "974448236df38211f291b32618c1d18f4d2878e2",
+    "branch": "feature/hospitalflow-one-architecture",
+    "publication": "PENDING_NETWORK"
+  },
+  "package": {
+    "archiveSha256": "d061914be05e0007fd4dc87a4e59932554c3ebf320d68cb6940c3b0dc9b4e63a",
+    "manifestSha256": "c86701f056ebcfa6b9050a8e617b646bbd69fa78b66d387f285e057322c82c5b",
+    "checksums": 19
+  },
+  "inventory": {
+    "openApiVersion": "3.1.2",
+    "httpOperations": 218,
+    "openApiPaths": 190,
+    "permissionCodes": 340,
+    "frontendApiErrorCodes": 46,
+    "iamRoles": 23,
+    "historicalMigrations": 30,
+    "passingBackendTests": 1217,
+    "openApiExampleFields": 0,
+    "regressionEvidence": "docs/architecture/ambulance-backend-acceptance.md"
+  },
+  "inputs": {
+    "openApi": {
+      "path": "docs/architecture/openapi.json",
+      "sha256": "781db9914ce426e87e3e3c1ed04abc622ca647f98697d53579ba62f0653a85a5",
+      "bytes": 3938111,
+      "gitBlob": "788bda1a127a5a9e64b06d63549c878dfb6cfb5f"
+    },
+    "permissions": {
+      "path": "backend/src/modules/authorization/permission-codes.generated.ts",
+      "sha256": "1fa977d85fd368425b1dda30265f92d64f47a91a6fa408c9740b516cc3a0b290",
+      "bytes": 10797,
+      "gitBlob": "73fe57a4869aa8471021c039d5f9e8306f90b47c"
+    }
+  }
+}

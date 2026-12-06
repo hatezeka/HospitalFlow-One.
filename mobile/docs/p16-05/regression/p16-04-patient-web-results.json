@@ -32,7 +32,7 @@
   {
     "name": "assistance: one POST with an Idempotency-Key",
     "ok": true,
-    "detail": "[\"583a7764-0667-4c9c-9ef1-0f23dfca1b8f\"]"
+    "detail": "[\"17db4f36-c026-4ddd-9aeb-361bf5bedeb9\"]"
   },
   {
     "name": "assistance: confirmation does not claim acceptance",
@@ -77,7 +77,7 @@
   {
     "name": "re-send reuses the same Idempotency-Key and creates one request",
     "ok": true,
-    "detail": "[\"fca90ae5-28dc-4f8e-b557-c24bfd03738c\",\"fca90ae5-28dc-4f8e-b557-c24bfd03738c\"]"
+    "detail": "[\"4c1e1960-4a6a-44ed-adaa-85a8efd84935\",\"4c1e1960-4a6a-44ed-adaa-85a8efd84935\"]"
   },
   {
     "name": "no encounter: empty state and no help action",

@@ -1,4 +1,4 @@
-# F-01 resolution (MOB-CARE-03)
+# F-01 resolution and F-02 entry rule (MOB-CARE-03)
 
 ## Finding (P16.04)
 
@@ -62,4 +62,51 @@ Two further P16.04 tests keep their names; only their expectations changed:
 
 `navigation.test.tsx` used the Nursing *shell* as an example of a generic shell. The Nursing shell is replaced, so the example now uses Care records; it changes only identifiers and paths.
 
-The web scripts from P16.03 and P16.04 were re-run with 1 and 3 adapted checks. See [TEST_EVIDENCE.md](TEST_EVIDENCE.md#web-regression).
+The web scripts from P16.03 and P16.04 were re-run; see the adapted-check list at the end of this file and [TEST_EVIDENCE.md](TEST_EVIDENCE.md#web-regression).
+
+## F-02: Nurse and Doctor share their own-context code (found during the P11 sync)
+
+### Finding
+
+In P11 the own-context reads of both professions require only `encounter.read.assigned`:
+
+- `readOwnNursingContext` (`/nursing/me`): ALL(encounter.read.assigned);
+- `readOwnDoctorContext` (`/doctors/me`): ALL(encounter.read.assigned).
+
+The staff role that distinguishes a nurse from a doctor is checked by the server and is not expressed in permission codes. Under the F-01 rule alone ("some presentable professional operation"), **every nurse would be offered the Doctor workspace and every doctor the Nursing workspace**. Each would then see an error from the server. This is a presentation defect, not a security hole: the server still refuses.
+
+### Correction
+
+- `WorkspaceDescriptor.entryFeature` (`workspace-catalog.ts`) names the P16.01 `FEATURE_REGISTRY` entry for the workspace: `nurse` for Nursing, `doctor` for Doctor.
+- `canEnterWorkspace` then also requires **that feature's registry entry requirement**: any hospital-scoped code of its permission domain (`nursing.*` or `doctor.*`), with the patient self-service codes removed as in F-01.
+- It uses the registry that already existed in P16.01. No role name and no hardcoded code list is added, and no workspace is unlocked that was hidden before.
+- Route gating uses the same function: a nurse's deep link to `/doctor/*`, or a doctor's to `/nursing/*`, shows `AccessDenied` with **no** data hook mounted.
+
+| Identity | Before F-02 | After F-02 |
+|---|---|---|
+| Nurse (`nursing.*` codes, no `doctor.*`) | Nursing **and Doctor** | Nursing only |
+| Doctor (`doctor.*` codes, no `nursing.*`) | Doctor **and Nursing** | Doctor only |
+| Codes shared by both only (`encounter.read.assigned`, `workflow.task.*`) | Nursing and Doctor | neither (fail closed); Care records and Workflow unchanged |
+
+### Tests
+
+| Test | File |
+|---|---|
+| 4 F-02 tests ("F-02 correction (P16.05, MOB-CARE-03/09/17)"): the shared own-context reads alone would satisfy both (the defect); a nurse is never offered Doctor and a doctor never Nursing; the entry requirement comes from the P16.01 registry domains, not role names; both domains → both workspaces, patient-only → neither | `src/navigation/workspace-catalog.test.ts` |
+| "doctor is navigable and not deferred; `canEnterWorkspace`" | `src/features/nursing/nursing-units.test.tsx` |
+| Doctor scenarios A, 13 tests (F-01 and F-02 denial on the doctor routes, with no doctor request) | `src/features/doctor/doctor-scenarios.test.tsx` |
+| Web, Chromium: chooser offers Doctor and not Nursing to a doctor; a nurse is not offered Doctor; a nurse's deep link to the doctor inbox is denied with no doctor request; a patient-only deep link to a review is denied | `doctor-web-verification-results.json` |
+
+Existing `workspace-catalog` expectations that assumed the shared code alone unlocked Nursing were updated to hold a `nursing.*` code, and the test "assigns every permission-protected operation to exactly one workspace and invents none" was renamed to "… to exactly one workspace or deferred contract area …", because P11 publishes operations (appointments, cleaning, ambulance and others) whose screens belong to later packages. They are listed in `DEFERRED_CONTRACT_AREAS` as **deferred and never navigable**.
+
+## Adapted web regression checks (cumulative for P16.05)
+
+| Script | Adapted check | Reason |
+|---|---|---|
+| P16.04 patient | "patient-only member lands on the dashboard at /" → "… at /patient" | F-01 |
+| P16.03 navigation | the `/workspace/nursing` deep link resumes to `/nursing` (not the shell) **and, because the P16.03 identity holds no `nursing.*` code, is denied there** | P16.05 Nurse workspace; F-02 |
+| P16.03 navigation | "home shows only permitted workspaces": no Nursing tile for that identity; Care records and Workflow still shown | F-02 |
+| P16.03 navigation | after switching to a patient-only hospital, the patient dashboard is shown instead of the chooser, still with no nursing workspace | F-01 |
+| P16.03 navigation | "navigation reset to home" expects `/patient` there | F-01 |
+
+The adapted copies are kept with the run evidence in the session scratchpad. The other checks are unchanged. Totals: P16.04 22 / 22, P16.03 24 / 24.
