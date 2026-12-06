@@ -1,3 +1,11 @@
+/**
+ * LEGACY (unrouted since P16.03). The pre-P16 MVP home screen, which reads and
+ * writes the legacy Supabase table `kerkesat_pastrimit` directly. It is no
+ * longer reachable from the app: no route imports it and it is not bundled.
+ * It is kept unchanged (apart from this note) as the migration reference for
+ * the cleaning workspace, which has no published backend contract yet. See
+ * docs/p16-03/LEGACY_SUPABASE_DEPENDENCIES.md. Do not add new uses.
+ */
 
 import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';

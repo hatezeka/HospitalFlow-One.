@@ -1,3 +1,8 @@
+/**
+ * LEGACY (unrouted since P16.03): the Expo template "explore" tab. Kept as a
+ * reference only; not reachable and not bundled. See
+ * docs/p16-03/RECONCILIATION_INVENTORY.md.
+ */
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';

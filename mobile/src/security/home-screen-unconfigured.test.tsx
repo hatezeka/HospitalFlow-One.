@@ -12,7 +12,7 @@ delete process.env.EXPO_PUBLIC_SUPABASE_URL;
 delete process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- must load after the environment is cleared
-const HomeScreen = require('../app/index').default as React.ComponentType;
+const HomeScreen = require('../legacy/LegacyCleaningRequestsScreen').default as React.ComponentType;
 
 function withDeviceLocale(tag: string) {
   const real = Intl.DateTimeFormat.prototype.resolvedOptions;

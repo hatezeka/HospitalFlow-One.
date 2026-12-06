@@ -13,6 +13,7 @@
     "expo-image": "~58.0.18",
     "expo-linking": "~58.0.16",
     "expo-router": "~58.0.30",
+    "expo-secure-store": "~58.0.2",
     "expo-splash-screen": "~58.0.13",
     "expo-sqlite": "~58.0.15",
     "expo-status-bar": "~58.0.4",
@@ -56,8 +57,10 @@
     "test:ci": "jest --ci --coverage",
     "contracts:sync": "node scripts/sync-contract-snapshots.mjs",
     "contracts:check": "node scripts/sync-contract-snapshots.mjs --check",
-    "validate": "npm run typecheck && npm run lint:full && npm run contracts:check && npm run test:ci",
-    "lint:p16": "eslint src/access src/app-shell src/app/dev src/config src/design-system src/errors src/features src/fixtures src/localization src/preferences src/services src/test-utils scripts/sync-contract-snapshots.mjs jest.setup.tsx eslint.config.js --max-warnings 0"
+    "api:generate": "node scripts/generate-api-client.mjs",
+    "api:check": "node scripts/generate-api-client.mjs --check",
+    "validate": "npm run typecheck && npm run lint:full && npm run contracts:check && npm run api:check && npm run test:ci",
+    "lint:p16": "eslint src/access src/app src/app-shell src/config src/navigation src/session lib scripts/generate-api-client.mjs src/design-system src/errors src/features src/fixtures src/localization src/preferences src/services src/test-utils scripts/sync-contract-snapshots.mjs jest.setup.tsx eslint.config.js --max-warnings 0"
   },
   "private": true,
   "jest": {
@@ -73,7 +76,7 @@
       "<rootDir>/src/**/*.test.ts?(x)"
     ],
     "collectCoverageFrom": [
-      "src/{access,design-system,localization,preferences,services,features,config,errors,app-shell}/**/*.{ts,tsx}",
+      "src/{access,design-system,localization,preferences,services,features,config,errors,app-shell,session,navigation}/**/*.{ts,tsx}",
       "lib/**/*.{ts,tsx}",
       "!src/**/*.generated.ts",
       "!src/**/index.ts"

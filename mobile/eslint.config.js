@@ -5,6 +5,6 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*', 'coverage/*', 'scripts/reset-project.js'],
+    ignores: ['dist/*', 'coverage/*', '.expo/*', 'scripts/reset-project.js'],
   },
 ]);

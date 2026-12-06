@@ -65,7 +65,7 @@ process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://synthetic-project.supabase.co';
 process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = 'sb_publishable_synthetic0000000000000000';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- must load after the environment is set
-const HomeScreen = require('../app/index').default as React.ComponentType;
+const HomeScreen = require('../legacy/LegacyCleaningRequestsScreen').default as React.ComponentType;
 
 beforeEach(() => {
   mockFrom.mockClear();
