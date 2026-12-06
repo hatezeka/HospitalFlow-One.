@@ -1,0 +1,82 @@
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+
+import type { PreferenceStore } from '@/preferences/preference-store';
+
+import { formatDateTime, formatNumber, type DateFormatOptions } from './format';
+import { DEFAULT_LOCALE, matchLocale, type Locale } from './locales';
+import { createTranslator, type MissingTranslation, type Translator } from './translator';
+
+type LocalizationContextValue = Translator & {
+  readonly setLocale: (locale: Locale) => void;
+  readonly formatDateTime: (value: Date | string | number, options?: DateFormatOptions) => string;
+  readonly formatNumber: (value: number, options?: Intl.NumberFormatOptions) => string;
+};
+
+const LocalizationContext = createContext<LocalizationContextValue | null>(null);
+
+const reported = new Set<string>();
+
+/** Development-only warning, reported once per key/locale pair. */
+export function warnMissingTranslation(missing: MissingTranslation): void {
+  if (typeof __DEV__ !== 'undefined' && !__DEV__) return;
+  const id = `${missing.requestedLocale}:${missing.key}`;
+  if (reported.has(id)) return;
+  reported.add(id);
+  console.warn(
+    `[i18n] Missing "${missing.key}" for "${missing.requestedLocale}"` +
+      (missing.resolvedFrom ? `; used "${missing.resolvedFrom}".` : '; showing the key.'),
+  );
+}
+
+function deviceLocale(): Locale | undefined {
+  try {
+    return matchLocale(Intl.DateTimeFormat().resolvedOptions().locale);
+  } catch {
+    return undefined;
+  }
+}
+
+type Props = {
+  readonly children: ReactNode;
+  readonly store?: PreferenceStore;
+  /** Forces the starting locale when nothing is stored (tests, showcase). */
+  readonly initialLocale?: Locale;
+  readonly onMissing?: (missing: MissingTranslation) => void;
+};
+
+export function LocalizationProvider({
+  children,
+  store,
+  initialLocale,
+  onMissing = warnMissingTranslation,
+}: Props) {
+  const [locale, setLocaleState] = useState<Locale>(
+    () => store?.get('locale') ?? initialLocale ?? deviceLocale() ?? DEFAULT_LOCALE,
+  );
+
+  const setLocale = useCallback(
+    (next: Locale) => {
+      setLocaleState(next);
+      store?.set('locale', next);
+    },
+    [store],
+  );
+
+  const value = useMemo<LocalizationContextValue>(() => {
+    const translator = createTranslator({ locale, onMissing });
+    return {
+      ...translator,
+      setLocale,
+      formatDateTime: (v, options) => formatDateTime(v, locale, options),
+      formatNumber: (v, options) => formatNumber(v, locale, options),
+    };
+  }, [locale, onMissing, setLocale]);
+
+  return <LocalizationContext.Provider value={value}>{children}</LocalizationContext.Provider>;
+}
+
+export function useI18n(): LocalizationContextValue {
+  const ctx = useContext(LocalizationContext);
+  if (!ctx) throw new Error('useI18n must be used inside <LocalizationProvider>.');
+  return ctx;
+}
