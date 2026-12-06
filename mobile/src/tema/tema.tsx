@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { useColorScheme } from '@/hooks/use-color-scheme';
+
 /**
  * Tema e aplikacionit: light ("Clinical Clean") dhe dark ("Command Center").
  * Te dyja paletat kane te njejtat celesa, keshtu ekranet nderrojne pa ndryshim kodi.
@@ -100,49 +102,68 @@ export const NGJYRAT_DARK: Ngjyrat = {
 };
 
 export type ModiTemes = 'light' | 'dark';
+/** Zgjedhja e perdoruesit: e celet, e erret ose sipas pajisjes. */
+export type ZgjedhjaETemes = ModiTemes | 'system';
 
 const CELESI = 'hf_tema';
 
-function lexoModin(): ModiTemes {
+function lexoZgjedhjen(): ZgjedhjaETemes {
   try {
-    return localStorage.getItem(CELESI) === 'dark' ? 'dark' : 'light';
+    const v = localStorage.getItem(CELESI);
+    return v === 'dark' || v === 'light' ? v : 'system';
   } catch {
-    return 'light';
+    return 'system';
+  }
+}
+
+function ruajZgjedhjen(z: ZgjedhjaETemes) {
+  try {
+    if (z === 'system') localStorage.removeItem(CELESI);
+    else localStorage.setItem(CELESI, z);
+  } catch {
+    // Zgjedhja vlen vetem per kete sesion.
   }
 }
 
 type TemaContextType = {
+  /** Tema qe shfaqet tani. */
   modi: ModiTemes;
+  /** Cfare ka zgjedhur perdoruesi (perfshire "sipas pajisjes"). */
+  zgjedhja: ZgjedhjaETemes;
   eErret: boolean;
   c: Ngjyrat;
+  /** Nderron mes te celetes dhe te erretes (zgjedhje e qarte). */
   ndrysho: () => void;
+  vendos: (z: ZgjedhjaETemes) => void;
 };
 
 const TemaContext = createContext<TemaContextType | null>(null);
 
 export function TemaProvider({ children }: { children: ReactNode }) {
-  const [modi, setModi] = useState<ModiTemes>(lexoModin);
+  const [zgjedhja, setZgjedhja] = useState<ZgjedhjaETemes>(lexoZgjedhjen);
+  // Ide nga P16.01: kur s'ka zgjedhje, ndiqet tema e pajisjes.
+  const pajisja = useColorScheme();
+  const modi: ModiTemes = zgjedhja === 'system' ? (pajisja === 'dark' ? 'dark' : 'light') : zgjedhja;
+
+  const vendos = useCallback((z: ZgjedhjaETemes) => {
+    ruajZgjedhjen(z);
+    setZgjedhja(z);
+  }, []);
 
   const ndrysho = useCallback(() => {
-    setModi((m) => {
-      const iRi: ModiTemes = m === 'dark' ? 'light' : 'dark';
-      try {
-        localStorage.setItem(CELESI, iRi);
-      } catch {
-        // Zgjedhja vlen vetem per kete sesion.
-      }
-      return iRi;
-    });
-  }, []);
+    vendos(modi === 'dark' ? 'light' : 'dark');
+  }, [modi, vendos]);
 
   const vlera = useMemo(
     () => ({
       modi,
+      zgjedhja,
       eErret: modi === 'dark',
       c: modi === 'dark' ? NGJYRAT_DARK : NGJYRAT_LIGHT,
       ndrysho,
+      vendos,
     }),
-    [modi, ndrysho]
+    [modi, zgjedhja, ndrysho, vendos]
   );
 
   return <TemaContext.Provider value={vlera}>{children}</TemaContext.Provider>;

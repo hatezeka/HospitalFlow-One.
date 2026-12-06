@@ -13,11 +13,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Ikona, type EmriIkones } from '@/components/Ikona';
 import { Logo } from '@/components/Logo';
+import { usePressGuard, type PressHandler } from '@/hooks/use-press-guard';
 import { useGjuha } from '@/i18n/gjuha';
 import { GJUHET } from '@/i18n/teksti';
+import type { CelesiM5 } from '@/i18n/tekstiM5';
 import { useSesioni } from '@/providers/sesioni';
 import { ButoniTemes } from '@/tema/ButoniTemes';
-import { useTema, type Ngjyrat } from '@/tema/tema';
+import { useTema, type Ngjyrat, type ZgjedhjaETemes } from '@/tema/tema';
 
 import type { Historia, StatusiKerkeses } from './api';
 import { oraEData, useEtiketat } from './etiketat';
@@ -29,6 +31,12 @@ function useS() {
 }
 
 /** Stilet e perbashketa per ekranet e modulit (sipas temes aktive). */
+const TEMAT: { value: ZgjedhjaETemes; emri: CelesiM5; ikona: EmriIkones }[] = [
+  { value: 'light', emri: 'm5_theme_light_s', ikona: 'diell' },
+  { value: 'dark', emri: 'm5_theme_dark_s', ikona: 'hena' },
+  { value: 'system', emri: 'm5_theme_system', ikona: 'pajisja' },
+];
+
 export function useStilet() {
   const { c } = useTema();
   return useMemo(() => krijoStilet(c), [c]);
@@ -108,7 +116,7 @@ export function Rregullimet({
 }) {
   const { s, c } = useS();
   const { t, gjuha, ndrysho } = useGjuha();
-  const { eErret, ndrysho: ndryshoTemen } = useTema();
+  const { zgjedhja, vendos } = useTema();
   const { session } = useSesioni();
 
   return (
@@ -154,18 +162,24 @@ export function Rregullimet({
             })}
           </View>
 
-          <Pressable
-            style={s.themeRow}
-            onPress={ndryshoTemen}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: eErret }}
-          >
-            <Ikona emri={eErret ? 'hena' : 'diell'} ngjyra={c.text} madhesia={18} />
-            <Text style={[s.profileEmail, s.flex]}>{t('m5_theme_dark')}</Text>
-            <View style={[s.switchTrack, eErret && { backgroundColor: c.primary }]}>
-              <View style={[s.switchThumb, eErret && { alignSelf: 'flex-end' }]} />
-            </View>
-          </Pressable>
+          <Text style={s.settingsLabel}>{t('m5_theme')}</Text>
+          <View style={s.chips}>
+            {TEMAT.map((tm) => {
+              const aktiv = tm.value === zgjedhja;
+              return (
+                <Pressable
+                  key={tm.value}
+                  style={[s.chip, s.langChip, s.themeChip, aktiv && s.chipActive]}
+                  onPress={() => vendos(tm.value)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: aktiv }}
+                >
+                  <Ikona emri={tm.ikona} ngjyra={aktiv ? c.primaryText : c.textMuted} madhesia={15} />
+                  <Text style={[s.chipText, aktiv && s.chipTextActive]}>{t(tm.emri)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
 
           <View style={{ marginTop: 18 }}>
             <Butoni
@@ -310,22 +324,28 @@ export function Butoni({
   duke = false,
 }: {
   titulli: string;
-  onPress: () => void;
+  onPress: PressHandler;
   lloji?: 'kryesor' | 'dytesor' | 'rrezik';
   duke?: boolean;
 }) {
   const { s, c } = useS();
+  // Mbrojtja nga shtypjet e shpejta te dyfishta (p.sh. dy here "Prano").
+  const roja = usePressGuard(onPress, { cooldownMs: 600, disabled: duke });
+  const zene = duke || roja.pending;
   const stili = lloji === 'kryesor' ? s.btnPrimary : lloji === 'rrezik' ? s.btnDanger : s.btnSecondary;
   const teksti =
     lloji === 'kryesor' ? s.btnPrimaryText : lloji === 'rrezik' ? s.btnDangerText : s.btnSecondaryText;
 
   return (
     <Pressable
-      style={({ pressed }) => [s.btn, stili, (pressed || duke) && s.pressed]}
-      onPress={onPress}
-      disabled={duke}
+      accessibilityRole="button"
+      accessibilityLabel={titulli}
+      accessibilityState={{ disabled: zene, busy: zene }}
+      style={({ pressed }) => [s.btn, stili, (pressed || zene) && s.pressed]}
+      onPress={roja.onPress}
+      disabled={zene}
     >
-      {duke ? (
+      {zene ? (
         <ActivityIndicator color={lloji === 'kryesor' ? c.primaryText : c.accent} />
       ) : (
         <Text style={[s.btnText, teksti]}>{titulli}</Text>
@@ -334,11 +354,16 @@ export function Butoni({
   );
 }
 
-export function ButoniPoshte({ titulli, onPress }: { titulli: string; onPress: () => void }) {
+export function ButoniPoshte({ titulli, onPress }: { titulli: string; onPress: PressHandler }) {
   const { s } = useS();
+  const roja = usePressGuard(onPress, { cooldownMs: 600 });
   return (
     <SafeAreaView edges={['bottom']} style={s.fabWrap}>
-      <Pressable style={({ pressed }) => [s.fab, pressed && s.pressed]} onPress={onPress}>
+      <Pressable
+        accessibilityRole="button"
+        style={({ pressed }) => [s.fab, pressed && s.pressed]}
+        onPress={roja.onPress}
+      >
         <Text style={s.fabText}>{titulli}</Text>
       </Pressable>
     </SafeAreaView>
@@ -938,6 +963,7 @@ const krijoS = (c: Ngjyrat) =>
     profileRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     profileEmail: { color: c.text, fontSize: 15, fontWeight: '600' },
     langChip: { paddingVertical: 6, paddingHorizontal: 10 },
+    themeChip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     themeRow: {
       flexDirection: 'row',
       alignItems: 'center',

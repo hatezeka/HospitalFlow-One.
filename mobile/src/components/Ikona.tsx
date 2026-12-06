@@ -27,6 +27,7 @@ export const IKONAT = {
   prapa: ik('chevron.left', 'arrow_back'),
   diell: ik('sun.max', 'light_mode'),
   hena: ik('moon', 'dark_mode'),
+  pajisja: ik('iphone', 'smartphone'),
   gjuha: ik('globe', 'language'),
   kerko: ik('magnifyingglass', 'search'),
   rregullime: ik('gearshape', 'settings'),

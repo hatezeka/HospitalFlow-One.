@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { ActivityIndicator, View, useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { AppErrorBoundary } from '@/errors/AppErrorBoundary';
 import { SesioniProvider, useSesioni } from '@/providers/sesioni';
 import { GjuhaProvider } from '@/i18n/gjuha';
 import { TemaProvider } from '@/tema/tema';
@@ -43,7 +44,9 @@ export default function RootLayout() {
         <GjuhaProvider>
           <SesioniProvider>
             <AnimatedSplashOverlay />
-            <ProtectedNavigation />
+            <AppErrorBoundary>
+              <ProtectedNavigation />
+            </AppErrorBoundary>
           </SesioniProvider>
         </GjuhaProvider>
       </TemaProvider>
