@@ -23,6 +23,11 @@ import {
   workflowAuthorizedReadsMigration,
   patientSelfServiceMigration,
   patientInformationMigration,
+  doctorContractsMigration,
+  appointmentManagementMigration,
+  cleaningManagementMigration,
+  ambulanceManagementMigration,
+  ambulanceTransportMigration,
   nursingContractsMigration,
   roles,
   runPrisma,
@@ -466,6 +471,11 @@ describe('Clinical coordination on isolated PostgreSQL 18', () => {
       patientSelfServiceMigration,
       patientInformationMigration,
       nursingContractsMigration,
+      doctorContractsMigration,
+      appointmentManagementMigration,
+      cleaningManagementMigration,
+      ambulanceManagementMigration,
+      ambulanceTransportMigration,
     ]);
     expect(await history()).toEqual(deployed);
     expect(previousData).toHaveLength(1);

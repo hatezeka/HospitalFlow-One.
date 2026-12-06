@@ -18,6 +18,11 @@ import {
   workflowAuthorizedReadsMigration,
   patientSelfServiceMigration,
   patientInformationMigration,
+  doctorContractsMigration,
+  appointmentManagementMigration,
+  cleaningManagementMigration,
+  ambulanceManagementMigration,
+  ambulanceTransportMigration,
   nursingContractsMigration,
   roles,
   runPrisma,
@@ -1375,7 +1380,7 @@ describe('Radiology and canonical temporal reservations in PostgreSQL 18', () =>
   it('preserves thirteen checksums, canonical identities, active holds and historical reservations across repeated deployment', async () => {
     expect(historyBefore).toHaveLength(13);
     expect(historyBefore.at(-1)?.migration_name).toBe(laboratoryMigration);
-    expect(historyAfter).toHaveLength(25);
+    expect(historyAfter).toHaveLength(30);
     expect(historyAfter.slice(0, 13)).toEqual(historyBefore);
     expect(historyAfter[13]?.migration_name).toBe(radiologyMigration);
     expect(historyAfter[14]?.migration_name).toBe(pharmacyMigration);
@@ -1389,6 +1394,11 @@ describe('Radiology and canonical temporal reservations in PostgreSQL 18', () =>
     expect(historyAfter[22]?.migration_name).toBe(patientSelfServiceMigration);
     expect(historyAfter[23]?.migration_name).toBe(patientInformationMigration);
     expect(historyAfter[24]?.migration_name).toBe(nursingContractsMigration);
+    expect(historyAfter[25]?.migration_name).toBe(doctorContractsMigration);
+    expect(historyAfter[26]?.migration_name).toBe(appointmentManagementMigration);
+    expect(historyAfter[27]?.migration_name).toBe(cleaningManagementMigration);
+    expect(historyAfter[28]?.migration_name).toBe(ambulanceManagementMigration);
+    expect(historyAfter[29]?.migration_name).toBe(ambulanceTransportMigration);
     for (const migration of historyAfter) {
       const bytes = await readFile(
         'prisma/migrations/' + migration.migration_name + '/migration.sql',

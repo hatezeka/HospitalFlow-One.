@@ -568,3 +568,23 @@ P06.02 autorizon migrimin shtues 24, lejet vetjake të kontaktit dhe historikut 
 ## 54. Engineering Package P07 — backend-i i infermierisë i miratuar
 
 P07 autorizon operacionet HTTP të infermierisë, ripërdorimin e Care, Workflow dhe koordinimit klinik, migrimin e vetëm shtues 25 për leximet e kufizuara dhe testet me PostgreSQL 18 të izoluar. Qasja te përshkrimi privat i asistencës kërkon lejet përkatëse dhe caktimin infermieror aktual. Paketës i përkasin provat dhe dokumentimi në degën `feature/hospitalflow-one-architecture`. Ruhen MVP-ja, puna lokale, 24 migrimet historike, Supabase ekzistuese, `public.kerkesat_pastrimit` dhe kufijtë e sigurisë. Politikat e reja klinike dhe P08 kërkojnë autorizim të veçantë.
+
+## 55. Engineering Package P08 — pranimi lokal i backend-it të mjekut
+
+P08 autorizon API-në e menaxhimit të mjekut dhe migrimin shtues 26 me kontratat e kufizuara Care, Shared Workflow dhe Clinical Coordination në degën `feature/hospitalflow-one-architecture`. Pranimi lokal i P08 ka statusin **PASS** për të 20 kriteret origjinale inxhinierike DOC-MGT. Validimi i izoluar verifikoi 1 109 teste, 91 operacione HTTP dhe ruajtjen e 25 migrimeve historike. Ruhen MVP-ja, puna lokale, kufijtë e RLS, Supabase ekzistuese dhe `public.kerkesat_pastrimit`. Katalogu origjinal i kërkesave të produktit mbetet i padisponueshëm. Qeverisja klinike, përdorimi institucional, publikimi dhe P09 kërkojnë autorizimet e tyre. [Matrica e pranimit dhe provat](docs/architecture/doctor-management-api.md#matrica-e-pranimit-doc-mgt-01-deri-doc-mgt-20)
+
+## 56. Engineering Package P09 — API-ja e menaxhimit të vizitave
+
+P09 autorizon operacionet HTTP për katalogun e mjekëve, kalendarin, rezervimin, recepsionin dhe lifecycle-in e vizitës në degën `feature/hospitalflow-one-architecture`. Migrimi i vetëm shtues 27 lidh leximet dhe kontrollin e revizionit me kontratat e kufizuara të Appointment, Care dhe Workflow. Validimi përdor PostgreSQL 18 në loopback dhe identitete sintetike. Zbatohen kufizimet e mëparshme për MVP-në, punën lokale, migrimet historike, Supabase ekzistuese dhe `public.kerkesat_pastrimit`. Publikimi, përdorimi klinik dhe P10 kërkojnë autorizimet e tyre. [Kriteret dhe provat P09](docs/architecture/appointment-management-api.md#matrica-e-pranimit-inxhinierik)
+
+## 57. Engineering Package P10 — API-ja e pastrimit dhe higjienës
+
+P10 autorizon API-në për kërkesën e pacientit dhe stafit, caktimin, checklistën, evidencën, inspektimin e pavarur, ripunimin dhe oraret në degën `feature/hospitalflow-one-architecture`. Migrimi shtues 28 i jep runtime-it kontrata të kufizuara me Hygiene, Care, Organization dhe Workflow. Validimi përdor vetëm PostgreSQL në loopback dhe identitete sintetike. Ruhen MVP-ja, puna lokale, migrimet historike, konfigurimi Supabase dhe `public.kerkesat_pastrimit`. Përdorimi institucional, publikimi dhe P11.01 kërkojnë autorizimet e tyre. [Kriteret dhe provat P10](docs/architecture/cleaning-management-api.md)
+
+## 58. Engineering Package P11.01 — API-ja e flotës, ekuipazheve dhe misioneve të ambulancës
+
+P11.01 autorizon operacionet e flotës, ekuipazheve, turneve, gatishmërisë dhe fazave fillestare të misionit në degën `feature/hospitalflow-one-architecture`. Migrimi 29 shton kontrata të kufizuara për rolin runtime dhe provohet vetëm në PostgreSQL 18 të izoluar me të dhëna sintetike. P11.02 mbulon GPS, transportin, kujdestarinë, dorëzimin dhe rikuperimin. P12 mbulon API-në e Emergency Dispatch. Për këto paketa, për publikimin dhe për përdorimin klinik kërkohet miratim i veçantë. [Kontratat dhe gjurmueshmëria](docs/architecture/ambulance-fleet-crew-mission-api.md)
+
+## 59. Engineering Package P11.02 — transporti dhe rikuperimi i ambulancës
+
+P11.02 autorizon API-të e kufizuara të ambulancës për GPS, vendngjarjen, lidhjen e pacientit, evidencën paraspitalore, transportin, dorëzimin nga ekuipazhi, mbylljen dhe rikuperimin në degën `feature/hospitalflow-one-architecture`. Migrimi 30 dhe testet përdorin vetëm PostgreSQL 18 të izoluar dhe identitete sintetike. Mbeten në fuqi kufijtë e RLS-së, ruajtja e historikut, puna lokale dhe mbrojtja e MVP-së, Supabase dhe `public.kerkesat_pastrimit`. P12, P13, përdorimi real dhe publikimi kërkojnë autorizime të veçanta. [Kontratat P11.02](docs/architecture/ambulance-transport-handover-api.md) · [Pranimi i konsoliduar P11](docs/architecture/ambulance-backend-acceptance.md)

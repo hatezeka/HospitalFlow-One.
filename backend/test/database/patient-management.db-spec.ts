@@ -20,6 +20,11 @@ import { startTlsSyntheticAuthProvider } from '../support/synthetic-auth-tls.js'
 import {
   patientSelfServiceMigration,
   patientInformationMigration,
+  doctorContractsMigration,
+  appointmentManagementMigration,
+  cleaningManagementMigration,
+  ambulanceManagementMigration,
+  ambulanceTransportMigration,
   nursingContractsMigration,
   roles,
   runPrisma,
@@ -965,11 +970,16 @@ describe('Patient Management production HTTP with the restricted PostgreSQL runt
         '5409335e2ee2492b52dcaa4a21cc108785b9ef6c6c31c45bdf5c9061762bc20c',
     });
     const deployed = await migrationHistory();
-    expect(deployed).toHaveLength(25);
+    expect(deployed).toHaveLength(30);
     expect(deployed.slice(0, 22)).toEqual(legacy.originalHistory);
     expect(deployed[22]?.migration_name).toBe(patientSelfServiceMigration);
     expect(deployed[23]?.migration_name).toBe(patientInformationMigration);
-    expect(deployed.at(-1)?.migration_name).toBe(nursingContractsMigration);
+    expect(deployed[24]?.migration_name).toBe(nursingContractsMigration);
+    expect(deployed[25]?.migration_name).toBe(doctorContractsMigration);
+    expect(deployed[26]?.migration_name).toBe(appointmentManagementMigration);
+    expect(deployed[27]?.migration_name).toBe(cleaningManagementMigration);
+    expect(deployed[28]?.migration_name).toBe(ambulanceManagementMigration);
+    expect(deployed[29]?.migration_name).toBe(ambulanceTransportMigration);
     for (const row of deployed) {
       const sql = await readFile(
         'prisma/migrations/' + row.migration_name + '/migration.sql',
@@ -1534,6 +1544,11 @@ describe('Patient Management production HTTP with the restricted PostgreSQL runt
     });
     expect(deployed[23]?.migration_name).toBe(patientInformationMigration);
     expect(deployed[24]?.migration_name).toBe(nursingContractsMigration);
+    expect(deployed[25]?.migration_name).toBe(doctorContractsMigration);
+    expect(deployed[26]?.migration_name).toBe(appointmentManagementMigration);
+    expect(deployed[27]?.migration_name).toBe(cleaningManagementMigration);
+    expect(deployed[28]?.migration_name).toBe(ambulanceManagementMigration);
+    expect(deployed[29]?.migration_name).toBe(ambulanceTransportMigration);
     expect(await patientScenario(legacy.patientId, legacy.encounterId, legacy.requestId))
       .toEqual(legacy.originalState);
     expect((await get(contactPath, legacy.person)).body.data).toEqual({

@@ -21,6 +21,11 @@ import {
   workflowAuthorizedReadsMigration,
   patientSelfServiceMigration,
   patientInformationMigration,
+  doctorContractsMigration,
+  appointmentManagementMigration,
+  cleaningManagementMigration,
+  ambulanceManagementMigration,
+  ambulanceTransportMigration,
   nursingContractsMigration,
   roles,
   runPrisma,
@@ -814,6 +819,11 @@ describe('Emergency Dispatch and Team Connect on isolated PostgreSQL 18', () => 
     expect(historyAfter[22]?.migration_name).toBe(patientSelfServiceMigration);
     expect(historyAfter[23]?.migration_name).toBe(patientInformationMigration);
     expect(historyAfter[24]?.migration_name).toBe(nursingContractsMigration);
+    expect(historyAfter[25]?.migration_name).toBe(doctorContractsMigration);
+    expect(historyAfter[26]?.migration_name).toBe(appointmentManagementMigration);
+    expect(historyAfter[27]?.migration_name).toBe(cleaningManagementMigration);
+    expect(historyAfter[28]?.migration_name).toBe(ambulanceManagementMigration);
+    expect(historyAfter[29]?.migration_name).toBe(ambulanceTransportMigration);
     expect(await legacyRows()).toEqual(legacyBefore);
     expect(legacyBefore[0].mission.status).toBe('HANDOVER_PENDING');
     await runPrisma(fixture, owner, ['migrate', 'deploy']);

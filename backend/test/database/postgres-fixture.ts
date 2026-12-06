@@ -95,6 +95,16 @@ export const patientInformationMigration =
   '20261205130000_integrate_patient_contact_and_encounter_history';
 export const nursingContractsMigration =
   '20261205140000_integrate_nurse_management_contracts';
+export const doctorContractsMigration =
+  '20261206090000_integrate_doctor_management_contracts';
+export const appointmentManagementMigration =
+  '20261206094500_integrate_appointment_management_contracts';
+export const cleaningManagementMigration =
+  '20261206103000_integrate_cleaning_management_contracts';
+export const ambulanceManagementMigration =
+  '20261206111500_integrate_ambulance_fleet_crew_mission_contracts';
+export const ambulanceTransportMigration =
+  '20261206120000_integrate_ambulance_transport_handover_contracts';
 const testDatabases = [
   databaseName,
   'hospitalflow_p0202_test',
@@ -122,6 +132,11 @@ const testDatabases = [
   'hospitalflow_p030501_test',
   'hospitalflow_p06_patient_test',
   'hospitalflow_p07_nursing_test',
+  'hospitalflow_p08_doctor_test',
+  'hospitalflow_p09_appointments_test',
+  'hospitalflow_p10_cleaning_test',
+  'hospitalflow_p1101_ambulance_test',
+  'hospitalflow_p1102_transport_test',
 ] as const;
 
 export async function startPostgres(
@@ -285,7 +300,12 @@ export async function startPostgres(
         | 'patient-self-access'
         | 'workflow-authorized-reads'
         | 'patient-self-service'
-        | 'patient-information',
+        | 'patient-information'
+        | 'nursing-contracts'
+        | 'doctor-contracts'
+        | 'appointment-management'
+        | 'cleaning-management'
+        | 'ambulance-management',
     ) {
       const migrations = join(root, through + '-migrations');
       await mkdir(migrations);
@@ -328,6 +348,8 @@ export async function startPostgres(
         ownHospitalMembershipMigration,
         patientSelfAccessMigration,
       ];
+      const patientInformation = [...patientSelfAccess, workflowAuthorizedReadsMigration,
+        patientSelfServiceMigration, patientInformationMigration];
       const migrationsByStage = {
         ...stages,
         care,
@@ -365,7 +387,12 @@ export async function startPostgres(
         'patient-self-access': patientSelfAccess,
         'workflow-authorized-reads': [...patientSelfAccess, workflowAuthorizedReadsMigration],
         'patient-self-service': [...patientSelfAccess, workflowAuthorizedReadsMigration, patientSelfServiceMigration],
-        'patient-information': [...patientSelfAccess, workflowAuthorizedReadsMigration, patientSelfServiceMigration, patientInformationMigration],
+        'patient-information': patientInformation,
+        'nursing-contracts': [...patientInformation, nursingContractsMigration],
+        'doctor-contracts': [...patientInformation, nursingContractsMigration, doctorContractsMigration],
+        'appointment-management': [...patientInformation, nursingContractsMigration, doctorContractsMigration, appointmentManagementMigration],
+        'cleaning-management': [...patientInformation, nursingContractsMigration, doctorContractsMigration, appointmentManagementMigration, cleaningManagementMigration],
+        'ambulance-management': [...patientInformation, nursingContractsMigration, doctorContractsMigration, appointmentManagementMigration, cleaningManagementMigration, ambulanceManagementMigration],
       };
       const history = migrationsByStage[through];
       for (const migration of history) {

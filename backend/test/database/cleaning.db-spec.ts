@@ -22,6 +22,11 @@ import {
   workflowAuthorizedReadsMigration,
   patientSelfServiceMigration,
   patientInformationMigration,
+  doctorContractsMigration,
+  appointmentManagementMigration,
+  cleaningManagementMigration,
+  ambulanceManagementMigration,
+  ambulanceTransportMigration,
   nursingContractsMigration,
   roles,
   runPrisma,
@@ -645,6 +650,11 @@ describe('Cleaning and hygiene with PostgreSQL 18 in loopback', () => {
     expect(deployed[22]?.migration_name).toBe(patientSelfServiceMigration);
     expect(deployed[23]?.migration_name).toBe(patientInformationMigration);
     expect(deployed[24]?.migration_name).toBe(nursingContractsMigration);
+    expect(deployed[25]?.migration_name).toBe(doctorContractsMigration);
+    expect(deployed[26]?.migration_name).toBe(appointmentManagementMigration);
+    expect(deployed[27]?.migration_name).toBe(cleaningManagementMigration);
+    expect(deployed[28]?.migration_name).toBe(ambulanceManagementMigration);
+    expect(deployed[29]?.migration_name).toBe(ambulanceTransportMigration);
     expect(await legacyRows()).toEqual(oldRows);
     await runPrisma(fixture, owner, ['migrate', 'deploy']);
     expect(await history()).toEqual(deployed);
@@ -702,7 +712,21 @@ describe('Cleaning and hygiene with PostgreSQL 18 in loopback', () => {
       [namespace, roles.runtime],
     );
     expect(catalog.rows.map((r) => r.name).sort()).toEqual(
-      Object.keys(signatures).sort(),
+      [
+        ...Object.keys(signatures),
+        'create_encounter_request',
+        'read_management_assignments',
+        'read_management_attempts',
+        'read_management_catalog',
+        'read_management_checklist',
+        'read_management_checklist_catalog',
+        'read_management_history',
+        'read_management_occurrences',
+        'read_management_requests',
+        'read_management_schedules',
+        'read_management_staff',
+        'read_management_tasks',
+      ].sort(),
     );
     expect(
       catalog.rows.every(

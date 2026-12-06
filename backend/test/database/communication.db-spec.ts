@@ -19,6 +19,11 @@ import {
   workflowAuthorizedReadsMigration,
   patientSelfServiceMigration,
   patientInformationMigration,
+  doctorContractsMigration,
+  appointmentManagementMigration,
+  cleaningManagementMigration,
+  ambulanceManagementMigration,
+  ambulanceTransportMigration,
   nursingContractsMigration,
   nutritionMigration,
   roles,
@@ -655,7 +660,7 @@ describe('Communication, notifications and audit on PostgreSQL 18', () => {
         '597ac5b7271e6c98b305c6cc556880ab227e9243f850984d034940e72ff26f64',
     });
     const deployed = await history();
-    expect(deployed).toHaveLength(25);
+    expect(deployed).toHaveLength(30);
     expect(deployed.slice(0, 16)).toEqual(previousHistory);
     expect(deployed[16].migration_name).toBe(communicationMigration);
     expect(deployed[17].migration_name).toBe(integrationMigration);
@@ -666,6 +671,11 @@ describe('Communication, notifications and audit on PostgreSQL 18', () => {
     expect(deployed[22].migration_name).toBe(patientSelfServiceMigration);
     expect(deployed[23].migration_name).toBe(patientInformationMigration);
     expect(deployed[24].migration_name).toBe(nursingContractsMigration);
+    expect(deployed[25].migration_name).toBe(doctorContractsMigration);
+    expect(deployed[26].migration_name).toBe(appointmentManagementMigration);
+    expect(deployed[27].migration_name).toBe(cleaningManagementMigration);
+    expect(deployed[28].migration_name).toBe(ambulanceManagementMigration);
+    expect(deployed[29].migration_name).toBe(ambulanceTransportMigration);
     for (const entry of deployed) {
       const bytes = await readFile(
         'prisma/migrations/' + entry.migration_name + '/migration.sql',

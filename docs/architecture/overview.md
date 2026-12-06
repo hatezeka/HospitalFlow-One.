@@ -287,3 +287,39 @@ Migrimi 24 shton një tabelë Care private për telefonin dhe email-in e kontakt
 ## P07 — Backend-i i infermierisë
 
 P07 shton 11 operacione të versionuara për kontekstin infermieror, pacientët dhe episodet e caktuara, caktimet, përshkrimin privat të asistencës dhe koordinimin me mjekun. Leximet e migrimit 25 përdorin lidhjet aktuale Care, kualifikimin Workflow dhe role të dedikuara. Komandat përdorin ciklin autoritativ P02.06 dhe rutinat Workflow ekzistuese. OpenAPI 3.1.2 ka 76 operacione në 66 rrugë. [Kontrata dhe dorëzimi](nurse-management-api.md) · [OpenAPI](openapi.json)
+
+## P08 — Backend-i i menaxhimit të mjekut
+
+P08 shton kontekstin e mjekut, pacientët dhe episodet e caktuara, radhën e rishikimeve dhe historikun e autorizuar, pranimin dhe ekzekutimin e detyrës, përgjigjet e versionuara dhe sqarimet. Migrimi 26 lidh këto operacione me Care, Workflow dhe Clinical Coordination. API-ja ka 91 operacione në 80 rrugë. Konfirmimi i infermierit dhe ndjekja përdorin kontratat ekzistuese. [Kontrata dhe provat P08](doctor-management-api.md) · [OpenAPI](openapi.json)
+
+P08 ka statusin **PASS** në fushëveprimin e autorizuar lokal. Të 20 kriteret inxhinierike u verifikuan me provat e ruajtura, të cilat dokumentojnë 1 109 teste të kaluara, 76 kontratat HTTP të P07 dhe 25 migrimet historike të ruajtura. Katalogu origjinal i kërkesave të produktit dhe miratimet klinike e institucionale mbeten të hapura. [Matrica e pranimit P08](doctor-management-api.md#matrica-e-pranimit-doc-mgt-01-deri-doc-mgt-20)
+
+## P09 — Backend-i i menaxhimit të vizitave
+
+P09 shton 26 operacione për katalogun dhe specializimet, kalendarin dhe revizionin, disponueshmërinë, rezervimin vetjak dhe të asistuar, check-in, konsultën dhe historikun. PostgreSQL vazhdon të vendosë mbi rezervimet, konfliktet, mbajtjet dhe lifecycle-in. API-ja ka 117 operacione në 104 rrugë. [Kontrata dhe provat P09](appointment-management-api.md) · [OpenAPI](openapi.json)
+
+Migrimi 27 ekspozon gjashtë funksione të kufizuara për runtime. Vizita administrative ruan kufijtë e Care dhe koordinimit klinik. [Regjistri i migrimit P09](database-integration.md#regjistri-i-migrimit-p09)
+
+P09 ka statusin **PASS** në fushëveprimin e autorizuar lokal. Regresioni përfundoi me 1 134 teste të kaluara dhe artefakti i kompiluar verifikoi të 26 operacionet e reja. Ruajtja e 91 kontratave HTTP dhe e 26 migrimeve të mëparshme u kontrollua ndaj inventarit P08. [Matrica e pranimit](appointment-management-api.md#matrica-e-pranimit-inxhinierik) · [Regjistri i validimit](appointment-management-api.md#regjistri-i-validimit)
+
+## P10 — Backend-i i menaxhimit të pastrimit dhe higjienës
+
+P10 shton 35 operacione për kërkesat e pacientit dhe personelit, prioritetin, caktimin, checklistën, ekzekutimin, inspektimin, korrigjimin dhe oraret. Hygiene dhe Shared Workflow vazhdojnë të zotërojnë gjendjen, historikun dhe vendimet. Inventari i API-së është 152 operacione në 134 rrugë. [Kontratat dhe provat P10](cleaning-management-api.md) · [OpenAPI](openapi.json)
+
+Migrimi 28 shton 12 hyrje për runtime dhe dy ndihmëse private. P10 ruan ndarjen e dëshmisë së pastrimit nga okupimi Care, rezervimi i urgjencës dhe gatishmëria e pajisjeve ose ambulancës. [Regjistri i migrimit](database-integration.md#regjistri-i-migrimit-p10)
+
+P10 ka statusin **PASS** në fushëveprimin e autorizuar lokal. Regresioni kaloi me 1 163 teste dhe artefakti verifikoi 35 operacione të reja. Ruhen 117 kontratat HTTP dhe 27 migrimet pararendëse. [Matrica P10](cleaning-management-api.md#matrica-e-pranimit-inxhinierik) · [Regjistri i validimit](cleaning-management-api.md#regjistri-i-validimit)
+
+## P11.01 — Flota, ekuipazhet, turnet dhe misionet e ambulancës
+
+P11.01 shton 35 operacione të autorizuara në API për regjistrimin dhe disponueshmërinë e flotës, personelin, ekuipazhet, turnet, listat e kontrollit, inspektimin, gatishmërinë dhe fazat e para të misionit. Inventari arrin 187 operacione në 162 rrugë. Rezervimi dhe kalimet ruhen nga kontratat native të Ambulance. [Inventari HTTP–SQL dhe matrica](ambulance-fleet-crew-mission-api.md) · [OpenAPI](openapi.json)
+
+Migrimi 29 shton 12 projeksione të kufizuara, gjashtë hyrje komandash dhe katër funksione private. Ricaktimi ose anulimi i një misioni të lidhur ruan autoritetin e Emergency. Pastrimi i përfunduar ruan lifecycle-in e vet. GPS, transporti, kujdestaria, dorëzimi dhe rikuperimi vazhdojnë te P11.02. [Regjistri i migrimit](database-integration.md#regjistri-i-migrimit-p1101)
+
+P11.01 ka statusin **PASS** në fushëveprimin lokal. Regresioni kaloi me 1 192 raste dhe artefakti i kompiluar verifikoi 35 operacione. Krahasimi ruajti 1 163 teste, 152 kontrata HTTP dhe 28 migrime nga P10. [Regjistri i validimit](ambulance-fleet-crew-mission-api.md#regjistri-i-validimit)
+
+## P11.02 — GPS, transporti, dorëzimi dhe rikuperimi i ambulancës
+
+API-ja shton 31 operacione për ekuipazhin, me lexime të autorizuara të pozicionit, evidencës dhe gjendjes operative. Inventari arrin 218 operacione në 190 rrugë. Kalimet e transportit, kujdestaria dhe rikuperimi përdorin Ambulance dhe kontratat ekzistuese Emergency. P12 mbulon API-në e Dispatch dhe P13 kontratat HTTP të ekipit pritës. [API-ja P11.02](ambulance-transport-handover-api.md) · [Pranimi P11](ambulance-backend-acceptance.md)
+
+P11.02 dhe P11 i konsoliduar kanë statusin **PASS** në fushëveprimin lokal. Regresioni verifikoi 1 217 teste, ruajti 1 192 rastet ekzistuese, 187 kontratat HTTP dhe 29 migrimet historike. [Regjistri i validimit](ambulance-transport-handover-api.md#regjistri-i-validimit)

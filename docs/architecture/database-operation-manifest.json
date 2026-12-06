@@ -7,7 +7,7 @@
     "roles": 23,
     "permissions": 340,
     "mappings": 778,
-    "runtime": 425,
+    "runtime": 481,
     "worker": 9,
     "sync": 5,
     "rlsTables": 247
@@ -15244,6 +15244,35 @@
     },
     {
       "schema": "hospitalflow_ambulance",
+      "name": "cancel_management_mission",
+      "identity": "h uuid, mission_key uuid, cause hospitalflow_ambulance.mission_reason, expected integer, retry_key uuid",
+      "arguments": "h uuid, mission_key uuid, cause hospitalflow_ambulance.mission_reason, expected integer, retry_key uuid",
+      "result": "uuid",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [],
+        "viaHelpers": [
+          "ambulance.crew.operate",
+          "ambulance.mission.assign",
+          "ambulance.mission.complete",
+          "ambulance.mission.execute",
+          "ambulance.mission.respond",
+          "ambulance.patient.register"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
       "name": "care_history",
       "identity": "h uuid, mission_key uuid, max_rows integer",
       "arguments": "h uuid, mission_key uuid, max_rows integer",
@@ -15262,6 +15291,57 @@
           "ambulance.clinical.read"
         ],
         "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "clarify_transport_handover",
+      "identity": "h uuid, mission_key uuid, handover_version integer, answer_value hospitalflow_emergency.clarification_answer, expected integer, retry_key uuid",
+      "arguments": "h uuid, mission_key uuid, handover_version integer, answer_value hospitalflow_emergency.clarification_answer, expected integer, retry_key uuid",
+      "result": "uuid",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.handover.submit"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "complete_management_shift",
+      "identity": "h uuid, shift_key uuid, expected integer, retry_key uuid",
+      "arguments": "h uuid, shift_key uuid, expected integer, retry_key uuid",
+      "result": "uuid",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.shift.manage"
+        ],
+        "viaHelpers": [
+          "ambulance.equipment.inspect",
+          "ambulance.readiness.confirm"
+        ]
       },
       "idempotency": false,
       "auditsOrPublishes": false
@@ -15292,6 +15372,34 @@
     },
     {
       "schema": "hospitalflow_ambulance",
+      "name": "confirm_management_readiness",
+      "identity": "h uuid, shift_key uuid, expected integer, retry_key uuid",
+      "arguments": "h uuid, shift_key uuid, expected integer, retry_key uuid",
+      "result": "uuid",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.readiness.confirm"
+        ],
+        "viaHelpers": [
+          "ambulance.crew.operate",
+          "ambulance.equipment.inspect",
+          "ambulance.shift.manage"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
       "name": "confirm_readiness",
       "identity": "h uuid, shift_key uuid, expected integer, retry_key uuid",
       "arguments": "h uuid, shift_key uuid, expected integer, retry_key uuid",
@@ -15315,6 +15423,32 @@
       },
       "idempotency": true,
       "auditsOrPublishes": true
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "confirm_transport_recovery",
+      "identity": "h uuid, shift_key uuid, expected integer, retry_key uuid",
+      "arguments": "h uuid, shift_key uuid, expected integer, retry_key uuid",
+      "result": "uuid",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.readiness.confirm"
+        ],
+        "viaHelpers": [
+          "ambulance.crew.operate"
+        ]
+      },
+      "idempotency": true,
+      "auditsOrPublishes": false
     },
     {
       "schema": "hospitalflow_ambulance",
@@ -15410,6 +15544,57 @@
         "viaHelpers": []
       },
       "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "inspect_management_shift",
+      "identity": "h uuid, shift_key uuid, cleaned boolean, restocked boolean, checks jsonb, expected integer, retry_key uuid",
+      "arguments": "h uuid, shift_key uuid, cleaned boolean, restocked boolean, checks jsonb, expected integer, retry_key uuid",
+      "result": "uuid",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.equipment.inspect"
+        ],
+        "viaHelpers": [
+          "ambulance.readiness.confirm",
+          "ambulance.shift.manage"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "inspect_transport_recovery",
+      "identity": "h uuid, shift_key uuid, cleaned boolean, restocked boolean, checks jsonb, expected integer, retry_key uuid",
+      "arguments": "h uuid, shift_key uuid, cleaned boolean, restocked boolean, checks jsonb, expected integer, retry_key uuid",
+      "result": "uuid",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.equipment.inspect"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": true,
       "auditsOrPublishes": false
     },
     {
@@ -15584,6 +15769,305 @@
     },
     {
       "schema": "hospitalflow_ambulance",
+      "name": "read_management_checklist",
+      "identity": "h uuid, shift_key uuid, before_at timestamp with time zone, before_id uuid, take integer",
+      "arguments": "h uuid, shift_key uuid, before_at timestamp with time zone, before_id uuid, take integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.equipment.inspect"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "read_management_crews",
+      "identity": "h uuid, state_filter text, before_at timestamp with time zone, before_id uuid, take integer",
+      "arguments": "h uuid, state_filter text, before_at timestamp with time zone, before_id uuid, take integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.crew.manage",
+          "ambulance.crew.operate"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "read_management_history",
+      "identity": "h uuid, subject_kind text, subject_key uuid, before_at timestamp with time zone, before_id uuid, take integer",
+      "arguments": "h uuid, subject_kind text, subject_key uuid, before_at timestamp with time zone, before_id uuid, take integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.history.read"
+        ],
+        "viaHelpers": [
+          "ambulance.fleet.read",
+          "ambulance.mission.read.assigned"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": true
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "read_management_inspection_items",
+      "identity": "h uuid, shift_key uuid, inspection_key uuid, before_at timestamp with time zone, before_id uuid, take integer",
+      "arguments": "h uuid, shift_key uuid, inspection_key uuid, before_at timestamp with time zone, before_id uuid, take integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.equipment.inspect"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "read_management_inspections",
+      "identity": "h uuid, shift_key uuid, before_at timestamp with time zone, before_id uuid, take integer",
+      "arguments": "h uuid, shift_key uuid, before_at timestamp with time zone, before_id uuid, take integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.equipment.inspect"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "read_management_members",
+      "identity": "h uuid, crew_key uuid, include_history boolean, before_at timestamp with time zone, before_id uuid, take integer",
+      "arguments": "h uuid, crew_key uuid, include_history boolean, before_at timestamp with time zone, before_id uuid, take integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.crew.manage",
+          "ambulance.crew.operate"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "read_management_missions",
+      "identity": "h uuid, mission_key uuid, require_current boolean, status_filter hospitalflow_ambulance.mission_status, before_at timestamp with time zone, before_id uuid, take integer",
+      "arguments": "h uuid, mission_key uuid, require_current boolean, status_filter hospitalflow_ambulance.mission_status, before_at timestamp with time zone, before_id uuid, take integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.history.read",
+          "ambulance.mission.read.assigned"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "read_management_own_personnel",
+      "identity": "h uuid",
+      "arguments": "h uuid",
+      "result": "TABLE(data jsonb)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.crew.operate"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "read_management_personnel",
+      "identity": "h uuid, duty_filter hospitalflow_ambulance.crew_duty, before_at timestamp with time zone, before_id uuid, take integer",
+      "arguments": "h uuid, duty_filter hospitalflow_ambulance.crew_duty, before_at timestamp with time zone, before_id uuid, take integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.crew.manage",
+          "ambulance.crew.operate"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "read_management_shifts",
+      "identity": "h uuid, shift_key uuid, vehicle_key uuid, crew_key uuid, state_filter text, before_at timestamp with time zone, before_id uuid, take integer",
+      "arguments": "h uuid, shift_key uuid, vehicle_key uuid, crew_key uuid, state_filter text, before_at timestamp with time zone, before_id uuid, take integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.fleet.read"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "read_management_types",
+      "identity": "h uuid, state_filter text, before_at timestamp with time zone, before_id uuid, take integer",
+      "arguments": "h uuid, state_filter text, before_at timestamp with time zone, before_id uuid, take integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.fleet.read"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "read_management_vehicles",
+      "identity": "h uuid, vehicle_key uuid, type_key uuid, state_filter text, availability_filter hospitalflow_ambulance.availability, before_at timestamp with time zone, before_id uuid, take integer",
+      "arguments": "h uuid, vehicle_key uuid, type_key uuid, state_filter text, availability_filter hospitalflow_ambulance.availability, before_at timestamp with time zone, before_id uuid, take integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.fleet.read"
+        ],
+        "viaHelpers": [
+          "ambulance.crew.operate",
+          "ambulance.history.read",
+          "ambulance.mission.read.assigned"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
       "name": "read_position",
       "identity": "h uuid, mission_key uuid",
       "arguments": "h uuid, mission_key uuid",
@@ -15649,6 +16133,253 @@
         "direct": [],
         "viaHelpers": [
           "ambulance.location.read"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "read_transport_events",
+      "identity": "h uuid, mission_key uuid, before_at timestamp with time zone, before_id uuid, take integer",
+      "arguments": "h uuid, mission_key uuid, before_at timestamp with time zone, before_id uuid, take integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.history.read"
+        ],
+        "viaHelpers": [
+          "ambulance.mission.read.assigned"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": true
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "read_transport_evidence",
+      "identity": "h uuid, mission_key uuid, before_at timestamp with time zone, before_id uuid, take integer",
+      "arguments": "h uuid, mission_key uuid, before_at timestamp with time zone, before_id uuid, take integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.clinical.read"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "read_transport_handover",
+      "identity": "h uuid, mission_key uuid",
+      "arguments": "h uuid, mission_key uuid",
+      "result": "TABLE(data jsonb)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.clinical.read"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "read_transport_handover_revisions",
+      "identity": "h uuid, mission_key uuid, before_at timestamp with time zone, before_id uuid, take integer",
+      "arguments": "h uuid, mission_key uuid, before_at timestamp with time zone, before_id uuid, take integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.clinical.read"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "read_transport_position",
+      "identity": "h uuid, mission_key uuid",
+      "arguments": "h uuid, mission_key uuid",
+      "result": "TABLE(data jsonb)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [],
+        "viaHelpers": [
+          "ambulance.location.read"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "read_transport_recovery",
+      "identity": "h uuid, shift_key uuid",
+      "arguments": "h uuid, shift_key uuid",
+      "result": "TABLE(data jsonb)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.equipment.inspect"
+        ],
+        "viaHelpers": [
+          "ambulance.crew.operate"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "read_transport_scene",
+      "identity": "h uuid, mission_key uuid",
+      "arguments": "h uuid, mission_key uuid",
+      "result": "TABLE(data jsonb)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [],
+        "viaHelpers": [
+          "ambulance.location.read"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "read_transport_summary",
+      "identity": "h uuid, mission_key uuid",
+      "arguments": "h uuid, mission_key uuid",
+      "result": "TABLE(data jsonb)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [],
+        "viaHelpers": [
+          "ambulance.history.read",
+          "ambulance.location.read",
+          "ambulance.mission.read.assigned"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "read_transport_trajectory",
+      "identity": "h uuid, mission_key uuid, from_at timestamp with time zone, to_at timestamp with time zone, before_at timestamp with time zone, before_id uuid, take integer",
+      "arguments": "h uuid, mission_key uuid, from_at timestamp with time zone, to_at timestamp with time zone, before_at timestamp with time zone, before_id uuid, take integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [],
+        "viaHelpers": [
+          "ambulance.location.read"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
+      "name": "reassign_management_mission",
+      "identity": "h uuid, mission_key uuid, shift_key uuid, expected integer, retry_key uuid",
+      "arguments": "h uuid, mission_key uuid, shift_key uuid, expected integer, retry_key uuid",
+      "result": "uuid",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [],
+        "viaHelpers": [
+          "ambulance.crew.operate",
+          "ambulance.mission.assign"
         ]
       },
       "idempotency": false,
@@ -15976,6 +16707,32 @@
     },
     {
       "schema": "hospitalflow_ambulance",
+      "name": "set_management_restriction",
+      "identity": "h uuid, vehicle_key uuid, desired hospitalflow_ambulance.availability, expected integer, retry_key uuid",
+      "arguments": "h uuid, vehicle_key uuid, desired hospitalflow_ambulance.availability, expected integer, retry_key uuid",
+      "result": "uuid",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "ambulance.availability.manage"
+        ],
+        "viaHelpers": [
+          "ambulance.fleet.manage"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_ambulance",
       "name": "set_vehicle_state",
       "identity": "h uuid, vehicle_key uuid, desired hospitalflow_ambulance.availability, expected integer, retry_key uuid",
       "arguments": "h uuid, vehicle_key uuid, desired hospitalflow_ambulance.availability, expected integer, retry_key uuid",
@@ -16256,6 +17013,31 @@
     },
     {
       "schema": "hospitalflow_appointments",
+      "name": "check_calendar_revision",
+      "identity": "h uuid, provider_key uuid, department_key uuid, resource_key uuid, operation_name text, expected bigint, retry_key uuid",
+      "arguments": "h uuid, provider_key uuid, department_key uuid, resource_key uuid, operation_name text, expected bigint, retry_key uuid",
+      "result": "boolean",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [],
+        "viaHelpers": [
+          "appointment.schedule.manage",
+          "appointment.schedule.manage.self"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_appointments",
       "name": "create_exception",
       "identity": "h uuid, provider uuid, dept uuid, exception hospitalflow_appointments.exception_kind, first_time text, last_time text, retry_key uuid",
       "arguments": "h uuid, provider uuid, dept uuid, exception hospitalflow_appointments.exception_kind, first_time text, last_time text, retry_key uuid",
@@ -16435,6 +17217,139 @@
       },
       "idempotency": false,
       "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_appointments",
+      "name": "lookup_appointment_patient",
+      "identity": "h uuid, department_key uuid, lookup_code text",
+      "arguments": "h uuid, department_key uuid, lookup_code text",
+      "result": "TABLE(patient_id uuid, record_code text)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "appointment.booking.create.assisted"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_appointments",
+      "name": "read_appointment_bookings",
+      "identity": "h uuid, perspective text, scope_key uuid, target_key uuid, status_filter hospitalflow_appointments.appointment_status, window_filter text, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "arguments": "h uuid, perspective text, scope_key uuid, target_key uuid, status_filter hospitalflow_appointments.appointment_status, window_filter text, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "result": "TABLE(appointment_id uuid, patient_id uuid, provider_id uuid, department_id uuid, appointment_type_id uuid, rescheduled_from_id uuid, starts_at_utc text, ends_at_utc text, duration_minutes integer, time_zone text, appointment_status text, hold_until_utc text, reason text, checked_in_at_utc text, started_at_utc text, finished_at_utc text, version integer)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "appointment.booking.read.assigned",
+          "appointment.booking.read.reception",
+          "appointment.booking.read.self"
+        ],
+        "viaHelpers": [
+          "encounter.read.assigned",
+          "identity.membership.read.self"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_appointments",
+      "name": "read_appointment_calendars",
+      "identity": "h uuid, provider_key uuid, department_key uuid, after_id uuid, max_rows integer",
+      "arguments": "h uuid, provider_key uuid, department_key uuid, after_id uuid, max_rows integer",
+      "result": "TABLE(provider_id uuid, department_id uuid, department_name text, calendar_revision text, time_zone text)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "appointment.schedule.manage.self"
+        ],
+        "viaHelpers": [
+          "appointment.schedule.manage",
+          "encounter.read.assigned"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_appointments",
+      "name": "read_appointment_departments",
+      "identity": "h uuid, after_id uuid, max_rows integer",
+      "arguments": "h uuid, after_id uuid, max_rows integer",
+      "result": "TABLE(department_id uuid, code text, name text)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "appointment.directory.read"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_appointments",
+      "name": "read_appointment_events",
+      "identity": "h uuid, perspective text, scope_key uuid, target_key uuid, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "arguments": "h uuid, perspective text, scope_key uuid, target_key uuid, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "result": "TABLE(event_id uuid, event_type text, occurred_at_utc text, changes jsonb)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp",
+        "TimeZone=UTC"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [],
+        "viaHelpers": [
+          "appointment.booking.read.assigned",
+          "appointment.booking.read.reception",
+          "appointment.booking.read.self",
+          "encounter.read.assigned",
+          "identity.membership.read.self"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": true
     },
     {
       "schema": "hospitalflow_appointments",
@@ -17318,6 +18233,34 @@
     },
     {
       "schema": "hospitalflow_cleaning",
+      "name": "create_encounter_request",
+      "identity": "h uuid, encounter_key uuid, source_value hospitalflow_cleaning.request_source, retry_key uuid",
+      "arguments": "h uuid, encounter_key uuid, source_value hospitalflow_cleaning.request_source, retry_key uuid",
+      "result": "uuid",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "cleaning.request.create.assisted",
+          "cleaning.request.create.self",
+          "encounter.read.assigned"
+        ],
+        "viaHelpers": [
+          "cleaning.request.create.operational"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_cleaning",
       "name": "create_request",
       "identity": "h uuid, category_key uuid, location_key uuid, source_value hospitalflow_cleaning.request_source, encounter_key uuid, retry_key uuid",
       "arguments": "h uuid, category_key uuid, location_key uuid, source_value hospitalflow_cleaning.request_source, encounter_key uuid, retry_key uuid",
@@ -17613,6 +18556,278 @@
       },
       "idempotency": false,
       "auditsOrPublishes": true
+    },
+    {
+      "schema": "hospitalflow_cleaning",
+      "name": "read_management_assignments",
+      "identity": "h uuid, task_key uuid, perspective text, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "arguments": "h uuid, task_key uuid, perspective text, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [],
+        "viaHelpers": [
+          "cleaning.task.read.assigned",
+          "cleaning.task.read.department"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_cleaning",
+      "name": "read_management_attempts",
+      "identity": "h uuid, task_key uuid, perspective text, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "arguments": "h uuid, task_key uuid, perspective text, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [],
+        "viaHelpers": [
+          "cleaning.task.read.assigned",
+          "cleaning.task.read.department"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_cleaning",
+      "name": "read_management_catalog",
+      "identity": "h uuid, department_key uuid, catalog_kind text, after_id uuid, max_rows integer",
+      "arguments": "h uuid, department_key uuid, catalog_kind text, after_id uuid, max_rows integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "cleaning.request.create.operational"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_cleaning",
+      "name": "read_management_checklist",
+      "identity": "h uuid, task_key uuid, perspective text, attempt_key uuid",
+      "arguments": "h uuid, task_key uuid, perspective text, attempt_key uuid",
+      "result": "jsonb",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [],
+        "viaHelpers": [
+          "cleaning.task.read.assigned",
+          "cleaning.task.read.department"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_cleaning",
+      "name": "read_management_checklist_catalog",
+      "identity": "h uuid, template_key uuid, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "arguments": "h uuid, template_key uuid, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "cleaning.checklist.manage"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_cleaning",
+      "name": "read_management_history",
+      "identity": "h uuid, request_key uuid, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "arguments": "h uuid, request_key uuid, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "cleaning.audit.read"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": true
+    },
+    {
+      "schema": "hospitalflow_cleaning",
+      "name": "read_management_occurrences",
+      "identity": "h uuid, schedule_key uuid, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "arguments": "h uuid, schedule_key uuid, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [],
+        "viaHelpers": [
+          "cleaning.schedule.manage"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_cleaning",
+      "name": "read_management_requests",
+      "identity": "h uuid, perspective text, request_key uuid, status_filter hospitalflow_workflow.request_status, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "arguments": "h uuid, perspective text, request_key uuid, status_filter hospitalflow_workflow.request_status, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "cleaning.request.read.self",
+          "encounter.read.assigned"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_cleaning",
+      "name": "read_management_schedules",
+      "identity": "h uuid, department_key uuid, schedule_key uuid, include_history boolean, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "arguments": "h uuid, department_key uuid, schedule_key uuid, include_history boolean, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "cleaning.schedule.manage"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_cleaning",
+      "name": "read_management_staff",
+      "identity": "h uuid, department_key uuid, after_id uuid, max_rows integer",
+      "arguments": "h uuid, department_key uuid, after_id uuid, max_rows integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "cleaning.task.assign",
+          "cleaning.task.execute",
+          "cleaning.task.read.assigned"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_cleaning",
+      "name": "read_management_tasks",
+      "identity": "h uuid, perspective text, department_key uuid, task_key uuid, status_filter hospitalflow_workflow.task_status, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "arguments": "h uuid, perspective text, department_key uuid, task_key uuid, status_filter hospitalflow_workflow.task_status, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "result": "TABLE(data jsonb, sort_at text, sort_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "cleaning.task.read.assigned",
+          "cleaning.task.read.department",
+          "cleaning.task.verify"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
     },
     {
       "schema": "hospitalflow_cleaning",
@@ -19318,6 +20533,84 @@
     },
     {
       "schema": "hospitalflow_coordination",
+      "name": "act_on_doctor_review",
+      "identity": "h uuid, review_key uuid, action text, expected integer, retry_key uuid",
+      "arguments": "h uuid, review_key uuid, action text, expected integer, retry_key uuid",
+      "result": "uuid",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "doctor.review.accept",
+          "doctor.review.execute",
+          "encounter.read.assigned",
+          "workflow.task.accept",
+          "workflow.task.execute"
+        ],
+        "viaHelpers": [
+          "laboratory.order.cancel",
+          "laboratory.order.complete",
+          "laboratory.order.review",
+          "laboratory.processing.accept",
+          "laboratory.processing.assign",
+          "laboratory.processing.execute",
+          "laboratory.result.verify",
+          "maintenance.priority.manage",
+          "maintenance.request.close",
+          "maintenance.task.accept",
+          "maintenance.task.assign",
+          "maintenance.task.execute",
+          "maintenance.task.verify",
+          "nursing.follow.up.execute",
+          "nutrition.preparation.record",
+          "nutrition.preparation.verify",
+          "nutrition.task.accept",
+          "nutrition.task.assign",
+          "pharmacy.preparation.record",
+          "pharmacy.preparation.verify",
+          "pharmacy.request.accept",
+          "pharmacy.request.assign",
+          "pharmacy.request.cancel",
+          "pharmacy.request.complete",
+          "pharmacy.request.review",
+          "radiology.examination.accept",
+          "radiology.examination.assign",
+          "radiology.examination.execute",
+          "radiology.report.verify",
+          "radiology.request.cancel",
+          "radiology.request.complete",
+          "radiology.request.review",
+          "transport.escalation.manage",
+          "transport.request.cancel",
+          "transport.task.accept",
+          "transport.task.assign",
+          "transport.task.complete",
+          "transport.task.execute",
+          "workflow.request.cancel",
+          "workflow.request.complete",
+          "workflow.request.priority.manage",
+          "workflow.task.assign",
+          "workflow.task.cancel",
+          "workflow.task.dependency.manage",
+          "workflow.task.escalation.resolve",
+          "workflow.task.priority.manage",
+          "workflow.task.reassign",
+          "workflow.task.reject",
+          "workflow.task.verify"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_coordination",
       "name": "escalate_to_doctor",
       "identity": "h uuid, nursing_key uuid, doctor_key uuid, department_key uuid, reason hospitalflow_workflow.escalation_reason, expected integer, retry_key uuid",
       "arguments": "h uuid, nursing_key uuid, doctor_key uuid, department_key uuid, reason hospitalflow_workflow.escalation_reason, expected integer, retry_key uuid",
@@ -19351,6 +20644,30 @@
       },
       "idempotency": true,
       "auditsOrPublishes": true
+    },
+    {
+      "schema": "hospitalflow_coordination",
+      "name": "own_doctor_profile",
+      "identity": "h uuid",
+      "arguments": "h uuid",
+      "result": "TABLE(staff_id uuid, staff_code text)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "encounter.read.assigned"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
     },
     {
       "schema": "hospitalflow_coordination",
@@ -19409,6 +20726,135 @@
           "radiology.examination.execute",
           "transport.task.execute"
         ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_coordination",
+      "name": "read_doctor_departments",
+      "identity": "h uuid, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "arguments": "h uuid, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "result": "TABLE(assignment_id uuid, department_id uuid, ward_id uuid, started_at_utc text)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "encounter.read.assigned"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_coordination",
+      "name": "read_doctor_response_history",
+      "identity": "h uuid, review_key uuid, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "arguments": "h uuid, review_key uuid, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "result": "TABLE(response_id uuid, submitted_at_utc text, response jsonb, effective boolean)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "clinical.coordination.history.read",
+          "doctor.review.accept",
+          "doctor.review.execute",
+          "encounter.read.assigned"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_coordination",
+      "name": "read_doctor_review",
+      "identity": "h uuid, review_key uuid",
+      "arguments": "h uuid, review_key uuid",
+      "result": "TABLE(review_id uuid, request_id uuid, encounter_id uuid, nursing_task_id uuid, doctor_task_id uuid, task_version integer, task_status text, assignment_id uuid, assignment_status text, review_status text, response jsonb, follow_up jsonb)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "clinical.coordination.history.read",
+          "doctor.review.accept",
+          "doctor.review.execute",
+          "encounter.read.assigned"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_coordination",
+      "name": "read_doctor_review_assignments",
+      "identity": "h uuid, history boolean, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "arguments": "h uuid, history boolean, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "result": "TABLE(review_id uuid, request_id uuid, encounter_id uuid, doctor_task_id uuid, task_version integer, task_status text, assignment_id uuid, assignment_status text, assigned_at_utc text, ended_at_utc text, review_status text)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "clinical.coordination.history.read",
+          "doctor.review.accept",
+          "doctor.review.execute",
+          "encounter.read.assigned"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_coordination",
+      "name": "read_doctor_specializations",
+      "identity": "h uuid, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "arguments": "h uuid, before_at timestamp with time zone, before_id uuid, max_rows integer",
+      "result": "TABLE(assignment_id uuid, specialization_id uuid, code text, name text, assigned_at_utc text)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "encounter.read.assigned"
+        ],
+        "viaHelpers": []
       },
       "idempotency": false,
       "auditsOrPublishes": false
@@ -19572,6 +21018,44 @@
         ]
       },
       "idempotency": true,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_coordination",
+      "name": "submit_doctor_response",
+      "identity": "h uuid, review_key uuid, expected_response uuid, outcome hospitalflow_coordination.response_outcome, expected integer, retry_key uuid",
+      "arguments": "h uuid, review_key uuid, expected_response uuid, outcome hospitalflow_coordination.response_outcome, expected integer, retry_key uuid",
+      "result": "uuid",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "doctor.clarification.request",
+          "doctor.response.amend",
+          "doctor.response.create",
+          "doctor.review.accept",
+          "doctor.review.execute",
+          "encounter.read.assigned"
+        ],
+        "viaHelpers": [
+          "laboratory.processing.execute",
+          "maintenance.task.execute",
+          "nursing.follow.up.execute",
+          "nutrition.preparation.record",
+          "pharmacy.preparation.record",
+          "radiology.examination.execute",
+          "transport.task.execute",
+          "workflow.task.execute"
+        ]
+      },
+      "idempotency": false,
       "auditsOrPublishes": false
     },
     {

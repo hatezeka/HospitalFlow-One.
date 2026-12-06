@@ -17,6 +17,11 @@ import { workflowPath } from '../../src/modules/workflow/workflow-contracts.js';
 import { startApiTestApp } from '../support/api-http.js';
 import { startTlsSyntheticAuthProvider } from '../support/synthetic-auth-tls.js';
 import {
+  doctorContractsMigration,
+  appointmentManagementMigration,
+  cleaningManagementMigration,
+  ambulanceManagementMigration,
+  ambulanceTransportMigration,
   nursingContractsMigration,
   patientInformationMigration,
   roles,
@@ -507,9 +512,14 @@ describe('Nurse Management against isolated PostgreSQL 18', () => {
         checksum:
           '11f588889b030107ab21a86a45f27be80411fcce211b11f7cd7b745bd7fc648e',
       });
-      expect(deployed).toHaveLength(25);
+      expect(deployed).toHaveLength(30);
       expect(deployed.slice(0, 24)).toEqual(priorMigrations);
       expect(deployed[24].migration_name).toBe(nursingContractsMigration);
+      expect(deployed[25].migration_name).toBe(doctorContractsMigration);
+      expect(deployed[26].migration_name).toBe(appointmentManagementMigration);
+      expect(deployed[27].migration_name).toBe(cleaningManagementMigration);
+      expect(deployed[28].migration_name).toBe(ambulanceManagementMigration);
+      expect(deployed[29].migration_name).toBe(ambulanceTransportMigration);
       for (const item of deployed) {
         const sql = await readFile(
           'prisma/migrations/' + item.migration_name + '/migration.sql',

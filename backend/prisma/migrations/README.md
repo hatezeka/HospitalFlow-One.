@@ -195,3 +195,23 @@ Migrimi i 17-të `20261204130000_create_communication_foundation` krijon skemën
 ## P07 — Kontratat e kufizuara të infermierisë
 
 `20261205140000_integrate_nurse_management_contracts` shton pesë projeksione runtime me `EXECUTE` të kufizuar dhe një helper privat. Kontratat përdorin personelin aktual Care, lejet IAM dhe caktimet Workflow. SHA-256 `2850149b2f7fe425e06963523e5d611f87a5c76b697c95303e755474dd7f6857`. [Regjistri dhe inventari](../../../docs/architecture/database-integration.md#regjistri-i-migrimit-p07)
+
+## P08 — Kontratat e kufizuara të mjekut
+
+`20261206090000_integrate_doctor_management_contracts` shton tetë funksione runtime dhe katër funksione private për leximet e mjekut, veprimet e detyrës dhe mbrojtjen e përgjigjes efektive. Veprimet i delegohen rutinave ekzistuese të Clinical Coordination dhe Workflow. SHA-256 `8fb3733493db0b0879a9a305ce01d1e70f51ecbafddf988928d4f8ebd3fbaef7`. [Regjistri dhe inventari](../../../docs/architecture/database-integration.md#regjistri-i-migrimit-p08) · [API e mjekut](../../../docs/architecture/doctor-management-api.md)
+
+## P09 — Kontratat e kufizuara të vizitave
+
+`20261206094500_integrate_appointment_management_contracts` është migrimi 27. Shton pesë projeksione dhe një kontroll revizioni me `EXECUTE` vetëm për runtime. Vendosja ruan 26 migrimet e mëparshme dhe rezervimet ekzistuese. SHA-256 `9d7bb4351ecf0ecf016ed4e371b72410eb441c05d9adc2b63b5d6058a380545d`. [Regjistri dhe inventari](../../../docs/architecture/database-integration.md#regjistri-i-migrimit-p09) · [API-ja e vizitave](../../../docs/architecture/appointment-management-api.md)
+
+## P10 — Kontratat e kufizuara të përdorimit të Hygiene
+
+`20261206103000_integrate_cleaning_management_contracts` është migrimi 28. Ai shton një hyrje për krijimin nga episodi i autorizuar, 11 projeksione me `EXECUTE` të kufizuar dhe dy ndihmëse private. Vendosja ruan 27 migrimet historike dhe të dhënat e Hygiene, Care dhe Workflow. SHA-256 `f8b3625df660f0b2b15981bd2add7a5e99fbfcf9f20a44e5605c6abc1cadeab4`. [Regjistri dhe inventari](../../../docs/architecture/database-integration.md#regjistri-i-migrimit-p10) · [API-ja e pastrimit](../../../docs/architecture/cleaning-management-api.md)
+
+## P11.01 — Kontratat e kufizuara të ambulancës
+
+`20261206111500_integrate_ambulance_fleet_crew_mission_contracts` është migrimi 29. Ai shton 12 projeksione, gjashtë hyrje komandash me `EXECUTE` për runtime dhe katër funksione private. Rutinat përdorin lifecycle-in native të ambulancës dhe ruajnë kufijtë për misionet e lidhura me Emergency dhe rikuperimin. SHA-256 `f511b692413089a23ea7f90937a8390f4a81765a89cec675eba7406a15fe8f68`. [Regjistri dhe inventari](../../../docs/architecture/database-integration.md#regjistri-i-migrimit-p1101) · [API-ja e ambulancës](../../../docs/architecture/ambulance-fleet-crew-mission-api.md)
+
+## P11.02 — Kontratat e kufizuara të transportit dhe dorëzimit
+
+`20261206120000_integrate_ambulance_transport_handover_contracts` është migrimi 30. Ai lidh trajektoren, evidencën, dorëzimin dhe rikuperimin me kontratat native. Migrimi shton 12 hyrje me `EXECUTE` për runtime dhe katër funksione private. SHA-256 `a1eeb740b36c4e4d289991ef69ec804ed01cd12f6e45da24bb5245f8e2dc2be4`. [Regjistri dhe inventari](../../../docs/architecture/database-integration.md#regjistri-i-migrimit-p1102) · [API-ja P11.02](../../../docs/architecture/ambulance-transport-handover-api.md)

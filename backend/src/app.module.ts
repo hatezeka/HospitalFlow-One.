@@ -7,6 +7,11 @@ import { HealthModule } from './modules/health/health.module.js';
 import { WorkflowModule } from './modules/workflow/workflow.module.js';
 import { PatientManagementModule } from './modules/patient-management/patient-management.module.js';
 import { NursingModule } from './modules/nursing/nursing.module.js';
+import { AmbulanceManagementModule } from './modules/ambulance-management/ambulance-management.module.js';
+import { AmbulanceTransportModule } from './modules/ambulance-transport/ambulance-transport.module.js';
+import { CleaningManagementModule } from './modules/cleaning-management/cleaning-management.module.js';
+import { AppointmentManagementModule } from './modules/appointment-management/appointment-management.module.js';
+import { DoctorManagementModule } from './modules/doctor-management/doctor-management.module.js';
 import { ApplicationProfileModule } from './modules/identity/application-profile.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -20,6 +25,11 @@ import { AppService } from './app.service.js';
     WorkflowModule,
     PatientManagementModule,
     NursingModule,
+    DoctorManagementModule,
+    AppointmentManagementModule,
+    CleaningManagementModule,
+    AmbulanceManagementModule,
+    AmbulanceTransportModule,
   ],
   controllers: [AppController],
   providers: [

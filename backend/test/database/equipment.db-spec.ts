@@ -22,6 +22,11 @@ import {
   workflowAuthorizedReadsMigration,
   patientSelfServiceMigration,
   patientInformationMigration,
+  doctorContractsMigration,
+  appointmentManagementMigration,
+  cleaningManagementMigration,
+  ambulanceManagementMigration,
+  ambulanceTransportMigration,
   nursingContractsMigration,
   roles,
   runPrisma,
@@ -908,6 +913,11 @@ describe('Shared equipment and maintenance in PostgreSQL 18', () => {
     expect(deployed[22]?.migration_name).toBe(patientSelfServiceMigration);
     expect(deployed[23]?.migration_name).toBe(patientInformationMigration);
     expect(deployed[24]?.migration_name).toBe(nursingContractsMigration);
+    expect(deployed[25]?.migration_name).toBe(doctorContractsMigration);
+    expect(deployed[26]?.migration_name).toBe(appointmentManagementMigration);
+    expect(deployed[27]?.migration_name).toBe(cleaningManagementMigration);
+    expect(deployed[28]?.migration_name).toBe(ambulanceManagementMigration);
+    expect(deployed[29]?.migration_name).toBe(ambulanceTransportMigration);
     for (const migration of deployed)
       expect(
         createHash('sha256')

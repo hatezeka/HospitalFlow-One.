@@ -21,6 +21,11 @@ import {
   workflowAuthorizedReadsMigration,
   patientSelfServiceMigration,
   patientInformationMigration,
+  doctorContractsMigration,
+  appointmentManagementMigration,
+  cleaningManagementMigration,
+  ambulanceManagementMigration,
+  ambulanceTransportMigration,
   nursingContractsMigration,
   appointmentMigration,
   roles,
@@ -565,6 +570,11 @@ describe('Ambulance foundation on isolated PostgreSQL 18', () => {
       patientSelfServiceMigration,
       patientInformationMigration,
       nursingContractsMigration,
+      doctorContractsMigration,
+      appointmentManagementMigration,
+      cleaningManagementMigration,
+      ambulanceManagementMigration,
+      ambulanceTransportMigration,
     ]);
     expect(await history()).toEqual(migrated);
     expect(beforeRecords).toHaveLength(1);

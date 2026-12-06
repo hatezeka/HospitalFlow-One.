@@ -15,6 +15,11 @@ import {
   workflowAuthorizedReadsMigration,
   patientSelfServiceMigration,
   patientInformationMigration,
+  doctorContractsMigration,
+  appointmentManagementMigration,
+  cleaningManagementMigration,
+  ambulanceManagementMigration,
+  ambulanceTransportMigration,
   nursingContractsMigration,
   radiologyMigration,
   roles,
@@ -1195,7 +1200,7 @@ describe('Pharmacy and authoritative stock in PostgreSQL 18', () => {
   it('preserves fourteen historical checksums and prior temporal, asset and clinical records on incremental and repeat deployment', async () => {
     expect(staged).toHaveLength(14);
     expect(staged.at(-1)?.migration_name).toBe(radiologyMigration);
-    expect(deployed).toHaveLength(25);
+    expect(deployed).toHaveLength(30);
     expect(deployed.slice(0, 14)).toEqual(staged);
     expect(deployed[14]?.migration_name).toBe(pharmacyMigration);
     expect(deployed[15]?.migration_name).toBe(nutritionMigration);
@@ -1208,6 +1213,11 @@ describe('Pharmacy and authoritative stock in PostgreSQL 18', () => {
     expect(deployed[22]?.migration_name).toBe(patientSelfServiceMigration);
     expect(deployed[23]?.migration_name).toBe(patientInformationMigration);
     expect(deployed[24]?.migration_name).toBe(nursingContractsMigration);
+    expect(deployed[25]?.migration_name).toBe(doctorContractsMigration);
+    expect(deployed[26]?.migration_name).toBe(appointmentManagementMigration);
+    expect(deployed[27]?.migration_name).toBe(cleaningManagementMigration);
+    expect(deployed[28]?.migration_name).toBe(ambulanceManagementMigration);
+    expect(deployed[29]?.migration_name).toBe(ambulanceTransportMigration);
     for (const row of deployed) {
       const bytes = await readFile(
         'prisma/migrations/' + row.migration_name + '/migration.sql',

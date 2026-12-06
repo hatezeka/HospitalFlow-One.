@@ -67,6 +67,7 @@ export async function startTlsSyntheticAuthProvider() {
     const provider = await startSyntheticAuthProvider({ key, cert });
     return {
       ...provider,
+      certificate: cert.toString('ascii'),
       async close() {
         try {
           await provider.close();

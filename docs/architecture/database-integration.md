@@ -368,3 +368,41 @@ Grantet dhe politikat e mëparshme përputhen me manifestin e migrimit 23. Ndrys
 | 25 | `20261205140000_integrate_nurse_management_contracts` | `2850149b2f7fe425e06963523e5d611f87a5c76b697c95303e755474dd7f6857` |
 
 Migrimi shton pesë rutina runtime për kontekstin, departamentet, caktimet, përshkrimin e mbrojtur dhe projeksionin e rishikimit. Inventari PostgreSQL ka 17 skema, 247 tabela me RLS, 263 politika, 634 FK, 849 indekse, 23 role, 340 leje, 778 hartëzime, 425 funksione runtime, pesë sync dhe nëntë worker. Krahasimi i manifestit ruajti 434 kontratat paraprake të funksioneve të ekspozuara. Të 24 checksum-et historike përputhen me kopjen para ndryshimit. [Manifesti](database-operation-manifest.json) · [Kontratat P07](nurse-management-api.md)
+
+## Regjistri i migrimit P08
+
+| Nr. | Migrimi | SHA-256 |
+| ---: | --- | --- |
+| 26 | `20261206090000_integrate_doctor_management_contracts` | `8fb3733493db0b0879a9a305ce01d1e70f51ecbafddf988928d4f8ebd3fbaef7` |
+
+Migrimi shton gjashtë projeksione, dy hyrje komandash dhe katër funksione private. Inventari runtime rritet nga 425 në 433. Katalogu ruan 17 skema, 247 tabela me RLS, 263 politika, 634 FK, 3 159 kufizime të tjera, 849 indekse, 23 role, 340 leje, 778 hartëzime, pesë rutina sync dhe nëntë rutina worker. [Manifesti](database-operation-manifest.json) · [Kontratat P08](doctor-management-api.md)
+
+Prova inkrementale e PostgreSQL 18 mbushi P07 me pacient të verifikuar, episod aktiv dhe caktime Care. Pas vendosjes së migrimit 26, historiku dhe të 25 checksum-et paraprake u përputhën. Vendosja nga zero dhe përsëritja në klasterin e artefaktit production përfunduan me kodin 0. `prisma migrate diff --exit-code` dha 0. [Provat PostgreSQL](../../backend/test/database/doctor-management.db-spec.ts)
+
+## Regjistri i migrimit P09
+
+Migrimi 27 `20261206094500_integrate_appointment_management_contracts` përdor SHA-256 `9d7bb4351ecf0ecf016ed4e371b72410eb441c05d9adc2b63b5d6058a380545d`. Vjen pas 26 migrimeve të verifikuara. Prova e përditësimit mbjell një rezervim në P08, aplikon migrimin e ri, krahason rekordet dhe checksum-et dhe përsërit `migrate deploy`. [Migrimi SQL](../../backend/prisma/migrations/20261206094500_integrate_appointment_management_contracts/migration.sql) · [Provat](../../backend/test/database/appointment-management.db-spec.ts)
+
+Inventari runtime rritet nga 433 në 439 rutina. Katalogu ka 17 skema, 247 tabela me RLS, 263 politika, 634 çelësa të huaj, 3 159 kufizime të tjera, 849 indekse, 23 role, 340 leje, 778 hartëzime, pesë rutina sync dhe nëntë rutina worker. Gjashtë rutinat e reja përdorin `SECURITY DEFINER`, `search_path` të fiksuar dhe grant të dedikuar runtime. [Manifesti i operacioneve](database-operation-manifest.json) · [Kontratat P09](appointment-management-api.md)
+
+## Regjistri i migrimit P10
+
+Migrimi 28 `20261206103000_integrate_cleaning_management_contracts` përdor SHA-256 `f8b3625df660f0b2b15981bd2add7a5e99fbfcf9f20a44e5605c6abc1cadeab4`. Prova nga P09 mbolli një kërkesë dhe caktim Hygiene përpara përditësimit, verifikoi ruajtjen e tyre dhe krahasoi 27 checksum-et pararendëse me bajtet e skedarëve. [Migrimi SQL](../../backend/prisma/migrations/20261206103000_integrate_cleaning_management_contracts/migration.sql) · [Prova e vendosjes](../../backend/test/database/cleaning-management.db-spec.ts)
+
+Inventari i katalogut kalon nga 439 në 451 funksione runtime. Ruhen 17 skema, 247 tabela me RLS, 263 politika, 634 çelësa të huaj, 3 159 kufizime të tjera, 849 indekse, 23 role, 340 leje, 778 hartëzime, 5 funksione sync dhe 9 worker. Hyrjet P10 përdorin `SECURITY DEFINER` me `search_path` të fiksuar. Kontrolli i katalogut konfirmoi izolimin e grantit nga PUBLIC, anon, authenticated, sync dhe worker. [Manifesti dhe grantet](database-operation-manifest.json) · [API-ja P10](cleaning-management-api.md)
+
+## Regjistri i migrimit P11.01
+
+| Nr. | Migrimi | SHA-256 |
+| ---: | --- | --- |
+| 29 | `20261206111500_integrate_ambulance_fleet_crew_mission_contracts` | `f511b692413089a23ea7f90937a8390f4a81765a89cec675eba7406a15fe8f68` |
+
+Migrimi P11.01 shton 18 hyrje për `hospitalflow_runtime` dhe katër funksione private. Katalogu përmban 469 rutina runtime, 5 rutina identity sync dhe 9 worker. Inventari i verifikuar ka 17 skema, 247 tabela të mbrojtura me RLS, 263 politika, 634 çelësa të huaj, 3 159 kufizime të tjera, 849 indekse, 23 role, 340 leje dhe 778 hartëzime. Prova inkrementale e nisur nga P10 i populluar krahason 28 checksum-et historike dhe të dhënat sintetike të lidhura. [Migrimi SQL](../../backend/prisma/migrations/20261206111500_integrate_ambulance_fleet_crew_mission_contracts/migration.sql) · [Testet](../../backend/test/database/ambulance-management.db-spec.ts) · [Manifesti](database-operation-manifest.json)
+
+## Regjistri i migrimit P11.02
+
+| Nr. | Migrimi | SHA-256 |
+| ---: | --- | --- |
+| 30 | `20261206120000_integrate_ambulance_transport_handover_contracts` | `a1eeb740b36c4e4d289991ef69ec804ed01cd12f6e45da24bb5245f8e2dc2be4` |
+
+Migrimi shton 12 hyrje runtime dhe katër funksione private. Inventari kalon nga 469 në 481 rutina runtime, me 5 rutina identity sync dhe 9 notification worker. Mbeten 17 skema, 247 tabela me RLS, 263 politika, 634 çelësa të huaj, 3 159 kufizime të tjera, 849 indekse, 23 role dhe 340 leje me 778 hartëzime. Prova e izoluar verifikon kufizimet e rolit runtime në migrimin 29 dhe përditësimin mbi P11.01 të populluar. [Migrimi SQL](../../backend/prisma/migrations/20261206120000_integrate_ambulance_transport_handover_contracts/migration.sql) · [Provat](../../backend/test/database/ambulance-transport.db-spec.ts) · [Manifesti](database-operation-manifest.json)

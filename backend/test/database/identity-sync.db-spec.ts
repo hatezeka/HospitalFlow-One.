@@ -26,6 +26,11 @@ import {
   workflowAuthorizedReadsMigration,
   patientSelfServiceMigration,
   patientInformationMigration,
+  doctorContractsMigration,
+  appointmentManagementMigration,
+  cleaningManagementMigration,
+  ambulanceManagementMigration,
+  ambulanceTransportMigration,
   nursingContractsMigration,
   integrationMigration,
   roles,
@@ -276,7 +281,7 @@ describe('Trusted profile lifecycle in isolated PostgreSQL 18', () => {
     expect(previousHistory).toHaveLength(18);
     expect(previousHistory[17].migration_name).toBe(integrationMigration);
     expect(deployed.slice(0, 18)).toEqual(previousHistory);
-    expect(deployed).toHaveLength(25);
+    expect(deployed).toHaveLength(30);
     expect(deployed[18].migration_name).toBe(identityLifecycleMigration);
     expect(deployed[19].migration_name).toBe(ownHospitalMembershipMigration);
     expect(deployed[20].migration_name).toBe(patientSelfAccessMigration);
@@ -284,6 +289,11 @@ describe('Trusted profile lifecycle in isolated PostgreSQL 18', () => {
     expect(deployed[22].migration_name).toBe(patientSelfServiceMigration);
     expect(deployed[23].migration_name).toBe(patientInformationMigration);
     expect(deployed[24].migration_name).toBe(nursingContractsMigration);
+    expect(deployed[25].migration_name).toBe(doctorContractsMigration);
+    expect(deployed[26].migration_name).toBe(appointmentManagementMigration);
+    expect(deployed[27].migration_name).toBe(cleaningManagementMigration);
+    expect(deployed[28].migration_name).toBe(ambulanceManagementMigration);
+    expect(deployed[29].migration_name).toBe(ambulanceTransportMigration);
     for (const migration of deployed) {
       const sql = await readFile(
         'prisma/migrations/' + migration.migration_name + '/migration.sql',

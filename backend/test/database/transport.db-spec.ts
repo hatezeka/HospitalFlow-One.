@@ -31,6 +31,11 @@ import {
   workflowAuthorizedReadsMigration,
   patientSelfServiceMigration,
   patientInformationMigration,
+  doctorContractsMigration,
+  appointmentManagementMigration,
+  cleaningManagementMigration,
+  ambulanceManagementMigration,
+  ambulanceTransportMigration,
   nursingContractsMigration,
   workflowMigration,
 } from './postgres-fixture.js';
@@ -925,6 +930,11 @@ describe('Internal transport with PostgreSQL 18 in loopback', () => {
     expect(deployed[22]?.migration_name).toBe(patientSelfServiceMigration);
     expect(deployed[23]?.migration_name).toBe(patientInformationMigration);
     expect(deployed[24]?.migration_name).toBe(nursingContractsMigration);
+    expect(deployed[25]?.migration_name).toBe(doctorContractsMigration);
+    expect(deployed[26]?.migration_name).toBe(appointmentManagementMigration);
+    expect(deployed[27]?.migration_name).toBe(cleaningManagementMigration);
+    expect(deployed[28]?.migration_name).toBe(ambulanceManagementMigration);
+    expect(deployed[29]?.migration_name).toBe(ambulanceTransportMigration);
     for (const migration of deployed) {
       const source = await readFile(
         `prisma/migrations/${migration.migration_name}/migration.sql`,

@@ -22,6 +22,11 @@ import {
   workflowAuthorizedReadsMigration,
   patientSelfServiceMigration,
   patientInformationMigration,
+  doctorContractsMigration,
+  appointmentManagementMigration,
+  cleaningManagementMigration,
+  ambulanceManagementMigration,
+  ambulanceTransportMigration,
   nursingContractsMigration,
   coordinationMigration,
   roles,
@@ -602,6 +607,11 @@ describe('Appointment scheduling in isolated PostgreSQL 18', () => {
       patientSelfServiceMigration,
       patientInformationMigration,
       nursingContractsMigration,
+      doctorContractsMigration,
+      appointmentManagementMigration,
+      cleaningManagementMigration,
+      ambulanceManagementMigration,
+      ambulanceTransportMigration,
     ]);
     expect(oldRecords).toHaveLength(1);
     expect(await baseline()).toEqual(oldRecords);

@@ -19,6 +19,11 @@ import {
   workflowAuthorizedReadsMigration,
   patientSelfServiceMigration,
   patientInformationMigration,
+  doctorContractsMigration,
+  appointmentManagementMigration,
+  cleaningManagementMigration,
+  ambulanceManagementMigration,
+  ambulanceTransportMigration,
   nursingContractsMigration,
   roles,
   runPrisma,
@@ -1003,7 +1008,7 @@ describe('Laboratory coordination in PostgreSQL 18', () => {
   it('deploys incrementally and repeatedly and preserves twelve checksums and canonical equipment history', async () => {
     expect(staged).toHaveLength(12);
     expect(staged.at(-1)?.migration_name).toBe(equipmentMigration);
-    expect(deployed).toHaveLength(25);
+    expect(deployed).toHaveLength(30);
     expect(deployed.slice(0, 12)).toEqual(staged);
     expect(deployed[12]?.migration_name).toBe(laboratoryMigration);
     expect(deployed[13]?.migration_name).toBe(radiologyMigration);
@@ -1018,6 +1023,11 @@ describe('Laboratory coordination in PostgreSQL 18', () => {
     expect(deployed[22]?.migration_name).toBe(patientSelfServiceMigration);
     expect(deployed[23]?.migration_name).toBe(patientInformationMigration);
     expect(deployed[24]?.migration_name).toBe(nursingContractsMigration);
+    expect(deployed[25]?.migration_name).toBe(doctorContractsMigration);
+    expect(deployed[26]?.migration_name).toBe(appointmentManagementMigration);
+    expect(deployed[27]?.migration_name).toBe(cleaningManagementMigration);
+    expect(deployed[28]?.migration_name).toBe(ambulanceManagementMigration);
+    expect(deployed[29]?.migration_name).toBe(ambulanceTransportMigration);
     for (const row of deployed)
       expect(
         await migrationHash(

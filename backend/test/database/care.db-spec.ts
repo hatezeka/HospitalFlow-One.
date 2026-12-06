@@ -28,6 +28,11 @@ import {
   workflowAuthorizedReadsMigration,
   patientSelfServiceMigration,
   patientInformationMigration,
+  doctorContractsMigration,
+  appointmentManagementMigration,
+  cleaningManagementMigration,
+  ambulanceManagementMigration,
+  ambulanceTransportMigration,
   nursingContractsMigration,
   foundationMigration,
   identityMigration,
@@ -339,6 +344,11 @@ describe('Patient and staff foundation on PostgreSQL 18', () => {
       patientSelfServiceMigration,
       patientInformationMigration,
       nursingContractsMigration,
+      doctorContractsMigration,
+      appointmentManagementMigration,
+      cleaningManagementMigration,
+      ambulanceManagementMigration,
+      ambulanceTransportMigration,
     ]);
     expect(after.slice(0, 3)).toEqual(before);
     expect(await history()).toEqual(after);

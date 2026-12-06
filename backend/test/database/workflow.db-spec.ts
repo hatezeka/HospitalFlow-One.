@@ -41,6 +41,11 @@ import {
   workflowAuthorizedReadsMigration,
   patientSelfServiceMigration,
   patientInformationMigration,
+  doctorContractsMigration,
+  appointmentManagementMigration,
+  cleaningManagementMigration,
+  ambulanceManagementMigration,
+  ambulanceTransportMigration,
   nursingContractsMigration,
 } from './postgres-fixture.js';
 
@@ -507,6 +512,11 @@ describe('Shared workflow foundation on PostgreSQL 18', () => {
       patientSelfServiceMigration,
       patientInformationMigration,
       nursingContractsMigration,
+      doctorContractsMigration,
+      appointmentManagementMigration,
+      cleaningManagementMigration,
+      ambulanceManagementMigration,
+      ambulanceTransportMigration,
     ]);
     expect(newHistory.slice(0, 4)).toEqual(oldHistory);
     expect(await history()).toEqual(newHistory);
@@ -2443,6 +2453,11 @@ describe('Shared workflow foundation on PostgreSQL 18', () => {
     expect(newHistory[22]?.migration_name).toBe(patientSelfServiceMigration);
     expect(newHistory[23]?.migration_name).toBe(patientInformationMigration);
     expect(newHistory[24]?.migration_name).toBe(nursingContractsMigration);
+    expect(newHistory[25]?.migration_name).toBe(doctorContractsMigration);
+    expect(newHistory[26]?.migration_name).toBe(appointmentManagementMigration);
+    expect(newHistory[27]?.migration_name).toBe(cleaningManagementMigration);
+    expect(newHistory[28]?.migration_name).toBe(ambulanceManagementMigration);
+    expect(newHistory[29]?.migration_name).toBe(ambulanceTransportMigration);
     expect(await history()).toEqual(newHistory);
     expect(await historySnapshot(site, parent, task)).toEqual(snapshot);
   });
