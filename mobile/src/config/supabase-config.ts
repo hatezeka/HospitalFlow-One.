@@ -10,6 +10,8 @@
  * Issues name the variable and the problem only, never the configured value.
  */
 
+import { isPlaceholderForRelease, normalizeHostname } from './host-policy';
+
 export const SUPABASE_URL_VAR = 'EXPO_PUBLIC_SUPABASE_URL';
 export const SUPABASE_ANON_KEY_VAR = 'EXPO_PUBLIC_SUPABASE_ANON_KEY';
 
@@ -39,10 +41,8 @@ export type SupabaseConfigInput = {
   isDev: boolean;
 };
 
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-/** RFC 2606 / RFC 6761 names that can never be a real project. */
-const RESERVED_SUFFIXES = ['.invalid', '.example', '.test', '.localhost'];
-const RESERVED_HOSTS = new Set(['example.com', 'example.net', 'example.org']);
+/** Hosts allowed over plain HTTP, in development builds only (local Supabase stack). */
+const DEV_HTTP_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const PLACEHOLDER_KEYS = new Set([
   'placeholder',
   'changeme',
@@ -54,10 +54,6 @@ const PLACEHOLDER_KEYS = new Set([
   'null',
 ]);
 const MIN_KEY_LENGTH = 20;
-
-function isReservedHost(host: string): boolean {
-  return RESERVED_HOSTS.has(host) || RESERVED_SUFFIXES.some((s) => host.endsWith(s));
-}
 
 function decodeJwtRole(key: string): string | undefined {
   const parts = key.split('.');
@@ -86,18 +82,21 @@ function validateUrl(raw: string | undefined, isDev: boolean): SupabaseConfigIss
   } catch {
     return { variable, code: 'malformed' };
   }
-  const host = url.hostname.toLowerCase();
-  if (!host) return { variable, code: 'malformed' };
+  // Normalised: lower case, one trailing root dot removed, no empty labels.
+  // Reserved names are rejected with every subdomain (P16.04 correction).
+  const shape = normalizeHostname(url.hostname);
+  if (!shape.ok) return { variable, code: 'malformed' };
+  const host = shape.host;
   if (url.username || url.password || url.search || url.hash) {
     return { variable, code: 'unexpected-url-components' };
   }
   if (url.protocol === 'http:') {
     // Plain HTTP only for a local Supabase stack in a development build.
-    if (!(isDev && LOOPBACK_HOSTS.has(host))) return { variable, code: 'insecure-protocol' };
+    if (!(isDev && DEV_HTTP_HOSTS.has(host))) return { variable, code: 'insecure-protocol' };
   } else if (url.protocol !== 'https:') {
     return { variable, code: 'insecure-protocol' };
   }
-  if (!isDev && (LOOPBACK_HOSTS.has(host) || isReservedHost(host))) {
+  if (!isDev && isPlaceholderForRelease(host)) {
     return { variable, code: 'placeholder' };
   }
   return undefined;

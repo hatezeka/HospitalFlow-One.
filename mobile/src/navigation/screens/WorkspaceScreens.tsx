@@ -27,7 +27,7 @@ import { PreferenceControls, ScreenTitle, SignOutButton } from './shared';
 
 type Ready = Extract<SessionState, { status: 'ready' }>;
 
-function useReady(): Ready | null {
+export function useReady(): Ready | null {
   const state = useSession();
   return state.status === 'ready' ? state : null;
 }
@@ -60,7 +60,7 @@ export function WorkspaceHeader({ onOpenAccount }: { readonly onOpenAccount: () 
   );
 }
 
-function AuthorizedScreen({ children, onOpenAccount, testID }: { readonly children: ReactNode; readonly onOpenAccount: () => void; readonly testID: string }) {
+export function AuthorizedScreen({ children, onOpenAccount, testID }: { readonly children: ReactNode; readonly onOpenAccount: () => void; readonly testID: string }) {
   // Defence in depth: the route guard already requires `ready`, but nothing
   // protected renders even for one frame in any other state.
   const ready = useReady();

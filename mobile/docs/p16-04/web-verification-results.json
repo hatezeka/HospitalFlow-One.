@@ -1,0 +1,112 @@
+[
+  {
+    "name": "launch deep link /patient resumed after sign-in",
+    "ok": true,
+    "detail": "http://localhost:8099/patient"
+  },
+  {
+    "name": "dashboard: verified record, current visit, help action",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "location shows references only (no invented names)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "extension point listed as planned, not navigable",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "every patient call carries Bearer, X-Hospital-Id and request id",
+    "ok": true,
+    "detail": "5"
+  },
+  {
+    "name": "the patient id is never sent by the client",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "assistance: one POST with an Idempotency-Key",
+    "ok": true,
+    "detail": "[\"6f07a1e1-7022-42b9-b34f-25b4420c4646\"]"
+  },
+  {
+    "name": "assistance: confirmation does not claim acceptance",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "progress: server counters, no estimate",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "requests: status filter sent to the server",
+    "ok": true,
+    "detail": "?limit=20&status=COMPLETED"
+  },
+  {
+    "name": "history: visits with a not-a-medical-record notice",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "contact: only changed fields with expectedVersion; empty → null",
+    "ok": true,
+    "detail": "[{\"expectedVersion\":3,\"telephone\":\"+355600000099\",\"email\":null}]"
+  },
+  {
+    "name": "no patient data in browser storage",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no request to any non-synthetic external host",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "unknown outcome: no automatic retry",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "re-send reuses the same Idempotency-Key and creates one request",
+    "ok": true,
+    "detail": "[\"f93566ad-0af1-4696-8247-0b465298d6e2\",\"f93566ad-0af1-4696-8247-0b465298d6e2\"]"
+  },
+  {
+    "name": "no encounter: empty state and no help action",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no verified record: notice and no further patient request",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "patient-only member lands on the dashboard at /",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no help action and no request list without their codes",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no horizontal overflow at 320 px",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "deep link to requests without the code is denied without a request",
+    "ok": true,
+    "detail": ""
+  }
+]

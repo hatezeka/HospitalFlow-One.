@@ -10,6 +10,8 @@
  * Issues name the variable and the problem only, never the configured value.
  */
 
+import { isPlaceholderForRelease, normalizeHostname } from './host-policy';
+
 export const API_BASE_URL_VAR = 'EXPO_PUBLIC_HF1_API_BASE_URL';
 
 export type ApiConfigIssueCode =
@@ -28,14 +30,8 @@ export type ApiConfig = {
 
 export type ApiConfigResult = { ok: true; config: ApiConfig } | { ok: false; issues: readonly ApiConfigIssue[] };
 
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '10.0.2.2']);
-const RESERVED_SUFFIXES = ['.invalid', '.example', '.test', '.localhost'];
-const RESERVED_HOSTS = new Set(['example.com', 'example.net', 'example.org']);
-
-function isReservedHost(host: string): boolean {
-  if (RESERVED_SUFFIXES.some((suffix) => host.endsWith(suffix))) return true;
-  return [...RESERVED_HOSTS].some((reserved) => host === reserved || host.endsWith(`.${reserved}`));
-}
+/** Hosts allowed over plain HTTP, in development builds only (incl. the Android emulator host). */
+const DEV_HTTP_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '10.0.2.2']);
 
 export function validateApiConfig(input: { baseUrl: string | undefined; isDev: boolean }): ApiConfigResult {
   const variable = API_BASE_URL_VAR;
@@ -48,20 +44,23 @@ export function validateApiConfig(input: { baseUrl: string | undefined; isDev: b
   } catch {
     return fail('malformed');
   }
-  const host = url.hostname.toLowerCase();
-  if (!host) return fail('malformed');
+  const shape = normalizeHostname(url.hostname);
+  if (!shape.ok) return fail('malformed');
+  const host = shape.host;
   if (url.username || url.password || url.search || url.hash) return fail('unexpected-url-components');
   if (url.protocol === 'http:') {
     // Plain HTTP only for a local backend (incl. the Android emulator host) in development.
-    if (!(input.isDev && LOOPBACK_HOSTS.has(host))) return fail('insecure-protocol');
+    if (!(input.isDev && DEV_HTTP_HOSTS.has(host))) return fail('insecure-protocol');
   } else if (url.protocol !== 'https:') {
     return fail('insecure-protocol');
   }
-  if (!input.isDev && (LOOPBACK_HOSTS.has(host) || isReservedHost(host))) {
+  // 10.0.2.2 is an emulator alias, never a release deployment.
+  if (!input.isDev && (isPlaceholderForRelease(host) || host === '10.0.2.2')) {
     return fail('placeholder');
   }
   const path = url.pathname.replace(/\/+$/, '');
-  return { ok: true, config: { baseUrl: `${url.protocol}//${url.host}${path}` } };
+  const port = url.port ? `:${url.port}` : '';
+  return { ok: true, config: { baseUrl: `${url.protocol}//${host}${port}${path}` } };
 }
 
 export function readApiConfig(): ApiConfigResult {

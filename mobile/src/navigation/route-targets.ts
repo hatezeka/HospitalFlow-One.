@@ -29,5 +29,12 @@ export const ROUTE_FOR_GROUP: Readonly<Record<RouteGroup, '/sign-in' | '/session
  * can never be replayed; the destination screen re-checks permissions.
  */
 export function isResumablePath(path: string): boolean {
-  return path === '/account' || /^\/workspace\/[A-Za-z]{1,32}$/.test(path);
+  if (path === '/account' || /^\/workspace\/[A-Za-z]{1,32}$/.test(path)) return true;
+  // Patient workspace (P16.04): fixed screens, and a single UUID segment for
+  // a request or an encounter. Nothing else under /patient is remembered.
+  const uuid = '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}';
+  return (
+    /^\/patient(\/(profile|assistance|history|requests))?$/.test(path) ||
+    new RegExp(`^/patient/(requests|encounter)/${uuid}$`).test(path)
+  );
 }
