@@ -93,8 +93,10 @@ icons use the existing `expo-symbols`, preferences use the existing
 was introduced.
 
 Configuration files added: `eslint.config.js`, `jest.setup.tsx`,
-`css.d.ts` and `metro.config.js` (the last two are byte-identical copies of the
-files already on `master`, needed for type checking and web bundling).
+`css.d.ts` and `metro.config.js` (copies of the files already on `master`,
+needed for type checking and web bundling; P16.01.01 removed the UTF-8 BOM from
+`css.d.ts` for the zero-warning lint, so it is now content-identical but not
+byte-identical).
 `tsconfig.json` gained `"types": ["jest", "node"]` because TS 6 no longer
 includes ambient `@types` automatically.
 

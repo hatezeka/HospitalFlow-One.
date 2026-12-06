@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { supabase } from '../../lib/supabase';
+import { getSupabase } from '../../lib/supabase';
 
 type Prioriteti = 'ulet' | 'normal' | 'larte';
 
@@ -47,7 +47,7 @@ export default function NewRequestScreen({
     setLoading(true);
 
     try {
-      const { error } = await supabase
+      const { error } = await getSupabase()
         .from('kerkesat_pastrimit')
         .insert({
           dhoma: dhoma.trim(),

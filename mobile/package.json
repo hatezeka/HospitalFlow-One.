@@ -50,12 +50,13 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "lint:full": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:ci": "jest --ci --coverage",
     "contracts:sync": "node scripts/sync-contract-snapshots.mjs",
     "contracts:check": "node scripts/sync-contract-snapshots.mjs --check",
-    "validate": "npm run typecheck && npm run lint:p16 && npm run contracts:check && npm run test:ci",
+    "validate": "npm run typecheck && npm run lint:full && npm run contracts:check && npm run test:ci",
     "lint:p16": "eslint src/access src/app-shell src/app/dev src/config src/design-system src/errors src/features src/fixtures src/localization src/preferences src/services src/test-utils scripts/sync-contract-snapshots.mjs jest.setup.tsx eslint.config.js --max-warnings 0"
   },
   "private": true,
@@ -73,8 +74,19 @@
     ],
     "collectCoverageFrom": [
       "src/{access,design-system,localization,preferences,services,features,config,errors,app-shell}/**/*.{ts,tsx}",
+      "lib/**/*.{ts,tsx}",
       "!src/**/*.generated.ts",
       "!src/**/index.ts"
     ]
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2",
+    "ws@^7": "^7.5.14",
+    "ws@^8": "^8.23.1",
+    "node-forge": "^1.4.4",
+    "terser": "^5.51.4",
+    "babel-plugin-istanbul": "^8.0.0",
+    "glob": "^14.0.7",
+    "minimatch@>=7.0.0": "^11.0.10"
   }
 }

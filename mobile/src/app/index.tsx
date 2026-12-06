@@ -15,7 +15,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import LoginScreen from '../components/auth/LoginScreen';
 import NewRequestScreen from '../components/NewRequestScreen';
-import { supabase } from '../../lib/supabase';
+import { getSupabase, readSupabaseConfig } from '../../lib/supabase';
+import { describeSupabaseConfigIssues } from '@/config/supabase-config';
 
 type Kerkesa = {
   id: string;
@@ -26,7 +27,67 @@ type Kerkesa = {
   created_at: string;
 };
 
+type RezultatiLeximit =
+  | { ok: true; kerkesat: Kerkesa[] }
+  | { ok: false; mesazhi: string };
+
+// Konfigurimi vleresohet pa efekte anesore; mungesa e tij nuk lejon hyrje (fail closed).
+const AUTH_CONFIG = readSupabaseConfig();
+
+// Leximi i kerkesave nga Supabase (pa ndryshim gjendjeje)
+async function lexoKerkesat(): Promise<RezultatiLeximit> {
+  try {
+    const { data, error: supabaseError } = await getSupabase()
+      .from('kerkesat_pastrimit')
+      .select(
+        'id, dhoma, pershkrimi, prioriteti, statusi, created_at'
+      )
+      .order('created_at', { ascending: false });
+
+    if (supabaseError) {
+      console.error(
+        'SUPABASE DATABASE ERROR:',
+        JSON.stringify(supabaseError)
+      );
+      return { ok: false, mesazhi: supabaseError.message };
+    }
+
+    return { ok: true, kerkesat: data ?? [] };
+  } catch (err) {
+    return {
+      ok: false,
+      mesazhi:
+        err instanceof Error
+          ? err.message
+          : 'Nuk u arrit lidhja me databazen.',
+    };
+  }
+}
+
 export default function HomeScreen() {
+  if (!AUTH_CONFIG.ok) {
+    return <KonfigurimiMungon issues={describeSupabaseConfigIssues(AUTH_CONFIG.issues)} />;
+  }
+  return <HomeScreenMeKonfigurim />;
+}
+
+function KonfigurimiMungon({ issues }: { issues: string }) {
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.center}>
+        <Text style={styles.error} accessibilityRole="header">
+          Identifikimi nuk është i disponueshëm
+        </Text>
+        <Text style={styles.message}>
+          Konfigurimi i identifikimit mungon ose është i pavlefshëm. Hyrja është e çaktivizuar.
+        </Text>
+        {__DEV__ ? <Text style={styles.message}>{issues}</Text> : null}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+function HomeScreenMeKonfigurim() {
   const [session, setSession] = useState<Session | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
 
@@ -40,6 +101,7 @@ export default function HomeScreen() {
   useEffect(() => {
     let active = true;
 
+    const supabase = getSupabase();
     const { data: listener } = supabase.auth.onAuthStateChange(
       (_event, newSession) => {
         if (active) {
@@ -49,6 +111,8 @@ export default function HomeScreen() {
           if (!newSession) {
             setShowNewRequest(false);
             setKerkesat([]);
+            setError(null);
+            setLoading(true);
           }
         }
       }
@@ -83,49 +147,37 @@ export default function HomeScreen() {
     };
   }, []);
 
-  // Leximi i kerkesave nga Supabase
+  const zbatoRezultatin = useCallback((rezultati: RezultatiLeximit) => {
+    if (rezultati.ok) {
+      setKerkesat(rezultati.kerkesat);
+    } else {
+      setError(rezultati.mesazhi);
+    }
+    setLoading(false);
+  }, []);
+
+  // Rifreskimi nga perdoruesi
   const merrKerkesat = useCallback(async () => {
     setLoading(true);
     setError(null);
-
-    try {
-      const { data, error: supabaseError } = await supabase
-        .from('kerkesat_pastrimit')
-        .select(
-          'id, dhoma, pershkrimi, prioriteti, statusi, created_at'
-        )
-        .order('created_at', { ascending: false });
-
-      if (supabaseError) {
-        console.error(
-          'SUPABASE DATABASE ERROR:',
-          JSON.stringify(supabaseError)
-        );
-        throw new Error(supabaseError.message);
-      }
-
-      setKerkesat(data ?? []);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Nuk u arrit lidhja me databazen.'
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    zbatoRezultatin(await lexoKerkesat());
+  }, [zbatoRezultatin]);
 
   // Leximi pas identifikimit
   useEffect(() => {
-    if (session) {
-      void merrKerkesat();
-    }
-  }, [session, merrKerkesat]);
+    if (!session) return;
+    let active = true;
+    void lexoKerkesat().then((rezultati) => {
+      if (active) zbatoRezultatin(rezultati);
+    });
+    return () => {
+      active = false;
+    };
+  }, [session, zbatoRezultatin]);
 
   // Dalja nga llogaria
   const handleLogout = async () => {
-    const { error } = await supabase.auth.signOut();
+    const { error } = await getSupabase().auth.signOut();
 
     if (error) {
       console.error('Gabim gjate daljes:', error.message);
@@ -135,6 +187,8 @@ export default function HomeScreen() {
     setSession(null);
     setShowNewRequest(false);
     setKerkesat([]);
+    setError(null);
+    setLoading(true);
   };
 
   // Emrat e statuseve

@@ -24,12 +24,13 @@ screens, call the backend or change the existing MVP screens.
 npm ci                     # reproducible install from package-lock.json
 npm run typecheck          # tsc --noEmit (strict, includes tests)
 npm run lint:p16           # ESLint on all P16.01 code, zero warnings allowed
-npm run lint               # expo lint on the whole app (2 pre-existing P07 errors, see report)
+npm run lint               # expo lint on the whole app
+npm run lint:full          # ESLint on the whole app, zero warnings allowed (P16.01.01)
 npm test                   # Jest + React Native Testing Library
 npm run test:ci            # CI mode with coverage
 npm run contracts:check    # fail if permission/error-code snapshots drift from backend sources
 npm run contracts:sync     # regenerate the snapshots after the backend publishes new contracts
-npm run validate           # typecheck + lint:p16 + contracts:check + test:ci
+npm run validate           # typecheck + lint:full + contracts:check + test:ci
 npx expo start             # then open /dev/design-system (development builds only)
 ```
 
@@ -37,15 +38,14 @@ The showcase lives at the route `/dev/design-system`. It exists only when
 `__DEV__` is true; release bundles do not contain it (verified, see report).
 Set `EXPO_PUBLIC_HF1_SHOWCASE=false` to hide it during development.
 
-### Running the existing app on web without a `.env`
+### Running the app on web without a `.env` (updated in P16.01.01)
 
-The pre-existing `lib/supabase.ts` throws when `EXPO_PUBLIC_SUPABASE_URL` /
-`EXPO_PUBLIC_SUPABASE_ANON_KEY` are missing and reads `localStorage` at import
-time. Because Expo Router evaluates every route, this affects all routes on web.
-For a local showcase-only session, placeholder values that cannot resolve work:
-
-```bash
-NODE_OPTIONS="--experimental-webstorage --localstorage-file=/tmp/hf1-ssr.db" EXPO_PUBLIC_SUPABASE_URL=https://supabase.invalid EXPO_PUBLIC_SUPABASE_ANON_KEY=placeholder npx expo start --web
-```
-
-Never commit these values and never point them at a real project.
+Since P16.01.01, `lib/supabase.ts` validates configuration lazily, on first
+use (`getSupabase()`), instead of throwing at import time. No placeholder
+values and no `--experimental-webstorage` are needed: `npx expo start --web`
+and `npx expo export --platform web` work without a `.env`. Without valid
+configuration the home screen fails closed (configuration error, no sign-in);
+the showcase at `/dev/design-system` is unaffected. See
+[`../p16-01-01/ENVIRONMENT_CONFIGURATION.md`](../p16-01-01/ENVIRONMENT_CONFIGURATION.md).
+Never commit `.env` files and never point a development session at a real
+project without authorization.
