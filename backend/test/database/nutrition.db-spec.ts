@@ -1434,7 +1434,7 @@ describe('Nutrition services in isolated PostgreSQL 18', () => {
       checksum:
         '856046922fc9a497f6bf3589c2bb5ac12711fbe5350f4f90576c0b3a8600d777',
     });
-    expect(deployed).toHaveLength(33);
+    expect(deployed).toHaveLength(36);
     expect(deployed.slice(0, 15)).toEqual(staged);
     expect(deployed[15]?.migration_name).toBe(nutritionMigration);
     expect(deployed[16]?.migration_name).toBe(communicationMigration);
@@ -3580,7 +3580,7 @@ describe('Nutrition services in isolated PostgreSQL 18', () => {
       (SELECT count(*)::int FROM hospitalflow_iam.roles) AS roles,
       (SELECT count(*)::int FROM hospitalflow_iam.permissions) AS permissions,
       (SELECT count(*)::int FROM hospitalflow_iam.role_permissions) AS mappings`),
-    ).toEqual({ tables: 247, roles: 23, permissions: 340, mappings: 778 });
+    ).toEqual({ tables: 249, roles: 23, permissions: 340, mappings: 778 });
     const tablePolicies =
       await owner.query(`SELECT c.relname,c.relrowsecurity,p.polpermissive,
       pg_get_expr(p.polqual,c.oid) AS reads,pg_get_expr(p.polwithcheck,c.oid) AS writes

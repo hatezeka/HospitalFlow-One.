@@ -11,6 +11,7 @@ import { AmbulanceManagementModule } from './modules/ambulance-management/ambula
 import { AmbulanceTransportModule } from './modules/ambulance-transport/ambulance-transport.module.js';
 import { EmergencyDispatchModule } from './modules/emergency-dispatch/emergency-dispatch.module.js';
 import { EmergencyTeamModule } from './modules/emergency-team/emergency-team.module.js';
+import { InternalTransportModule } from './modules/internal-transport/internal-transport.module.js';
 import { CleaningManagementModule } from './modules/cleaning-management/cleaning-management.module.js';
 import { AppointmentManagementModule } from './modules/appointment-management/appointment-management.module.js';
 import { DoctorManagementModule } from './modules/doctor-management/doctor-management.module.js';
@@ -34,6 +35,7 @@ import { AppService } from './app.service.js';
     AmbulanceTransportModule,
     EmergencyDispatchModule,
     EmergencyTeamModule,
+    InternalTransportModule,
   ],
   controllers: [AppController],
   providers: [

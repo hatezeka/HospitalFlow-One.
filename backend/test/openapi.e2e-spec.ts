@@ -118,7 +118,7 @@ describe('OpenAPI contract of the configured production app', () => {
     const legacy = routes.filter(
       (route) => route.boundary !== 'permission-protected',
     );
-    expect(legacy).toHaveLength(8);
+    expect(legacy).toHaveLength(9);
     expect(
       Object.keys(artifact.paths).filter(
         (path) => !path.startsWith('/api/v1/'),
@@ -375,6 +375,7 @@ describe('OpenAPI contract of the configured production app', () => {
       'tasks/{taskId}/start',
       'tasks/{taskId}/submit',
       'workers/me',
+      'supervisors/me/departments',
     ].map((path) => '/api/v1/hospitals/cleaning/' + path));
     const ambulancePaths = new Set([
       'crews',
@@ -497,6 +498,34 @@ describe('OpenAPI contract of the configured production app', () => {
       'cases/{incomingId}/handover/transfer',
       'handovers',
     ].map((path) => '/api/v1/hospitals/emergency-team/' + path));
+    const internalTransportPaths = new Set([
+      'equipment',
+      'modes',
+      'requests',
+      'requests/{requestId}',
+      'requests/{requestId}/arrival',
+      'requests/{requestId}/assignments',
+      'requests/{requestId}/assignments/{assignmentId}/response',
+      'requests/{requestId}/cancel',
+      'requests/{requestId}/care-transfer',
+      'requests/{requestId}/complete',
+      'requests/{requestId}/destination',
+      'requests/{requestId}/destination/evaluations',
+      'requests/{requestId}/destination/reservation',
+      'requests/{requestId}/equipment-releases',
+      'requests/{requestId}/equipment-reservations',
+      'requests/{requestId}/escalations',
+      'requests/{requestId}/escalations/{escalationId}/resolution',
+      'requests/{requestId}/handover/confirmation',
+      'requests/{requestId}/handover/submission',
+      'requests/{requestId}/history',
+      'requests/{requestId}/pickup',
+      'requests/{requestId}/plans',
+      'requests/{requestId}/reschedule',
+      'requests/{requestId}/return',
+      'requests/{requestId}/start',
+      'requests/{requestId}/workers',
+    ].map((path) => '/api/v1/hospitals/internal-transport/' + path));
     expect(
       Object.keys(artifact.paths)
         .filter((path) => path.startsWith('/api/v1/'))
@@ -513,7 +542,8 @@ describe('OpenAPI contract of the configured production app', () => {
           transportPaths.has(path) ||
           dispatchPaths.has(path) ||
           emergencyTeamPaths.has(path) ||
-          emergencyHandoverPaths.has(path),
+          emergencyHandoverPaths.has(path) ||
+          internalTransportPaths.has(path),
         ),
     ).toBe(true);
   });

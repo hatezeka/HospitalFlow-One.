@@ -418,7 +418,7 @@ describe('P11.02 Ambulance transport through HTTP and the restricted PostgreSQL 
         'f511b692413089a23ea7f90937a8390f4a81765a89cec675eba7406a15fe8f68',
     });
     const deployed = await appliedMigrations(owner);
-    expect(deployed).toHaveLength(33);
+    expect(deployed).toHaveLength(36);
     expect(deployed.slice(0, 29)).toEqual(prior);
     expect(deployed[29]?.migration_name).toBe(ambulanceTransportMigration);
     for (const migration of deployed) {
@@ -1853,7 +1853,7 @@ describe('P11.02 Ambulance transport through HTTP and the restricted PostgreSQL 
           (method) => method.toUpperCase() + ' ' + path,
         ),
     );
-    expect(documented).toHaveLength(282);
+    expect(documented).toHaveLength(313);
     expect([...transportOperations]).toHaveLength(31);
     expect(documented).toEqual(
       expect.arrayContaining([...transportOperations]),

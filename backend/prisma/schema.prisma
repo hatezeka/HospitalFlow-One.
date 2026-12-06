@@ -429,6 +429,7 @@ model Room {
   transportPlanByHospitalIdPickupRoomId        TransportPlan[]              @relation("TransportPlanToHospitalIdPickupRoomId")
   transportPlanByHospitalIdDestinationRoomId   TransportPlan[]              @relation("TransportPlanToHospitalIdDestinationRoomId")
   transportDestinationPolicyByHospitalIdRoomId TransportDestinationPolicy[] @relation("TransportDestinationPolicyToHospitalIdRoomId")
+  transportDestinationFences TransportDestinationRoomFence[] @relation("TransportDestinationFenceRoom")
 
   equipmentAssetLocationByHospitalIdRoomId EquipmentAssetLocation[] @relation("EquipmentAssetLocationToHospitalIdRoomId")
 
@@ -669,6 +670,8 @@ model Staff {
   transportStepByHospitalIdRecipientStaffId                  TransportStep[]                 @relation("TransportStepToHospitalIdRecipientStaffId")
   transportEquipmentReservationByHospitalIdReservedByStaffId TransportEquipmentReservation[] @relation("TransportEquipmentReservationToHospitalIdReservedByStaffId")
   transportEquipmentReservationByHospitalIdReleasedByStaffId TransportEquipmentReservation[] @relation("TransportEquipmentReservationToHospitalIdReleasedByStaffId")
+  reservedTransportDestinations TransportDestinationReservation[] @relation("TransportDestinationReservedBy")
+  endedTransportDestinations TransportDestinationReservation[] @relation("TransportDestinationEndedBy")
   transportPrerequisiteCheckByHospitalIdCheckedByStaffId     TransportPrerequisiteCheck[]    @relation("TransportPrerequisiteCheckToHospitalIdCheckedByStaffId")
 
   equipmentAssetLocationByHospitalIdAssignedByStaffId       EquipmentAssetLocation[]      @relation("EquipmentAssetLocationToHospitalIdAssignedByStaffId")
@@ -3327,7 +3330,10 @@ model TransportPlan {
 
   radiologyTransportLinkByHospitalIdTransportRequestIdTransportRevision RadiologyTransportLink[] @relation("RadiologyTransportLinkToHospitalIdTransportRequestIdTransportRevision")
 
+  destinationReservations TransportDestinationReservation[] @relation("TransportDestinationReservationPlan")
+
   @@unique([hospitalId, requestId, revision], map: "plans_hospital_id_request_id_revision_key")
+  @@unique([hospitalId, requestId, revision, destinationRoomId, destinationBedId], map: "transport_reservation_plan_bed_key")
   @@map("plans")
   @@schema("hospitalflow_transport")
 }
@@ -3370,6 +3376,47 @@ model TransportEquipmentReservation {
   canonicalReservation EquipmentReservation @relation("TransportCanonicalReservation", fields: [hospitalId, equipmentId, requestId, id], references: [hospitalId, assetId, requestId, id], onDelete: Restrict, onUpdate: Restrict, map: "equipment_reservations_canonical_fk")
 
   @@map("equipment_reservations")
+  @@schema("hospitalflow_transport")
+}
+
+enum TransportDestinationReservationEnd {
+  REPLACED
+  CANCELLED
+  CONSUMED
+
+  @@map("destination_reservation_end")
+  @@schema("hospitalflow_transport")
+}
+
+model TransportDestinationReservation {
+  id                String                             @id(map: "destination_reservations_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hospitalId        String                             @map("hospital_id") @db.Uuid
+  requestId         String                             @map("request_id") @db.Uuid
+  planRevision      Int                                @map("plan_revision")
+  roomId            String                             @map("room_id") @db.Uuid
+  bedId             String                             @map("bed_id") @db.Uuid
+  reservedByStaffId String?                            @map("reserved_by_staff_id") @db.Uuid
+  reservedAt        DateTime                           @default(now()) @map("reserved_at") @db.Timestamptz(3)
+  endedByStaffId    String?                            @map("ended_by_staff_id") @db.Uuid
+  endedAt           DateTime?                          @map("ended_at") @db.Timestamptz(3)
+  endReason         TransportDestinationReservationEnd? @map("end_reason")
+
+  plan       TransportPlan @relation("TransportDestinationReservationPlan", fields: [hospitalId, requestId, planRevision, roomId, bedId], references: [hospitalId, requestId, revision, destinationRoomId, destinationBedId], onDelete: Restrict, onUpdate: Restrict, map: "transport_reservation_plan_bed_fk")
+  reservedBy Staff?        @relation("TransportDestinationReservedBy", fields: [hospitalId, reservedByStaffId], references: [hospitalId, id], onDelete: Restrict, onUpdate: Restrict, map: "transport_reservation_reserved_staff_fk")
+  endedBy    Staff?        @relation("TransportDestinationEndedBy", fields: [hospitalId, endedByStaffId], references: [hospitalId, id], onDelete: Restrict, onUpdate: Restrict, map: "transport_reservation_ended_staff_fk")
+
+  @@unique([hospitalId, requestId, planRevision], map: "transport_reservation_one_per_plan")
+  @@map("destination_reservations")
+  @@schema("hospitalflow_transport")
+}
+
+model TransportDestinationRoomFence {
+  hospitalId String @map("hospital_id") @db.Uuid
+  roomId     String @map("room_id") @db.Uuid
+  room       Room   @relation("TransportDestinationFenceRoom", fields: [hospitalId, roomId], references: [hospitalId, id], onDelete: Restrict, onUpdate: Restrict, map: "transport_destination_fence_room_fk")
+
+  @@id([hospitalId, roomId], map: "destination_room_fences_pkey")
+  @@map("destination_room_fences")
   @@schema("hospitalflow_transport")
 }
 

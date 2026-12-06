@@ -410,12 +410,12 @@ describe('RBAC on isolated PostgreSQL 18 with the restricted runtime', () => {
     const catalog = await integrationCatalog(owner);
     expect([...permissionCodes]).toEqual(catalog.permissions.slice().sort());
     expect(catalog.counts).toMatchObject({
-      tables: 247,
-      rlsTables: 247,
+      tables: 249,
+      rlsTables: 249,
       roles: 23,
       permissions: 340,
       mappings: 778,
-      runtime: 507,
+      runtime: 519,
       sync: 5,
       worker: 9,
     });
@@ -424,7 +424,7 @@ describe('RBAC on isolated PostgreSQL 18 with the restricted runtime', () => {
       catalog.schemas.length,
       catalog.foreignKeys.length,
       catalog.indexes.length,
-    ]).toEqual([263, 17, 634, 849]);
+    ]).toEqual([265, 17, 638, 856]);
     expect(Object.values(catalog.violations).flat()).toEqual([]);
     const attributes = await owner.query(
       `SELECT rolname, rolcanlogin,

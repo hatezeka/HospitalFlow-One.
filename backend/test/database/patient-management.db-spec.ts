@@ -970,7 +970,7 @@ describe('Patient Management production HTTP with the restricted PostgreSQL runt
         '5409335e2ee2492b52dcaa4a21cc108785b9ef6c6c31c45bdf5c9061762bc20c',
     });
     const deployed = await migrationHistory();
-    expect(deployed).toHaveLength(33);
+    expect(deployed).toHaveLength(36);
     expect(deployed.slice(0, 22)).toEqual(legacy.originalHistory);
     expect(deployed[22]?.migration_name).toBe(patientSelfServiceMigration);
     expect(deployed[23]?.migration_name).toBe(patientInformationMigration);

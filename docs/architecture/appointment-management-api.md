@@ -181,3 +181,8 @@ Kontrolli i artefaktit përputhi 369 nga 370 skedarë JavaScript bajt për bajt.
 Inventarët e suitave PostgreSQL u përditësuan në `ambulance`, `appointment`, `authorization`, `care`, `cleaning`, `communication`, `coordination`, `database-integration`, `doctor-management`, `emergency`, `equipment`, `hospital`, `identity-sync`, `laboratory`, `nursing`, `nutrition`, `patient-management`, `pharmacy`, `radiology`, `transport` dhe `workflow`. Ndryshimet në HTTP E2E prekin inventarët e `doctor-management`, `nursing`, `openapi` dhe `patient-management`. Titujt dhe rastet e mëparshme u ruajtën sipas raporteve të krahasuara.
 
 Validimi i paketës është lokal. Materialet historike P08 dhe ndryshimet mobile që ekzistonin në hyrje ruhen në worktree. Instalimi i artefaktit dhe raportet e ekzekutimit janë në dosjen e përkohshme të provës.
+
+
+## INT-01 — Zona e spitalit për drejtorinë dhe disponueshmërinë
+
+Klienti lidh `GET /hospitals/context/metadata` me `GET /departments`, listat e mjekëve dhe llojeve, dhe `GET /availability` duke dërguar të njëjtin `X-Hospital-Id`. Drejtoria ruan identifikuesit ekzistues. Slotet e `searchAppointmentAvailability` vazhdojnë të japin `startsAt` dhe `endsAt` në UTC. Zona `hospital.timeZone` nga PostgreSQL është burimi për paraqitjen lokale. Kalendari dhe SQL ruajnë rregullat e datës lokale, orët që mungojnë ose përsëriten, kontrollin e offset-it dhe revizionet. [Shembujt për integrimin](shared-contract-integration-int-01.md#integrimi-i-frontend-it)

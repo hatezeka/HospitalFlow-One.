@@ -11,6 +11,7 @@ export const legacyGetPaths = [
   '/health',
   '/health/ready',
   '/hospitals/context',
+  '/hospitals/context/metadata',
   '/hospitals/permissions',
   '/identity/hospitals',
   '/identity/profile',

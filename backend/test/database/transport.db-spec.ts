@@ -162,6 +162,7 @@ describe('Internal transport with PostgreSQL 18 in loopback', () => {
   let previous: Migration[];
   let deployed: Migration[];
   let priorRows: Record<string, unknown>[];
+  let transportBaselineConfig: string;
 
   async function key(sql: string, values: unknown[] = []) {
     return (await owner.query<{ id: string }>(sql, values)).rows[0].id;
@@ -860,7 +861,9 @@ describe('Internal transport with PostgreSQL 18 in loopback', () => {
     );
     previous = await migrationHistory();
     priorRows = await legacySnapshot();
-    await runPrisma(fixture, owner, ['migrate', 'deploy']);
+    // This suite includes the legacy contention at placement time, before reservation existed.
+    transportBaselineConfig = await fixture.stageMigrations('internal-transport-contracts');
+    await runPrisma(fixture, owner, ['migrate', 'deploy', '--config', transportBaselineConfig]);
     deployed = await migrationHistory();
     walkMode = await op(
       home.admin,
@@ -944,7 +947,7 @@ describe('Internal transport with PostgreSQL 18 in loopback', () => {
       );
     }
     const begin = performance.now();
-    await runPrisma(fixture, owner, ['migrate', 'deploy']);
+    await runPrisma(fixture, owner, ['migrate', 'deploy', '--config', transportBaselineConfig]);
     expect(await migrationHistory()).toEqual(deployed);
     expect(await legacySnapshot()).toEqual(priorRows);
     if (process.env.HOSPITALFLOW_TEST_TIMINGS === '1')
@@ -2319,7 +2322,17 @@ describe('Internal transport with PostgreSQL 18 in loopback', () => {
         .filter((f) => f.runtime)
         .map((f) => f.name)
         .sort(),
-    ).toEqual(Object.keys(signatures).sort());
+    ).toEqual([
+      ...Object.keys(signatures),
+      'list_transport_requests',
+      'read_transport_request',
+      'read_transport_destination',
+      'list_transport_workers',
+      'list_transport_equipment',
+      'list_transport_events',
+      'list_transport_plans',
+      'list_transport_assignments',
+    ].sort());
     for (const f of functions)
       expect(f).toMatchObject({
         config: ['search_path=pg_catalog, pg_temp'],

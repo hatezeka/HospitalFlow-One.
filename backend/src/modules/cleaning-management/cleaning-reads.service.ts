@@ -41,6 +41,7 @@ import {
   type cleaningOccurrenceView,
   type cleaningRequestView,
   type cleaningScheduleView,
+  type cleaningSupervisorDepartmentView,
   type cleaningTaskView,
   type cleaningWorkerView,
 } from './cleaning-contracts.js';
@@ -221,6 +222,24 @@ export class CleaningReadsService {
         take,
       ) => Prisma.sql`SELECT * FROM hospitalflow_cleaning.read_management_staff(
       ${h}::uuid,${departmentId}::uuid,${cursor?.id ?? null}::uuid,${take}::integer)`,
+    );
+  }
+
+  supervisorDepartments(request: Request, query: PageQuery) {
+    return this.page<z.output<typeof cleaningSupervisorDepartmentView>>(
+      request,
+      query,
+      {
+        name: 'cleaning.supervisor.departments',
+        permissions: schedulePermissions,
+        order: 'id',
+      },
+      (
+        h,
+        cursor,
+        take,
+      ) => Prisma.sql`SELECT * FROM hospitalflow_cleaning.read_supervisor_departments(
+        ${h}::uuid,${cursor?.id ?? null}::uuid,${take}::integer)`,
     );
   }
 

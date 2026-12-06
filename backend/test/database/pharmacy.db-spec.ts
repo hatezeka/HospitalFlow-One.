@@ -1200,7 +1200,7 @@ describe('Pharmacy and authoritative stock in PostgreSQL 18', () => {
   it('preserves fourteen historical checksums and prior temporal, asset and clinical records on incremental and repeat deployment', async () => {
     expect(staged).toHaveLength(14);
     expect(staged.at(-1)?.migration_name).toBe(radiologyMigration);
-    expect(deployed).toHaveLength(33);
+    expect(deployed).toHaveLength(36);
     expect(deployed.slice(0, 14)).toEqual(staged);
     expect(deployed[14]?.migration_name).toBe(pharmacyMigration);
     expect(deployed[15]?.migration_name).toBe(nutritionMigration);
@@ -2777,7 +2777,7 @@ describe('Pharmacy and authoritative stock in PostgreSQL 18', () => {
       (SELECT count(*)::int FROM hospitalflow_iam.roles) AS roles,
       (SELECT count(*)::int FROM hospitalflow_iam.permissions) AS permissions,
       (SELECT count(*)::int FROM hospitalflow_iam.role_permissions) AS grants`),
-    ).toEqual({ tables: 247, roles: 23, permissions: 340, grants: 778 });
+    ).toEqual({ tables: 249, roles: 23, permissions: 340, grants: 778 });
     const tables =
       await owner.query(`SELECT c.relname,c.relrowsecurity,p.polpermissive,
       pg_get_expr(p.polqual,c.oid) AS reads,pg_get_expr(p.polwithcheck,c.oid) AS writes

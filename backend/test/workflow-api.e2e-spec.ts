@@ -170,8 +170,8 @@ describe('Production Workflow controllers through the normal NestJS bootstrap', 
       ...routes,
       ...app.routes.filter((route) => !route.path.startsWith('/api/v1/')),
     ];
-    expect(workflowAndCore.filter((route) => !isHistoryRead(route))).toHaveLength(33);
-    expect(workflowAndCore).toHaveLength(38);
+    expect(workflowAndCore.filter((route) => !isHistoryRead(route))).toHaveLength(34);
+    expect(workflowAndCore).toHaveLength(39);
     expect(routes.filter(isHistoryRead)).toHaveLength(5);
     expect(routes.filter((route) => newPaths.has(route.path) && !isHistoryRead(route))).toHaveLength(6);
     for (const route of routes) {

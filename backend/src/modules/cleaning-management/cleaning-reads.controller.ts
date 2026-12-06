@@ -22,6 +22,7 @@ import {
   cleaningPage,
   cleaningReadErrors,
   cleaningRequestView,
+  cleaningSupervisorDepartmentView,
   cleaningTaskView,
   cleaningWorkerView,
   departmentKey,
@@ -32,6 +33,7 @@ import {
   ownRequestPermissions,
   requestKey,
   requestScope,
+  schedulePermissions,
   taskKey,
   taskReadPermissions,
   taskScope,
@@ -126,6 +128,26 @@ export class CleaningReadsController {
   ) {
     const result = await this.reads.workers(request, null, query);
     return pageResponse(request, cleaningWorkerView, result);
+  }
+
+  @Get('supervisors/me/departments')
+  @RequireAllPermissions(...schedulePermissions)
+  @DocumentHttpOperation({
+    operationId: 'listOwnCleaningSupervisorDepartments',
+    summary: 'List the active departments of the current Cleaning supervisor',
+    success: {
+      kind: 'page',
+      schema: cleaningSupervisorDepartmentView,
+      maximum: MAX_PAGE_LIMIT,
+    },
+    errors: cleaningReadErrors,
+  })
+  async supervisorDepartments(
+    @Req() request: Request,
+    @Query({ schema: cleaningPage }) query: z.output<typeof cleaningPage>,
+  ) {
+    const result = await this.reads.supervisorDepartments(request, query);
+    return pageResponse(request, cleaningSupervisorDepartmentView, result);
   }
 
   @Get('departments/:departmentId/workers')

@@ -230,3 +230,18 @@ Migrimi i 17-të `20261204130000_create_communication_foundation` krijon skemën
 ## P13.02 — Kontratat e dorëzimit dhe përgjegjësisë
 
 `20261206150000_integrate_emergency_handover_responsibility_transfer_contracts` është migrimi 33. Shton katër hyrje runtime për radhën pritëse, evidencën, revizionet dhe rishikimet dhe tri ndihmëse private. Pranimi dhe transferimi përdorin `accept_handover` ekzistues. SHA-256 `24d2a0d4c0edc785bebcbb10b1944700d5bccaca5a9acf363cba848cdca85de6`. [Regjistri dhe verifikimi](../../../docs/architecture/database-integration.md#regjistri-i-migrimit-p1302) · [API-ja P13.02](../../../docs/architecture/emergency-handover-responsibility-transfer-api.md)
+
+
+## P14.01 — Projeksionet e kufizuara të transportit
+
+`20261206160000_integrate_internal_patient_transport_contracts` është migrimi 34. Ai shton tetë lexime runtime për kërkesa, personel, destinacion, pajisje dhe historik, dhe katër funksione private për autorizimin, kufijtë e faqosjes dhe projeksionin. Përdor Care, Organization, Emergency, Hygiene, Equipment dhe Workflow përmes kontratave ekzistuese. SHA-256 `3f8c34ef022d0ca43fedac94604e9b6a613b42e819a05a23738860cf62e70236`. [Regjistri dhe verifikimi](../../../docs/architecture/database-integration.md#regjistri-i-migrimit-p1401) · [API-ja P14.01](../../../docs/architecture/internal-patient-transport-api.md)
+
+
+## P14.01.01 — Rezervimi ekskluziv i shtratit Transport
+
+`20261206170000_integrate_exclusive_transport_destination_reservations` është migrimi 35. Shton një regjistër rezervimesh të lidhura me planin, një tabelë kyçjeje për dhomën dhe dy funksione me `EXECUTE` të kufizuar. Gardat e Care dhe Emergency serializojnë pretendimet dhe ruajnë kufijtë e përgjegjësisë. SHA-256 `8b6bf3b7812a15559413190c45da96cf157a5d1544dccba9be2bf83f1bf04306`. [Cikli dhe provat](../../../docs/architecture/internal-patient-transport-api.md#p140101--rezervimi-ekskluziv-i-shtratit)
+
+
+## INT-01 — Projektime të autorizuara dhe prioriteti i pastrimit
+
+Migrimi 36 `20261206180000_integrate_shared_hospital_and_cleaning_context_contracts` shton dy projeksione vetëm për lexim dhe ruan kontrollin kontekstual të prioritetit edhe për rezultatet idempotente. SHA-256 `5a01345db97ed40e00c81c127316a7404a4f2e2057d8dcee4a80bd669954317f`. [Kontratat dhe evidenca](../../../docs/architecture/shared-contract-integration-int-01.md)

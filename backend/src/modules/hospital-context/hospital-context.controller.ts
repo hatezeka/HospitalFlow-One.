@@ -3,7 +3,18 @@ import type { Request } from 'express';
 import * as z from 'zod';
 import { DocumentHttpOperation } from '../../http/openapi-operation.js';
 import { uuidInput } from '../../http/request-fields.js';
+import { serializeResponse } from '../../http/response-dto.js';
 import { HospitalContextService } from './hospital-context.service.js';
+
+const hospitalMetadata = z.strictObject({
+  hospitalId: uuidInput,
+  name: z.string().min(1).meta({ maxLength: 200 }),
+  timeZone: z
+    .string()
+    .min(1)
+    .max(64)
+    .describe("The selected hospital's IANA time zone as stored in PostgreSQL."),
+});
 
 const ownMembership = z.strictObject({
   hospitalId: uuidInput,
@@ -52,5 +63,21 @@ export class HospitalContextController {
   })
   async current(@Req() request: Request) {
     return { context: await this.contexts.current(request) };
+  }
+
+  @Get('context/metadata')
+  @Header('Cache-Control', 'no-store')
+  @DocumentHttpOperation({
+    operationId: 'getHospitalContextMetadata',
+    summary: 'Get the name and authoritative time zone of the selected hospital',
+    description: 'Requires an active membership in the hospital selected by X-Hospital-Id.',
+    success: {
+      kind: 'plain',
+      schema: z.strictObject({ hospital: hospitalMetadata }),
+    },
+  })
+  async metadata(@Req() request: Request) {
+    const hospital = await this.contexts.metadata(request);
+    return { hospital: serializeResponse(hospitalMetadata, hospital) };
   }
 }

@@ -35,7 +35,11 @@ export const taskReadPermissions = [
   ...workerReadPermissions,
   ...supervisorReadPermissions,
 ] as const;
-export const priorityPermissions = ['cleaning.priority.manage'] as const;
+export const priorityPermissions = [
+  'cleaning.priority.manage',
+  'workflow.request.priority.manage',
+  'workflow.task.priority.manage',
+] as const;
 export const assignPermissions = ['cleaning.task.assign'] as const;
 export const respondPermissions = ['cleaning.task.accept'] as const;
 export const startPermissions = ['cleaning.task.execute'] as const;
@@ -222,6 +226,10 @@ export const cleaningRequestView = requestKey.extend({
   status: requestStatus,
   taskStatus,
   createdAt: utcTimestampText,
+});
+export const cleaningSupervisorDepartmentView = departmentKey.extend({
+  code: boundedCode,
+  name: z.string().min(1).meta({ maxLength: 160 }),
 });
 export const cleaningWorkerView = departmentKey.extend({
   staffId: uuidInput,

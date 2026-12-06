@@ -25,6 +25,12 @@ export interface HospitalMembershipView {
   readonly membershipId: string;
 }
 
+interface HospitalMetadataView {
+  readonly hospitalId: string;
+  readonly name: string;
+  readonly timeZone: string;
+}
+
 export interface TrustedHospitalContext extends HospitalMembershipView {
   readonly subject: string;
   readonly profileId: string;
@@ -216,6 +222,21 @@ export class HospitalContextService {
       .catch((error: unknown) => {
         throw safeHospitalFailure(error, executingOperation);
       });
+  }
+
+  metadata(request: Request): Promise<HospitalMetadataView> {
+    return this.execute(request, (scope) =>
+      useHospitalTransaction(scope, scope.context.hospitalId, async (tx, h) => {
+        const rows = await tx.$queryRaw<HospitalMetadataView[]>`
+          SELECT hospital_id AS "hospitalId", name, time_zone AS "timeZone"
+          FROM hospitalflow_iam.own_hospital_metadata(${h}::uuid)
+        `;
+        if (rows.length === 0) throw hospitalDenied();
+        if (rows.length !== 1 || rows[0].hospitalId !== h)
+          throw hospitalMismatch();
+        return rows[0];
+      }),
+    );
   }
 
   async current(request: Request): Promise<HospitalMembershipView> {

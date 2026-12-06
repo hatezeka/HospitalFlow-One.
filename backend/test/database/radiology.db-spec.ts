@@ -1380,7 +1380,7 @@ describe('Radiology and canonical temporal reservations in PostgreSQL 18', () =>
   it('preserves thirteen checksums, canonical identities, active holds and historical reservations across repeated deployment', async () => {
     expect(historyBefore).toHaveLength(13);
     expect(historyBefore.at(-1)?.migration_name).toBe(laboratoryMigration);
-    expect(historyAfter).toHaveLength(33);
+    expect(historyAfter).toHaveLength(36);
     expect(historyAfter.slice(0, 13)).toEqual(historyBefore);
     expect(historyAfter[13]?.migration_name).toBe(radiologyMigration);
     expect(historyAfter[14]?.migration_name).toBe(pharmacyMigration);

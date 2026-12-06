@@ -30,6 +30,9 @@ import {
   emergencyDispatchMigration,
   emergencyTeamMigration,
   emergencyHandoverMigration,
+  internalTransportContractsMigration,
+  transportDestinationReservationsMigration,
+  sharedContextContractsMigration,
   nursingContractsMigration,
   coordinationMigration,
   roles,
@@ -618,11 +621,14 @@ describe('Appointment scheduling in isolated PostgreSQL 18', () => {
       emergencyDispatchMigration,
       emergencyTeamMigration,
       emergencyHandoverMigration,
+      internalTransportContractsMigration,
+      transportDestinationReservationsMigration,
+      sharedContextContractsMigration,
     ]);
     expect(oldRecords).toHaveLength(1);
     expect(await baseline()).toEqual(oldRecords);
     expect(await catalog()).toEqual({
-      tables: 247,
+      tables: 249,
       roles: 23,
       permissions: 340,
       mappings: 778,

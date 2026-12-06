@@ -36,6 +36,9 @@ import {
   emergencyDispatchMigration,
   emergencyTeamMigration,
   emergencyHandoverMigration,
+  internalTransportContractsMigration,
+  transportDestinationReservationsMigration,
+  sharedContextContractsMigration,
   nursingContractsMigration,
   foundationMigration,
   identityMigration,
@@ -355,6 +358,9 @@ describe('Patient and staff foundation on PostgreSQL 18', () => {
       emergencyDispatchMigration,
       emergencyTeamMigration,
       emergencyHandoverMigration,
+      internalTransportContractsMigration,
+      transportDestinationReservationsMigration,
+      sharedContextContractsMigration,
     ]);
     expect(after.slice(0, 3)).toEqual(before);
     expect(await history()).toEqual(after);

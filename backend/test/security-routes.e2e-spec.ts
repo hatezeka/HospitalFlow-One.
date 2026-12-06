@@ -81,6 +81,7 @@ describe('Security contracts of the production NestJS route graph', () => {
       ['GET', '/health', 'public'],
       ['GET', '/health/ready', 'public'],
       ['GET', '/hospitals/context', 'hospital-context'],
+      ['GET', '/hospitals/context/metadata', 'hospital-context'],
       ['GET', '/hospitals/permissions', 'own-capabilities'],
       ['GET', '/identity/hospitals', 'own-memberships'],
       ['GET', '/identity/profile', 'own-profile'],

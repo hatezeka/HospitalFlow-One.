@@ -439,3 +439,18 @@ Inventari ka 503 rutina runtime, 5 identity sync dhe 9 notification worker. Ruhe
 Prova e P13.01 me principalin runtime riprodhoi `42501` mbi rreshtat e përbashkët të dorëzimit, evidencës, revizioneve, rishikimeve dhe transferimit. `prehospital_projection` jepte vetëm përmbledhjen e autorizuar me katër fusha. Migrimi shton projeksione të kufizuara për radhën, evidencën dhe historikun. Ai përdor `SECURITY DEFINER` me `search_path = pg_catalog, pg_temp` dhe `EXECUTE` vetëm për `hospitalflow_runtime`. [Provat e kontratave që mungonin](../../backend/test/database/emergency-handover-baseline.db-spec.ts) · [SQL i migrimit](../../backend/prisma/migrations/20261206150000_integrate_emergency_handover_responsibility_transfer_contracts/migration.sql)
 
 Katalogu kalon në 507 funksione runtime dhe ruan 5 identity sync dhe 9 notification worker. Të 17 skemat, 247 tabelat me RLS, 263 politikat, 634 çelësat e huaj, 3 159 kufizimet e tjera, 849 indekset, 23 rolet, 340 lejet dhe 778 hartëzimet ruajnë inventarin ekzistues. Modelet Prisma mbeten sipas skemës së mëparshme. [Manifesti](database-operation-manifest.json)
+
+
+## Regjistri i migrimit P14.01
+
+`20261206160000_integrate_internal_patient_transport_contracts` shton tetë funksione `SECURITY DEFINER` me `EXECUTE` për `hospitalflow_runtime` dhe katër funksione ndihmëse pa leje për principalët e aplikacionit. Rutinat runtime përdorin `search_path=pg_catalog, pg_temp`, projeksione të kufizuara dhe kontrollin aktual të spitalit dhe aktorit. SHA-256 `3f8c34ef022d0ca43fedac94604e9b6a613b42e819a05a23738860cf62e70236`. Inventari ka 34 migrime, 17 skema të domenit, 247 tabela të mbrojtura me RLS, 263 politika, 634 foreign keys, 3 159 kufizime të tjera dhe 849 indekse. Katalogu përfshin 23 role, 340 leje, 778 lidhje rol–leje, 515 funksione runtime, 5 identity-sync dhe 9 notification-worker. [Kontratat P14.01](internal-patient-transport-api.md) · [Manifesti PostgreSQL](database-operation-manifest.json)
+
+
+## Regjistri i migrimit P14.01.01
+
+`20261206170000_integrate_exclusive_transport_destination_reservations` shton `destination_reservations` dhe `destination_room_fences` me RLS dhe pa qasje direkte për principalët e aplikacionit. Katër FK të reja ruajnë lidhjen me planin, stafin dhe dhomën. Dy hyrjet runtime janë `reserve_destination` dhe `read_destination_reservation`. Pas korrigjimit katalogu numëron 249 tabela, 265 politika, 638 foreign keys, 3 174 kufizime të tjera, 856 indekse dhe 517 funksione runtime. SHA-256 `8b6bf3b7812a15559413190c45da96cf157a5d1544dccba9be2bf83f1bf04306`. [Manifesti PostgreSQL](database-operation-manifest.json) · [Kontrata e rezervimit](internal-patient-transport-api.md#p140101--rezervimi-ekskluziv-i-shtratit)
+
+
+## Regjistri i migrimit INT-01
+
+`20261206180000_integrate_shared_hospital_and_cleaning_context_contracts` shton dy hyrje runtime të kufizuara për emrin dhe zonën e spitalit, dhe për departamentet e mbikëqyrësit aktiv. Kontrolli i `set_priority` ruan autorizimin e Workflow kur përsëritet e njëjta komandë. SHA-256 `5a01345db97ed40e00c81c127316a7404a4f2e2057d8dcee4a80bd669954317f`. [Manifesti PostgreSQL](database-operation-manifest.json) · [Evidenca INT-01](shared-contract-integration-int-01.md)

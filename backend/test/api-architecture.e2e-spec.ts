@@ -230,7 +230,7 @@ describe('P04.01 API contracts through the actual HTTP bootstrap', () => {
         production.routes.filter(
           (route) => route.boundary !== 'permission-protected',
         ),
-      ).toHaveLength(8);
+      ).toHaveLength(9);
       for (const suffix of [
         '/values',
         '/requests/' + requestId + '/tasks/' + taskId + '/start',

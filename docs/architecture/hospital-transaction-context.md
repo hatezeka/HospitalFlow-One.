@@ -291,3 +291,8 @@ Të dy auditimet npm raportuan zero gjetje dhe ruajtën konfigurimin ekzistues m
 | Dokumentimi | `AGENTS.md`, `backend/prisma/migrations/README.md`, ky dokument, `backend-database-contracts.md`, `database-operation-manifest.json`, `database-integration.md` dhe `overview.md` te `docs/architecture/` |
 
 Dega e verifikuar është `feature/hospitalflow-one-architecture`. Statusi lokal përmban punën paraprake dhe skedarët e P03.03.01. Bazat testuese dhe artefakti production u krijuan në mjedise të përkohshme dhe të izoluara.
+
+
+## INT-01 — Metadatat e spitalit të zgjedhur
+
+`GET /hospitals/context/metadata` përdor të njëjtin guard dhe kontekst transaksional si `GET /hospitals/context`. `hospitalflow_iam.own_hospital_metadata(uuid)` kthen vetëm identifikuesin, emrin dhe zonën IANA të spitalit të zgjedhur, brenda anëtarësisë aktive. UTC dhe zona IANA përfaqësojnë vlera të ndryshme në kontratat e vizitave. `GET /identity/hospitals` dhe `GET /hospitals/context` ruajnë projeksionet ekzistuese me identifikues. [Kontrata INT-01](shared-contract-integration-int-01.md#kontratat-e-korrigjuara)

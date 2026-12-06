@@ -17,6 +17,7 @@ import {
   ambulanceManagementMigration,
   ambulanceTransportMigration,
   nursingContractsMigration,
+  sharedContextContractsMigration,
   roles,
   runPrisma,
   startPostgres,
@@ -329,7 +330,7 @@ describe('P02.12 database integration on isolated PostgreSQL 18', () => {
     });
     const deployed = await history();
     expect(deployed.slice(0, 17)).toEqual(previous);
-    expect(deployed).toHaveLength(33);
+    expect(deployed).toHaveLength(36);
     expect(deployed[17].migration_name).toBe(integrationMigration);
     expect(deployed[18].migration_name).toBe(identityLifecycleMigration);
     expect(deployed[19].migration_name).toBe(ownHospitalMembershipMigration);
@@ -343,6 +344,7 @@ describe('P02.12 database integration on isolated PostgreSQL 18', () => {
     expect(deployed[27].migration_name).toBe(cleaningManagementMigration);
     expect(deployed[28].migration_name).toBe(ambulanceManagementMigration);
     expect(deployed[29].migration_name).toBe(ambulanceTransportMigration);
+    expect(deployed[35].migration_name).toBe(sharedContextContractsMigration);
     for (const entry of deployed) {
       const bytes = await readFile(
         'prisma/migrations/' + entry.migration_name + '/migration.sql',
@@ -622,11 +624,11 @@ describe('P02.12 database integration on isolated PostgreSQL 18', () => {
         }),
     );
     expect(actual.counts).toMatchObject({
-      tables: 247,
+      tables: 249,
       roles: 23,
       permissions: 340,
       mappings: 778,
-      runtime: 507,
+      runtime: 519,
       sync: 5,
       worker: 9,
     });

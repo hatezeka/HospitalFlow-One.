@@ -29,6 +29,7 @@ Paketat e zhvillimit janë `@readme/openapi-schemas@5.0.0`, `ajv@8.20.0` dhe `aj
 | `GET /identity/profile` | `getOwnProfile` | Bearer dhe profil aktiv | `{ profile: { id, displayName, status } }` |
 | `GET /identity/hospitals` | `listOwnHospitalMemberships` | Bearer dhe profil aktiv | `{ hospitals: [{ hospitalId, membershipId }] }` |
 | `GET /hospitals/context` | `getHospitalContext` | Profil aktiv dhe anëtarësi për `X-Hospital-Id` | `{ context: { hospitalId, membershipId } }` |
+| `GET /hospitals/context/metadata` | `getHospitalContextMetadata` | Profil aktiv dhe anëtarësi për `X-Hospital-Id` | `{ hospital: { hospitalId, name, timeZone } }` |
 | `GET /hospitals/permissions` | `listOwnEffectivePermissions` | Profil aktiv dhe anëtarësi për `X-Hospital-Id` | `{ permissions: [...] }`, përfshirë listën bosh |
 
 Rrugët e biznesit përdorin `/api/v1/hospitals/<domain>`. Për operacionet e klasifikuara, `x-authorization` riprodhon kërkesat e kontrolluara nga guard-et. Çdo grup duhet plotësuar. `ALL` kërkon të gjitha kodet e grupit. `ANY` kërkon të paktën një. Për secilin burim zbatohen marrëdhëniet dhe lifecycle-i nga PostgreSQL. `X-Hospital-Id` zgjedh një spital dhe guard-i verifikon anëtarësinë. Header-at e dyfishtë dhe identifikuesit alternativë në trup, query ose path refuzohen. Identiteti dhe principali i kufizuar vijnë nga konteksti dhe konfigurimi i serverit. [Kufijtë e sigurisë](backend-security-contracts.md) · [Inventari i nisjes](../../backend/src/modules/authorization/http-route-inventory.ts)

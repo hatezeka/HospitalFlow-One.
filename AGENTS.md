@@ -603,3 +603,18 @@ P13.01 autorizon API-të e ekipit pritës, caktimet, rezervimet, gatishmërinë 
 ## 62. Engineering Package P13.02 — dorëzimi dhe transferimi i përgjegjësisë i miratuar
 
 P13.02 autorizon radhën e dorëzimit, evidencën, rishikimin, sqarimin vendas dhe transferimin atomik me Care në degën `feature/hospitalflow-one-architecture`. Migrimi i vetëm shtues 33 kufizohet te leximet e provuara me principalin runtime. Provat përdorin PostgreSQL 18 të izoluar dhe identitet sintetik. Ruhen MVP-ja, Supabase ekzistuese, `public.kerkesat_pastrimit`, migrimet historike dhe puna lokale. Rikthimi i objektit kanonik të Git-it ka autorizim të kufizuar. P14.01 dhe përdorimi real kërkojnë autorizimet përkatëse. [API-ja dhe provat P13.02](docs/architecture/emergency-handover-responsibility-transfer-api.md) · [Pranimi P13](docs/architecture/emergency-team-backend-acceptance.md)
+
+
+## 63. Engineering Package P14.01 — transporti i brendshëm i pacientit i miratuar
+
+P14.01 autorizon API-në e Transport dhe migrimin e vetëm shtues 34 për projeksione me runtime të kufizuar në degën `feature/hospitalflow-one-architecture`. Lifecycle-i, vendosja në Care, rezervimet kanonike të pajisjeve dhe kontrolli i dhomave nga Emergency përdoren sipas kontratave ekzistuese. Validimi përdor PostgreSQL 18 dhe identitet sintetik në loopback. Autorizimi i checkpoint-it dhe publikimit vlen për P12–P13. P14.01 mbahet lokal për shqyrtim dhe P14.02 kërkon autorizim të veçantë. [Kontratat dhe kriteret P14.01](docs/architecture/internal-patient-transport-api.md)
+
+
+## 64. Engineering Package P14.01.01 — rezervimi ekskluziv i shtratit i miratuar
+
+P14.01.01 autorizon korrigjimin për TR-API-05 dhe migrimin 35 në degën `feature/hospitalflow-one-architecture`. Rezervimi i planit, kontrolli ndërmjet Care dhe Emergency dhe transferimi atomik verifikohen në PostgreSQL 18 të izoluar me të dhëna sintetike. Ruhen puna lokale, MVP-ja, Supabase dhe 34 migrimet historike. INT-01, P14.02 dhe publikimi kërkojnë autorizimet përkatëse. [Kontratat dhe pranimi](docs/architecture/internal-patient-transport-api.md)
+
+
+## 65. INT-01 — integrimi i kontratave dhe checkpoint-i lokal i miratuar
+
+INT-01 autorizon në degën `feature/hospitalflow-one-architecture` metadatat e spitalit, kontekstin e departamenteve për mbikëqyrësit e pastrimit, harmonizimin e prioritetit, provat dhe një migrim shtues të kufizuar. Pas pranimit, autorizimi mbulon një checkpoint për P14.01, P14.01.01 dhe INT-01, një Git bundle të rikuperueshëm dhe dorëzimin lokal të kontratave. Ruajtja e punës mobile, migrimeve, sigurisë dhe MVP-së mbetet në fuqi. Publikimi, P14.02, përdorimi klinik dhe qasja te Supabase ekzistuese mbeten jashtë këtij autorizimi. [Kontratat dhe pranimi INT-01](docs/architecture/shared-contract-integration-int-01.md)

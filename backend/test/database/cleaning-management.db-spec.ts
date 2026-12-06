@@ -370,7 +370,7 @@ describe('P10 Cleaning and Hygiene through the restricted PostgreSQL runtime', (
   it('upgrades populated P09, preserves its migration checksums and grants only the Cleaning bindings', async () => {
     const deployed = await migrationHistory(owner);
     expect(deployed.slice(0, 27)).toEqual(before);
-    expect(deployed).toHaveLength(33);
+    expect(deployed).toHaveLength(36);
     expect(deployed[27]?.migration_name).toBe(cleaningManagementMigration);
     expect(deployed[28]?.migration_name).toBe(ambulanceManagementMigration);
     expect(deployed[29]?.migration_name).toBe(ambulanceTransportMigration);
@@ -454,6 +454,10 @@ describe('P10 Cleaning and Hygiene through the restricted PostgreSQL runtime', (
       priority: 'HIGH',
     });
     expect(await progress()).toMatchObject({ priority: 'HIGH' });
+    const supervisorDepartments = await get('/supervisors/me/departments', data.supervisor);
+    expect(supervisorDepartments.body.data).toEqual([
+      { departmentId: data.department, code: expect.any(String), name: 'Synthetic department' },
+    ]);
     const me = (await get('/workers/me', data.worker)).body.data;
     expect(me).toEqual([
       expect.objectContaining({
@@ -1309,7 +1313,7 @@ describe('P10 Cleaning and Hygiene through the restricted PostgreSQL runtime', (
           (method) => method.toUpperCase() + ' ' + path,
         ),
       );
-    expect(expected).toHaveLength(35);
+    expect(expected).toHaveLength(36);
     expect([...verifiedOperations].sort()).toEqual(expected.sort());
     await http.get('/health').expect(200);
     await http.get('/health/ready').expect(200);

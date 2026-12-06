@@ -102,7 +102,7 @@ describe('Production Patient Management HTTP contracts', () => {
         path.startsWith(encountersPath + '/'),
     );
     expect(actual).toHaveLength(27);
-    expect(app.routes).toHaveLength(282);
+    expect(app.routes).toHaveLength(313);
     const document = buildOpenApiDocument(app.app);
     for (const { path, method, requirements, boundary } of actual) {
       const template = path.replace(/:([A-Za-z]\w*)/g, '{$1}');

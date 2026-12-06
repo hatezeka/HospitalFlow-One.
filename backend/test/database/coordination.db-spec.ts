@@ -31,6 +31,9 @@ import {
   emergencyDispatchMigration,
   emergencyTeamMigration,
   emergencyHandoverMigration,
+  internalTransportContractsMigration,
+  transportDestinationReservationsMigration,
+  sharedContextContractsMigration,
   nursingContractsMigration,
   roles,
   runPrisma,
@@ -482,6 +485,9 @@ describe('Clinical coordination on isolated PostgreSQL 18', () => {
       emergencyDispatchMigration,
       emergencyTeamMigration,
       emergencyHandoverMigration,
+      internalTransportContractsMigration,
+      transportDestinationReservationsMigration,
+      sharedContextContractsMigration,
     ]);
     expect(await history()).toEqual(deployed);
     expect(previousData).toHaveLength(1);
@@ -553,7 +559,7 @@ describe('Clinical coordination on isolated PostgreSQL 18', () => {
       roles: 23,
       permissions: 340,
       mappings: 778,
-      tables: 247,
+      tables: 249,
     });
     const {
       rows: [login],

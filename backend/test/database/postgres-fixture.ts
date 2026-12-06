@@ -5,6 +5,7 @@ import {
   cp,
   mkdir,
   mkdtemp,
+  readFile,
   realpath,
   rm,
   stat,
@@ -111,6 +112,12 @@ export const emergencyTeamMigration =
   '20261206140000_integrate_emergency_team_resource_readiness_contracts';
 export const emergencyHandoverMigration =
   '20261206150000_integrate_emergency_handover_responsibility_transfer_contracts';
+export const internalTransportContractsMigration =
+  '20261206160000_integrate_internal_patient_transport_contracts';
+export const transportDestinationReservationsMigration =
+  '20261206170000_integrate_exclusive_transport_destination_reservations';
+export const sharedContextContractsMigration =
+  '20261206180000_integrate_shared_hospital_and_cleaning_context_contracts';
 const testDatabases = [
   databaseName,
   'hospitalflow_p0202_test',
@@ -146,6 +153,9 @@ const testDatabases = [
   'hospitalflow_p12_dispatch_test',
   'hospitalflow_p1301_team_test',
   'hospitalflow_p1302_handover_test',
+  'hospitalflow_p1401_transport_test',
+  'hospitalflow_p140101_destination_test',
+  'hospitalflow_int01_contracts_test',
 ] as const;
 
 export async function startPostgres(
@@ -153,7 +163,7 @@ export async function startPostgres(
 ) {
   if (!testDatabases.includes(name))
     throw new Error('Unexpected test database name.');
-  const port = await loopbackPort();
+  let port: number;
   const temp = await realpath(tmpdir());
   const root = await mkdtemp(join(temp, 'hospitalflow-p0201-'));
   const data = join(root, 'data');
@@ -223,18 +233,32 @@ export async function startPostgres(
     } finally {
       await rm(passwordFile, { force: true });
     }
-    await pg('pg_ctl', [
-      '-D',
-      data,
-      '-l',
-      join(root, 'postgres.log'),
-      '-o',
-      `-h ${loopback} -p ${port} -c unix_socket_directories=`,
-      '-w',
-      '-t',
-      '20',
-      'start',
-    ]);
+    const startupLog = join(root, 'postgres.log');
+    const start = () =>
+      pg('pg_ctl', [
+        '-D',
+        data,
+        '-l',
+        startupLog,
+        '-o',
+        `-h ${loopback} -p ${port} -c unix_socket_directories=`,
+        '-w',
+        '-t',
+        '20',
+        'start',
+      ]);
+    port = await loopbackPort();
+    try {
+      await start();
+    } catch (error) {
+      const log = await readFile(startupLog, 'utf8').catch(() => '');
+      const portInUse =
+        /could not bind IPv4 address[^\r\n]*: (?:Address already in use|Only one usage of each socket address)/i.test(log);
+      if (!portInUse || existsSync(join(data, 'postmaster.pid'))) throw error;
+
+      port = await loopbackPort();
+      await start();
+    }
 
     const bootstrap = await connect(admin, 'postgres');
     async function provisionNotificationWorker() {
@@ -317,7 +341,10 @@ export async function startPostgres(
         | 'ambulance-management'
         | 'ambulance-transport'
         | 'emergency-dispatch'
-        | 'emergency-team',
+        | 'emergency-team'
+        | 'emergency-handover'
+        | 'internal-transport-contracts'
+        | 'transport-destination-reservations',
     ) {
       const migrations = join(root, through + '-migrations');
       await mkdir(migrations);
@@ -362,6 +389,19 @@ export async function startPostgres(
       ];
       const patientInformation = [...patientSelfAccess, workflowAuthorizedReadsMigration,
         patientSelfServiceMigration, patientInformationMigration];
+      const internalTransport = [
+        ...patientInformation,
+        nursingContractsMigration,
+        doctorContractsMigration,
+        appointmentManagementMigration,
+        cleaningManagementMigration,
+        ambulanceManagementMigration,
+        ambulanceTransportMigration,
+        emergencyDispatchMigration,
+        emergencyTeamMigration,
+        emergencyHandoverMigration,
+        internalTransportContractsMigration,
+      ];
       const migrationsByStage = {
         ...stages,
         care,
@@ -408,6 +448,9 @@ export async function startPostgres(
         'ambulance-transport': [...patientInformation, nursingContractsMigration, doctorContractsMigration, appointmentManagementMigration, cleaningManagementMigration, ambulanceManagementMigration, ambulanceTransportMigration],
         'emergency-dispatch': [...patientInformation, nursingContractsMigration, doctorContractsMigration, appointmentManagementMigration, cleaningManagementMigration, ambulanceManagementMigration, ambulanceTransportMigration, emergencyDispatchMigration],
         'emergency-team': [...patientInformation, nursingContractsMigration, doctorContractsMigration, appointmentManagementMigration, cleaningManagementMigration, ambulanceManagementMigration, ambulanceTransportMigration, emergencyDispatchMigration, emergencyTeamMigration],
+        'emergency-handover': [...patientInformation, nursingContractsMigration, doctorContractsMigration, appointmentManagementMigration, cleaningManagementMigration, ambulanceManagementMigration, ambulanceTransportMigration, emergencyDispatchMigration, emergencyTeamMigration, emergencyHandoverMigration],
+        'internal-transport-contracts': internalTransport,
+        'transport-destination-reservations': [...internalTransport, transportDestinationReservationsMigration],
       };
       const history = migrationsByStage[through];
       for (const migration of history) {

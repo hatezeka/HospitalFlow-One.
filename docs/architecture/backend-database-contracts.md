@@ -200,3 +200,18 @@ Migrimi 31 shton tetë funksione leximi dhe tri hyrje komandash për `hospitalfl
 ## P13.02 — Dorëzimi dhe transferimi i përgjegjësisë
 
 Shtatë lidhjet P13.02 përdorin kufirin e besuar të `emergency-team` dhe e çojnë inventarin në 223. Radha dhe historiku përdorin kursoret e nënshkruar me kontekst të rivlerësuar. `review_handover` dhe `accept_handover` marrin versionin e hyrjes dhe revizionin e evidencës krahas çelësit të retry-t. Komanda `accept_handover` lidh në një transaksion regjistrin e pacientit, episodin Care, kujdestarinë, auditin, outbox-in dhe rezultatin e idempotencës. [Kontratat HTTP–SQL dhe lejet](emergency-handover-responsibility-transfer-api.md#api-ja-e-prodhimit)
+
+
+## P14.01 — Transporti i brendshëm
+
+18 komandat Transport thërrasin rutinat native nga `hospitalflow_transport` në transaksionin e spitalit. Komandat përdorin claim dhe receipt të Workflow, versionin aktual dhe autorizimin kontekstual të operacionit. `confirm_handover` regjistron pranimin operativ. `apply_transfer` thërret `move_encounter_internal` dhe ruan në të njëjtin transaksion vendosjen, auditin, outbox-in dhe rezultatin e komandës. Tetë projeksionet e reja dhe `mode_catalog` japin lexime të kufizuara me faqosje të nënshkruar kur ka koleksion. Në total verifikohen 250 lidhje transaksionale. [Hartëzimi i plotë HTTP–SQL dhe lejet](internal-patient-transport-api.md#kontrata-http-dhe-operacionet-postgresql) · [Manifesti](database-operation-manifest.json)
+
+
+## P14.01.01 — Kontrata transaksionale e shtratit
+
+`reserve_destination` përdor claim dhe receipt në çelësin vendas `transport_destination_reserve`. Caktimi fizik dhe statusi i vendosjes zotërohen nga Care. Trigger-at e Care dhe Emergency hyjnë në të njëjtën kyçje të dhomës si Transport, para kontrollit të rezervimeve. Konsumimi i rezervimit në `apply_transfer` dhe ndryshimi Care janë në një transaksion. `read_destination_reservation` rikontrollon kontekstin e rastit dhe kthen projeksionin për planin efektiv. Katalogu përfshin 252 lidhje transaksionale. [Harta HTTP–SQL](internal-patient-transport-api.md#kontrata-http-dhe-operacionet-postgresql)
+
+
+## INT-01 — Hyrjet e kufizuara për kontekstet
+
+`HospitalContextService.metadata` thërret `hospitalflow_iam.own_hospital_metadata(uuid)` nën identitetin e verifikuar dhe anëtarësinë e spitalit. `CleaningReadsService.supervisorDepartments` thërret `hospitalflow_cleaning.read_supervisor_departments(uuid,uuid,integer)` pas riverifikimit të `cleaning.schedule.manage`. `hospitalflow_cleaning.set_priority` riverifikon të dy autorizimet e Workflow para konsultimit të rezultatit të ruajtur. [Kontratat, pozicioni i kursorit dhe provat](shared-contract-integration-int-01.md#kontratat-e-korrigjuara)

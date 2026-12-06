@@ -340,3 +340,13 @@ Spitali pritës merr radhën dhe kontekstin minimal të misionit nën grantin ak
 ## P13.02 — Pranimi i dorëzimit dhe transferimi
 
 P13.02 shton shtatë operacione të radhës, evidencës, historikut, rishikimit dhe transferimit në `emergency-team`. Inventari lokal arrin 282 operacione në 245 shtigje OpenAPI. Ekuipazhi përdor sqarimin e versionuar të P11.02. Mjeku pritës i autorizuar pranon revizionin efektiv përmes kontratës atomike Emergency. Care mban identitetin dhe episodin lokal. P11 dhe P12 ruajnë përfundimin, mbylljen dhe rikuperimin si veprime të pavarura. [API-ja P13.02](emergency-handover-responsibility-transfer-api.md) · [Pranimi i konsoliduar P13](emergency-team-backend-acceptance.md)
+
+
+## P14.01 — Transporti i brendshëm i pacientit
+
+P14.01 mbulon kërkesat, planet, caktimet, marrjen, lëvizjen, dorëzimin dhe kthimin në `internal-transport`. P14.01.01 shton rezervimin ekskluziv të shtratit përpara lëvizjes së përhershme dhe serializon konfliktet me Care dhe Emergency. Care ruan vendosjen gjatë lëvizjes së përkohshme dhe e ndryshon në mënyrë atomike pas dorëzimit të përhershëm. Inventari arrin 311 operacione në 271 shtigje OpenAPI dhe 35 migrime. [Kontratat dhe gjurmueshmëria](internal-patient-transport-api.md) · [OpenAPI](openapi.json)
+
+
+## INT-01 — Integrimi i kontratave për frontend-in
+
+INT-01 shton qasjen e autorizuar te emri dhe zona IANA e spitalit dhe te departamentet e mbikëqyrësit të pastrimit. Kontrata e prioritetit përfshin tri lejet efektive që kontrollon PostgreSQL. Kërkimi i vizitave, siguria e rezervimit të shtratit të P14.01.01 dhe faqosja me kursor ripërdorin kontratat ekzistuese. [Integrimi dhe provat INT-01](shared-contract-integration-int-01.md)

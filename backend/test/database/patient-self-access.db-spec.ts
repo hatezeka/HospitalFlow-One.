@@ -320,8 +320,8 @@ describe('Patient self-access and professional context on isolated PostgreSQL 18
         item.checksum,
       );
     }
-    // Compare the installed historical stage to the same Prisma model minus
-    // the additive request detail introduced in migration 23.
+    // Compare the installed historical stage to the Prisma model without
+    // changes introduced by subsequent migrations.
     const currentSchema = (await readFile('prisma/schema.prisma', 'utf8')).replaceAll('\r\n', '\n');
     const detailField = /\n  patientAssistanceDetail +WorkflowPatientAssistanceDetail\?\n/;
     const detailModel = /\nmodel WorkflowPatientAssistanceDetail \{\n[\s\S]*?\n\}\n/;
@@ -339,6 +339,14 @@ describe('Patient self-access and professional context on isolated PostgreSQL 18
       contactModel,
       encounterHistoryIndex,
       activationEventIndex,
+      /\nenum TransportDestinationReservationEnd \{\n[\s\S]*?\n\}\n/,
+      /\nmodel TransportDestinationReservation \{\n[\s\S]*?\n\}\n/,
+      /\nmodel TransportDestinationRoomFence \{\n[\s\S]*?\n\}\n/,
+      /\n  transportDestinationFences +TransportDestinationRoomFence\[\][^\n]*\n/,
+      /\n  reservedTransportDestinations +TransportDestinationReservation\[\][^\n]*\n/,
+      /\n  endedTransportDestinations +TransportDestinationReservation\[\][^\n]*\n/,
+      /\n  destinationReservations +TransportDestinationReservation\[\][^\n]*\n/,
+      /\n  @@unique\(\[hospitalId, requestId, revision, destinationRoomId, destinationBedId\], map: "transport_reservation_plan_bed_key"\)/,
     ];
     for (const addition of subsequentAdditions) expect(currentSchema).toMatch(addition);
     await writeFile(

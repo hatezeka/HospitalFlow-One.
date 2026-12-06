@@ -100,7 +100,7 @@ describe('Nursing production HTTP contracts', () => {
       path.startsWith(nursingPath + '/'),
     );
     expect(routes).toHaveLength(11);
-    expect(app.routes).toHaveLength(282);
+    expect(app.routes).toHaveLength(313);
     for (const { path, method, boundary, requirements } of routes) {
       const template = path.replace(/:([A-Za-z]\w*)/g, '{$1}');
       const operation = document.paths[template][method.toLowerCase()];

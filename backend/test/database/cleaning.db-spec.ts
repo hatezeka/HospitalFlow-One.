@@ -726,6 +726,7 @@ describe('Cleaning and hygiene with PostgreSQL 18 in loopback', () => {
         'read_management_schedules',
         'read_management_staff',
         'read_management_tasks',
+        'read_supervisor_departments',
       ].sort(),
     );
     expect(

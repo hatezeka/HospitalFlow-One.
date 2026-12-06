@@ -60,6 +60,11 @@ export const routeAuthorizationContracts = Object.freeze([
     'hospital-context',
   ),
   defineRouteAuthorization(
+    HospitalContextController,
+    'metadata',
+    'hospital-context',
+  ),
+  defineRouteAuthorization(
     HospitalPermissionsController,
     'own',
     'own-capabilities',

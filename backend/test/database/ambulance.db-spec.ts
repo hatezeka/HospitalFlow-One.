@@ -29,6 +29,9 @@ import {
   emergencyDispatchMigration,
   emergencyTeamMigration,
   emergencyHandoverMigration,
+  internalTransportContractsMigration,
+  transportDestinationReservationsMigration,
+  sharedContextContractsMigration,
   nursingContractsMigration,
   appointmentMigration,
   roles,
@@ -581,6 +584,9 @@ describe('Ambulance foundation on isolated PostgreSQL 18', () => {
       emergencyDispatchMigration,
       emergencyTeamMigration,
       emergencyHandoverMigration,
+      internalTransportContractsMigration,
+      transportDestinationReservationsMigration,
+      sharedContextContractsMigration,
     ]);
     expect(await history()).toEqual(migrated);
     expect(beforeRecords).toHaveLength(1);
@@ -592,7 +598,7 @@ describe('Ambulance foundation on isolated PostgreSQL 18', () => {
       grants: 235,
     });
     expect(await catalog()).toEqual({
-      tables: 247,
+      tables: 249,
       roles: 23,
       permissions: 340,
       grants: 778,
