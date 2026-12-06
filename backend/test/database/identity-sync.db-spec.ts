@@ -281,7 +281,7 @@ describe('Trusted profile lifecycle in isolated PostgreSQL 18', () => {
     expect(previousHistory).toHaveLength(18);
     expect(previousHistory[17].migration_name).toBe(integrationMigration);
     expect(deployed.slice(0, 18)).toEqual(previousHistory);
-    expect(deployed).toHaveLength(30);
+    expect(deployed).toHaveLength(33);
     expect(deployed[18].migration_name).toBe(identityLifecycleMigration);
     expect(deployed[19].migration_name).toBe(ownHospitalMembershipMigration);
     expect(deployed[20].migration_name).toBe(patientSelfAccessMigration);

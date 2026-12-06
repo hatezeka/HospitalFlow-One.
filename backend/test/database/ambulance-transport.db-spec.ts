@@ -418,9 +418,9 @@ describe('P11.02 Ambulance transport through HTTP and the restricted PostgreSQL 
         'f511b692413089a23ea7f90937a8390f4a81765a89cec675eba7406a15fe8f68',
     });
     const deployed = await appliedMigrations(owner);
-    expect(deployed).toHaveLength(30);
+    expect(deployed).toHaveLength(33);
     expect(deployed.slice(0, 29)).toEqual(prior);
-    expect(deployed.at(-1)?.migration_name).toBe(ambulanceTransportMigration);
+    expect(deployed[29]?.migration_name).toBe(ambulanceTransportMigration);
     for (const migration of deployed) {
       const bytes = await readFile(
         'prisma/migrations/' + migration.migration_name + '/migration.sql',
@@ -734,7 +734,13 @@ describe('P11.02 Ambulance transport through HTTP and the restricted PostgreSQL 
     const trip = await departed();
     await arriveScene(trip);
     const encounterId = await associate(trip);
-    const occurredAt = new Date().toISOString();
+    const encounterTime = (id: string) =>
+      scalar<string>(
+        owner,
+        'SELECT hospitalflow_ambulance.utc_text(created_at) AS value FROM hospitalflow_ambulance.prehospital_encounters WHERE id=$1',
+        [id],
+      );
+    const occurredAt = await encounterTime(encounterId);
     const version = await missionVersion(trip);
     const input = { occurredAt, version, supersedesId: null, retracted: false };
     await act(
@@ -794,14 +800,14 @@ describe('P11.02 Ambulance transport through HTTP and the restricted PostgreSQL 
     );
     const another = await departed();
     await arriveScene(another);
-    await associate(another);
+    const anotherEncounter = await associate(another);
     await act(
       another,
       '/prehospital-evidence/assessments',
       another.lead,
       {
         ...input,
-        occurredAt: new Date().toISOString(),
+        occurredAt: await encounterTime(anotherEncounter),
         supersedesId: assessment,
         version: await missionVersion(another),
       },
@@ -1847,7 +1853,7 @@ describe('P11.02 Ambulance transport through HTTP and the restricted PostgreSQL 
           (method) => method.toUpperCase() + ' ' + path,
         ),
     );
-    expect(documented).toHaveLength(218);
+    expect(documented).toHaveLength(282);
     expect([...transportOperations]).toHaveLength(31);
     expect(documented).toEqual(
       expect.arrayContaining([...transportOperations]),

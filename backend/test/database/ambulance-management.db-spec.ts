@@ -364,10 +364,10 @@ describe('P11.01 Ambulance Management against the restricted PostgreSQL runtime'
       checksum:
         'f8b3625df660f0b2b15981bd2add7a5e99fbfcf9f20a44e5605c6abc1cadeab4',
     });
-    expect(applied).toHaveLength(30);
+    expect(applied).toHaveLength(33);
     expect(applied.slice(0, 28)).toEqual(before);
     expect(applied[28]?.migration_name).toBe(ambulanceManagementMigration);
-    expect(applied.at(-1)?.migration_name).toBe(ambulanceTransportMigration);
+    expect(applied[29]?.migration_name).toBe(ambulanceTransportMigration);
     for (const row of applied) {
       const bytes = await readFile(
         'prisma/migrations/' + row.migration_name + '/migration.sql',

@@ -185,3 +185,18 @@ Projeksionet `read_management_*` në `hospitalflow_ambulance` prodhojnë një rr
 `read_transport_position` dhe `read_transport_scene` kufizojnë rutinat native te misionet me caktim dhe turn aktiv. `read_transport_trajectory` lexon intervalin e çastit të matjes dhe zgjidh ankorën e marrë nga kursori brenda misionit të autorizuar. Rendi ruan çastin e matjes, marrjes dhe UUID-në. Projeksionet e evidencës, ngjarjeve dhe revizioneve kthejnë `data`, `sort_at` dhe `sort_id`. [Operacionet dhe lejet](ambulance-transport-handover-api.md#inventari-http-dhe-sql)
 
 `clarify_transport_handover` identifikon ofertën e pranuar të destinacionit aktual dhe delegon sqarimin te Emergency, e cila mbron autoritetin dhe versionet e ofertës dhe të dorëzimit. `complete_transport` kontrollon transferimin dhe detyrimet e hapura përpara lirimit. `inspect_transport_recovery` dhe `confirm_transport_recovery` delegojnë te inspektimi dhe vendimi native, me kyçjen operative dhe regjistrin idempotent Workflow. Migrimi përdor `EXECUTE` të kufizuar për 12 hyrje runtime. [Manifesti SQL](database-operation-manifest.json)
+
+
+## P12 — Kontratat e autorizuara të dispeçerisë së emergjencave
+
+Migrimi 31 shton tetë funksione leximi dhe tri hyrje komandash për `hospitalflow_runtime`. Funksionet përdorin kufijtë e `dispatch_actor` dhe `case_for_dispatch`. `dispatch_read_mission` lidh leximet e P11.02 me rastin dhe misionin e saktë brenda të njëjtit transaksion. Leximet e vendndodhjes së incidentit ndjekin numrin e revizionit. `cancel_dispatch_mission` delegon lifecycle-in e ambulancës dhe verifikon versionet e rastit dhe të misionit. `revoke_dispatch_grant` dhe `acknowledge_dispatch_message` verifikojnë lidhjet e dërguesit dhe delegojnë regjistrin idempotent native. Tabelat e Emergency mbeten të mbyllura ndaj qasjes direkte runtime. [Kontratat HTTP–SQL](emergency-dispatch-api.md) · [Manifesti](database-operation-manifest.json)
+
+
+## P13.01 — Emergency Team Connect
+
+32 lidhjet e reja për leximet pritëse dhe komandat kalojnë nga autorizimi efektiv në transaksionin kontekstual te `hospitalflow_emergency`. Leximet e faqosura kontrollojnë spitalin, departamentin, grantin aktiv dhe hapësirën e kursorit. Shkrimet përdorin idempotencën vendase dhe versionin e burimit përkatës. `reserve_receiving_room` përmbledh kontrollin e okupimit dhe operacionet ekzistuese të zëvendësimit në të njëjtin transaksion. Regjistrimi i mbërritjes nuk ndryshon kujdestarinë. Kontrolli i lidhjeve përfshin 216 hyrje. [Hartëzimi HTTP–SQL P13.01](emergency-team-resource-readiness-api.md#kontratat-http-dhe-postgresql)
+
+
+## P13.02 — Dorëzimi dhe transferimi i përgjegjësisë
+
+Shtatë lidhjet P13.02 përdorin kufirin e besuar të `emergency-team` dhe e çojnë inventarin në 223. Radha dhe historiku përdorin kursoret e nënshkruar me kontekst të rivlerësuar. `review_handover` dhe `accept_handover` marrin versionin e hyrjes dhe revizionin e evidencës krahas çelësit të retry-t. Komanda `accept_handover` lidh në një transaksion regjistrin e pacientit, episodin Care, kujdestarinë, auditin, outbox-in dhe rezultatin e idempotencës. [Kontratat HTTP–SQL dhe lejet](emergency-handover-responsibility-transfer-api.md#api-ja-e-prodhimit)

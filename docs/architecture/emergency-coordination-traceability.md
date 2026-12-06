@@ -134,3 +134,18 @@ Verifikimi fillestar identifikoi një përplasje emri mes modelit dhe enum-it Pr
 | P02.07 | `8d2c85953122ee3e665284bab4fbcffcf6bc00ac3fe2fd892c09196043203e36` |
 | P02.08 | `963fd8f2c584b41a95bcdf9ab754f348be5680bd048d924bae596ae88630638f` |
 | P02.09 | `093e6339cddc0082fa40fcd34d8f48db376e956f79b071ae5b1081a26f555843` |
+
+
+## API-ja e dispeçerisë në P12
+
+Gjurmueshmëria e mësipërme regjistron gjendjen e P02.09. P12 lidh kërkesat EM-01–EM-12 me operacionet vendase PostgreSQL dhe API-në e autorizuar të dispeçerisë. Katalogu EM-DISP-01–20 dhe provat e artefaktit dokumentohen veçmas nga kriteret e Emergency Team Connect. [Gjurmueshmëria P12](emergency-dispatch-api.md#gjurmueshmëria-burimore-em-01em-12)
+
+
+## Gjurmueshmëria e API-së pritëse
+
+P13.01 lidh kërkesat origjinale ETC-01–ETC-15 me kufirin operacional të pritësit. Katalogu ETC-TEAM-01–ETC-TEAM-20 identifikon kriteret e inxhinierisë për këtë paketë. Rishikimi, sqarimi klinik, pranimi i dorëzimit dhe transferimi i përgjegjësisë lidhen me P13.02. [Harta ETC dhe matrica ETC-TEAM](emergency-team-resource-readiness-api.md)
+
+
+## Gjurmueshmëria e P13.02
+
+P13.02 lidh ETC-05, ETC-13 dhe ETC-14 me evidencën e dorëzimit, rishikimin e versionuar, pranimin dhe transferimin autoritativ. Matrica e konsoliduar mbulon të pesëmbëdhjetë formulimet origjinale ETC dhe 40 kriteret e inxhinierisë. [Gjurmueshmëria e plotë P13](emergency-team-backend-acceptance.md) · [Kontratat P13.02](emergency-handover-responsibility-transfer-api.md)

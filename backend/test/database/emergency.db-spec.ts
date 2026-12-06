@@ -26,6 +26,9 @@ import {
   cleaningManagementMigration,
   ambulanceManagementMigration,
   ambulanceTransportMigration,
+  emergencyDispatchMigration,
+  emergencyTeamMigration,
+  emergencyHandoverMigration,
   nursingContractsMigration,
   roles,
   runPrisma,
@@ -824,6 +827,9 @@ describe('Emergency Dispatch and Team Connect on isolated PostgreSQL 18', () => 
     expect(historyAfter[27]?.migration_name).toBe(cleaningManagementMigration);
     expect(historyAfter[28]?.migration_name).toBe(ambulanceManagementMigration);
     expect(historyAfter[29]?.migration_name).toBe(ambulanceTransportMigration);
+    expect(historyAfter[30]?.migration_name).toBe(emergencyDispatchMigration);
+    expect(historyAfter[31]?.migration_name).toBe(emergencyTeamMigration);
+    expect(historyAfter[32]?.migration_name).toBe(emergencyHandoverMigration);
     expect(await legacyRows()).toEqual(legacyBefore);
     expect(legacyBefore[0].mission.status).toBe('HANDOVER_PENDING');
     await runPrisma(fixture, owner, ['migrate', 'deploy']);
@@ -885,7 +891,35 @@ describe('Emergency Dispatch and Team Connect on isolated PostgreSQL 18', () => 
       [roles.runtime],
     );
     expect(grants.rows.map((r) => r.name).sort()).toEqual(
-      Object.keys(emergency).sort(),
+      [
+        ...Object.keys(emergency),
+        'acknowledge_dispatch_message',
+        'available_dispatch_resources',
+        'cancel_dispatch_mission',
+        'dispatch_read_mission',
+        'list_dispatch_cases',
+        'list_dispatch_events',
+        'list_dispatch_locations',
+        'list_dispatch_missions',
+        'read_dispatch_case',
+        'read_dispatch_grant',
+        'revoke_dispatch_grant',
+        'acknowledge_receiving_message',
+        'list_receiving_assignments',
+        'list_receiving_cases',
+        'list_receiving_history',
+        'list_receiving_members',
+        'list_receiving_personnel',
+        'list_receiving_handovers',
+        'read_receiving_handover',
+        'list_receiving_handover_revisions',
+        'list_receiving_handover_reviews',
+        'list_receiving_reservations',
+        'list_receiving_resources',
+        'read_receiving_case',
+        'release_receiving_resources',
+        'reserve_receiving_room',
+      ].sort(),
     );
     expect(
       grants.rows.every(

@@ -1200,7 +1200,7 @@ describe('Pharmacy and authoritative stock in PostgreSQL 18', () => {
   it('preserves fourteen historical checksums and prior temporal, asset and clinical records on incremental and repeat deployment', async () => {
     expect(staged).toHaveLength(14);
     expect(staged.at(-1)?.migration_name).toBe(radiologyMigration);
-    expect(deployed).toHaveLength(30);
+    expect(deployed).toHaveLength(33);
     expect(deployed.slice(0, 14)).toEqual(staged);
     expect(deployed[14]?.migration_name).toBe(pharmacyMigration);
     expect(deployed[15]?.migration_name).toBe(nutritionMigration);

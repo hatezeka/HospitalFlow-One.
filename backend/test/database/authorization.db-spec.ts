@@ -415,7 +415,7 @@ describe('RBAC on isolated PostgreSQL 18 with the restricted runtime', () => {
       roles: 23,
       permissions: 340,
       mappings: 778,
-      runtime: 481,
+      runtime: 507,
       sync: 5,
       worker: 9,
     });

@@ -520,6 +520,139 @@ const bindings = [
     version: null,
     retry: 'none',
   })),
+...[
+    ['register', 'register_case', 'em_case_register', null, null],
+    ['recordLocation', 'record_location', 'em_location', 'case', null],
+    ['coordinate', 'manage_case', 'em_case_manage', 'case', null],
+    ['recordClassification', 'record_classification', 'em_classification', 'case', null],
+    ['assign', 'assign_mission', 'em_assign_mission', 'case', null],
+    ['link', 'link_mission', 'em_link_mission', 'case-and-mission', null],
+    ['reassign', 'reassign_mission', 'em_reassign_mission', 'case-and-mission', null],
+    ['cancel', 'cancel_dispatch_mission', 'em_cancel_dispatch_mission', 'case-and-mission', null],
+    ['coordinateSupport', 'coordinate_support', 'em_dispatch_support', 'case-and-mission', null],
+    ['offer', 'offer_incoming', 'em_offer', 'case-and-mission', null],
+    ['revoke', 'revoke_dispatch_grant', 'em_revoke', 'incoming-grant', 'revoke_sharing'],
+    ['close', 'close_case', 'em_close_case', 'case', null],
+    ['sendMessage', 'send_message', 'em_message_send', 'mission', null],
+    ['acknowledge', 'acknowledge_dispatch_message', 'em_message_ack', null, 'acknowledge_message'],
+  ].map(([service, name, nativeOperation, version, delegate]) => ({
+    service: 'EmergencyDispatchCommandsService.' + service,
+    schema: 'hospitalflow_emergency',
+    name,
+    mode: 'mutation',
+    idempotency: delegate ? 'delegated' : 'direct',
+    nativeOperation,
+    version,
+    delegate,
+    retry: 'none',
+  })),
+  ...[
+    ['cases', 'hospitalflow_emergency', 'list_dispatch_cases'],
+    ['caseDetails', 'hospitalflow_emergency', 'read_dispatch_case'],
+    ['locations', 'hospitalflow_emergency', 'list_dispatch_locations'],
+    ['missions', 'hospitalflow_emergency', 'list_dispatch_missions'],
+    ['history', 'hospitalflow_emergency', 'list_dispatch_events'],
+    ['availability', 'hospitalflow_emergency', 'available_dispatch_resources'],
+    ['mission', 'hospitalflow_ambulance', 'read_transport_summary'],
+    ['position', 'hospitalflow_ambulance', 'read_transport_position'],
+    ['trajectory', 'hospitalflow_ambulance', 'read_transport_trajectory'],
+    ['grant', 'hospitalflow_emergency', 'read_dispatch_grant'],
+    ['messages', 'hospitalflow_emergency', 'read_messages'],
+    ['dispatchMission', 'hospitalflow_emergency', 'dispatch_read_mission'],
+  ].map(([service, schema, name]) => ({
+    service: 'EmergencyDispatchReadsService.' + service,
+    schema,
+    name,
+    mode: 'read',
+    idempotency: 'none',
+    nativeOperation: null,
+    version: null,
+    retry: 'none',
+  })),
+  ...[
+    ['configureUnit', 'configure_receiver', 'em_receiver', null, null],
+    ['configureTeam', 'configure_team', 'em_team', null, null],
+    ['configureMember', 'configure_member', 'em_team_member', null, null],
+    ['availability', 'declare_availability', 'em_availability', null, null],
+    ['offerResponse', 'change_incoming', 'em_incoming_response', 'incoming', null],
+    ['assignTeam', 'assign_team', 'em_assign_team', 'incoming', null],
+    ['ackTeam', 'acknowledge_team', 'em_ack_team', 'incoming', null],
+    ['reserveRoom', 'reserve_receiving_room', 'em_receiving_room', 'incoming', null],
+    ['releaseResources', 'release_receiving_resources', 'em_resource_release', 'incoming', 'release_resources'],
+    ['configurePreparation', 'configure_preparation', 'em_prep_definition', null, null],
+    ['assignPreparation', 'assign_preparation', 'em_assign_prep', 'incoming', null],
+    ['recordPreparation', 'record_preparation', 'em_prep_result', 'incoming', null],
+    ['confirm', 'confirm_readiness', 'em_ready', 'incoming', null],
+    ['arrive', 'observe_arrival', 'em_arrival', 'incoming', null],
+    ['processAlert', 'process_alert', 'em_alert', 'incoming', null],
+    ['requestSpecialist', 'request_specialist', 'em_specialist', 'incoming', null],
+    ['assignSpecialist', 'change_specialist', 'em_specialist_change', 'request', null],
+    ['cancelSpecialist', 'change_specialist', 'em_specialist_change', 'request', null],
+    ['respondSpecialist', 'change_specialist', 'em_specialist_change', 'request', null],
+    ['sendMessage', 'send_message', 'em_message_send', 'mission', null],
+    ['ackMessage', 'acknowledge_receiving_message', 'em_message_ack', null, 'acknowledge_message'],
+  ].map(([service, name, nativeOperation, version, delegate]) => ({
+    service: 'EmergencyTeamCommandsService.' + service,
+    schema: 'hospitalflow_emergency',
+    name,
+    mode: 'mutation',
+    idempotency: delegate ? 'delegated' : 'direct',
+    nativeOperation,
+    version,
+    delegate,
+    retry: 'none',
+  })),
+  ...[
+    ['cases', 'list_receiving_cases'],
+    ['caseDetails', 'read_receiving_case'],
+    ['tracking', 'track_incoming'],
+    ['personnel', 'list_receiving_personnel'],
+    ['resources', 'list_receiving_resources'],
+    ['assignments', 'list_receiving_assignments'],
+    ['members', 'list_receiving_members'],
+    ['rooms', 'list_receiving_reservations'],
+    ['history', 'list_receiving_history'],
+    ['alerts', 'incoming_alerts'],
+    ['messages', 'read_messages'],
+  ].map(([service, name]) => ({
+    service: 'EmergencyTeamReadsService.' + service,
+    schema: 'hospitalflow_emergency',
+    name,
+    mode: 'read',
+    idempotency: 'none',
+    nativeOperation: null,
+    version: null,
+    retry: 'none',
+  })),
+  ...[
+    ['reviewHandover', 'review_handover', 'em_review'],
+    ['acceptHandover', 'accept_handover', 'em_transfer'],
+  ].map(([service, name, nativeOperation]) => ({
+    service: 'EmergencyTeamCommandsService.' + service,
+    schema: 'hospitalflow_emergency',
+    name,
+    mode: 'mutation',
+    idempotency: 'direct',
+    nativeOperation,
+    version: 'incoming',
+    retry: 'none',
+  })),
+  ...[
+    ['handoverInbox', 'list_receiving_handovers'],
+    ['handoverEvidence', 'read_receiving_handover'],
+    ['handoverRevisions', 'list_receiving_handover_revisions'],
+    ['handoverReviews', 'list_receiving_handover_reviews'],
+    ['handoverTransfer', 'receiving_transfer'],
+  ].map(([service, name]) => ({
+    service: 'EmergencyTeamReadsService.' + service,
+    schema: 'hospitalflow_emergency',
+    name,
+    mode: 'read',
+    idempotency: 'none',
+    nativeOperation: null,
+    version: null,
+    retry: 'none',
+  })),
 ];
 
 const operations = bindings.map((binding) => {
@@ -537,7 +670,7 @@ const operations = bindings.map((binding) => {
     binding.idempotency === 'direct' || binding.nativeOperation === 'create_request',
   );
   assert.equal(
-    /\bexpected(?:_version|_request|_task)? (?:integer|bigint)\b/.test(entry.identity),
+    /\bexpected(?:_version|_request|_task|_case|_mission)? (?:integer|bigint)\b/.test(entry.identity),
     binding.version !== null,
   );
   assert.equal(
@@ -561,6 +694,10 @@ const operations = bindings.map((binding) => {
   if (binding.version === 'request-and-task') {
     assert.match(entry.identity, /\bexpected_request integer\b/);
     assert.match(entry.identity, /\bexpected_task integer\b/);
+  }
+  if (binding.version === 'case-and-mission') {
+    assert.match(entry.identity, /\bexpected_case integer\b/);
+    assert.match(entry.identity, /\bexpected_mission integer\b/);
   }
   if (name === 'update_own_patient_contact' || (schema === 'hospitalflow_coordination' && binding.idempotency === 'direct' && name !== 'resolve_review')) {
     assert.equal(entry.auditsOrPublishes, true);

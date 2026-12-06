@@ -323,3 +323,20 @@ P11.01 ka statusin **PASS** në fushëveprimin lokal. Regresioni kaloi me 1 192 
 API-ja shton 31 operacione për ekuipazhin, me lexime të autorizuara të pozicionit, evidencës dhe gjendjes operative. Inventari arrin 218 operacione në 190 rrugë. Kalimet e transportit, kujdestaria dhe rikuperimi përdorin Ambulance dhe kontratat ekzistuese Emergency. P12 mbulon API-në e Dispatch dhe P13 kontratat HTTP të ekipit pritës. [API-ja P11.02](ambulance-transport-handover-api.md) · [Pranimi P11](ambulance-backend-acceptance.md)
 
 P11.02 dhe P11 i konsoliduar kanë statusin **PASS** në fushëveprimin lokal. Regresioni verifikoi 1 217 teste, ruajti 1 192 rastet ekzistuese, 187 kontratat HTTP dhe 29 migrimet historike. [Regjistri i validimit](ambulance-transport-handover-api.md#regjistri-i-validimit)
+
+
+## P12 — Emergency Dispatch Connect
+
+P12 shton 25 operacione të autorizuara për intake, vendndodhje dhe klasifikim njerëzor, radhën dhe historikun e rasteve, disponueshmërinë, alokimin e ambulancës, mesazhet e strukturuara dhe mbylljen e rastit. Granti ndërspitalor ndjek destinacionin e zgjedhur nga ekuipazhi në P11.02. GPS dhe ETA përdorin evidencën e misionit të lidhur. Kalimet e kujdestarisë dhe transferimit mbeten të pavarura. Inventari arrin 243 operacione në 210 shtigje OpenAPI. [API-ja P12](emergency-dispatch-api.md) · [OpenAPI](openapi.json)
+
+P12 kaloi validimin lokal me 1 236 teste dhe 25 operacione të ushtruara nga artefakti runtime. U ruajtën të 1 217 testet e P11, 218 kontratat HTTP paraprake dhe 30 migrimet historike. [Regjistri i validimit](emergency-dispatch-api.md#regjistri-i-validimit)
+
+
+## P13.01 — Emergency Team Connect
+
+Spitali pritës merr radhën dhe kontekstin minimal të misionit nën grantin aktual. Ekipet i caktohen departamentit me konfirmime individuale. Dhoma rezervohen në mënyrë ekskluzive dhe kontrollohen kundrejt okupimit të Care. Përgatitja, specialistët, gatishmëria dhe regjistrimi i mbërritjes përdorin lifecycle-in ekzistues të Emergency Coordination. Inventari lokal arrin 275 operacione në 239 shtigje OpenAPI, me 32 operacione të shtuara. Dorëzimi klinik, pranimi dhe transferimi i përgjegjësisë mbeten në P13.02. [API-ja dhe kriteret P13.01](emergency-team-resource-readiness-api.md) · [OpenAPI](openapi.json)
+
+
+## P13.02 — Pranimi i dorëzimit dhe transferimi
+
+P13.02 shton shtatë operacione të radhës, evidencës, historikut, rishikimit dhe transferimit në `emergency-team`. Inventari lokal arrin 282 operacione në 245 shtigje OpenAPI. Ekuipazhi përdor sqarimin e versionuar të P11.02. Mjeku pritës i autorizuar pranon revizionin efektiv përmes kontratës atomike Emergency. Care mban identitetin dhe episodin lokal. P11 dhe P12 ruajnë përfundimin, mbylljen dhe rikuperimin si veprime të pavarura. [API-ja P13.02](emergency-handover-responsibility-transfer-api.md) · [Pranimi i konsoliduar P13](emergency-team-backend-acceptance.md)

@@ -1008,7 +1008,7 @@ describe('Laboratory coordination in PostgreSQL 18', () => {
   it('deploys incrementally and repeatedly and preserves twelve checksums and canonical equipment history', async () => {
     expect(staged).toHaveLength(12);
     expect(staged.at(-1)?.migration_name).toBe(equipmentMigration);
-    expect(deployed).toHaveLength(30);
+    expect(deployed).toHaveLength(33);
     expect(deployed.slice(0, 12)).toEqual(staged);
     expect(deployed[12]?.migration_name).toBe(laboratoryMigration);
     expect(deployed[13]?.migration_name).toBe(radiologyMigration);

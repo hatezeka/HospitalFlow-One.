@@ -28,6 +28,9 @@ import {
   cleaningManagementMigration,
   ambulanceManagementMigration,
   ambulanceTransportMigration,
+  emergencyDispatchMigration,
+  emergencyTeamMigration,
+  emergencyHandoverMigration,
   nursingContractsMigration,
   roles,
   runPrisma,
@@ -476,6 +479,9 @@ describe('Clinical coordination on isolated PostgreSQL 18', () => {
       cleaningManagementMigration,
       ambulanceManagementMigration,
       ambulanceTransportMigration,
+      emergencyDispatchMigration,
+      emergencyTeamMigration,
+      emergencyHandoverMigration,
     ]);
     expect(await history()).toEqual(deployed);
     expect(previousData).toHaveLength(1);

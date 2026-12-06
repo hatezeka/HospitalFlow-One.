@@ -100,7 +100,7 @@ describe('Cleaning management HTTP guards and schemas', () => {
       path.startsWith(cleaningPath + '/'),
     );
     expect(routes).toHaveLength(35);
-    expect(app.routes).toHaveLength(218);
+    expect(app.routes).toHaveLength(282);
     for (const { path, method, boundary, requirements } of routes) {
       const operation =
         document.paths[path.replace(/:([A-Za-z]\w*)/g, '{$1}')][

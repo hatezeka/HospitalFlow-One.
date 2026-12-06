@@ -105,6 +105,12 @@ export const ambulanceManagementMigration =
   '20261206111500_integrate_ambulance_fleet_crew_mission_contracts';
 export const ambulanceTransportMigration =
   '20261206120000_integrate_ambulance_transport_handover_contracts';
+export const emergencyDispatchMigration =
+  '20261206130000_integrate_emergency_dispatch_contracts';
+export const emergencyTeamMigration =
+  '20261206140000_integrate_emergency_team_resource_readiness_contracts';
+export const emergencyHandoverMigration =
+  '20261206150000_integrate_emergency_handover_responsibility_transfer_contracts';
 const testDatabases = [
   databaseName,
   'hospitalflow_p0202_test',
@@ -137,6 +143,9 @@ const testDatabases = [
   'hospitalflow_p10_cleaning_test',
   'hospitalflow_p1101_ambulance_test',
   'hospitalflow_p1102_transport_test',
+  'hospitalflow_p12_dispatch_test',
+  'hospitalflow_p1301_team_test',
+  'hospitalflow_p1302_handover_test',
 ] as const;
 
 export async function startPostgres(
@@ -305,7 +314,10 @@ export async function startPostgres(
         | 'doctor-contracts'
         | 'appointment-management'
         | 'cleaning-management'
-        | 'ambulance-management',
+        | 'ambulance-management'
+        | 'ambulance-transport'
+        | 'emergency-dispatch'
+        | 'emergency-team',
     ) {
       const migrations = join(root, through + '-migrations');
       await mkdir(migrations);
@@ -393,6 +405,9 @@ export async function startPostgres(
         'appointment-management': [...patientInformation, nursingContractsMigration, doctorContractsMigration, appointmentManagementMigration],
         'cleaning-management': [...patientInformation, nursingContractsMigration, doctorContractsMigration, appointmentManagementMigration, cleaningManagementMigration],
         'ambulance-management': [...patientInformation, nursingContractsMigration, doctorContractsMigration, appointmentManagementMigration, cleaningManagementMigration, ambulanceManagementMigration],
+        'ambulance-transport': [...patientInformation, nursingContractsMigration, doctorContractsMigration, appointmentManagementMigration, cleaningManagementMigration, ambulanceManagementMigration, ambulanceTransportMigration],
+        'emergency-dispatch': [...patientInformation, nursingContractsMigration, doctorContractsMigration, appointmentManagementMigration, cleaningManagementMigration, ambulanceManagementMigration, ambulanceTransportMigration, emergencyDispatchMigration],
+        'emergency-team': [...patientInformation, nursingContractsMigration, doctorContractsMigration, appointmentManagementMigration, cleaningManagementMigration, ambulanceManagementMigration, ambulanceTransportMigration, emergencyDispatchMigration, emergencyTeamMigration],
       };
       const history = migrationsByStage[through];
       for (const migration of history) {

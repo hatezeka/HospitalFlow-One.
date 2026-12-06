@@ -406,3 +406,36 @@ Migrimi P11.01 shton 18 hyrje për `hospitalflow_runtime` dhe katër funksione p
 | 30 | `20261206120000_integrate_ambulance_transport_handover_contracts` | `a1eeb740b36c4e4d289991ef69ec804ed01cd12f6e45da24bb5245f8e2dc2be4` |
 
 Migrimi shton 12 hyrje runtime dhe katër funksione private. Inventari kalon nga 469 në 481 rutina runtime, me 5 rutina identity sync dhe 9 notification worker. Mbeten 17 skema, 247 tabela me RLS, 263 politika, 634 çelësa të huaj, 3 159 kufizime të tjera, 849 indekse, 23 role dhe 340 leje me 778 hartëzime. Prova e izoluar verifikon kufizimet e rolit runtime në migrimin 29 dhe përditësimin mbi P11.01 të populluar. [Migrimi SQL](../../backend/prisma/migrations/20261206120000_integrate_ambulance_transport_handover_contracts/migration.sql) · [Provat](../../backend/test/database/ambulance-transport.db-spec.ts) · [Manifesti](database-operation-manifest.json)
+
+
+## Regjistri i migrimit P12
+
+| Nr. | Migrimi | SHA-256 |
+| --- | --- | --- |
+| 31 | `20261206130000_integrate_emergency_dispatch_contracts` | `b101be3a04f8a1f6d966b78995ae1e33b02237dedbda8737a631c1aee5022cff` |
+
+Në bazën e saktë P11, dy testet me principalin runtime riprodhuan mohimin `42501` në tabelat e rasteve, vendndodhjeve, misioneve, granteve, auditit dhe GPS-së. Kontratat e leximit të kësaj baze kishin kufij numri, pa çelësa vazhdimi. Mungonin hyrjet e kufizuara për anulimin e misionit të lidhur dhe revokimin vetëm nga dërguesi. Këto boshllëqe preknin EM-DISP-06, EM-DISP-11, EM-DISP-13, EM-DISP-15 dhe EM-DISP-18. Migrimi përdor fjali SQL të fiksuara përmes kontratave ekzistuese dhe shton vetëm hyrjet e nevojshme. [Prova kundër P11](../../backend/test/database/emergency-dispatch-baseline.db-spec.ts)
+
+Migrimi ruan 17 skema, 247 tabela me RLS, 263 politika, 634 çelësa të huaj, 3 159 kufizime të tjera, 849 indekse, 23 role, 340 leje dhe 778 lidhje rol–leje. Shton 11 hyrje vetëm me `EXECUTE` për runtime dhe dy funksione private. Inventari kalon në 492 rutina runtime. Mbeten 5 rutina identity sync dhe 9 rutina worker. Migrimi përdor tabelat ekzistuese dhe nuk kërkon ndryshime në skemën Prisma. [Migrimi SQL](../../backend/prisma/migrations/20261206130000_integrate_emergency_dispatch_contracts/migration.sql) · [Manifesti](database-operation-manifest.json)
+
+
+## Regjistri i migrimit P13.01
+
+| Nr. | Migrimi | SHA-256 |
+| --- | --- | --- |
+| 32 | `20261206140000_integrate_emergency_team_resource_readiness_contracts` | `a8abb58077bf9fd4d016308ac1a38d7af49476969d3a7366dd98220cd9906402` |
+
+Prova mbi P12 riprodhoi mohimin e leximit të tabelave të brendshme, mungesën e çelësave të vazhdimit për projeksionet pritëse dhe rezervimin e një dhome të zënë nga kontrata e atëhershme native. Migrimi shton projeksione të kufizuara, kontroll të okupimit për rezervimin, zëvendësim atomik dhe hyrje të kufizuara për lirimin dhe konfirmimin e mesazhit. [Testi i bazës P12](../../backend/test/database/emergency-team-baseline.db-spec.ts) · [Migrimi SQL](../../backend/prisma/migrations/20261206140000_integrate_emergency_team_resource_readiness_contracts/migration.sql)
+
+Inventari ka 503 rutina runtime, 5 identity sync dhe 9 notification worker. Ruhen 17 skema, 247 tabela me RLS, 263 politika, 634 çelësa të huaj, 3 159 kufizime të tjera, 849 indekse, 23 role, 340 leje dhe 778 lidhje rol–leje. Skema Prisma ruan modelet ekzistuese. [Manifesti i databazës](database-operation-manifest.json) · [Kontrata P13.01](emergency-team-resource-readiness-api.md)
+
+
+## Regjistri i migrimit P13.02
+
+| Nr. | Migrimi | SHA-256 |
+| --- | --- | --- |
+| 33 | `20261206150000_integrate_emergency_handover_responsibility_transfer_contracts` | `24d2a0d4c0edc785bebcbb10b1944700d5bccaca5a9acf363cba848cdca85de6` |
+
+Prova e P13.01 me principalin runtime riprodhoi `42501` mbi rreshtat e përbashkët të dorëzimit, evidencës, revizioneve, rishikimeve dhe transferimit. `prehospital_projection` jepte vetëm përmbledhjen e autorizuar me katër fusha. Migrimi shton projeksione të kufizuara për radhën, evidencën dhe historikun. Ai përdor `SECURITY DEFINER` me `search_path = pg_catalog, pg_temp` dhe `EXECUTE` vetëm për `hospitalflow_runtime`. [Provat e kontratave që mungonin](../../backend/test/database/emergency-handover-baseline.db-spec.ts) · [SQL i migrimit](../../backend/prisma/migrations/20261206150000_integrate_emergency_handover_responsibility_transfer_contracts/migration.sql)
+
+Katalogu kalon në 507 funksione runtime dhe ruan 5 identity sync dhe 9 notification worker. Të 17 skemat, 247 tabelat me RLS, 263 politikat, 634 çelësat e huaj, 3 159 kufizimet e tjera, 849 indekset, 23 rolet, 340 lejet dhe 778 hartëzimet ruajnë inventarin ekzistues. Modelet Prisma mbeten sipas skemës së mëparshme. [Manifesti](database-operation-manifest.json)

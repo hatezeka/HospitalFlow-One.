@@ -370,10 +370,10 @@ describe('P10 Cleaning and Hygiene through the restricted PostgreSQL runtime', (
   it('upgrades populated P09, preserves its migration checksums and grants only the Cleaning bindings', async () => {
     const deployed = await migrationHistory(owner);
     expect(deployed.slice(0, 27)).toEqual(before);
-    expect(deployed).toHaveLength(30);
+    expect(deployed).toHaveLength(33);
     expect(deployed[27]?.migration_name).toBe(cleaningManagementMigration);
     expect(deployed[28]?.migration_name).toBe(ambulanceManagementMigration);
-    expect(deployed.at(-1)?.migration_name).toBe(ambulanceTransportMigration);
+    expect(deployed[29]?.migration_name).toBe(ambulanceTransportMigration);
     for (const migration of deployed) {
       const bytes = await readFile(
         'prisma/migrations/' + migration.migration_name + '/migration.sql',

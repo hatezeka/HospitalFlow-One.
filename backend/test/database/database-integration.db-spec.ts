@@ -329,7 +329,7 @@ describe('P02.12 database integration on isolated PostgreSQL 18', () => {
     });
     const deployed = await history();
     expect(deployed.slice(0, 17)).toEqual(previous);
-    expect(deployed).toHaveLength(30);
+    expect(deployed).toHaveLength(33);
     expect(deployed[17].migration_name).toBe(integrationMigration);
     expect(deployed[18].migration_name).toBe(identityLifecycleMigration);
     expect(deployed[19].migration_name).toBe(ownHospitalMembershipMigration);
@@ -626,7 +626,7 @@ describe('P02.12 database integration on isolated PostgreSQL 18', () => {
       roles: 23,
       permissions: 340,
       mappings: 778,
-      runtime: 481,
+      runtime: 507,
       sync: 5,
       worker: 9,
     });

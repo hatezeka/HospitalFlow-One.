@@ -387,7 +387,7 @@ describe('P09 appointment integration with the restricted PostgreSQL runtime', (
     expect(deployed[27]?.migration_name).toBe(cleaningManagementMigration);
     expect(deployed[28]?.migration_name).toBe(ambulanceManagementMigration);
     expect(deployed[29]?.migration_name).toBe(ambulanceTransportMigration);
-    expect(deployed).toHaveLength(30);
+    expect(deployed).toHaveLength(33);
     for (const item of deployed) {
       const bytes = await readFile(
         'prisma/migrations/' + item.migration_name + '/migration.sql',

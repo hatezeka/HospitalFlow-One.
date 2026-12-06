@@ -215,3 +215,18 @@ Migrimi i 17-të `20261204130000_create_communication_foundation` krijon skemën
 ## P11.02 — Kontratat e kufizuara të transportit dhe dorëzimit
 
 `20261206120000_integrate_ambulance_transport_handover_contracts` është migrimi 30. Ai lidh trajektoren, evidencën, dorëzimin dhe rikuperimin me kontratat native. Migrimi shton 12 hyrje me `EXECUTE` për runtime dhe katër funksione private. SHA-256 `a1eeb740b36c4e4d289991ef69ec804ed01cd12f6e45da24bb5245f8e2dc2be4`. [Regjistri dhe inventari](../../../docs/architecture/database-integration.md#regjistri-i-migrimit-p1102) · [API-ja P11.02](../../../docs/architecture/ambulance-transport-handover-api.md)
+
+
+## P12 — Kontratat e Emergency Dispatch
+
+`20261206130000_integrate_emergency_dispatch_contracts` është migrimi 31. Ai shton 11 kontrata të kufizuara runtime dhe dy funksione private, mbi tabelat dhe autorizimin ekzistues. SHA-256 `b101be3a04f8a1f6d966b78995ae1e33b02237dedbda8737a631c1aee5022cff`. [Regjistri dhe inventari](../../../docs/architecture/database-integration.md#regjistri-i-migrimit-p12) · [API-ja P12](../../../docs/architecture/emergency-dispatch-api.md)
+
+
+## P13.01 — Kontratat e ekipit pritës dhe të gatishmërisë
+
+`20261206140000_integrate_emergency_team_resource_readiness_contracts` është migrimi 32. Shton 11 hyrje runtime dhe pesë ndihmëse private mbi Emergency Coordination. Kontrolli i rezervimit përdor hartëzimin e dhomës dhe okupimin e Care, me zëvendësim atomik dhe audit/outbox vendas. SHA-256 `a8abb58077bf9fd4d016308ac1a38d7af49476969d3a7366dd98220cd9906402`. [Regjistri i databazës](../../../docs/architecture/database-integration.md#regjistri-i-migrimit-p1301) · [API-ja P13.01](../../../docs/architecture/emergency-team-resource-readiness-api.md)
+
+
+## P13.02 — Kontratat e dorëzimit dhe përgjegjësisë
+
+`20261206150000_integrate_emergency_handover_responsibility_transfer_contracts` është migrimi 33. Shton katër hyrje runtime për radhën pritëse, evidencën, revizionet dhe rishikimet dhe tri ndihmëse private. Pranimi dhe transferimi përdorin `accept_handover` ekzistues. SHA-256 `24d2a0d4c0edc785bebcbb10b1944700d5bccaca5a9acf363cba848cdca85de6`. [Regjistri dhe verifikimi](../../../docs/architecture/database-integration.md#regjistri-i-migrimit-p1302) · [API-ja P13.02](../../../docs/architecture/emergency-handover-responsibility-transfer-api.md)

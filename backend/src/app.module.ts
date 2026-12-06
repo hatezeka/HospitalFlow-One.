@@ -9,6 +9,8 @@ import { PatientManagementModule } from './modules/patient-management/patient-ma
 import { NursingModule } from './modules/nursing/nursing.module.js';
 import { AmbulanceManagementModule } from './modules/ambulance-management/ambulance-management.module.js';
 import { AmbulanceTransportModule } from './modules/ambulance-transport/ambulance-transport.module.js';
+import { EmergencyDispatchModule } from './modules/emergency-dispatch/emergency-dispatch.module.js';
+import { EmergencyTeamModule } from './modules/emergency-team/emergency-team.module.js';
 import { CleaningManagementModule } from './modules/cleaning-management/cleaning-management.module.js';
 import { AppointmentManagementModule } from './modules/appointment-management/appointment-management.module.js';
 import { DoctorManagementModule } from './modules/doctor-management/doctor-management.module.js';
@@ -30,6 +32,8 @@ import { AppService } from './app.service.js';
     CleaningManagementModule,
     AmbulanceManagementModule,
     AmbulanceTransportModule,
+    EmergencyDispatchModule,
+    EmergencyTeamModule,
   ],
   controllers: [AppController],
   providers: [

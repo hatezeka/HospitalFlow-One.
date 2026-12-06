@@ -27,6 +27,9 @@ import {
   cleaningManagementMigration,
   ambulanceManagementMigration,
   ambulanceTransportMigration,
+  emergencyDispatchMigration,
+  emergencyTeamMigration,
+  emergencyHandoverMigration,
   nursingContractsMigration,
   coordinationMigration,
   roles,
@@ -612,6 +615,9 @@ describe('Appointment scheduling in isolated PostgreSQL 18', () => {
       cleaningManagementMigration,
       ambulanceManagementMigration,
       ambulanceTransportMigration,
+      emergencyDispatchMigration,
+      emergencyTeamMigration,
+      emergencyHandoverMigration,
     ]);
     expect(oldRecords).toHaveLength(1);
     expect(await baseline()).toEqual(oldRecords);

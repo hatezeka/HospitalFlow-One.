@@ -436,6 +436,67 @@ describe('OpenAPI contract of the configured production app', () => {
       'shifts/{shiftId}/recovery/inspections',
       'shifts/{shiftId}/recovery/confirm',
     ].map((path) => '/api/v1/hospitals/ambulances/' + path));
+    const dispatchPaths = new Set([
+      'available-ambulances',
+      'cases',
+      'cases/{caseId}',
+      'cases/{caseId}/classifications',
+      'cases/{caseId}/close',
+      'cases/{caseId}/coordination',
+      'cases/{caseId}/history',
+      'cases/{caseId}/locations',
+      'cases/{caseId}/missions',
+      'cases/{caseId}/missions/link',
+      'cases/{caseId}/missions/{missionId}',
+      'cases/{caseId}/missions/{missionId}/cancel',
+      'cases/{caseId}/missions/{missionId}/location',
+      'cases/{caseId}/missions/{missionId}/messages',
+      'cases/{caseId}/missions/{missionId}/messages/{messageId}/acknowledge',
+      'cases/{caseId}/missions/{missionId}/reassign',
+      'cases/{caseId}/missions/{missionId}/sharing',
+      'cases/{caseId}/missions/{missionId}/sharing/{grantId}/revoke',
+      'cases/{caseId}/missions/{missionId}/support',
+      'cases/{caseId}/missions/{missionId}/trajectory',
+    ].map((path) => '/api/v1/hospitals/emergency-dispatch/' + path));
+    const emergencyTeamPaths = new Set([
+      'availability',
+      'cases',
+      'cases/{incomingId}',
+      'cases/{incomingId}/alerts',
+      'cases/{incomingId}/alerts/{reportId}/receipt',
+      'cases/{incomingId}/arrivals',
+      'cases/{incomingId}/history',
+      'cases/{incomingId}/messages',
+      'cases/{incomingId}/messages/{messageId}/acknowledge',
+      'cases/{incomingId}/offer-response',
+      'cases/{incomingId}/preparations',
+      'cases/{incomingId}/preparations/{preparationId}/evidence',
+      'cases/{incomingId}/readiness',
+      'cases/{incomingId}/resource-releases',
+      'cases/{incomingId}/resources',
+      'cases/{incomingId}/room-reservations',
+      'cases/{incomingId}/specialist-requests',
+      'cases/{incomingId}/specialist-requests/{requestId}/assignment',
+      'cases/{incomingId}/specialist-requests/{requestId}/cancellation',
+      'cases/{incomingId}/specialist-requests/{requestId}/response',
+      'cases/{incomingId}/team-acknowledgements',
+      'cases/{incomingId}/team-assignments',
+      'cases/{incomingId}/team-assignments/{assignmentId}/members',
+      'cases/{incomingId}/tracking',
+      'personnel',
+      'preparation-definitions',
+      'teams',
+      'teams/{teamId}/members',
+      'unit',
+    ].map((path) => '/api/v1/hospitals/emergency-team/' + path));
+    const emergencyHandoverPaths = new Set([
+      'cases/{incomingId}/handover/acceptance',
+      'cases/{incomingId}/handover/evidence',
+      'cases/{incomingId}/handover/reviews',
+      'cases/{incomingId}/handover/revisions',
+      'cases/{incomingId}/handover/transfer',
+      'handovers',
+    ].map((path) => '/api/v1/hospitals/emergency-team/' + path));
     expect(
       Object.keys(artifact.paths)
         .filter((path) => path.startsWith('/api/v1/'))
@@ -449,7 +510,10 @@ describe('OpenAPI contract of the configured production app', () => {
           appointmentPaths.has(path) ||
           cleaningPaths.has(path) ||
           ambulancePaths.has(path) ||
-          transportPaths.has(path),
+          transportPaths.has(path) ||
+          dispatchPaths.has(path) ||
+          emergencyTeamPaths.has(path) ||
+          emergencyHandoverPaths.has(path),
         ),
     ).toBe(true);
   });

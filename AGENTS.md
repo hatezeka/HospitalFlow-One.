@@ -588,3 +588,18 @@ P11.01 autorizon operacionet e flotës, ekuipazheve, turneve, gatishmërisë dhe
 ## 59. Engineering Package P11.02 — transporti dhe rikuperimi i ambulancës
 
 P11.02 autorizon API-të e kufizuara të ambulancës për GPS, vendngjarjen, lidhjen e pacientit, evidencën paraspitalore, transportin, dorëzimin nga ekuipazhi, mbylljen dhe rikuperimin në degën `feature/hospitalflow-one-architecture`. Migrimi 30 dhe testet përdorin vetëm PostgreSQL 18 të izoluar dhe identitete sintetike. Mbeten në fuqi kufijtë e RLS-së, ruajtja e historikut, puna lokale dhe mbrojtja e MVP-së, Supabase dhe `public.kerkesat_pastrimit`. P12, P13, përdorimi real dhe publikimi kërkojnë autorizime të veçanta. [Kontratat P11.02](docs/architecture/ambulance-transport-handover-api.md) · [Pranimi i konsoliduar P11](docs/architecture/ambulance-backend-acceptance.md)
+
+
+## 60. Engineering Package P12 — Emergency Dispatch Connect i miratuar
+
+P12 autorizon API-në e dispeçerisë në degën `feature/hospitalflow-one-architecture` mbi checkpoint-in lokal P11 `bae1b57412fbb35da5850972f1ff562ad0b38879`, të ruajtur në Git bundle. Shtohet një migrim i kufizuar për projeksionet e dispeçerit dhe delegimin e komandave native. Testet përdorin vetëm PostgreSQL 18 të izoluar dhe të dhëna sintetike. Ruhen MVP-ja, migrimet historike, puna lokale, Supabase ekzistuese dhe `public.kerkesat_pastrimit`. Autoriteti pritës, integrimet reale, P13 dhe publikimi i P12 kërkojnë miratime të veçanta. [Kontratat dhe gjurmueshmëria](docs/architecture/emergency-dispatch-api.md)
+
+
+## 61. Engineering Package P13.01 — Emergency Team Connect i miratuar
+
+P13.01 autorizon API-të e ekipit pritës, caktimet, rezervimet, gatishmërinë dhe regjistrimin e mbërritjes në degën `feature/hospitalflow-one-architecture`. Migrimi 32 kufizohet te projeksionet dhe kontratat e verifikuara me principalin runtime. Testimi përdor PostgreSQL 18 dhe identitet sintetik në loopback. Mbrojtja e MVP-së, e Supabase ekzistuese, e migrimeve dhe e punës lokale vazhdon. P13.02 dhe lidhjet reale të emergjencës kërkojnë autorizime të veçanta. [Kontratat P13.01](docs/architecture/emergency-team-resource-readiness-api.md)
+
+
+## 62. Engineering Package P13.02 — dorëzimi dhe transferimi i përgjegjësisë i miratuar
+
+P13.02 autorizon radhën e dorëzimit, evidencën, rishikimin, sqarimin vendas dhe transferimin atomik me Care në degën `feature/hospitalflow-one-architecture`. Migrimi i vetëm shtues 33 kufizohet te leximet e provuara me principalin runtime. Provat përdorin PostgreSQL 18 të izoluar dhe identitet sintetik. Ruhen MVP-ja, Supabase ekzistuese, `public.kerkesat_pastrimit`, migrimet historike dhe puna lokale. Rikthimi i objektit kanonik të Git-it ka autorizim të kufizuar. P14.01 dhe përdorimi real kërkojnë autorizimet përkatëse. [API-ja dhe provat P13.02](docs/architecture/emergency-handover-responsibility-transfer-api.md) · [Pranimi P13](docs/architecture/emergency-team-backend-acceptance.md)
