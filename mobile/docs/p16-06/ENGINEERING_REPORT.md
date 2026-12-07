@@ -5,7 +5,18 @@
 **Start:** `ae7304a`.
 **Checkpoints:** A `d1583121`, B `eb5a570e`, C `204f2ef0`, D (this commit).
 
-**Consolidated status: 2 PASS, 17 PARTIAL, 1 PENDING out of 20.** It is **not 20/20**, because the official validation gate (npm, Jest, Expo, audits, exports, web) could not run here. See `ACCEPTANCE_CRITERIA.md` and `TEST_EVIDENCE.md`.
+**Consolidated status after P16.06.02: 20 PASS out of 20** (engineering acceptance). The official gate ran with real registry access, and its evidence is in `P16_06_02_VALIDATION.md`.
+
+P16.06.02 corrected six defects:
+
+- ENV-01: CRLF checkout on Windows;
+- T-01: launch-time deep links used in scenarios M, I and K;
+- T-02: Jest timeout under load;
+- F-WEB-01: Albanian dates depended on the engine's `Intl` data;
+- F-WEB-02: `<html lang>`;
+- F-WEB-03: Albanian browser detection.
+
+Historical, P16.06.01: 2 PASS, 17 PARTIAL, 1 PENDING, because the gate could not run in the cloud workspace.
 
 ## Scope delivered
 

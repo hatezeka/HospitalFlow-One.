@@ -8,8 +8,14 @@
  * (src/test-utils/session-doubles.ts) and the Appointment / Cleaning backend
  * (src/test-utils/ops-backend.ts). Synthetic evidence only; not a real
  * backend, not a physical device.
+ *
+ * Screens that need a query parameter (perspective) are opened by in-app
+ * navigation once the session is ready. A launch-time deep link with a query
+ * string is never resumed (route-targets.ts, isResumablePath); that design
+ * decision is asserted explicitly below.
  */
-import { act, renderRouter, screen } from 'expo-router/testing-library';
+import { router } from 'expo-router';
+import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { AppProviders } from '@/app-shell/AppProviders';
 import { ToastProvider } from '@/design-system/components/feedback/Toast';
@@ -80,31 +86,62 @@ async function renderOpsApp({ actor, initialUrl, metadata = 'ok', backend = crea
   return { app, backend, controller };
 }
 
+/** Starts at the home screen, waits for the ready session, then navigates in the app (query string kept). */
+async function openInApp(options: Omit<Options, 'initialUrl'> & { url: string }) {
+  const { url, ...rest } = options;
+  const rendered = await renderOpsApp({ ...rest, initialUrl: '/' });
+  await waitFor(() => expect(rendered.controller.getState().status).toBe('ready'));
+  await act(async () => {
+    router.push(url as Parameters<typeof router.push>[0]);
+  });
+  return rendered;
+}
+
 const cleaningCalls = (b: OpsBackend) => b.calls.filter((c) => c.path.includes('/cleaning'));
 const appointmentCalls = (b: OpsBackend) => b.calls.filter((c) => c.path.includes('/appointments'));
 const PATIENT: Actor = { name: 'patient', codes: { [OPS.h1]: OPS_CODES.patient }, patientId: OPS.patient1 };
 const SUPERVISOR: Actor = { name: 'supervisor', codes: { [OPS.h1]: OPS_CODES.supervisor }, supervisorDepartments: [OPS.dept1], staffId: OPS.supervisorStaff };
 
 describe('M. denied screens and deep links start zero protected requests', () => {
-  it.each(['/cleaning/tasks?perspective=supervisor', '/cleaning/checklists', `/cleaning/tasks/${OPS.loc1}?perspective=worker`])('a patient is denied %s', async (url) => {
+  it('a patient is denied /cleaning/checklists opened as a launch deep link', async () => {
     const backend = createOpsBackend({ actor: PATIENT });
-    await renderOpsApp({ actor: PATIENT, initialUrl: url, backend });
+    await renderOpsApp({ actor: PATIENT, initialUrl: '/cleaning/checklists', backend });
+    expect(await screen.findByTestId('access-denied')).toBeTruthy();
+    expect(cleaningCalls(backend)).toEqual([]);
+  });
+
+  it.each(['/cleaning/tasks?perspective=supervisor', '/cleaning/checklists', `/cleaning/tasks/${OPS.loc1}?perspective=worker`])('a patient navigating to %s is denied', async (url) => {
+    const backend = createOpsBackend({ actor: PATIENT });
+    await openInApp({ actor: PATIENT, url, backend });
     expect(await screen.findByTestId('access-denied')).toBeTruthy();
     expect(cleaningCalls(backend)).toEqual([]);
   });
 
   it('an unknown perspective in an appointment link is denied without a request', async () => {
     const backend = createOpsBackend({ actor: PATIENT });
-    await renderOpsApp({ actor: PATIENT, initialUrl: `/appointments/${OPS.patient1}?perspective=reception`, backend });
+    await openInApp({ actor: PATIENT, url: `/appointments/${OPS.patient1}?perspective=reception`, backend });
     expect(await screen.findByTestId('access-denied')).toBeTruthy();
     expect(appointmentCalls(backend)).toEqual([]);
   });
+
+  it.each(['/cleaning/tasks?perspective=supervisor', `/cleaning/tasks/${OPS.loc1}?perspective=worker`, `/appointments/${OPS.patient1}?perspective=reception`])(
+    'a launch deep link with a query string (%s) is not resumed and starts no protected request',
+    async (url) => {
+      const backend = createOpsBackend({ actor: PATIENT });
+      const { app, controller } = await renderOpsApp({ actor: PATIENT, initialUrl: url, backend });
+      await waitFor(() => expect(controller.getState().status).toBe('ready'));
+      await waitFor(() => expect(app.getPathname()).not.toBe(url.split('?')[0]));
+      expect(screen.queryByTestId('cleaning-tasks')).toBeNull();
+      expect(cleaningCalls(backend)).toEqual([]);
+      expect(appointmentCalls(backend).filter((c) => c.path.includes(OPS.patient1))).toEqual([]);
+    },
+  );
 });
 
 describe('I. supervisor without a cleaning-worker record (SD-P16.06-02)', () => {
   it('chooses the only authorized department automatically and lists department tasks; no worker context is read', async () => {
     const backend = createOpsBackend({ actor: SUPERVISOR });
-    await renderOpsApp({ actor: SUPERVISOR, initialUrl: '/cleaning/tasks?perspective=supervisor', backend });
+    await openInApp({ actor: SUPERVISOR, url: '/cleaning/tasks?perspective=supervisor', backend });
     expect(await screen.findByTestId('cleaning-tasks')).toBeTruthy();
     expect(backend.calls.some((c) => c.path.endsWith('/cleaning/supervisors/me/departments'))).toBe(true);
     expect(backend.calls.some((c) => c.path.endsWith('/cleaning/workers/me'))).toBe(false);
@@ -124,7 +161,7 @@ describe('K. priority action needs all three permissions (SD-P16.06-01)', () => 
     backend.route({ method: 'POST', path: '/api/v1/hospitals/cleaning/requests/operational', query: new URLSearchParams(), headers: { 'X-Hospital-Id': OPS.h1, 'Idempotency-Key': 'fixture-1' }, body: { locationId: OPS.loc1, categoryId: OPS.catRoom } });
     backend.setActor(actor);
     const taskId = [...backend.state.tasks.keys()][0];
-    await renderOpsApp({ actor, initialUrl: `/cleaning/tasks/${taskId}?perspective=supervisor`, backend });
+    await openInApp({ actor, url: `/cleaning/tasks/${taskId}?perspective=supervisor`, backend });
     expect(await screen.findByTestId('cleaning-task-card')).toBeTruthy();
   }
 

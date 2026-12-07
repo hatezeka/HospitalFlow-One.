@@ -1,0 +1,272 @@
+{
+  "generatedAt": "2026-12-07T16:04:33.602Z",
+  "environment": {
+    "browser": "Google Chrome (installed) via playwright-core",
+    "export": "expo export --platform web, synthetic EXPO_PUBLIC_* values",
+    "deviceZone": "Europe/Tirane (+ Asia/Tokyo leak check)",
+    "hospitalZone": "Europe/Berlin",
+    "data": "synthetic only (labelled ops-backend mock)"
+  },
+  "summary": {
+    "pass": 41,
+    "fail": 0,
+    "notTested": 1,
+    "total": 42
+  },
+  "layoutIssues": [],
+  "results": [
+    {
+      "id": "W01",
+      "name": "Patient signs in; home offers Patient, Appointments and Cleaning entries",
+      "pass": true,
+      "detail": "workspace-header, workspace-header-hospital, workspace-list, workspace-patient, workspace-appointments, workspace-cleaning"
+    },
+    {
+      "id": "W02",
+      "name": "Booking screen states the authoritative hospital zone (Europe/Berlin) and shows the hospital",
+      "pass": true,
+      "detail": "zone=\" Të gjitha orët shfaqen sipas orës lokale të spitalit (Europe/Berlin).\" hospital=\"Spitali: Synthetic General Hospital\""
+    },
+    {
+      "id": "W03",
+      "name": "Patient books a CONSULT slot (availability marked non-guaranteed until the server answers; one POST /bookings/self)",
+      "pass": true,
+      "detail": "id=5e000000-0000-4000-8000-0a0000000007; posts=/api/v1/hospitals/appointments/bookings/self; notReservationShown=true; patientIdSent=false; card=\" 8 dhjetor 2026, 09:00 Referenca 00000007  Konfirmuar Mbaron 8 dhjetor 2026, 09:30 Kohëzgjatja 30 minuta Departamenti \""
+    },
+    {
+      "id": "W04",
+      "name": "Patient books an ECHO slot that requires confirmation (REQUESTED)",
+      "pass": true,
+      "detail": "id=5e000000-0000-4000-8000-0a0000000019 server status=REQUESTED"
+    },
+    {
+      "id": "W05",
+      "name": "Patient sees both bookings in \"My appointments\"",
+      "pass": true,
+      "detail": "appointment-mine-row-5e000000-0000-4000-8000-0a0000000007, appointment-mine-row-5e000000-0000-4000-8000-0a0000000019"
+    },
+    {
+      "id": "W06",
+      "name": "Patient reschedules atomically: exactly one POST …/reschedule, no cancel and no new booking POST",
+      "pass": true,
+      "detail": "posts=reschedule original=RESCHEDULED"
+    },
+    {
+      "id": "W07",
+      "name": "Reception confirms the REQUESTED booking from the department queue",
+      "pass": true,
+      "detail": "server status=CONFIRMED"
+    },
+    {
+      "id": "W08",
+      "name": "Reception checks in the confirmed CONSULT booking; no-show is not offered before the end",
+      "pass": true,
+      "detail": "server status=CHECKED_IN; noShowOffered=false"
+    },
+    {
+      "id": "W09",
+      "name": "Doctor starts and completes the checked-in visit; history lists the events",
+      "pass": true,
+      "detail": "server status=COMPLETED; history events shown=4"
+    },
+    {
+      "id": "W10",
+      "name": "Doctor calendar opens with the hospital zone and calendar revision",
+      "pass": true,
+      "detail": " Cardiology Zona kohore Europe/Berlin Revizioni 41"
+    },
+    {
+      "id": "W11",
+      "name": "Patient creates an own cleaning request for the current encounter (no room choice)",
+      "pass": true,
+      "detail": "task=5e000000-0000-4000-8000-0c0000000083 request=5e000000-0000-4000-8000-0d0000000084 roomControls=0"
+    },
+    {
+      "id": "W12",
+      "name": "Supervisor (department auto-selected, no worker record read) assigns worker CLN-01; priority offered with all three codes",
+      "pass": true,
+      "detail": "task=ASSIGNED; priorityVisible=true; workerContextRead=false"
+    },
+    {
+      "id": "W13",
+      "name": "Worker accepts, starts, records both mandatory items (PASS) and submits; approve is never offered to the worker",
+      "pass": true,
+      "detail": "task=PENDING_VERIFICATION; submitBlockedWithOneMandatoryMissing=true; approveOfferedToWorker=false"
+    },
+    {
+      "id": "W14",
+      "name": "Supervisor inspects independently (approve) and closes the request",
+      "pass": true,
+      "detail": "task=COMPLETED request=COMPLETED; supervisor sees history events=3"
+    },
+    {
+      "id": "W15",
+      "name": "Patient sees the completed request; request history (needs cleaning.audit.read) is not shown or requested",
+      "pass": true,
+      "detail": "historyShown=0 historyCalls=0; card=\" Pastrim dhome Vendi R101  Përfunduar Ecuria Mbyllur Prioriteti Normal Krijuar 30 tetor 2027, 10:00\""
+    },
+    {
+      "id": "W16",
+      "name": "Supervisor with two of three priority codes: priority hidden and the missing code is named",
+      "pass": true,
+      "detail": "Ndryshimi i prioritetit kërkon të tria lejet; ju mungon: workflow.task.priority.manage."
+    },
+    {
+      "id": "W17",
+      "name": "Patient in-app navigation to supervisor/worker/reception screens: access denied and zero protected requests",
+      "pass": true,
+      "detail": "/cleaning/tasks?perspective=supervisor: denied=true protectedCalls=0 url=/cleaning/tasks?perspective=supervisor | /cleaning/checklists: denied=true protectedCalls=0 url=/cleaning/checklists | /cleaning/tasks/5e000000-0000-4000-8000-0c0000000083?perspective=worker: denied=true protectedCalls=0 url=/cleaning/tasks/5e000000-0000-4000-8000-0c0000000083?perspective=worker | /appointments/5e000000-0000-4000-8000-0a0000000007?perspective=reception: denied=true protectedCalls=0 url=/appointments/5e000000-0000-4000-8000-0a0000000007?perspective=reception"
+    },
+    {
+      "id": "W18",
+      "name": "A launch deep link with a query string is not resumed after sign-in and starts no protected request",
+      "pass": true,
+      "detail": "apiCallsBeforeSignIn=0 landedOn=/ cleaningCalls=0"
+    },
+    {
+      "id": "W19",
+      "name": "Existing Patient workspace still opens from the home screen",
+      "pass": true,
+      "detail": "screen-patient-home; patient endpoints are not in the synthetic ops backend (404 → error states are expected): "
+    },
+    {
+      "id": "W20",
+      "name": "Existing Nursing workspace still opens for a nurse (home shell)",
+      "pass": true,
+      "detail": "home entries=workspace-list,workspace-cleaning,workspace-careRecords; screen=screen-workspace-careRecords"
+    },
+    {
+      "id": "W21",
+      "name": "Existing Doctor workspace (P16.05) still reachable for an assigned doctor",
+      "pass": null,
+      "detail": "NOT TESTED: the synthetic doctor actor carries only the P16.06 appointment codes (workspace-appointments,workspace-careRecords); P16.05 doctor workspace codes and endpoints are outside the ops backend"
+    },
+    {
+      "id": "W22",
+      "name": "Device time zone never replaces the hospital zone (device Asia/Tokyo, hospital Europe/Berlin)",
+      "pass": true,
+      "detail": "availability from=2026-12-06T23:00:00.000Z,2026-12-07T23:00:00.000Z; slots=\" 8 Dec 2026, 09:00 – 8 Dec 2026, 09:30   8 Dec 2026, 14:00 – 8 Dec 2026, 14:30  All items are shown.\""
+    },
+    {
+      "id": "W23",
+      "name": "Matrix sq-light-390: home, booking (zone), my appointments, cleaning tasks, task detail, inspections render without horizontal overflow",
+      "pass": true,
+      "detail": "lang=sq bg=rgb(247, 249, 250); zone ok=true; overflow screens=none"
+    },
+    {
+      "id": "W24",
+      "name": "Matrix sq-dark-390: home, booking (zone), my appointments, cleaning tasks, task detail, inspections render without horizontal overflow",
+      "pass": true,
+      "detail": "lang=sq bg=rgb(8, 17, 27); zone ok=true; overflow screens=none"
+    },
+    {
+      "id": "W25",
+      "name": "Matrix en-light-390: home, booking (zone), my appointments, cleaning tasks, task detail, inspections render without horizontal overflow",
+      "pass": true,
+      "detail": "lang=en bg=rgb(247, 249, 250); zone ok=true; overflow screens=none"
+    },
+    {
+      "id": "W26",
+      "name": "Matrix en-dark-390: home, booking (zone), my appointments, cleaning tasks, task detail, inspections render without horizontal overflow",
+      "pass": true,
+      "detail": "lang=en bg=rgb(8, 17, 27); zone ok=true; overflow screens=none"
+    },
+    {
+      "id": "W27",
+      "name": "Matrix sq-light-320: home, booking (zone), my appointments, cleaning tasks, task detail, inspections render without horizontal overflow",
+      "pass": true,
+      "detail": "lang=sq bg=rgb(247, 249, 250); zone ok=true; overflow screens=none"
+    },
+    {
+      "id": "W28",
+      "name": "Matrix sq-dark-320: home, booking (zone), my appointments, cleaning tasks, task detail, inspections render without horizontal overflow",
+      "pass": true,
+      "detail": "lang=sq bg=rgb(8, 17, 27); zone ok=true; overflow screens=none"
+    },
+    {
+      "id": "W29",
+      "name": "Matrix en-light-320: home, booking (zone), my appointments, cleaning tasks, task detail, inspections render without horizontal overflow",
+      "pass": true,
+      "detail": "lang=en bg=rgb(247, 249, 250); zone ok=true; overflow screens=none"
+    },
+    {
+      "id": "W30",
+      "name": "Matrix en-dark-320: home, booking (zone), my appointments, cleaning tasks, task detail, inspections render without horizontal overflow",
+      "pass": true,
+      "detail": "lang=en bg=rgb(8, 17, 27); zone ok=true; overflow screens=none"
+    },
+    {
+      "id": "W31",
+      "name": "Albanian and English render different, non-empty text (no missing translation keys shown)",
+      "pass": true,
+      "detail": "sq=\"Synthetic Patient Spitali: Synthetic General Hospital  Hapësirat e punës Shfaqe\" | en=\"Synthetic Patient Hospital: Synthetic General Hospital  Workspaces Only the wor\""
+    },
+    {
+      "id": "W32",
+      "name": "Dark theme renders a dark background; light theme a light one",
+      "pass": true,
+      "detail": "sq-light-390:rgb(247, 249, 250) sq-dark-390:rgb(8, 17, 27) en-light-390:rgb(247, 249, 250) en-dark-390:rgb(8, 17, 27) sq-light-320:rgb(247, 249, 250) sq-dark-320:rgb(8, 17, 27) en-light-320:rgb(247, 249, 250) en-dark-320:rgb(8, 17, 27)"
+    },
+    {
+      "id": "W33",
+      "name": "Web document language (<html lang>) follows the UI language (screen-reader pronunciation on web)",
+      "pass": true,
+      "detail": "sq-light-390:lang=sq sq-dark-390:lang=sq en-light-390:lang=en en-dark-390:lang=en sq-light-320:lang=sq sq-dark-320:lang=sq en-light-320:lang=en en-dark-320:lang=en"
+    },
+    {
+      "id": "W34",
+      "name": "Touch targets at least 44×44 px on the matrix screens",
+      "pass": true,
+      "detail": "none"
+    },
+    {
+      "id": "W35",
+      "name": "Every API call carries a Bearer token (605 calls)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "W36",
+      "name": "Every hospital-context call carries X-Hospital-Id (440 calls)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "W37",
+      "name": "Every API call carries an X-Request-Id",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "W38",
+      "name": "Every idempotent mutation carries Idempotency-Key (17 writes); reads carry none",
+      "pass": true,
+      "detail": "0 missing, 0 reads with key"
+    },
+    {
+      "id": "W39",
+      "name": "Every API path matches a published INT-01 operation",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "W40",
+      "name": "No non-synthetic host was contacted",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "W41",
+      "name": "Browser storage holds only preferences and the session keys (keys only recorded)",
+      "pass": true,
+      "detail": "localStorage=[\"hf1.pref.locale\",\"hf1.session.lastActivity\",\"sb-synthetic-project-auth-token\"] sessionStorage=[]"
+    },
+    {
+      "id": "W42",
+      "name": "No uncaught page errors",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "apiCalls": 630
+}

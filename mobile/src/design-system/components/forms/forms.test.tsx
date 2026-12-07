@@ -61,6 +61,31 @@ describe('calendar dates, wall-clock times and instants are distinct', () => {
     expect(compareLocal('09:00' as LocalTime, '09:00' as LocalTime)).toBe(0);
   });
 
+  it('formats Albanian calendar dates without engine locale data (F-WEB-01) and equal to full ICU output', () => {
+    expect(formatLocalDate(d('2026-12-08'), 'sq', 'full')).toBe('e martë, 8 dhjetor 2026');
+    expect(formatLocalDate(d('2026-12-08'), 'sq', 'long')).toBe('8 dhjetor 2026');
+    expect(formatLocalDate(d('2026-12-08'), 'sq')).toBe('8 dhj 2026');
+    expect(formatLocalDate(d('2005-01-09'), 'sq', 'short')).toBe('9.1.05');
+    // Every month and weekday matches Node's full ICU `sq-AL` data, which this Jest runtime ships.
+    for (const style of ['full', 'long', 'medium', 'short'] as const) {
+      for (let month = 1; month <= 12; month++) {
+        for (const day of [1, 9, 17, 28]) {
+          const value = d(`2027-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
+          const icu = new Intl.DateTimeFormat('sq-AL', { dateStyle: style, timeZone: 'UTC' }).format(new Date(Date.UTC(2027, month - 1, day)));
+          expect(formatLocalDate(value, 'sq', style)).toBe(icu);
+        }
+      }
+    }
+    // An engine without Albanian data falls back to English; the Albanian text must not depend on it.
+    const spy = jest.spyOn(Intl, 'DateTimeFormat');
+    try {
+      formatLocalDate(d('2026-12-08'), 'sq', 'full');
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('formats an instant in an explicit time zone', () => {
     const at = '2026-12-06T23:30:00Z' as Instant;
     expect(formatInstant(at, 'en', { timeZone: 'UTC', timeStyle: 'short' })).toMatch(/23:30|11:30/);

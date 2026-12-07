@@ -1,5 +1,15 @@
 # P16.06 + P16.06.01 — Test and validation evidence
 
+> **P16.06.02 (2026-12-07):** the PENDING gate in section 4 **was executed**, with real registry access, on the published checkpoint `e94b0b9` and then on the corrected code. The final results, with exit codes, are in `P16_06_02_VALIDATION.md`:
+>
+> - `npm ci` exit 0; typecheck, lint, contracts and API checks exit 0;
+> - Jest **840 / 840** with coverage; 0 regressions;
+> - `npm audit` and `npm audit --omit=dev`: 0 vulnerabilities;
+> - Android, iOS and web exports exit 0; bundle isolation clean;
+> - browser verification **41 PASS, 0 FAIL, 1 NOT TESTED**, with `web-verification-results.json` and `screenshots/`.
+>
+> Sections 1–4 below are the unchanged P16.06.01 record from the cloud workspace. Their harness figures are substitutes and remain superseded by the official run.
+
 Recorded on 2026-12-07 in the cloud workspace, on `feature/hospitalflow-one-frontend`, starting from `ae7304a98071fe3287d0ff8d0ef05e0c21c662b5`. Every row below shows a command that was **actually executed**, with its exit code. Rows marked **PENDING** were not executed, and nothing is inferred for them.
 
 ## 1. Environment (section 6 of the package)

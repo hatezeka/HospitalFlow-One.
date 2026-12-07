@@ -90,14 +90,40 @@ export function formatLocalDateInput(value: LocalDate, locale: Locale): string {
   return `${d}${sep}${m}${sep}${y}`;
 }
 
-/** Display a calendar date. Formatted in UTC so the day can never shift. */
+/** Albanian CLDR date patterns (CLDR 48), so the text never depends on the engine's locale data. */
+const SQ_MONTHS_LONG = ['janar', 'shkurt', 'mars', 'prill', 'maj', 'qershor', 'korrik', 'gusht', 'shtator', 'tetor', 'nëntor', 'dhjetor'] as const;
+const SQ_MONTHS_SHORT = ['jan', 'shk', 'mar', 'pri', 'maj', 'qer', 'korr', 'gush', 'sht', 'tet', 'nën', 'dhj'] as const;
+const SQ_WEEKDAYS = ['e diel', 'e hënë', 'e martë', 'e mërkurë', 'e enjte', 'e premte', 'e shtunë'] as const;
+
+/**
+ * Display a calendar date. Formatted in UTC so the day can never shift.
+ *
+ * Albanian text is built from the tables above, not from `Intl`: browsers and
+ * JavaScript engines without Albanian locale data silently fall back to
+ * English ("2026 M12 8, Tue"), which P16.06.02 found on web (F-WEB-01). The
+ * output equals full ICU `sq-AL` output for every style. English is always
+ * shipped by every engine and keeps using `Intl` (`en-GB`).
+ */
 export function formatLocalDate(
   value: LocalDate,
   locale: Locale,
   dateStyle: 'full' | 'long' | 'medium' | 'short' = 'medium',
 ): string {
   const [y, m, d] = value.split('-').map(Number);
-  return new Intl.DateTimeFormat(INTL_TAGS[locale], { dateStyle, timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (locale === 'sq') {
+    switch (dateStyle) {
+      case 'full':
+        return `${SQ_WEEKDAYS[date.getUTCDay()]}, ${d} ${SQ_MONTHS_LONG[m - 1]} ${y}`;
+      case 'long':
+        return `${d} ${SQ_MONTHS_LONG[m - 1]} ${y}`;
+      case 'medium':
+        return `${d} ${SQ_MONTHS_SHORT[m - 1]} ${y}`;
+      case 'short':
+        return `${d}.${m}.${String(y % 100).padStart(2, '0')}`;
+    }
+  }
+  return new Intl.DateTimeFormat(INTL_TAGS[locale], { dateStyle, timeZone: 'UTC' }).format(date);
 }
 
 /** Display a wall-clock time without any zone conversion. */

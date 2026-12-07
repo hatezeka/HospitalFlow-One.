@@ -1,12 +1,12 @@
 import { fireEvent, screen } from '@testing-library/react-native';
-import { Pressable, Text } from 'react-native';
+import { Platform, Pressable, Text } from 'react-native';
 
 import { createMemoryBackend, createPreferenceStore } from '@/preferences/preference-store';
 import { renderWithProviders } from '@/test-utils/render';
 
 import { formatDateTime, formatNumber } from './format';
 import { DEFAULT_LOCALE, isLocale, matchLocale } from './locales';
-import { useI18n } from './LocalizationProvider';
+import { deviceLocale, useI18n } from './LocalizationProvider';
 import { en } from './resources/en';
 import { sq } from './resources/sq';
 import { createTranslator, findMissingKeys, interpolate, type MissingTranslation } from './translator';
@@ -141,5 +141,68 @@ describe('LocalizationProvider', () => {
     const store = createPreferenceStore(createMemoryBackend({ 'hf1.pref.locale': 'en' }));
     await renderWithProviders(<Probe />, { locale: 'sq', store });
     expect(screen.getByTestId('locale')).toHaveTextContent('en');
+  });
+});
+
+describe('web language integration (P16.06.02)', () => {
+  const g = globalThis as { document?: unknown; navigator?: unknown };
+  const saved = { os: Platform.OS, document: Object.getOwnPropertyDescriptor(g, 'document'), navigator: Object.getOwnPropertyDescriptor(g, 'navigator') };
+  const setGlobal = (name: 'document' | 'navigator', value: unknown) => Object.defineProperty(g, name, { value, configurable: true, writable: true });
+
+  function Probe() {
+    const { locale, setLocale } = useI18n();
+    return (
+      <Pressable accessibilityRole="button" onPress={() => setLocale(locale === 'sq' ? 'en' : 'sq')}>
+        <Text>switch</Text>
+      </Pressable>
+    );
+  }
+
+  afterEach(() => {
+    Object.defineProperty(Platform, 'OS', { value: saved.os, configurable: true });
+    for (const name of ['document', 'navigator'] as const) {
+      if (saved[name]) Object.defineProperty(g, name, saved[name]!);
+      else delete g[name];
+    }
+  });
+
+  it('F-WEB-02: <html lang> follows the UI language on web', async () => {
+    Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+    const documentElement = { lang: 'en' };
+    setGlobal('document', { documentElement });
+    await renderWithProviders(<Probe />, { locale: 'sq', store: createPreferenceStore(createMemoryBackend()) });
+    expect(documentElement.lang).toBe('sq');
+    await fireEvent.press(screen.getByRole('button', { name: 'switch' }));
+    expect(documentElement.lang).toBe('en');
+  });
+
+  it('F-WEB-03: an Albanian browser starts in Albanian even when the engine lacks Albanian Intl data', () => {
+    Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+    setGlobal('navigator', { languages: ['sq-AL', 'en-US'], language: 'sq-AL' });
+    const spy = jest.spyOn(Intl, 'DateTimeFormat').mockImplementation(
+      () => ({ resolvedOptions: () => ({ locale: 'en-US' }) }) as unknown as Intl.DateTimeFormat,
+    );
+    try {
+      expect(deviceLocale()).toBe('sq');
+      setGlobal('navigator', { languages: ['de-DE', 'en-GB'], language: 'de-DE' });
+      expect(deviceLocale()).toBe('en');
+      setGlobal('navigator', { languages: ['de-DE'], language: 'de-DE' });
+      expect(deviceLocale()).toBe('en'); // falls back to the engine's answer, never guesses
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('native platforms keep using the engine locale', () => {
+    setGlobal('navigator', { languages: ['sq-AL'], language: 'sq-AL' });
+    const spy = jest.spyOn(Intl, 'DateTimeFormat').mockImplementation(
+      () => ({ resolvedOptions: () => ({ locale: 'en-GB' }) }) as unknown as Intl.DateTimeFormat,
+    );
+    try {
+      expect(Platform.OS).not.toBe('web');
+      expect(deviceLocale()).toBe('en');
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

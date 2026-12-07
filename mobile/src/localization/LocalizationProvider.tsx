@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
 
 import type { PreferenceStore } from '@/preferences/preference-store';
 
@@ -28,12 +29,32 @@ export function warnMissingTranslation(missing: MissingTranslation): void {
   );
 }
 
-function deviceLocale(): Locale | undefined {
+/**
+ * The device language. On web the browser's language list comes first: an
+ * engine without Albanian Intl data resolves an Albanian browser to "en-US"
+ * (P16.06.02, F-WEB-03), so `Intl` alone would start such users in English.
+ */
+export function deviceLocale(): Locale | undefined {
+  if (Platform.OS === 'web' && typeof navigator !== 'undefined') {
+    const tags = navigator.languages?.length ? navigator.languages : [navigator.language];
+    for (const tag of tags) {
+      const match = matchLocale(tag);
+      if (match) return match;
+    }
+  }
   try {
     return matchLocale(Intl.DateTimeFormat().resolvedOptions().locale);
   } catch {
     return undefined;
   }
+}
+
+/** Web only: keeps `<html lang>` equal to the UI language so screen readers use the right voice (F-WEB-02). */
+function useDocumentLanguage(locale: Locale): void {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    document.documentElement.lang = locale;
+  }, [locale]);
 }
 
 type Props = {
@@ -53,6 +74,8 @@ export function LocalizationProvider({
   const [locale, setLocaleState] = useState<Locale>(
     () => store?.get('locale') ?? initialLocale ?? deviceLocale() ?? DEFAULT_LOCALE,
   );
+
+  useDocumentLanguage(locale);
 
   const setLocale = useCallback(
     (next: Locale) => {

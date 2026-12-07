@@ -1,0 +1,8 @@
+# Generated files are compared byte-for-byte with LF generator output by
+# `npm run contracts:check` and `npm run api:check`.
+*.generated.ts text eol=lf
+
+# Contract inputs are pinned by SHA-256 in contracts/source/SOURCE.json and
+# must stay byte-exact on every platform (no CRLF conversion on Windows).
+# Listed last so it also wins for the pinned *.generated.ts input.
+contracts/source/** -text
