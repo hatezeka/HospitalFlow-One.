@@ -36,6 +36,8 @@ export type PatientNav = {
   readonly request: (requestId: string) => void;
   readonly history: () => void;
   readonly encounter: (encounterId: string) => void;
+  /** P16.06: implemented workspaces opened from the patient home. */
+  readonly workspace?: (id: 'appointments' | 'cleaning') => void;
 };
 
 /** Presentation access for the patient workspace in the selected hospital. */

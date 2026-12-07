@@ -30,6 +30,10 @@ export type IdentityHospitalsResponse = {
 export type HospitalContextResponse = {
   readonly context: { readonly hospitalId: string; readonly membershipId: string };
 };
+/** GET /hospitals/context/metadata (with X-Hospital-Id; INT-01 ea0aa30c). */
+export type HospitalContextMetadataResponse = {
+  readonly hospital: { readonly hospitalId: string; readonly name: string; readonly timeZone: string };
+};
 /** GET /hospitals/permissions (with X-Hospital-Id). Items are permission codes. */
 export type HospitalPermissionsResponse = { readonly permissions: readonly string[] };
 

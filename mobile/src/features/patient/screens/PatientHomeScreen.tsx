@@ -17,6 +17,7 @@ import { InlineMessage, NotificationBanner } from '@/design-system/components/fe
 import { EmptyState, LoadingState } from '@/design-system/components/StateViews';
 import { StatusBadge } from '@/design-system/components/StatusBadge';
 import { useI18n } from '@/localization/LocalizationProvider';
+import { canEnterWorkspace } from '@/navigation/workspace-catalog';
 import { useCursorPagination } from '@/services/pagination/use-cursor-pagination';
 
 import { usePatientApi } from '../patient-api';
@@ -118,7 +119,7 @@ function PatientHomeContent({ nav }: { readonly nav: PatientNav }) {
             <ListRow title={t('patient.profile.title')} subtitle={t('patient.profile.subtitle')} icon="person" onPress={nav.profile} testID="patient-link-profile" />
           </View>
 
-          <PlannedForPatient />
+          <PlannedForPatient nav={nav} />
         </>
       ) : null}
     </>
@@ -178,12 +179,35 @@ function OpenRequests({ nav }: { readonly nav: PatientNav }) {
   );
 }
 
-/** Extension points (P16.06+): listed, never navigable, only with a related self code. */
-function PlannedForPatient() {
+/**
+ * Extension points: implemented workspaces (P16.06 Appointments, Cleaning)
+ * are navigable when the member may enter them; the rest stay "planned".
+ */
+function PlannedForPatient({ nav }: { readonly nav: PatientNav }) {
   const { t } = useI18n();
   const access = usePatientAccess();
-  const planned = patientExtensionPoints(access.ready?.permissions ?? null);
-  if (planned.length === 0) return null;
+  const permissions = access.ready?.permissions ?? null;
+  const points = patientExtensionPoints(permissions);
+  const open = nav.workspace;
+  const available = points.filter((p) => p.workspace && open && canEnterWorkspace(permissions, p.workspace));
+  const planned = points.filter((p) => !available.includes(p));
+  return (
+    <>
+      {available.length > 0 ? (
+        <View style={{ gap: 8 }} accessibilityRole="list" testID="patient-services">
+          <SectionTitle title={t('patient.services.title')} description={t('patient.services.body')} />
+          {available.map((p) => (
+            <ListRow key={p.id} title={t(p.titleKey)} icon={p.workspace === 'appointments' ? 'calendar' : 'check'} onPress={() => open!(p.workspace!)} testID={`patient-service-${p.id}`} />
+          ))}
+        </View>
+      ) : null}
+      {planned.length > 0 ? <PlannedList planned={planned} /> : null}
+    </>
+  );
+}
+
+function PlannedList({ planned }: { readonly planned: ReturnType<typeof patientExtensionPoints> }) {
+  const { t } = useI18n();
   return (
     <View style={{ gap: 8 }} testID="patient-planned">
       <SectionTitle title={t('workspace.deferred.title')} description={t('patient.planned.body')} />

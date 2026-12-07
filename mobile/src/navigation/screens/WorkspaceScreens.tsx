@@ -48,11 +48,14 @@ export function WorkspaceHeader({ onOpenAccount }: { readonly onOpenAccount: () 
         <AppText variant="bodyStrong" numberOfLines={2}>
           {ready.identity.profile.displayName}
         </AppText>
-        <AppText variant="caption" tone="secondary" numberOfLines={2}>
-          {/* The unnamed fallback already reads "Hospital <ref>"; prefix only a real name. */}
-          {membership.displayName
-            ? t('workspace.header.hospital', { hospital: membership.displayName })
-            : hospitalLabel(t, membership)}
+        <AppText variant="caption" tone="secondary" numberOfLines={2} testID="workspace-header-hospital">
+          {/* The unnamed fallback already reads "Hospital <ref>"; prefix only a real name.
+              P16.06.01: the authoritative name comes from GET /hospitals/context/metadata. */}
+          {ready.hospital.status === 'available'
+            ? t('workspace.header.hospital', { hospital: ready.hospital.name })
+            : membership.displayName
+              ? t('workspace.header.hospital', { hospital: membership.displayName })
+              : hospitalLabel(t, membership)}
         </AppText>
       </View>
       <IconButton icon="person" accessibilityLabel={t('nav.account')} onPress={onOpenAccount} testID="open-account" />
@@ -194,10 +197,17 @@ export function AccountScreen({ onGoHome }: { readonly onGoHome: () => void }) {
       <ProfileSummary name={ready.identity.profile.displayName} detail={ready.identity.email ?? undefined} />
       <DetailList
         items={[
-          { label: t('account.hospital'), value: hospitalLabel(t, membership) },
+          { label: t('account.hospital'), value: ready.hospital.status === 'available' ? ready.hospital.name : hospitalLabel(t, membership) },
           {
             label: t('account.timezone'),
-            value: ready.timezone.status === 'available' ? ready.timezone.iana : t('account.timezone.unavailable'),
+            value:
+              ready.timezone.status === 'available'
+                ? ready.timezone.iana
+                : ready.timezone.status === 'loading'
+                  ? t('account.timezone.loading')
+                  : ready.timezone.reason === 'notInPublishedContract'
+                    ? t('account.timezone.unavailable')
+                    : t('account.timezone.failed'),
           },
         ]}
       />

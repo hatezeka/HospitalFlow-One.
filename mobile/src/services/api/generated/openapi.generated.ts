@@ -23,13 +23,13 @@ export type Schema_LegacyError = {
 export type Schema_PaginatedResponse = {
   readonly data: readonly unknown[];
   readonly meta: {
-    readonly pagination: {
+    readonly pagination: (({
       readonly hasMore?: true;
       readonly nextCursor?: string;
     } | {
       readonly hasMore?: false;
       readonly nextCursor?: null;
-    } & {
+    })) & {
       readonly hasMore: boolean;
       readonly limit: number;
       readonly nextCursor: (string | null);
@@ -2308,7 +2308,7 @@ export type Operations = {
       readonly crewId: string;
     };
     readonly query: Record<string, never>;
-    readonly requestBody: {
+    readonly requestBody: ({
       readonly action: "ASSIGN";
       readonly duty: "DRIVER";
       readonly lead: false;
@@ -2321,7 +2321,7 @@ export type Operations = {
     } | {
       readonly action: "REMOVE";
       readonly staffId: string;
-    };
+    });
     readonly responses: {
       readonly 200: Schema_ResourceResponse & {
           readonly data?: {
@@ -3330,7 +3330,7 @@ export type Operations = {
       readonly teamId: string;
     };
     readonly query: Record<string, never>;
-    readonly requestBody: {
+    readonly requestBody: ({
       readonly action: "ADD";
       readonly duty: "COORDINATOR" | "PHYSICIAN" | "NURSE";
       readonly required: boolean;
@@ -3338,7 +3338,7 @@ export type Operations = {
     } | {
       readonly action: "REMOVE";
       readonly staffId: string;
-    };
+    });
     readonly responses: {
       readonly 200: Schema_ResourceResponse & {
           readonly data?: {
@@ -4872,7 +4872,7 @@ export type Operations = {
     readonly path: "/api/v1/hospitals/workflow/requests";
     readonly pathParams: Record<string, never>;
     readonly query: Record<string, never>;
-    readonly requestBody: {
+    readonly requestBody: ({
       readonly category: "CLEANING";
       readonly roomId: string;
     } | {
@@ -4880,7 +4880,7 @@ export type Operations = {
       readonly encounterId: string;
       readonly patientId: string;
       readonly roomId?: string;
-    };
+    });
     readonly responses: {
       readonly 201: Schema_ResourceResponse & {
           readonly data?: {
@@ -5008,14 +5008,14 @@ export type Operations = {
       readonly taskId: string;
     };
     readonly query: Record<string, never>;
-    readonly requestBody: {
+    readonly requestBody: ({
       readonly decision: "APPROVE";
       readonly version: number;
     } | {
       readonly decision: "REJECT";
       readonly reason: "CHECKLIST_FAILED" | "WORK_INCOMPLETE" | "AREA_UNAVAILABLE";
       readonly version: number;
-    };
+    });
     readonly responses: {
       readonly 200: Schema_ResourceResponse & {
           readonly data?: {
@@ -5718,13 +5718,13 @@ export type Operations = {
     readonly responses: {
       readonly 200: Schema_ResourceResponse & {
           readonly data?: {
-            readonly assignment: {
+            readonly assignment: ({
               readonly assignedAt: string;
               readonly assignmentId: string;
               readonly crewId: string;
               readonly shiftId: string;
               readonly vehicleId: string;
-            } | null;
+            } | null);
             readonly closedAt: (string | null);
             readonly createdAt: string;
             readonly missionId: string;
@@ -5794,7 +5794,7 @@ export type Operations = {
       readonly 200: Schema_ResourceResponse & {
           readonly data?: {
             readonly missionId: string;
-            readonly position: {
+            readonly position: ({
               readonly accuracyMeters: number;
               readonly latitude: number;
               readonly longitude: number;
@@ -5803,7 +5803,7 @@ export type Operations = {
               readonly receivedAt: string;
               readonly source: "CREW_DEVICE";
               readonly stale: boolean;
-            } | null;
+            } | null);
           };
         };
       readonly 400: Schema_VersionedError & {
@@ -5865,7 +5865,7 @@ export type Operations = {
       readonly 200: Schema_ResourceResponse & {
           readonly data?: {
             readonly missionId: string;
-            readonly scene: {
+            readonly scene: ({
               readonly accuracyMeters: (number | null);
               readonly address: (string | null);
               readonly latitude: (number | null);
@@ -5873,7 +5873,7 @@ export type Operations = {
               readonly longitude: (number | null);
               readonly recordedAt: string;
               readonly source: "DISPATCH_REPORT" | "CREW_REPORT" | "CREW_CONFIRMED";
-            } | null;
+            } | null);
           };
         };
       readonly 400: Schema_VersionedError & {
@@ -5934,11 +5934,11 @@ export type Operations = {
     readonly responses: {
       readonly 200: Schema_ResourceResponse & {
           readonly data?: {
-            readonly encounter: {
+            readonly encounter: ({
               readonly encounterId: string;
               readonly patientId: string;
               readonly recordedAt: string;
-            } | null;
+            } | null);
             readonly missionId: string;
           };
         };
@@ -6000,17 +6000,17 @@ export type Operations = {
     readonly responses: {
       readonly 200: Schema_ResourceResponse & {
           readonly data?: {
-            readonly inspection: {
+            readonly inspection: ({
               readonly cleaned: boolean;
               readonly inspectionId: string;
               readonly recordedAt: string;
               readonly restocked: boolean;
-            } | null;
-            readonly previousRecovery: {
+            } | null);
+            readonly previousRecovery: ({
               readonly disposition: "COMPLETED" | "NO_TRANSPORT";
               readonly missionId: string;
               readonly releasedAt: string;
-            } | null;
+            } | null);
             readonly readyForConfirmation: boolean;
             readonly recoveryRequired: boolean;
             readonly shiftId: string;
@@ -6143,15 +6143,15 @@ export type Operations = {
     readonly responses: {
       readonly 200: Schema_ResourceResponse & {
           readonly data?: {
-            readonly allocation: {
+            readonly allocation: ({
               readonly assignedAt: string;
               readonly endedAt: (string | null);
               readonly shiftId: string;
               readonly vehicleId: string;
-            } | null;
+            } | null);
             readonly closedAt: (string | null);
             readonly custody: "NONE" | "ASSOCIATED" | "IN_AMBULANCE_CUSTODY" | "TRANSFERRED";
-            readonly destination: {
+            readonly destination: ({
               readonly arrivalEstimate: (string | null);
               readonly arrived: boolean;
               readonly destinationSelectionId: string;
@@ -6160,7 +6160,7 @@ export type Operations = {
               readonly etaStatus: "CURRENT" | "STALE" | "UNAVAILABLE";
               readonly receivingHospitalId: string;
               readonly uncertaintySeconds: (number | null);
-            } | null;
+            } | null);
             readonly missionId: string;
             readonly openSupportRequests: number;
             readonly status: "ASSIGNED" | "ACCEPTED" | "EN_ROUTE_TO_SCENE" | "AT_SCENE" | "PATIENT_ENCOUNTER" | "PICKED_UP" | "TRANSPORTING" | "AT_HOSPITAL" | "HANDOVER_PENDING" | "DECLINED" | "CANCELLED" | "NO_TRANSPORT" | "COMPLETED";
@@ -6226,18 +6226,18 @@ export type Operations = {
     readonly responses: {
       readonly 200: Schema_ResourceResponse & {
           readonly data?: {
-            readonly handover: {
+            readonly handover: ({
               readonly clarificationRequired: boolean;
               readonly destinationSelectionId: string;
               readonly handoverId: string;
               readonly preparedAt: string;
-              readonly receivingRevision: {
+              readonly receivingRevision: ({
                 readonly handoverVersion: number;
                 readonly incomingVersion: number;
-              } | null;
+              } | null);
               readonly submittedAt: (string | null);
               readonly transferredAt: (string | null);
-            } | null;
+            } | null);
             readonly missionId: string;
           };
         };
@@ -6812,11 +6812,11 @@ export type Operations = {
       readonly 200: Schema_ResourceResponse & {
           readonly data?: {
             readonly caseId: string;
-            readonly classification: {
+            readonly classification: ({
               readonly attestation: "UNKNOWN" | "HUMAN_ASSESSMENT_RECORDED";
               readonly recordedAt: string;
               readonly revision: number;
-            } | null;
+            } | null);
             readonly classifierStaffId: (string | null);
             readonly closedAt: (string | null);
             readonly createdAt: string;
@@ -6888,18 +6888,18 @@ export type Operations = {
       readonly 200: Schema_ResourceResponse & {
           readonly data?: {
             readonly caseId: string;
-            readonly destination: {
+            readonly destination: ({
               readonly destinationId: string;
               readonly receivingHospitalId: string;
-            } | null;
-            readonly grant: {
+            } | null);
+            readonly grant: ({
               readonly createdAt: string;
               readonly endedAt: (string | null);
               readonly grantId: string;
               readonly scope: "EMERGENCY_COORDINATION_V1";
               readonly status: "OFFERED" | "ACKNOWLEDGED" | "REVOKED" | "SUPERSEDED" | "TRANSFERRED";
               readonly version: number;
-            } | null;
+            } | null);
             readonly missionId: string;
           };
         };
@@ -6962,15 +6962,15 @@ export type Operations = {
     readonly responses: {
       readonly 200: Schema_ResourceResponse & {
           readonly data?: {
-            readonly allocation: {
+            readonly allocation: ({
               readonly assignedAt: string;
               readonly endedAt: (string | null);
               readonly shiftId: string;
               readonly vehicleId: string;
-            } | null;
+            } | null);
             readonly closedAt: (string | null);
             readonly custody: "NONE" | "ASSOCIATED" | "IN_AMBULANCE_CUSTODY" | "TRANSFERRED";
-            readonly destination: {
+            readonly destination: ({
               readonly arrivalEstimate: (string | null);
               readonly arrived: boolean;
               readonly destinationSelectionId: string;
@@ -6979,7 +6979,7 @@ export type Operations = {
               readonly etaStatus: "CURRENT" | "STALE" | "UNAVAILABLE";
               readonly receivingHospitalId: string;
               readonly uncertaintySeconds: (number | null);
-            } | null;
+            } | null);
             readonly missionId: string;
             readonly openSupportRequests: number;
             readonly status: "ASSIGNED" | "ACCEPTED" | "EN_ROUTE_TO_SCENE" | "AT_SCENE" | "PATIENT_ENCOUNTER" | "PICKED_UP" | "TRANSPORTING" | "AT_HOSPITAL" | "HANDOVER_PENDING" | "DECLINED" | "CANCELLED" | "NO_TRANSPORT" | "COMPLETED";
@@ -7047,7 +7047,7 @@ export type Operations = {
       readonly 200: Schema_ResourceResponse & {
           readonly data?: {
             readonly missionId: string;
-            readonly position: {
+            readonly position: ({
               readonly accuracyMeters: number;
               readonly latitude: number;
               readonly longitude: number;
@@ -7056,7 +7056,7 @@ export type Operations = {
               readonly receivedAt: string;
               readonly source: "CREW_DEVICE";
               readonly stale: boolean;
-            } | null;
+            } | null);
           };
         };
       readonly 400: Schema_VersionedError & {
@@ -7122,15 +7122,15 @@ export type Operations = {
             readonly departmentId: string;
             readonly hospitalId: string;
             readonly incomingId: string;
-            readonly latestArrival: {
+            readonly latestArrival: ({
               readonly declaredPhase: "ASSIGNED" | "ACCEPTED" | "EN_ROUTE_TO_SCENE" | "AT_SCENE" | "PATIENT_ENCOUNTER" | "PICKED_UP" | "TRANSPORTING" | "AT_HOSPITAL" | "HANDOVER_PENDING" | "DECLINED" | "CANCELLED" | "NO_TRANSPORT" | "COMPLETED";
               readonly observation: "OBSERVED" | "DISCREPANCY";
               readonly observationId: string;
               readonly observedAt: string;
               readonly readyAtObservation: boolean;
               readonly staffId: string;
-            } | null;
-            readonly mission: {
+            } | null);
+            readonly mission: ({
               readonly caseId: string;
               readonly destinationId: string;
               readonly missionId: string;
@@ -7138,7 +7138,7 @@ export type Operations = {
               readonly senderHospitalId: string;
               readonly sharingScope: "EMERGENCY_COORDINATION_V1";
               readonly version: number;
-            } | null;
+            } | null);
             readonly ready: boolean;
             readonly roomReservationId: (string | null);
             readonly status: "OFFERED" | "ACKNOWLEDGED";
@@ -7211,7 +7211,7 @@ export type Operations = {
             readonly caseId: string;
             readonly clarificationRequired: boolean;
             readonly destinationId: string;
-            readonly effectiveReview: {
+            readonly effectiveReview: ({
               readonly action: "REVIEWED" | "CLARIFICATION_REQUIRED" | "DEFERRED";
               readonly handoverVersion: number;
               readonly incomingVersion: number;
@@ -7219,19 +7219,19 @@ export type Operations = {
               readonly recordedAt: string;
               readonly reviewId: string;
               readonly reviewerStaffId: string;
-            } | null;
+            } | null);
             readonly handoverId: string;
             readonly handoverVersion: number;
             readonly hospitalId: string;
             readonly incomingId: string;
-            readonly latestArrival: {
+            readonly latestArrival: ({
               readonly declaredPhase: "ASSIGNED" | "ACCEPTED" | "EN_ROUTE_TO_SCENE" | "AT_SCENE" | "PATIENT_ENCOUNTER" | "PICKED_UP" | "TRANSPORTING" | "AT_HOSPITAL" | "HANDOVER_PENDING" | "DECLINED" | "CANCELLED" | "NO_TRANSPORT" | "COMPLETED";
               readonly observation: "OBSERVED" | "DISCREPANCY";
               readonly observationId: string;
               readonly observedAt: string;
               readonly readyAtObservation: boolean;
               readonly staffId: string;
-            } | null;
+            } | null);
             readonly missionId: string;
             readonly ready: boolean;
             readonly senderHospitalId: string;
@@ -7297,19 +7297,19 @@ export type Operations = {
     readonly responses: {
       readonly 200: Schema_ResourceResponse & {
           readonly data?: {
-            readonly eta: {
+            readonly eta: ({
               readonly estimatedArrival: string;
               readonly source: string;
               readonly uncertaintySeconds: (number | null);
-            } | null;
-            readonly position: {
+            } | null);
+            readonly position: ({
               readonly accuracyMeters: number;
               readonly latitude: number;
               readonly longitude: number;
               readonly measuredAt: string;
               readonly source: string;
               readonly stale: boolean;
-            } | null;
+            } | null);
           };
         };
       readonly 400: Schema_VersionedError & {
@@ -7533,12 +7533,12 @@ export type Operations = {
             readonly bedOccupied: boolean;
             readonly emergencyReserved: boolean;
             readonly hygienePolicyVersion: (number | null);
-            readonly lastEvaluation: {
+            readonly lastEvaluation: ({
               readonly checkId: string;
               readonly checkedAt: string;
               readonly policyVersion: (number | null);
               readonly satisfied: boolean;
-            } | null;
+            } | null);
             readonly planId: string;
             readonly planRevision: number;
             readonly roomId: string;
@@ -7603,7 +7603,7 @@ export type Operations = {
     readonly responses: {
       readonly 200: Schema_ResourceResponse & {
           readonly data?: {
-            readonly reservation: {
+            readonly reservation: ({
               readonly bedId: string;
               readonly endReason: ("REPLACED" | "CANCELLED" | "CONSUMED" | null);
               readonly endedAt: (string | null);
@@ -7613,7 +7613,7 @@ export type Operations = {
               readonly reservationId: string;
               readonly reservedAt: string;
               readonly roomId: string;
-            } | null;
+            } | null);
           };
         };
       readonly 400: Schema_VersionedError & {
@@ -8514,13 +8514,13 @@ export type Operations = {
     readonly responses: {
       readonly 200: Schema_PaginatedResponse & {
           readonly data?: readonly {
-            readonly assignment: {
+            readonly assignment: ({
               readonly assignedAt: string;
               readonly assignmentId: string;
               readonly crewId: string;
               readonly shiftId: string;
               readonly vehicleId: string;
-            } | null;
+            } | null);
             readonly closedAt: (string | null);
             readonly createdAt: string;
             readonly missionId: string;
@@ -11224,11 +11224,11 @@ export type Operations = {
       readonly 200: Schema_PaginatedResponse & {
           readonly data?: readonly {
             readonly caseId: string;
-            readonly classification: {
+            readonly classification: ({
               readonly attestation: "UNKNOWN" | "HUMAN_ASSESSMENT_RECORDED";
               readonly recordedAt: string;
               readonly revision: number;
-            } | null;
+            } | null);
             readonly classifierStaffId: (string | null);
             readonly closedAt: (string | null);
             readonly createdAt: string;
@@ -11526,11 +11526,11 @@ export type Operations = {
     readonly responses: {
       readonly 200: Schema_PaginatedResponse & {
           readonly data?: readonly {
-            readonly activeAllocation: {
+            readonly activeAllocation: ({
               readonly crewId: string;
               readonly shiftId: string;
               readonly vehicleId: string;
-            } | null;
+            } | null);
             readonly destinationId: (string | null);
             readonly grantId: (string | null);
             readonly linkedAt: string;
@@ -12487,7 +12487,7 @@ export type Operations = {
     readonly requestBody: never;
     readonly responses: {
       readonly 200: Schema_PaginatedResponse & {
-          readonly data?: readonly {
+          readonly data?: readonly (({
             readonly code: string;
             readonly kind: "TEAM";
             readonly reserved: boolean;
@@ -12500,12 +12500,12 @@ export type Operations = {
             readonly resourceId: string;
           } | {
             readonly code: string;
-            readonly evidence: {
+            readonly evidence: ({
               readonly assignedStaffId: string;
               readonly preparationId: string;
               readonly recordedAt: (string | null);
               readonly result: ("PASS" | "FAILED" | "UNAVAILABLE" | null);
-            } | null;
+            } | null);
             readonly kind: "PREPARATION";
             readonly mandatory: boolean;
             readonly preparationKind: "ROOM" | "EQUIPMENT";
@@ -12521,7 +12521,7 @@ export type Operations = {
             readonly specializationId: string;
             readonly status: "REQUESTED" | "ASSIGNED" | "ACCEPTED" | "RESOLVED" | "CANCELLED";
             readonly version: number;
-          }[];
+          }))[];
           readonly meta?: {
             readonly pagination?: {
               readonly limit?: unknown;
@@ -13929,10 +13929,10 @@ export type Operations = {
       readonly 200: Schema_PaginatedResponse & {
           readonly data?: readonly {
             readonly acknowledgedAt: (string | null);
-            readonly clarification: {
+            readonly clarification: ({
               readonly answer: "INFORMATION_PROVIDED" | "NO_CHANGE_REPORTED";
               readonly recordedAt: string;
-            } | null;
+            } | null);
             readonly effective: boolean;
             readonly ordinal: number;
             readonly outcome: "REVIEW_COMPLETED" | "ADDITIONAL_INFORMATION_REQUIRED" | "NURSING_FOLLOW_UP_REQUIRED";
@@ -15855,25 +15855,25 @@ export type Operations = {
             readonly doctorTaskId: string;
             readonly doctorTaskStatus: "PENDING" | "ASSIGNED" | "ACCEPTED" | "IN_PROGRESS" | "PENDING_VERIFICATION" | "VERIFIED" | "COMPLETED" | "CANCELLED";
             readonly encounterId: string;
-            readonly followUp: {
+            readonly followUp: ({
               readonly status: "PENDING" | "ASSIGNED" | "ACCEPTED" | "IN_PROGRESS" | "PENDING_VERIFICATION" | "VERIFIED" | "COMPLETED" | "CANCELLED";
               readonly taskId: string;
               readonly version: number;
-            } | null;
+            } | null);
             readonly nursingTaskId: string;
             readonly nursingTaskVersion: number;
             readonly requestId: string;
-            readonly response: {
+            readonly response: ({
               readonly acknowledgedAt: (string | null);
-              readonly clarification: {
+              readonly clarification: ({
                 readonly answer: "INFORMATION_PROVIDED" | "NO_CHANGE_REPORTED";
                 readonly recordedAt: string;
-              } | null;
+              } | null);
               readonly ordinal: number;
               readonly outcome: "REVIEW_COMPLETED" | "ADDITIONAL_INFORMATION_REQUIRED" | "NURSING_FOLLOW_UP_REQUIRED";
               readonly responseId: string;
               readonly submittedAt: string;
-            } | null;
+            } | null);
             readonly reviewId: string;
             readonly reviewStatus: "OPEN" | "RESOLVED";
           };
@@ -16001,24 +16001,24 @@ export type Operations = {
             readonly assignmentStatus: "OFFERED" | "ACCEPTED" | "FINISHED";
             readonly doctorTaskId: string;
             readonly encounterId: string;
-            readonly followUp: {
+            readonly followUp: ({
               readonly status: "PENDING" | "ASSIGNED" | "ACCEPTED" | "IN_PROGRESS" | "PENDING_VERIFICATION" | "VERIFIED" | "COMPLETED" | "CANCELLED";
               readonly taskId: string;
               readonly version: number;
-            } | null;
+            } | null);
             readonly nursingTaskId: string;
             readonly requestId: string;
-            readonly response: {
+            readonly response: ({
               readonly acknowledgedAt: (string | null);
-              readonly clarification: {
+              readonly clarification: ({
                 readonly answer: "INFORMATION_PROVIDED" | "NO_CHANGE_REPORTED";
                 readonly recordedAt: string;
-              } | null;
+              } | null);
               readonly ordinal: number;
               readonly outcome: "REVIEW_COMPLETED" | "ADDITIONAL_INFORMATION_REQUIRED" | "NURSING_FOLLOW_UP_REQUIRED";
               readonly responseId: string;
               readonly submittedAt: string;
-            } | null;
+            } | null);
             readonly reviewId: string;
             readonly reviewStatus: "OPEN" | "RESOLVED";
             readonly taskStatus: "PENDING" | "ASSIGNED" | "ACCEPTED" | "IN_PROGRESS" | "PENDING_VERIFICATION" | "VERIFIED" | "COMPLETED" | "CANCELLED";
@@ -17547,7 +17547,7 @@ export type Operations = {
       readonly caseId: string;
     };
     readonly query: Record<string, never>;
-    readonly requestBody: {
+    readonly requestBody: ({
       readonly source: "UNKNOWN";
       readonly version: number;
     } | {
@@ -17561,7 +17561,7 @@ export type Operations = {
       readonly description: string;
       readonly source: "REPORT" | "DISPATCH_VERIFICATION";
       readonly version: number;
-    };
+    });
     readonly responses: {
       readonly 200: Schema_ResourceResponse & {
           readonly data?: {
@@ -19732,7 +19732,7 @@ export type Operations = {
       readonly incomingId: string;
     };
     readonly query: Record<string, never>;
-    readonly requestBody: {
+    readonly requestBody: ({
       readonly action: "REVIEWED";
       readonly handoverVersion: number;
       readonly reason?: null;
@@ -19742,7 +19742,7 @@ export type Operations = {
       readonly handoverVersion: number;
       readonly reason: "INFORMATION_INCOMPLETE" | "EVIDENCE_INCONSISTENT" | "RECIPIENT_UNAVAILABLE";
       readonly version: number;
-    };
+    });
     readonly responses: {
       readonly 200: Schema_ResourceResponse & {
           readonly data?: {

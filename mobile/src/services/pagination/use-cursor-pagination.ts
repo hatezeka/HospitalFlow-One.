@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { appendUnique, clampLimit, validatePage, type FetchCursorPage } from './cursor-pagination';
+import { appendUnique, clampLimit, PaginationContractError, validatePage, type FetchCursorPage } from './cursor-pagination';
 
 type State<T> = {
   /** Query (search/filter) the data belongs to. */
@@ -58,6 +58,8 @@ export type CursorPaginationView<T> = {
  *  - `loadMore` cannot run twice concurrently (no duplicate requests).
  *  - Requests are aborted on query change and unmount.
  *  - Nothing is retried automatically; errors wait for an explicit action.
+ *  - A cursor the server already handed out in this traversal is refused
+ *    as a contract violation (P16.06.01): no infinite cursor loop.
  *  - State is memory-only.
  */
 export function useCursorPagination<T>({ fetchPage, getKey, queryKey = '', limit }: {
@@ -74,6 +76,8 @@ export function useCursorPagination<T>({ fetchPage, getKey, queryKey = '', limit
   const fetchRef = useRef(fetchPage);
   const keyRef = useRef(getKey);
   const controllers = useRef(new Set<AbortController>());
+  /** Cursors handed out in the current traversal (loop protection). */
+  const seen = useRef(new Set<string>());
 
   useEffect(() => {
     fetchRef.current = fetchPage;
@@ -106,6 +110,7 @@ export function useCursorPagination<T>({ fetchPage, getKey, queryKey = '', limit
     request(null).then(
       (page) => {
         if (!active || own !== generation.current) return;
+        seen.current = new Set(page.nextCursor === null ? [] : [page.nextCursor]);
         setState({ ...EMPTY, key: queryKey, attempt, items: appendUnique([], page.items, keyRef.current), hasMore: page.hasMore, cursor: page.nextCursor });
       },
       (error: unknown) => {
@@ -130,6 +135,12 @@ export function useCursorPagination<T>({ fetchPage, getKey, queryKey = '', limit
       (page) => {
         if (own !== generation.current) return;
         moreInFlight.current = false;
+        if (page.nextCursor !== null && seen.current.has(page.nextCursor)) {
+          // The server repeated a cursor: keep the rows already shown, stop, and say so.
+          setState((s) => ({ ...s, items: appendUnique(s.items, page.items, keyRef.current), hasMore: false, cursor: null, loadingMore: false, loadMoreError: new PaginationContractError('the server repeated a cursor') }));
+          return;
+        }
+        if (page.nextCursor !== null) seen.current.add(page.nextCursor);
         setState((s) => ({ ...s, items: appendUnique(s.items, page.items, keyRef.current), hasMore: page.hasMore, cursor: page.nextCursor, loadingMore: false }));
       },
       (error: unknown) => {
@@ -149,6 +160,7 @@ export function useCursorPagination<T>({ fetchPage, getKey, queryKey = '', limit
     request(null).then(
       (page) => {
         if (own !== generation.current) return;
+        seen.current = new Set(page.nextCursor === null ? [] : [page.nextCursor]);
         setState({ ...EMPTY, key: queryKey, attempt, items: appendUnique([], page.items, keyRef.current), hasMore: page.hasMore, cursor: page.nextCursor });
       },
       (error: unknown) => {

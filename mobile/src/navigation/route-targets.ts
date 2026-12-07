@@ -44,6 +44,10 @@ export function isResumablePath(path: string): boolean {
     // response versions of one review).
     /^\/doctor(\/(patients|reviews|reviews\/history))?$/.test(path) ||
     new RegExp(`^/doctor/(patients|reviews)/${uuid}$`).test(path) ||
-    new RegExp(`^/doctor/reviews/${uuid}/responses$`).test(path)
+    new RegExp(`^/doctor/reviews/${uuid}/responses$`).test(path) ||
+    // Appointment and Cleaning workspaces (P16.06): fixed screens only. Detail
+    // screens need a perspective / department parameter and query strings are
+    // never remembered, so they are not resumed.
+    /^\/appointments(\/(book|mine|doctor|reception|calendars))?$/.test(path)
   );
 }

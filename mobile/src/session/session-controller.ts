@@ -8,6 +8,8 @@
  *   memberships       -> GET /identity/hospitals
  *   selected hospital -> GET /hospitals/context (server confirms membership)
  *   permissions       -> GET /hospitals/permissions (for that hospital only)
+ *   hospital metadata -> GET /hospitals/context/metadata (same hospital and
+ *                        generation; INT-01, P16.06.01): name and IANA zone
  *
  * Stale-state isolation: every transition that changes who or where the user
  * is bumps `generation` and aborts the requests of the previous generation.
@@ -27,7 +29,14 @@ import type { PresentableError } from '@/services/api/errors';
 import type { IdentityApi } from '@/services/identity/identity-api';
 
 import type { AuthGateway, ProviderSession, SignInResult } from './auth-gateway';
-import { HOSPITAL_TIMEZONE_UNAVAILABLE, type HospitalTimezone } from './hospital-timezone';
+import {
+  HOSPITAL_METADATA_UNPUBLISHED,
+  HOSPITAL_TIMEZONE_LOADING,
+  HOSPITAL_TIMEZONE_UNAVAILABLE,
+  projectHospitalMetadata,
+  type HospitalMetadata,
+  type HospitalTimezone,
+} from './hospital-timezone';
 
 export type VerifiedIdentity = {
   readonly userId: string;
@@ -73,6 +82,8 @@ export type SessionState =
       readonly membershipId: string;
       readonly permissions: EffectivePermissions;
       readonly timezone: HospitalTimezone;
+      /** Authoritative name of the selected hospital (INT-01); never invented. */
+      readonly hospital: HospitalMetadata;
       /** Changes whenever protected screen state must be discarded. */
       readonly contextKey: string;
     };
@@ -353,6 +364,7 @@ export class SessionController {
     if (!permissions.ok) return this.handleContextFailure(permissions, identity, memberships, hospitalId, gen, signal);
 
     this.lastHospitalId = hospitalId;
+    const withMetadata = typeof services.identity.getContextMetadata === 'function';
     this.set({
       status: 'ready',
       identity,
@@ -360,9 +372,52 @@ export class SessionController {
       hospitalId,
       membershipId: membership.membershipId,
       permissions: parseEffectivePermissions(hospitalId, permissions.data),
-      timezone: HOSPITAL_TIMEZONE_UNAVAILABLE,
+      timezone: withMetadata ? HOSPITAL_TIMEZONE_LOADING : HOSPITAL_TIMEZONE_UNAVAILABLE,
+      hospital: withMetadata ? { status: 'loading' } : HOSPITAL_METADATA_UNPUBLISHED,
       contextKey: `${hospitalId}:${gen}`,
     });
+    if (withMetadata) await this.loadMetadata(gen, signal, hospitalId);
+  }
+
+  /**
+   * Reads the authoritative hospital name and time zone for the CURRENT
+   * context (INT-01). Same `X-Hospital-Id` and the same generation as the
+   * permissions: a hospital switch, sign-out or revocation aborts the request
+   * and a late answer is discarded. A failure never invents a value; it
+   * leaves the metadata explicitly unavailable (retry with `retryMetadata`),
+   * except revocation and authentication failures, which the central handler
+   * turns into the usual session transitions.
+   */
+  private async loadMetadata(gen: number, signal: AbortSignal, hospitalId: string): Promise<void> {
+    const load = this.services?.identity.getContextMetadata;
+    if (!load) return;
+    const result = await load(hospitalId, signal);
+    const s = this.state;
+    if (!this.current(gen) || s.status !== 'ready' || s.hospitalId !== hospitalId) return;
+    if (!result.ok) {
+      if (result.kind === 'aborted') return;
+      // Revocation / authentication / context failures change the session centrally.
+      await this.handleApiFailure(result, gen);
+      const after = this.state;
+      if (!this.current(gen) || after.status !== 'ready' || after.hospitalId !== hospitalId) return;
+      this.set({
+        ...after,
+        hospital: { status: 'unavailable', reason: 'metadataUnavailable' },
+        timezone: { status: 'unavailable', reason: 'metadataUnavailable' },
+      });
+      return;
+    }
+    const projected = projectHospitalMetadata(hospitalId, result.data.hospital);
+    this.set({ ...s, hospital: projected.metadata, timezone: projected.timezone });
+  }
+
+  /** Explicit retry after the metadata could not be read (One Click retry). */
+  async retryMetadata(): Promise<void> {
+    const s = this.state;
+    if (s.status !== 'ready' || s.hospital.status !== 'unavailable' || s.hospital.reason !== 'metadataUnavailable') return;
+    const gen = this.generation;
+    this.set({ ...s, hospital: { status: 'loading' }, timezone: HOSPITAL_TIMEZONE_LOADING });
+    await this.loadMetadata(gen, this.controller.signal, s.hospitalId);
   }
 
   private async handleContextFailure(

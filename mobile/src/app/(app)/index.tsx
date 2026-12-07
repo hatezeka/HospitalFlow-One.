@@ -19,6 +19,7 @@ export default function WorkspaceHomeRoute() {
         if (id === 'patient') router.push('/patient');
         else if (id === 'nursing') router.push('/nursing');
         else if (id === 'doctor') router.push('/doctor');
+        else if (id === 'appointments') router.push('/appointments');
         else router.push({ pathname: '/workspace/[area]', params: { area: id } });
       }}
       onOpenAccount={() => router.push('/account')}

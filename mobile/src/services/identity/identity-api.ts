@@ -8,6 +8,7 @@
  *   listOwnHospitalMemberships  GET /identity/hospitals     (memberships)
  *   getHospitalContext          GET /hospitals/context      (X-Hospital-Id)
  *   listOwnEffectivePermissions GET /hospitals/permissions  (X-Hospital-Id)
+ *   getHospitalContextMetadata  GET /hospitals/context/metadata (X-Hospital-Id; INT-01, P16.06.01)
  *
  * Each success body is checked at runtime before use. Identity is never
  * derived from client-side auth metadata (Supabase `user_metadata`, roles,
@@ -17,6 +18,7 @@ import type { ApiClient, ApiFailure, ApiResult } from '../api/client/api-client'
 import {
   isBackendUuid,
   type AuthMeResponse,
+  type HospitalContextMetadataResponse,
   type HospitalContextResponse,
   type HospitalPermissionsResponse,
   type IdentityHospitalsResponse,
@@ -57,6 +59,29 @@ export function isHospitalContextResponse(body: unknown): body is HospitalContex
   return isBackendUuid(body.context.hospitalId) && isBackendUuid(body.context.membershipId);
 }
 
+/**
+ * `GET /hospitals/context/metadata` (INT-01): exactly
+ * `{ hospital: { hospitalId, name, timeZone } }` with no other field
+ * (`additionalProperties: false`), name 1..200, timeZone 1..64. The zone is
+ * NOT constrained to IANA by the schema; `hospitalTimezoneFromApi` validates
+ * it separately and fails closed.
+ */
+export function isHospitalContextMetadataResponse(body: unknown): body is HospitalContextMetadataResponse {
+  if (!isObject(body) || !hasOnlyKeys(body, ['hospital']) || !isObject(body.hospital)) return false;
+  const h = body.hospital;
+  if (!hasOnlyKeys(h, ['hospitalId', 'name', 'timeZone'])) return false;
+  return (
+    isBackendUuid(h.hospitalId) &&
+    typeof h.name === 'string' &&
+    h.name.length >= 1 &&
+    h.name.length <= 200 &&
+    h.name.trim().length > 0 &&
+    typeof h.timeZone === 'string' &&
+    h.timeZone.length >= 1 &&
+    h.timeZone.length <= 64
+  );
+}
+
 /** Shape only. Unknown codes are kept and later isolated by `parseEffectivePermissions`. */
 export function isHospitalPermissionsResponse(body: unknown): body is HospitalPermissionsResponse {
   return isObject(body) && Array.isArray(body.permissions) && body.permissions.every((p) => typeof p === 'string');
@@ -68,6 +93,11 @@ export type IdentityApi = {
   listHospitals(signal?: AbortSignal): Promise<ApiResult<IdentityHospitalsResponse>>;
   getContext(hospitalId: string, signal?: AbortSignal): Promise<ApiResult<HospitalContextResponse>>;
   listPermissions(hospitalId: string, signal?: AbortSignal): Promise<ApiResult<HospitalPermissionsResponse>>;
+  /**
+   * INT-01. Optional so session doubles written before INT-01 stay valid;
+   * without it the session reports the metadata as unavailable (never invented).
+   */
+  getContextMetadata?(hospitalId: string, signal?: AbortSignal): Promise<ApiResult<HospitalContextMetadataResponse>>;
 };
 
 export function createIdentityApi(client: ApiClient): IdentityApi {
@@ -79,6 +109,8 @@ export function createIdentityApi(client: ApiClient): IdentityApi {
       client.call('getHospitalContext', { hospitalId, signal, validate: isHospitalContextResponse }),
     listPermissions: (hospitalId, signal) =>
       client.call('listOwnEffectivePermissions', { hospitalId, signal, validate: isHospitalPermissionsResponse }),
+    getContextMetadata: (hospitalId, signal) =>
+      client.call('getHospitalContextMetadata', { hospitalId, signal, validate: isHospitalContextMetadataResponse }),
   };
 }
 

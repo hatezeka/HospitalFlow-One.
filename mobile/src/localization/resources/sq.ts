@@ -6,6 +6,8 @@
  * error identifiers) are never translated here: they are mapped to these
  * display keys by explicit tables in code.
  */
+import { opsSq } from './ops.sq';
+
 export const sq = {
   'common.appName': 'HospitalFlow One',
   'common.retry': 'Provo përsëri',
@@ -809,6 +811,7 @@ export const sq = {
   'doctor.encounters.emptyBody': 'Nuk ka vizitë për këtë filtër.',
   'doctor.encounter.rowTitle': '{type} · {code}',
   'doctor.encounter.rowSubtitle': 'Hapur {time} · {ref}',
+  ...opsSq,
 } as const satisfies Record<string, string>;
 
 export type TranslationKey = keyof typeof sq;

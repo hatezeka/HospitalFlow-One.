@@ -98,8 +98,29 @@ function ts(schema, depth = 0) {
   return parts.length === 1 ? parts[0] : parts.map(wrap).join(' & ');
 }
 
+/** True when `t` is ONE object literal `{ … }` (its first brace closes at the very end). */
+function isSingleObjectLiteral(t) {
+  if (!t.startsWith('{')) return false;
+  let depth = 0;
+  for (let i = 0; i < t.length; i += 1) {
+    if (t[i] === '{') depth += 1;
+    else if (t[i] === '}') {
+      depth -= 1;
+      if (depth === 0) return i === t.length - 1;
+    }
+  }
+  return false;
+}
+
+/**
+ * Parenthesize a type unless it is atomic. P16.06.01: a union of object
+ * literals (`{…} | {…}`, first emitted by the INT-01 snapshot for arrays of
+ * `oneOf` items) or of schema names starts with `{` / `Schema_` but is NOT
+ * atomic. Left bare it produced `readonly {…} | {…}[]` (TS1354) and could bind
+ * wrongly inside `&`.
+ */
 function wrap(t) {
-  return /^[\w."'[\]]+$/.test(t) || t.startsWith('{') || t.startsWith('Schema_') ? t : `(${t})`;
+  return /^[\w."'[\]]+$/.test(t) || isSingleObjectLiteral(t) || /^Schema_\w+$/.test(t) ? t : `(${t})`;
 }
 
 function param(p) {

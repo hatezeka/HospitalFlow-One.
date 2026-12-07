@@ -18,14 +18,21 @@ import { OPERATIONS, type OperationId } from '@/services/api/generated/openapi.g
 
 import { canPresentOperation, satisfiesRequirements } from './operation-access';
 
-export type WorkspaceId = 'patient' | 'nursing' | 'doctor' | 'careRecords' | 'workflow';
+export type WorkspaceId = 'patient' | 'nursing' | 'doctor' | 'appointments' | 'cleaning' | 'careRecords' | 'workflow';
 
 export type WorkspaceDescriptor = {
   readonly id: WorkspaceId;
   readonly titleKey: TranslationKey;
   readonly descriptionKey: TranslationKey;
   readonly icon: IconName;
-  readonly audience: 'patient-self-service' | 'professional';
+  /**
+   * `shared` (P16.06): one contract area that serves patient self-service AND
+   * professional perspectives (Appointments, Cleaning). Entry needs at least
+   * one presentable operation; each screen then checks its own perspective
+   * (`features/ops/ops-access.ts`), so a patient code never unlocks a
+   * professional perspective and vice versa.
+   */
+  readonly audience: 'patient-self-service' | 'professional' | 'shared';
   readonly plannedPackage: PlannedPackage;
   /** Published operations that make up this workspace (generated contract). */
   readonly operations: readonly OperationId[];
@@ -77,6 +84,15 @@ export const WORKSPACES: readonly WorkspaceDescriptor[] = [
     entryFeature: 'doctor',
   },
   {
+    id: 'appointments',
+    titleKey: 'workspace.appointments.title',
+    descriptionKey: 'workspace.appointments.description',
+    icon: 'calendar',
+    audience: 'shared',
+    plannedPackage: 'P16.06',
+    operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/appointments`)),
+  },
+  {
     id: 'careRecords',
     titleKey: 'workspace.careRecords.title',
     descriptionKey: 'workspace.careRecords.description',
@@ -102,16 +118,20 @@ export const WORKSPACE_IDS = WORKSPACES.map((w) => w.id);
 
 /**
  * Published contract areas whose screens belong to a LATER package (P11
- * contract, P16.05): their operations exist in the generated client but no
- * workspace offers them yet. They stay "planned, not available" through the
+ * contract, P16.05; INT-01, P16.06.01): their operations exist in the
+ * generated client but no workspace offers them yet. Appointments and
+ * Cleaning left this list in P16.06; Emergency Dispatch, Emergency Team and
+ * Internal Transport joined it with the INT-01 snapshot. They stay "planned, not available" through the
  * P16.01 registry entry and are never navigable. Every permission-protected
  * operation belongs to exactly one workspace or exactly one of these areas.
  */
 export type DeferredContractArea = { readonly feature: FeatureDescriptor['id']; readonly operations: readonly OperationId[] };
 export const DEFERRED_CONTRACT_AREAS: readonly DeferredContractArea[] = [
-  { feature: 'appointments', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/appointments`)) },
   { feature: 'cleaning', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/cleaning`)) },
   { feature: 'ambulance', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/ambulances`)) },
+  { feature: 'emergencyDispatch', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/emergency-dispatch`)) },
+  { feature: 'emergencyTeam', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/emergency-team`)) },
+  { feature: 'internalTransport', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/internal-transport`)) },
 ];
 
 export function isWorkspaceId(value: unknown): value is WorkspaceId {
@@ -170,7 +190,7 @@ function withoutPatientSelfServiceCodes(permissions: EffectivePermissions): Effe
 export function canEnterWorkspace(permissions: EffectivePermissions | null, id: WorkspaceId): boolean {
   if (!permissions) return false;
   const workspace = workspaceById(id);
-  if (workspace.audience === 'patient-self-service') return presentableOperations(permissions, workspace).length > 0;
+  if (workspace.audience !== 'professional') return presentableOperations(permissions, workspace).length > 0;
   const professional = withoutPatientSelfServiceCodes(permissions);
   if (workspace.entryFeature) {
     const feature = FEATURE_REGISTRY.find((f) => f.id === workspace.entryFeature);
@@ -184,7 +204,7 @@ export function visibleWorkspaces(permissions: EffectivePermissions | null): Wor
 }
 
 /** Registry entries now covered by a contract-backed workspace. */
-const COVERED_FEATURES = new Set<FeatureDescriptor['id']>(['patient', 'nurse', 'doctor']);
+const COVERED_FEATURES = new Set<FeatureDescriptor['id']>(['patient', 'nurse', 'doctor', 'appointments']);
 
 /**
  * Areas without an implemented workspace (no published operations, or a

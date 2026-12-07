@@ -1,9 +1,11 @@
 /**
- * Patient workspace extension points (P16.04, MOB-PAT-02; implementation in
- * later packages). The published P07 contract has NO patient operations for
- * these areas, so they are listed as planned and are never navigable. They are
- * shown only to a patient who already holds a related self-service code, and
+ * Patient workspace extension points (P16.04, MOB-PAT-02). They are shown
+ * only to a patient who already holds a related self-service code, and
  * nothing is read from legacy tables (`kerkesat_pastrimit` stays unused).
+ *
+ * P16.06: Appointments and Cleaning are IMPLEMENTED workspaces
+ * (`workspace`); the patient home links to them when the workspace admits
+ * the member. Nutrition remains planned and is never navigable.
  */
 import { satisfies, type EffectivePermissions, type PermissionRequirement } from '@/access/permissions';
 import type { TranslationKey } from '@/localization/translator';
@@ -13,6 +15,8 @@ export type PatientExtensionPoint = {
   readonly titleKey: TranslationKey;
   readonly plannedPackage: 'P16.06' | 'P16.08';
   readonly requirement: PermissionRequirement;
+  /** Implemented workspace this point opens (P16.06); absent = planned only. */
+  readonly workspace?: 'appointments' | 'cleaning';
 };
 
 export const PATIENT_EXTENSION_POINTS: readonly PatientExtensionPoint[] = [
@@ -21,6 +25,7 @@ export const PATIENT_EXTENSION_POINTS: readonly PatientExtensionPoint[] = [
     titleKey: 'feature.appointments',
     plannedPackage: 'P16.06',
     requirement: { any: ['appointment.booking.read.self', 'appointment.booking.create.self'] },
+    workspace: 'appointments',
   },
   {
     id: 'cleaning',

@@ -1,6 +1,6 @@
 /**
  * One action runner for the professional workspaces (Nurse and Doctor,
- * P16.05, MOB-CARE-16), extracted from the P16.05 Nurse `ActionRunner`
+ * P16.05, MOB-CARE-16; Appointment and Cleaning, P16.06 `ops`), extracted from the P16.05 Nurse `ActionRunner`
  * without behaviour change. It arranges P16.02 components around ONE
  * submission model (`useIdempotentCommand`).
  */
@@ -55,7 +55,7 @@ export function CommandRunner<A extends { readonly kind: string }, R>({
   readonly run: (action: A, key: string) => Promise<ApiResult<R>>;
   readonly same: (a: A, b: A) => boolean;
   /** Translation namespace of the feedback texts (`<text>.action.*`, `<text>.refresh`). */
-  readonly text: 'nursing' | 'doctor';
+  readonly text: 'nursing' | 'doctor' | 'ops';
   readonly choices: readonly CommandChoice<A>[];
   readonly onConfirmed: (action: A, result: R) => void;
   readonly onRefresh: () => void;

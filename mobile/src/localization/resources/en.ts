@@ -1,3 +1,4 @@
+import { opsEn } from './ops.en';
 import type { TranslationKey } from './sq';
 
 /** English (en). Must define every key of the Albanian base resource. */
@@ -804,4 +805,5 @@ export const en: Record<TranslationKey, string> = {
   'doctor.encounters.emptyBody': 'There is no encounter for this filter.',
   'doctor.encounter.rowTitle': '{type} · {code}',
   'doctor.encounter.rowSubtitle': 'Opened {time} · {ref}',
+  ...opsEn,
 };

@@ -40,8 +40,13 @@ describe('workspace catalog is derived from the published contract', () => {
     expect(workspaceById('doctor').operations.every((id) => OPERATIONS[id].path.startsWith('/api/v1/hospitals/doctors/'))).toBe(true);
   });
 
-  it('defers published P09–P11 contract areas to their later packages and never offers them (P11 sync, P16.05)', () => {
+  // P16.06.01 replacement of "defers published P09–P11 contract areas … (P11 sync, P16.05)":
+  // Appointments (P09) and Cleaning (P10) are now workspaces; the INT-01 snapshot adds
+  // Emergency Dispatch, Emergency Team and Internal Transport to the deferred areas.
+  it('defers the published contract areas of later packages and never offers them (INT-01 sync, P16.06.01)', () => {
     expect(workspaceById('doctor').operations).toHaveLength(15);
+    expect(workspaceById('appointments').operations).toHaveLength(26);
+
     for (const area of DEFERRED_CONTRACT_AREAS) {
       expect(area.operations.length).toBeGreaterThan(0);
       const feature = FEATURE_REGISTRY.find((f) => f.id === area.feature)!;
@@ -49,14 +54,18 @@ describe('workspace catalog is derived from the published contract', () => {
       for (const id of area.operations) expect(WORKSPACES.some((w) => w.operations.includes(id))).toBe(false);
     }
     expect(DEFERRED_CONTRACT_AREAS.map((a) => [a.feature, a.operations.length])).toEqual([
-      ['appointments', 26],
-      ['cleaning', 35],
+      ['cleaning', 36],
       ['ambulance', 66],
+      ['emergencyDispatch', 25],
+      ['emergencyTeam', 39],
+      ['internalTransport', 29],
     ]);
+    // The P16.07 handoff: 130 Ambulance and Emergency operations are available but not offered.
+    expect(DEFERRED_CONTRACT_AREAS.slice(1, 4).reduce((n, a) => n + a.operations.length, 0)).toBe(130);
     // Holding every code of a deferred area offers it only as "planned", never as a workspace.
-    const cleaning = perms(...new Set(DEFERRED_CONTRACT_AREAS[1].operations.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
-    expect(ids(visibleWorkspaces(cleaning)).some((id) => !['careRecords', 'workflow', 'nursing', 'doctor'].includes(id))).toBe(false);
-    expect(deferredFeatures(cleaning).map((f) => f.id)).toContain('cleaning');
+    const ambulance = perms(...new Set(DEFERRED_CONTRACT_AREAS[1].operations.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
+    expect(ids(visibleWorkspaces(ambulance)).some((id) => !['careRecords', 'workflow', 'nursing', 'doctor'].includes(id))).toBe(false);
+    expect(deferredFeatures(ambulance).map((f) => f.id)).toContain('ambulance');
   });
 
   it('every requirement code in the contract is a known catalog code', () => {
@@ -154,8 +163,9 @@ describe('presentation authorization', () => {
 
   it('lists deferred areas only for related published codes and never as navigable workspaces', () => {
     expect(deferredFeatures(perms())).toEqual([]);
-    const deferred = deferredFeatures(perms('cleaning.request.create.operational', 'encounter.read.assigned'));
-    expect(deferred.map((f) => f.id)).toEqual(['cleaning']);
+    expect(deferredFeatures(perms('cleaning.request.create.operational', 'encounter.read.assigned')).map((f) => f.id)).toEqual(['cleaning']);
+    const deferred = deferredFeatures(perms('ambulance.assessment.record', 'encounter.read.assigned'));
+    expect(deferred.map((f) => f.id)).toEqual(['ambulance']);
     expect(deferred.every((f) => !isWorkspaceId(f.id))).toBe(true);
     expect(deferredFeatures(perms('nursing.response.acknowledge')).map((f) => f.id)).not.toContain('nurse');
   });

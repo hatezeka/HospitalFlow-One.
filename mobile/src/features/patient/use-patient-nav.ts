@@ -32,6 +32,7 @@ export function usePatientNav(): PatientNav {
       request: (requestId: string) => router.push({ pathname: '/patient/requests/[requestId]', params: { requestId } }),
       history: () => router.push('/patient/history'),
       encounter: (encounterId: string) => router.push({ pathname: '/patient/encounter/[encounterId]', params: { encounterId } }),
+      workspace: (id: 'appointments' | 'cleaning') => router.push(id === 'appointments' ? '/appointments' : '/cleaning'),
     }),
     [router, home],
   );
