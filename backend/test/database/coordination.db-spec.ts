@@ -40,6 +40,7 @@ import {
   radiologyManagementMigration,
   pharmacyManagementMigration,
   nutritionManagementMigration,
+  communicationNotificationsMigration,
   nursingContractsMigration,
   roles,
   runPrisma,
@@ -500,6 +501,7 @@ describe('Clinical coordination on isolated PostgreSQL 18', () => {
       radiologyManagementMigration,
       pharmacyManagementMigration,
       nutritionManagementMigration,
+      communicationNotificationsMigration,
     ]);
     expect(await history()).toEqual(deployed);
     expect(previousData).toHaveLength(1);

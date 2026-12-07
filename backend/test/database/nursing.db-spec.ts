@@ -512,7 +512,7 @@ describe('Nurse Management against isolated PostgreSQL 18', () => {
         checksum:
           '11f588889b030107ab21a86a45f27be80411fcce211b11f7cd7b745bd7fc648e',
       });
-      expect(deployed).toHaveLength(42);
+      expect(deployed).toHaveLength(43);
       expect(deployed.slice(0, 24)).toEqual(priorMigrations);
       expect(deployed[24].migration_name).toBe(nursingContractsMigration);
       expect(deployed[25].migration_name).toBe(doctorContractsMigration);

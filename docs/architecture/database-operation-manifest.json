@@ -7,8 +7,8 @@
     "roles": 23,
     "permissions": 340,
     "mappings": 778,
-    "runtime": 555,
-    "worker": 9,
+    "runtime": 557,
+    "worker": 13,
     "sync": 5,
     "rlsTables": 249
   },
@@ -19900,6 +19900,28 @@
     },
     {
       "schema": "hospitalflow_communication",
+      "name": "due_escalations",
+      "identity": "h uuid, max_rows integer",
+      "arguments": "h uuid, max_rows integer",
+      "result": "TABLE(recipient_id uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": false,
+      "worker": true,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_communication",
       "name": "escalate_due",
       "identity": "h uuid, recipient_key uuid",
       "arguments": "h uuid, recipient_key uuid",
@@ -19937,6 +19959,47 @@
       },
       "idempotency": false,
       "auditsOrPublishes": true
+    },
+    {
+      "schema": "hospitalflow_communication",
+      "name": "inbox_revision",
+      "identity": "h uuid",
+      "arguments": "h uuid",
+      "result": "text",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "notification.inbox.read"
+        ],
+        "viaHelpers": [
+          "doctor.review.accept",
+          "doctor.review.execute",
+          "emergency.communication",
+          "encounter.read.assigned",
+          "laboratory.processing.execute",
+          "laboratory.result.read.released",
+          "maintenance.task.execute",
+          "nursing.follow.up.execute",
+          "nursing.response.acknowledge",
+          "nutrition.preparation.record",
+          "nutrition.request.read",
+          "pharmacy.preparation.record",
+          "radiology.examination.execute",
+          "radiology.report.read.released",
+          "transport.task.execute",
+          "workflow.task.execute"
+        ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
     },
     {
       "schema": "hospitalflow_communication",
@@ -20089,6 +20152,30 @@
     },
     {
       "schema": "hospitalflow_communication",
+      "name": "pending_endpoint_verifications",
+      "identity": "h uuid, after_id uuid, max_rows integer",
+      "arguments": "h uuid, after_id uuid, max_rows integer",
+      "result": "TABLE(endpoint_id uuid, membership_id uuid, endpoint_reference uuid)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": false,
+      "worker": true,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "notification.channel.manage"
+        ],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_communication",
       "name": "pending_event_handoffs",
       "identity": "h uuid, max_rows integer",
       "arguments": "h uuid, max_rows integer",
@@ -20225,6 +20312,30 @@
           "transport.task.execute",
           "workflow.task.execute"
         ]
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
+    },
+    {
+      "schema": "hospitalflow_communication",
+      "name": "read_own_endpoints",
+      "identity": "h uuid, endpoint_key uuid, after_id uuid, max_rows integer",
+      "arguments": "h uuid, endpoint_key uuid, after_id uuid, max_rows integer",
+      "result": "TABLE(endpoint_id uuid, channel text, created_at text, verified_at text, revoked_at text, status text)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": true,
+      "worker": false,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [
+          "notification.channel.manage"
+        ],
+        "viaHelpers": []
       },
       "idempotency": false,
       "auditsOrPublishes": false
@@ -20416,6 +20527,28 @@
         "viaHelpers": []
       },
       "idempotency": true,
+      "auditsOrPublishes": true
+    },
+    {
+      "schema": "hospitalflow_communication",
+      "name": "reject_invalid_endpoint",
+      "identity": "h uuid, job_key uuid, fence_value uuid",
+      "arguments": "h uuid, job_key uuid, fence_value uuid",
+      "result": "uuid",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": false,
+      "worker": true,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [],
+        "viaHelpers": []
+      },
+      "idempotency": false,
       "auditsOrPublishes": true
     },
     {
@@ -20625,6 +20758,28 @@
       },
       "idempotency": false,
       "auditsOrPublishes": true
+    },
+    {
+      "schema": "hospitalflow_communication",
+      "name": "worker_queue_metrics",
+      "identity": "h uuid",
+      "arguments": "h uuid",
+      "result": "TABLE(pending bigint, retrying bigint, failed bigint, uncertain bigint, lag_seconds integer)",
+      "definer": true,
+      "config": [
+        "search_path=pg_catalog, pg_temp"
+      ],
+      "owner": "hf_test_migration",
+      "runtime": false,
+      "worker": true,
+      "sync": false,
+      "public_execute": false,
+      "referencedPermissions": {
+        "direct": [],
+        "viaHelpers": []
+      },
+      "idempotency": false,
+      "auditsOrPublishes": false
     },
     {
       "schema": "hospitalflow_coordination",

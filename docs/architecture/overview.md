@@ -373,3 +373,7 @@ Pharmacy përdor katalogun, sasitë decimale, rezervimin FEFO dhe ledger-in vend
 ## P14.06 — API-ja e menaxhimit të ushqyerjes
 
 Nutrition përdor dietën e autorizuar, sensibilitetet, revizionet e menysë dhe kapacitetin vendas. Përgatitja, verifikimi, lëshimi, dorëzimi dhe pranimi regjistrohen veçmas. Pranimi lokal inxhinierik kaloi 20/20 kritere me 1,367 teste. [Kontratat P14.06](nutrition-management-api.md) · [Dorëzimi i konsoliduar P14](p14-hospital-services-handoff.md)
+
+## P15 — Communication, njoftimet dhe Realtime
+
+P15 lidh inbox-in personal, konfirmimin dhe preferencat me funksionet e autorizuara PostgreSQL. Worker-i konsumon ngjarjet e komituara dhe përdor kontratat vendase të dorëzimit. SSE sinjalizon ndryshime në inbox-in aktual të marrësit. Katalogu v1 përshkruan ngjarjet e routueshme, ngjarjet e auditit dhe burimet pa kontratë njoftimi. [API-ja P15](communication-notifications-api.md) · [Inventari i ngjarjeve](communication-event-coverage.md) · [Worker-i dhe kufijtë e ofruesit](notification-worker-runtime.md) · [Kontrata P16 dhe P17](realtime-integration-contracts.md)

@@ -102,7 +102,7 @@ describe('Doctor Management production HTTP contracts', () => {
     );
     const document = buildOpenApiDocument(app.app);
     expect(routes).toHaveLength(15);
-    expect(app.routes).toHaveLength(517);
+    expect(app.routes).toHaveLength(542);
     for (const { path, method, boundary, requirements } of routes) {
       const template = path.replace(/:([A-Za-z]\w*)/g, '{$1}');
       const spec = document.paths[template][method.toLowerCase()];

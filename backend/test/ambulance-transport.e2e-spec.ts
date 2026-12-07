@@ -89,7 +89,7 @@ describe('P11.02 HTTP transport contracts', () => {
 
   it('registers 31 precise protected operations and documents all versioned mutation retry headers', () => {
     const document = buildOpenApiDocument(app.app);
-    expect(app.routes).toHaveLength(517);
+    expect(app.routes).toHaveLength(542);
     const routes = app.routes.filter(({ controller }) =>
       controller.startsWith('AmbulanceTransport'),
     );

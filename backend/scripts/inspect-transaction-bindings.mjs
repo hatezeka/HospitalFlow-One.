@@ -1011,6 +1011,41 @@ const bindings = [
     schema: 'hospitalflow_nutrition', name, mode: 'read',
     idempotency: 'none', nativeOperation: null, version: null, retry: 'none',
   })),
+  ...[
+    ['NotificationInboxController.unread', 'unread_count'],
+    ['NotificationInboxController.detail', 'read_notification'],
+    ['NotificationPreferencesController.preferences', 'read_preferences'],
+    ['NotificationPreferencesController.endpoints and endpoint', 'read_own_endpoints'],
+    ['NotificationRealtimeService.revision', 'inbox_revision'],
+    ['CommunicationThreadController.read', 'read_thread'],
+    ['CommunicationThreadController.messages', 'list_messages'],
+    ['CommunicationContextService.readOperationalAudit', 'read_audit'],
+    ['CommunicationAuditController.trace', 'trace_inbox'],
+  ].map(([service, name]) => ({
+    service, name, schema: 'hospitalflow_communication', mode: 'read',
+    idempotency: 'none', nativeOperation: null, version: null, retry: 'none',
+  })),
+  ...[
+    ['NotificationInboxController.markRead', 'mark_read'],
+    ['NotificationInboxController.acknowledge', 'acknowledge'],
+    ['NotificationInboxController.archive', 'archive_notice'],
+    ['CommunicationThreadController.receipt', 'confirm_message_receipt'],
+  ].map(([service, name]) => ({
+    service, name, schema: 'hospitalflow_communication', mode: 'mutation',
+    idempotency: 'none', nativeOperation: null, version: null, retry: 'none',
+  })),
+  ...[
+    ['NotificationPreferencesController.setPreference', 'configure_preference', 'com_preference', 'preference'],
+    ['NotificationPreferencesController.register', 'register_endpoint', 'com_endpoint', null],
+    ['NotificationPreferencesController.revoke', 'revoke_endpoint', 'com_endpoint_revoke', null],
+    ['CommunicationThreadController.create', 'create_thread', 'com_thread', null],
+    ['CommunicationThreadController.add', 'add_participant', 'com_participant_add', 'thread'],
+    ['CommunicationThreadController.remove', 'remove_participant', 'com_participant_remove', 'thread'],
+    ['CommunicationThreadController.send', 'send_message', 'com_message', null],
+  ].map(([service, name, nativeOperation, version]) => ({
+    service, name, schema: 'hospitalflow_communication', mode: 'mutation',
+    idempotency: 'direct', nativeOperation, version, retry: 'none',
+  })),
 ];
 
 const operations = bindings.map((binding) => {

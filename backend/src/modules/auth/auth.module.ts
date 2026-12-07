@@ -12,6 +12,7 @@ import { SupabaseTokenVerifier } from './supabase-token-verifier.js';
 @Module({
   imports: [ConfigModule, HospitalContextModule, AuthorizationModule],
   controllers: [AuthController],
+  exports: [SupabaseTokenVerifier],
   providers: [
     SupabaseTokenVerifier,
     { provide: APP_GUARD, useClass: SupabaseAuthGuard },

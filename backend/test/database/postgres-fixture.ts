@@ -118,6 +118,8 @@ export const transportDestinationReservationsMigration =
   '20261206170000_integrate_exclusive_transport_destination_reservations';
 export const sharedContextContractsMigration =
   '20261206180000_integrate_shared_hospital_and_cleaning_context_contracts';
+export const communicationNotificationsMigration =
+  '20261208020000_integrate_communication_notification_realtime_contracts';
 export const nutritionManagementMigration =
   '20261208010000_integrate_nutrition_management_contracts';
 export const pharmacyManagementMigration =
@@ -363,7 +365,8 @@ export async function startPostgres(
         | 'laboratory-management-contracts'
         | 'laboratory-acknowledgement'
         | 'radiology-management'
-        | 'pharmacy-management',
+        | 'pharmacy-management'
+        | 'nutrition-management',
     ) {
       const migrations = join(root, through + '-migrations');
       await mkdir(migrations);
@@ -477,6 +480,7 @@ export async function startPostgres(
         'laboratory-acknowledgement': [...laboratoryManagement, laboratoryAcknowledgementMigration],
         'radiology-management': [...laboratoryManagement, laboratoryAcknowledgementMigration, radiologyManagementMigration],
         'pharmacy-management': [...laboratoryManagement, laboratoryAcknowledgementMigration, radiologyManagementMigration, pharmacyManagementMigration],
+        'nutrition-management': [...laboratoryManagement, laboratoryAcknowledgementMigration, radiologyManagementMigration, pharmacyManagementMigration, nutritionManagementMigration],
       };
       const history = migrationsByStage[through];
       for (const migration of history) {

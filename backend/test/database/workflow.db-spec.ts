@@ -58,6 +58,7 @@ import {
   radiologyManagementMigration,
   pharmacyManagementMigration,
   nutritionManagementMigration,
+  communicationNotificationsMigration,
   nursingContractsMigration,
 } from './postgres-fixture.js';
 
@@ -541,6 +542,7 @@ describe('Shared workflow foundation on PostgreSQL 18', () => {
       radiologyManagementMigration,
       pharmacyManagementMigration,
       nutritionManagementMigration,
+      communicationNotificationsMigration,
     ]);
     expect(newHistory.slice(0, 4)).toEqual(oldHistory);
     expect(await history()).toEqual(newHistory);

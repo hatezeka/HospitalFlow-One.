@@ -43,6 +43,7 @@ import {
   radiologyManagementMigration,
   pharmacyManagementMigration,
   nutritionManagementMigration,
+  communicationNotificationsMigration,
   nursingContractsMigration,
   roles,
   runPrisma,
@@ -171,6 +172,7 @@ describe('Hospital database foundation on PostgreSQL 18', () => {
         radiologyManagementMigration,
         pharmacyManagementMigration,
         nutritionManagementMigration,
+        communicationNotificationsMigration,
       ].map((migration) => ({
         migration_name: migration,
         checksum: expect.stringMatching(/^[a-f0-9]{64}$/),

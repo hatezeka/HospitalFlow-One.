@@ -20,6 +20,12 @@ const offsetPayload = z.strictObject({
   v: z.literal(2),
   offset: z.int().min(0).max(2_147_483_547),
 });
+const revisionLifetimeSeconds = 15 * 60;
+const revisionPayload = z.strictObject({
+  v: z.literal(3),
+  tag: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  expires: z.int().positive(),
+});
 const tokenPattern = /^([A-Za-z0-9_-]{1,256})\.([A-Za-z0-9_-]{43})$/;
 const maxPayloadBytes = 192;
 
@@ -63,6 +69,29 @@ export class CursorCodec {
     const result = offsetPayload.safeParse(this.decodePayload(token, scope));
     if (!result.success) throw new ApplicationHttpError('CURSOR_INVALID');
     return result.data.offset;
+  }
+
+  revisionTag(revision: string, scope: CursorScope): string {
+    return this.signature('realtime-revision:' + revision, scope).toString(
+      'base64url',
+    );
+  }
+
+  encodeRevision(tag: string, scope: CursorScope): string {
+    const value = revisionPayload.safeParse({
+      v: 3,
+      tag,
+      expires: Math.floor(Date.now() / 1000) + revisionLifetimeSeconds,
+    });
+    if (!value.success) throw new InternalServerErrorException();
+    return this.encodePayload(value.data, scope);
+  }
+
+  decodeRevision(token: unknown, scope: CursorScope): string {
+    const value = revisionPayload.safeParse(this.decodePayload(token, scope));
+    if (!value.success || value.data.expires <= Math.floor(Date.now() / 1000))
+      throw new ApplicationHttpError('CURSOR_INVALID');
+    return value.data.tag;
   }
 
   private encodePayload(value: object, scope: CursorScope): string {

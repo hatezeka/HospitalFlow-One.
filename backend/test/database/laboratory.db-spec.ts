@@ -1,3 +1,4 @@
+import { acknowledgeCompiledNotification } from '../support/compiled-notification-ack.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { Test } from '@nestjs/testing';
@@ -1073,7 +1074,7 @@ describe('Laboratory coordination in PostgreSQL 18', () => {
   it('deploys incrementally and repeatedly and preserves twelve checksums and canonical equipment history', async () => {
     expect(staged).toHaveLength(12);
     expect(staged.at(-1)?.migration_name).toBe(equipmentMigration);
-    expect(deployed).toHaveLength(42);
+    expect(deployed).toHaveLength(43);
     expect(deployed[36]).toEqual({
       migration_name: equipmentManagementContractsMigration,
       checksum: '323dda28e4d9c16a816f1cb5148c25c8867d4067cc8679684015800cba004e57',
@@ -2333,6 +2334,18 @@ describe('Laboratory coordination in PostgreSQL 18', () => {
         'SELECT r.id FROM hospitalflow_communication.recipients r JOIN hospitalflow_communication.notifications n ON n.id=r.notification_id WHERE n.event_id=$1 AND r.membership_id=$2',
         [requiredSource, doctor.membership],
       );
+      const p15Artifact = process.env.HOSPITALFLOW_P15_RUNTIME_ARTIFACT;
+      if (p15Artifact) {
+        const http = await acknowledgeCompiledNotification(
+          p15Artifact, fixture.urlFor(roles.runtime), h, doctor.id, requiredRecipient,
+        );
+        expect(http).toMatchObject({
+          status: 200, body: { data: { recipientId: requiredRecipient, acknowledgedAt: expect.any(String) } },
+        });
+        expect(await releasedViews(required, false, doctor)).toMatchObject([
+          { release_id: requiredId, acknowledged_at: null },
+        ]);
+      }
       await run(
         doctor,
         Prisma.sql`SELECT hospitalflow_communication.acknowledge(${h}::uuid,${requiredRecipient}::uuid)`,

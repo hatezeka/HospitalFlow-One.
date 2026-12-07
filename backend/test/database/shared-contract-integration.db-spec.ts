@@ -186,7 +186,7 @@ describe('INT-01 shared contracts through the restricted PostgreSQL runtime', ()
         '8b6bf3b7812a15559413190c45da96cf157a5d1544dccba9be2bf83f1bf04306',
     });
     const applied = await migrationHistory(owner);
-    expect(applied).toHaveLength(42);
+    expect(applied).toHaveLength(43);
     expect(applied.slice(0, 35)).toEqual(previous);
     expect(applied[35].migration_name).toBe(sharedContextContractsMigration);
     expect(applied[36].migration_name).toBe(equipmentManagementContractsMigration);

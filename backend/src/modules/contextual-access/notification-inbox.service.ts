@@ -42,10 +42,10 @@ export class NotificationInboxService {
         const before = query.cursor
           ? this.cursors.decode(query.cursor, scope)
           : null;
-        const rows = await tx.$queryRaw<NotificationInboxItem[]>`
+        const rows = await tx.$queryRaw<(NotificationInboxItem & { archivedAt: string | null })[]>`
         SELECT n.item->>'recipientId' AS "recipientId", n.item->>'category' AS category,
           n.item->>'priority' AS priority, n.item->>'createdAt' AS "createdAt",
-          n.item->>'readAt' AS "readAt", n.item->>'acknowledgedAt' AS "acknowledgedAt"
+          n.item->>'readAt' AS "readAt", n.item->>'acknowledgedAt' AS "acknowledgedAt", n.item->>'archivedAt' AS "archivedAt"
         FROM hospitalflow_communication.list_inbox(
           ${hospitalId}::uuid,
           ${query.category ?? null}::hospitalflow_communication.notice_category,

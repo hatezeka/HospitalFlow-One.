@@ -711,6 +711,30 @@ describe('OpenAPI contract of the configured production app', () => {
       'schedules/{scheduleId}/start',
       'schedules/{scheduleId}/transport-links',
     ].map((path) => '/api/v1/hospitals/radiology/' + path));
+    const communicationPaths = new Set([
+      'audit/requests/{requestId}',
+      'notifications/categories',
+      'notifications/endpoints',
+      'notifications/endpoints/{endpointId}',
+      'notifications/endpoints/{endpointId}/revoke',
+      'notifications/history',
+      'notifications/inbox',
+      'notifications/inbox/{recipientId}',
+      'notifications/inbox/{recipientId}/acknowledge',
+      'notifications/inbox/{recipientId}/archive',
+      'notifications/inbox/{recipientId}/read',
+      'notifications/inbox/{recipientId}/trace',
+      'notifications/preferences',
+      'notifications/realtime',
+      'notifications/realtime/metrics',
+      'notifications/unread',
+      'threads',
+      'threads/{threadId}',
+      'threads/{threadId}/messages',
+      'threads/{threadId}/messages/{messageId}/receipt',
+      'threads/{threadId}/participants',
+      'threads/{threadId}/participants/{participantId}/remove',
+    ].map((path) => '/api/v1/hospitals/communication/' + path));
     expect(
       Object.keys(artifact.paths)
         .filter((path) => path.startsWith('/api/v1/'))
@@ -733,7 +757,8 @@ describe('OpenAPI contract of the configured production app', () => {
           laboratoryPaths.has(path) ||
           radiologyPaths.has(path) ||
           pharmacyPaths.has(path) ||
-          nutritionPaths.has(path),
+          nutritionPaths.has(path) ||
+          communicationPaths.has(path),
         ),
     ).toBe(true);
   });

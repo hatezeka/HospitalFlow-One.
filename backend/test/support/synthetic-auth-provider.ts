@@ -96,7 +96,12 @@ export function syntheticUserEndpoint(
 export async function startSyntheticAuthProvider(tls?: ServerOptions) {
   const key = randomBytes(32);
   const apiKey = 'sb_publishable_' + randomBytes(12).toString('hex');
-  const reply = (req: IncomingMessage, res: ServerResponse) =>
+  const revoked = new Set<string>();
+  const reply = (req: IncomingMessage, res: ServerResponse) => {
+    if (revoked.has(req.headers.authorization ?? '')) {
+      syntheticAuthJson(res, 401, { error_code: 'session_not_found', msg: 'Revoked synthetic session' });
+      return;
+    }
     syntheticUserEndpoint(
       req,
       res,
@@ -105,6 +110,7 @@ export async function startSyntheticAuthProvider(tls?: ServerOptions) {
       () => 'synthetic@example.test',
       'synthetic provider detail',
     );
+  };
   const server = tls ? createHttpsServer(tls, reply) : createServer(reply);
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
@@ -124,6 +130,7 @@ export async function startSyntheticAuthProvider(tls?: ServerOptions) {
   return {
     config: { SUPABASE_URL: origin, SUPABASE_PUBLISHABLE_KEY: apiKey },
     issuer,
+    revoke: (token: string) => revoked.add('Bearer ' + token),
     token: (subject: string, claims?: Record<string, unknown>) =>
       signSyntheticAccessToken(issuer, subject, key, claims),
     async close() {

@@ -6,7 +6,7 @@ type SuccessProjection =
   | {
       readonly kind: 'plain';
       readonly schema: z.ZodType;
-      readonly mediaType?: 'text/html';
+      readonly mediaType?: 'text/html' | 'text/event-stream';
     }
   | {
       readonly kind: 'resource' | 'collection' | 'created';
@@ -26,6 +26,7 @@ export interface HttpOperationDocumentation {
   readonly success: SuccessProjection;
   readonly errors?: readonly ApplicationErrorCode[];
   readonly idempotencyKey?: true;
+  readonly lastEventId?: true;
   readonly unavailable?: z.ZodType;
 }
 

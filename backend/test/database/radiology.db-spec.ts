@@ -1,3 +1,4 @@
+import { acknowledgeCompiledNotification } from '../support/compiled-notification-ack.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -1416,7 +1417,7 @@ describe('Radiology and canonical temporal reservations in PostgreSQL 18', () =>
   it('preserves thirteen checksums, canonical identities, active holds and historical reservations across repeated deployment', async () => {
     expect(historyBefore).toHaveLength(13);
     expect(historyBefore.at(-1)?.migration_name).toBe(laboratoryMigration);
-    expect(historyAfter).toHaveLength(42);
+    expect(historyAfter).toHaveLength(43);
     expect(historyAfter.slice(0, 13)).toEqual(historyBefore);
     expect(apiBaseline.history).toHaveLength(39);
     expect(historyAfter.slice(0, 39)).toEqual(apiBaseline.history);
@@ -4468,6 +4469,15 @@ describe('Radiology and canonical temporal reservations in PostgreSQL 18', () =>
           [event, doctor.membership],
         );
         expect(recipient.acknowledgment_due_at).toEqual(expect.any(Date));
+        const p15Artifact = process.env.HOSPITALFLOW_P15_RUNTIME_ARTIFACT;
+        if (p15Artifact) {
+          const http = await acknowledgeCompiledNotification(
+            p15Artifact, fixture.urlFor(roles.runtime), h, doctor.id, recipient.id,
+          );
+          expect(http).toMatchObject({
+            status: 200, body: { data: { recipientId: recipient.id, acknowledgedAt: expect.any(String) } },
+          });
+        }
         await db.transactionAs(
           doctor,
           (tx) => tx.$queryRaw`

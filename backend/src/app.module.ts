@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_PIPE } from '@nestjs/core';
 import { RequestValidationPipe } from './http/request-validation.pipe.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { CommunicationNotificationsModule } from './modules/communication-notifications/communication-notifications.module.js';
 import { ContextualAccessModule } from './modules/contextual-access/contextual-access.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { WorkflowModule } from './modules/workflow/workflow.module.js';
@@ -46,6 +47,7 @@ import { AppService } from './app.service.js';
     RadiologyManagementModule,
     PharmacyManagementModule,
     NutritionManagementModule,
+    CommunicationNotificationsModule,
   ],
   controllers: [AppController],
   providers: [

@@ -1,3 +1,14 @@
+import { setTimeout as delay } from 'node:timers/promises';
+import { Test } from '@nestjs/testing';
+import { createResponseValidator } from '../../scripts/openapi-validation.mjs';
+import { AppModule } from '../../src/app.module.js';
+import { AppConfig } from '../../src/config/app-config.js';
+import type { OpenApiDocument } from '../../src/http/openapi-document.js';
+import { SyntheticNotificationProvider, syntheticEndpointConfiguration } from '../../src/notification-worker/synthetic-provider.js';
+import { startApiTestApp } from '../support/api-http.js';
+import { startCompiledApiRuntime } from '../support/compiled-api-runtime.js';
+import { runNotificationCycle } from '../support/notification-worker-runtime.js';
+import { startTlsSyntheticAuthProvider } from '../support/synthetic-auth-tls.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import type { Client } from 'pg';
@@ -133,6 +144,7 @@ describe('Communication, notifications and audit on PostgreSQL 18', () => {
   let otherWorker: Client;
   let db: DatabaseService;
   let baseline: Scope;
+  let fixtureStopped = false;
   let baselineEvent: string;
   let previousHistory: Awaited<ReturnType<typeof history>>;
   let previousRecords: Awaited<ReturnType<typeof snapshot>>;
@@ -501,7 +513,7 @@ describe('Communication, notifications and audit on PostgreSQL 18', () => {
     try {
       await db?.onApplicationShutdown();
     } finally {
-      await fixture?.stop();
+      if (!fixtureStopped) await fixture?.stop();
     }
   });
 
@@ -660,7 +672,7 @@ describe('Communication, notifications and audit on PostgreSQL 18', () => {
         '597ac5b7271e6c98b305c6cc556880ab227e9243f850984d034940e72ff26f64',
     });
     const deployed = await history();
-    expect(deployed).toHaveLength(42);
+    expect(deployed).toHaveLength(43);
     expect(deployed.slice(0, 16)).toEqual(previousHistory);
     expect(deployed[16].migration_name).toBe(communicationMigration);
     expect(deployed[17].migration_name).toBe(integrationMigration);
@@ -1751,8 +1763,8 @@ describe('Communication, notifications and audit on PostgreSQL 18', () => {
         count(*) FILTER (WHERE has_function_privilege('hf_test_outsider',p.oid,'EXECUTE'))::int AS outsider
         FROM pg_proc p WHERE p.pronamespace='${schema}'::regnamespace`);
     expect(functions).toEqual({
-      runtime: 30,
-      worker: 9,
+      runtime: 32,
+      worker: 13,
       unsafe: 0,
       outsider: 0,
     });
@@ -2047,6 +2059,569 @@ describe('Communication, notifications and audit on PostgreSQL 18', () => {
       await http.get(path, outside.admin, outside.h).expect(404);
       await change(false);
       await http.get(path, delegate, s.h).expect(404);
+    });
+  });
+  describe('P15 production Communication, notification worker and realtime', () => {
+    const prefix = '/api/v1/hospitals/communication';
+    const dbUrl = () => fixture.urlFor(roles.notificationWorker);
+    const covered = new Set<string>();
+    let auth: Awaited<ReturnType<typeof startTlsSyntheticAuthProvider>>;
+    let runtime: Awaited<ReturnType<typeof startCompiledApiRuntime>> | undefined;
+    let testing: Awaited<ReturnType<typeof startApiTestApp>> | undefined;
+    let origin: string;
+    let document: OpenApiDocument;
+    let verify: ReturnType<typeof createResponseValidator>;
+
+    beforeAll(async () => {
+      auth = await startTlsSyntheticAuthProvider();
+      const database = fixture.urlFor(roles.runtime);
+      const artifact = process.env.HOSPITALFLOW_P15_RUNTIME_ARTIFACT;
+      if (artifact) {
+        runtime = await startCompiledApiRuntime('p15', artifact, database, auth.config, auth.certificate);
+        origin = runtime.origin;
+      } else {
+        const app = await Test.createTestingModule({ imports: [AppModule] })
+          .overrideProvider(AppConfig).useValue({
+            settings: validateConfig({ NODE_ENV: 'test', TEST_DATABASE_URL: database, ...auth.config }),
+          }).compile();
+        testing = await startApiTestApp(app);
+        await testing.app.listen(0, '127.0.0.1');
+        origin = await testing.app.getUrl();
+      }
+      document = JSON.parse(await readFile('../docs/architecture/openapi.json', 'utf8')) as OpenApiDocument;
+      verify = createResponseValidator(document);
+    });
+
+    afterAll(async () => {
+      try {
+        await testing?.app.close();
+        await runtime?.stop();
+      } finally {
+        await auth?.close();
+      }
+    });
+
+    async function http<T = Record<string, unknown>>(
+      method: 'GET' | 'POST', template: string, s: Scope, member: Actor,
+      options: { ids?: string[]; body?: object; key?: string; status?: number; query?: string } = {},
+    ) {
+      let index = 0;
+      const path = prefix + template.replace(/\{[^}]+\}/g, () => {
+        const id = options.ids?.[index++];
+        if (!id) throw new Error('Missing fixture path identifier.');
+        return id;
+      });
+      const headers: Record<string, string> = {
+        Authorization: 'Bearer ' + auth.token(member.id, { exp: Math.floor(Date.now() / 1000) + 120 }),
+        'X-Hospital-Id': s.h,
+        ...(options.key ? { 'Idempotency-Key': options.key } : {}),
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      };
+      const response = await fetch(origin + path + (options.query ?? ''), {
+        method, headers, ...(method === 'POST' && options.body && { body: JSON.stringify(options.body) }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      const body = await response.json() as { data: T; meta: { pagination?: { nextCursor: string } }; error?: { code: string } };
+      expect(response.status, method + ' ' + template + ' ' + JSON.stringify(body)).toBe(options.status ?? 200);
+      verify({ method, path: prefix + template, status: response.status, headers: Object.fromEntries(response.headers), body });
+      if (response.ok) covered.add(method + ' ' + prefix + template);
+      return body;
+    }
+
+    const notificationPath = '/notifications/inbox/{recipientId}';
+    const streamPath = prefix + '/notifications/realtime';
+    const enrollment = (s: Scope, endpointReference: string, scenario: string) => ({
+      hospitalId: s.h, membershipId: s.cleaner.member, endpointReference, scenario,
+    });
+
+    async function produced(s: Scope, event: string) {
+      const notice = await first<{ recipient: string; jobs: number; outcome: string }>(
+        `SELECT r.id AS recipient, count(j.id)::int AS jobs, x.outcome::text AS outcome
+          FROM ${schema}.event_resolutions x
+          LEFT JOIN ${schema}.notifications n ON n.event_id=x.event_id
+          LEFT JOIN ${schema}.recipients r ON r.notification_id=n.id AND r.membership_id=$3
+          LEFT JOIN ${schema}.delivery_jobs j ON j.recipient_id=r.id
+          WHERE x.hospital_id=$1 AND x.event_id=$2 GROUP BY r.id,x.outcome`,
+        [s.h, event, s.cleaner.member],
+      );
+      return notice;
+    }
+
+    async function lastJob(h: string) {
+      return first<{ id: string; status: string; attempt: number; version: number }>(
+        'SELECT id,status::text,attempt_count AS attempt,version FROM ' + schema + '.delivery_jobs WHERE hospital_id=$1',
+        [h],
+      );
+    }
+
+    it('P15 A, B, E and H exercise personal HTTP state, archive, trace and idempotent publication', async () => {
+      const s = await scope();
+      const otherHospital = await scope();
+      await publish(s, 'task_assignments.created', { mandatory: true, ack: 60 });
+      const w = await work(s);
+      const other = await work(s);
+      const runs = await Promise.all([
+        runNotificationCycle(dbUrl(), [s.h]), runNotificationCycle(dbUrl(), [s.h]),
+      ]);
+      expect(runs.every((run) => run.exit === 0)).toBe(true);
+      const notice = await produced(s, w.event);
+      expect(notice).toEqual({ recipient: expect.any(String), jobs: 0, outcome: 'MATERIALIZED' });
+      await expect(produced(s, other.event)).resolves.toMatchObject({ outcome: 'MATERIALIZED' });
+      const firstPage = await http<Notice[]>('GET', '/notifications/inbox', s, s.cleaner, { query: '?limit=1&category=WORKFLOW' });
+      const cursor = firstPage.meta.pagination?.nextCursor;
+      expect(cursor).toEqual(expect.any(String));
+      const continuation = '?limit=1&category=WORKFLOW&cursor=' + encodeURIComponent(requireCursor(cursor));
+      const nextPage = await http<Notice[]>('GET', '/notifications/inbox', s, s.cleaner, { query: continuation });
+      expect(new Set([...firstPage.data, ...nextPage.data].map((row) => row.recipientId))).toEqual(
+        new Set([notice.recipient, (await produced(s, other.event)).recipient]),
+      );
+      await http('GET', '/notifications/inbox', s, s.peer, { query: continuation, status: 400 });
+      await http('GET', '/notifications/inbox', s, s.cleaner, { query: '?limit=100', status: 400 });
+
+      const ids = [notice.recipient];
+      expect((await http('GET', '/notifications/unread', s, s.cleaner)).data).toEqual({ count: 2 });
+      expect((await http('GET', '/notifications/categories', s, s.cleaner)).data).toEqual({
+        items: ['WORKFLOW', 'CLINICAL', 'EMERGENCY', 'OPERATIONS'],
+        preferenceChannels: ['IN_APP', 'PUSH', 'EMAIL', 'SMS', 'REALTIME'],
+        registrationChannels: ['PUSH'],
+      });
+      expect((await http('GET', notificationPath, s, s.cleaner, { ids })).data).toMatchObject({
+        recipientId: notice.recipient, readAt: null, acknowledgedAt: null,
+        resourceId: w.assignment, title: expect.any(String),
+      });
+      await http('GET', notificationPath, s, s.peer, { ids, status: 404 });
+      await http('GET', notificationPath, otherHospital, otherHospital.cleaner, { ids, status: 404 });
+      await http('POST', notificationPath + '/archive', s, s.cleaner, { ids, status: 409 });
+      const mark = () => http('POST', notificationPath + '/read', s, s.cleaner, { ids, body: {} });
+      const marked = await mark();
+      expect(marked.data).toMatchObject({ readAt: expect.any(String), acknowledgedAt: null });
+      expect((await mark()).data).toEqual(marked.data);
+      expect((await http('GET', '/notifications/unread', s, s.cleaner)).data).toEqual({ count: 1 });
+      const ack = (await http('POST', notificationPath + '/acknowledge', s, s.cleaner, { ids, body: {} })).data;
+      expect(ack).toMatchObject({ readAt: marked.data.readAt, acknowledgedAt: expect.any(String) });
+      await expect(first(
+        'SELECT t.status::text AS task, r.status::text AS request, a.status::text AS assignment FROM hospitalflow_workflow.tasks t JOIN hospitalflow_workflow.service_requests r ON r.id=t.request_id JOIN hospitalflow_workflow.task_assignments a ON a.task_id=t.id WHERE t.id=$1 AND a.id=$2',
+        [w.task, w.assignment],
+      )).resolves.toEqual({ task: 'ASSIGNED', request: 'OPEN', assignment: 'OFFERED' });
+      const trace = (await http('GET', notificationPath + '/trace', s, s.cleaner, { ids })).data;
+      expect(trace).toMatchObject({ eventId: w.event, outboxEventId: w.event, taskId: w.task, resolution: 'MATERIALIZED' });
+      expect(trace).not.toHaveProperty('matchingOwnOperations');
+      expect((await http('POST', notificationPath + '/archive', s, s.cleaner, { ids, body: {} })).data).toHaveProperty('archivedAt');
+      expect((await http('GET', '/notifications/inbox', s, s.cleaner)).data).not.toContainEqual(expect.objectContaining({ recipientId: notice.recipient }));
+      expect((await http('GET', '/notifications/history', s, s.cleaner)).data).toContainEqual(
+        expect.objectContaining({ recipientId: notice.recipient, archivedAt: expect.any(String) }),
+      );
+      expect((await first('SELECT count(*)::int n FROM ' + schema + '.notifications WHERE event_id=$1', [w.event])).n).toBe(1);
+    });
+
+    it('P15 D, G and S preserve the actual routing catalog and make failed source work invisible to the worker', async () => {
+      const s = await scope();
+      await publish(s, 'task_assignments.created');
+      const registered = await rows<{ event_type: string; recipient_strategy: string }>(
+        s.admin, 'read_event_contracts', s.h, 100,
+      );
+      expect(registered.filter((entry) => entry.recipient_strategy === 'AUDIT_ONLY').map((entry) => entry.event_type)).toEqual([
+        'emergency.communication.available',
+        'emergency.incoming.offered',
+        'pharmacy.inventory.batch_restricted',
+      ]);
+      expect(registered.filter((entry) => entry.recipient_strategy !== 'AUDIT_ONLY').map((entry) => entry.event_type)).toEqual([
+        'coordination.nursing.assigned',
+        'coordination.response.amended',
+        'coordination.response.submitted',
+        'coordination.review.created',
+        'emergency.communication.recorded',
+        'laboratory.result.important_notice',
+        'laboratory.result.released',
+        'nutrition.request.context_changed',
+        'radiology.report.important_notice',
+        'radiology.report.released',
+        'service_requests.created',
+        'task_assignments.created',
+      ]);
+      const idempotency = uuid();
+      const abort = new Error('Synthetic commit failure');
+      let requestId = '';
+      await expect(db.transactionAs(s.admin, async (tx) => {
+        const [row] = await tx.$queryRaw<{ id: string }[]>`
+          SELECT hospitalflow_workflow.create_request(
+            ${s.h}::uuid,'CLEANING',NULL,NULL,NULL,NULL,${s.room}::uuid,${idempotency}::uuid
+          ) AS id
+        `;
+        requestId = row.id;
+        throw abort;
+      })).rejects.toBe(abort);
+      expect(requestId).toMatch(/^[0-9a-f-]{36}$/);
+      expect((await runNotificationCycle(dbUrl(), [s.h])).health).toMatchObject({
+        state: 'ready', handoffs: 0, claims: 0,
+      });
+      expect(await first(
+        `SELECT
+          (SELECT count(*)::int FROM hospitalflow_workflow.workflow_events WHERE request_id=$1) AS events,
+          (SELECT count(*)::int FROM hospitalflow_workflow.outbox WHERE payload->>'requestId'=$1::text) AS outbox,
+          (SELECT count(*)::int FROM hospitalflow_workflow.idempotency WHERE key=$2) AS retries,
+          (SELECT count(*)::int FROM hospitalflow_communication.notifications WHERE source_hospital_id=$3) AS notices`,
+        [requestId, idempotency, s.h],
+      )).toEqual({ events: 0, outbox: 0, retries: 0, notices: 0 });
+      await expect(work(s)).resolves.toHaveProperty('event');
+      expect((await runNotificationCycle(dbUrl(), [s.h])).health.handoffs).toBeGreaterThan(0);
+    });
+
+    it('P15 C verifies ownership in the worker and exposes only a personal endpoint projection', async () => {
+      const s = await scope();
+      const path = '/notifications/preferences';
+      expect((await http('GET', path, s, s.cleaner)).data).toEqual({ items: [], defaultEnabledChannels: ['IN_APP'] });
+      const body = { category: 'WORKFLOW', channel: 'PUSH', enabled: true, expectedVersion: 0 };
+      const key = uuid();
+      const first = await http('POST', path, s, s.cleaner, { key, body });
+      expect((await http('POST', path, s, s.cleaner, { key, body })).data).toEqual(first.data);
+      await http('POST', path, s, s.cleaner, { key: uuid(), body, status: 409 });
+      await http('POST', path, s, s.cleaner, { key, body: { ...body, enabled: false }, status: 409 });
+      expect((await http('GET', path, s, s.cleaner)).data.items).toEqual([
+        { category: 'WORKFLOW', channel: 'PUSH', revision: 1, enabled: true },
+      ]);
+
+      const endpointPath = '/notifications/endpoints';
+      const ref = uuid();
+      const regKey = uuid();
+      const register = () => http<{ endpointId: string }>('POST', endpointPath, s, s.cleaner, {
+        key: regKey, body: { channel: 'PUSH', endpointReference: ref },
+      });
+      await http('POST', endpointPath, s, s.cleaner, {
+        key: uuid(), body: { channel: 'PUSH', endpointReference: ref, verified: true }, status: 400,
+      });
+      const registration = await register();
+      expect((await register()).data).toEqual(registration.data);
+      const id = registration.data.endpointId;
+      const detail = endpointPath + '/{endpointId}';
+      const read = () => http('GET', detail, s, s.cleaner, { ids: [id] });
+      expect((await read()).data).toMatchObject({ status: 'PENDING', verifiedAt: null, revokedAt: null });
+      const mismatch = { ...enrollment(s, ref, 'ACCEPT'), membershipId: s.peer.member };
+      expect((await runNotificationCycle(dbUrl(), [s.h], [mismatch])).health.verified).toBe(0);
+      expect((await read()).data.status).toBe('PENDING');
+      const success = await runNotificationCycle(dbUrl(), [s.h], [enrollment(s, ref, 'ACCEPT')]);
+      expect(success).toMatchObject({ exit: 0, health: { state: 'ready', verified: 1 } });
+      expect(success.output).not.toContain(ref);
+      const summary = (await read()).data;
+      expect(summary).toMatchObject({ status: 'VERIFIED', verifiedAt: expect.any(String) });
+      expect(summary).not.toHaveProperty('endpointReference');
+      expect(summary).not.toHaveProperty('verificationReference');
+      expect((await http('GET', endpointPath, s, s.cleaner)).data).toEqual([summary]);
+      await http('GET', detail, s, s.peer, { ids: [id], status: 404 });
+
+      await publish(s, 'task_assignments.created', { external: true });
+      const w = await work(s);
+      await materialize(s.h, w.event);
+      expect((await produced(s, w.event)).jobs).toBe(1);
+      await http('POST', detail + '/revoke', s, s.cleaner, { ids: [id], key: uuid(), body: {} });
+      expect((await read()).data.status).toBe('REVOKED');
+      expect((await runNotificationCycle(dbUrl(), [s.h], [enrollment(s, ref, 'ACCEPT')])).health.claims).toBe(0);
+      await expect(lastJob(s.h)).resolves.toMatchObject({ status: 'BLOCKED', attempt: 0 });
+    });
+
+    it('P15 I, J, K, L and N run separate worker processes across concurrency, leases and durable outcomes', async () => {
+      const delayed = await queued();
+      const retry = await queued();
+      const exhausted = await queued({ attempts: 1 });
+      const permanent = await queued();
+      const invalid = await queued();
+      const duplicate = await queued();
+      const address = (entry: Awaited<ReturnType<typeof queued>>, scenario: string) =>
+        enrollment(entry.s, entry.address.reference, scenario);
+      const held = (await lease(delayed.s.h, worker, uuid(), 1, 1))[0];
+      expect(held.attempt).toBe(1);
+      const sites = [delayed, retry, exhausted, permanent, invalid, duplicate].map(({ s }) => s.h);
+      const providers = [
+        address(delayed, 'ACCEPT'), address(retry, 'TRANSIENT_ONCE'), address(exhausted, 'TRANSIENT_ALWAYS'),
+        address(permanent, 'PERMANENT'), address(invalid, 'INVALID_ENDPOINT'), address(duplicate, 'DUPLICATE'),
+      ];
+      await waitSecond();
+      const concurrent = await Promise.all([
+        runNotificationCycle(dbUrl(), sites, providers), runNotificationCycle(dbUrl(), sites, providers),
+      ]);
+      expect(concurrent.every((run) => run.exit === 0)).toBe(true);
+      const claim = await lastJob(delayed.s.h);
+      expect(claim).toMatchObject({ status: 'ACCEPTED', attempt: 2 });
+      await expect(start(delayed.s.h, held)).rejects.toThrow(denied);
+      await expect(outcome(delayed.s.h, held, 'ACCEPTED', uuid())).rejects.toThrow(denied);
+      await expect(lastJob(exhausted.s.h)).resolves.toMatchObject({ status: 'EXHAUSTED', attempt: 1 });
+      await expect(lastJob(permanent.s.h)).resolves.toMatchObject({ status: 'FAILED', attempt: 1 });
+      await expect(lastJob(invalid.s.h)).resolves.toMatchObject({ status: 'FAILED', attempt: 1 });
+      expect(await first('SELECT revoked_at IS NOT NULL AS revoked FROM ' + schema + '.channel_endpoints WHERE id=$1', [invalid.address.endpointId])).toEqual({ revoked: true });
+      expect(await first('SELECT revoked_at IS NOT NULL AS revoked FROM ' + schema + '.channel_endpoints WHERE id=$1', [permanent.address.endpointId])).toEqual({ revoked: false });
+
+      const duplicateJob = await lastJob(duplicate.s.h);
+      expect(duplicateJob).toMatchObject({ status: 'ACCEPTED', attempt: 1 });
+      expect((await first("SELECT count(*)::int AS n FROM " + schema + ".delivery_evidence WHERE job_id=$1 AND kind='STARTED'", [duplicateJob.id])).n).toBe(1);
+      const adapter = new SyntheticNotificationProvider(syntheticEndpointConfiguration.parse(providers));
+      const submission = {
+        hospitalId: duplicate.s.h, jobId: duplicateJob.id, attempt: 1,
+        endpointReference: duplicate.address.reference, copy: { title: 'Synthetic', body: 'Synthetic' },
+      };
+      const proof = await adapter.submit(submission, new AbortController().signal);
+      expect(proof).toMatchObject({ kind: 'ACCEPTED' });
+      await expect(adapter.submit(submission, new AbortController().signal)).resolves.toEqual(proof);
+
+      const before = await lastJob(retry.s.h);
+      expect(before.attempt).toBeGreaterThanOrEqual(1);
+      await waitSecond();
+      expect((await runNotificationCycle(dbUrl(), sites, providers)).exit).toBe(0);
+      await expect(lastJob(retry.s.h)).resolves.toMatchObject({ status: 'ACCEPTED', attempt: 2 });
+      await expect(lastJob(duplicate.s.h)).resolves.toEqual(duplicateJob);
+    }, 45_000);
+
+    it('P15 M preserves unresolved provider outcomes and recovers only after independent proof', async () => {
+      const timeout = await queued();
+      const unresolved = await queued();
+      const providers = [
+        enrollment(timeout.s, timeout.address.reference, 'TIMEOUT'),
+        enrollment(unresolved.s, unresolved.address.reference, 'UNKNOWN'),
+      ];
+      const sites = [timeout.s.h, unresolved.s.h];
+      expect((await runNotificationCycle(dbUrl(), sites, providers)).health).toMatchObject({
+        state: 'ready', outcomes: { UNKNOWN: 2 }, uncertain: 2,
+      });
+      const waiting = await lastJob(timeout.s.h);
+      const unknown = await lastJob(unresolved.s.h);
+      expect(waiting).toMatchObject({ status: 'UNKNOWN', attempt: 1 });
+      expect(unknown).toMatchObject({ status: 'UNKNOWN', attempt: 1 });
+      expect((await runNotificationCycle(dbUrl(), sites, providers)).health.claims).toBe(0);
+      const adapter = new SyntheticNotificationProvider(syntheticEndpointConfiguration.parse(providers));
+      const evidence = (s: Scope, endpointReference: string, job: typeof waiting) => adapter.confirmNonSubmission({
+        hospitalId: s.h, jobId: job.id, endpointReference, attempt: job.attempt,
+      });
+      expect(evidence(unresolved.s, unresolved.address.reference, unknown)).toBeNull();
+      const proof = evidence(timeout.s, timeout.address.reference, waiting);
+      expect(proof).toEqual(expect.any(String));
+      await expect(call(timeout.s.cleaner, 'recover_unknown', timeout.s.h, waiting.id, proof, waiting.version, uuid())).rejects.toThrow(denied);
+      await call(timeout.s.admin, 'recover_unknown', timeout.s.h, waiting.id, proof, waiting.version, uuid());
+      await expect(lastJob(timeout.s.h)).resolves.toMatchObject({ status: 'RETRY_WAIT', attempt: 1 });
+      expect(await first("SELECT count(*)::int AS n FROM " + schema + ".delivery_evidence WHERE job_id=$1 AND kind='RECOVERED' AND evidence_reference=$2", [waiting.id, proof])).toEqual({ n: 1 });
+      await waitSecond();
+      const recovery = [enrollment(timeout.s, timeout.address.reference, 'ACCEPT'), providers[1]];
+      expect((await runNotificationCycle(dbUrl(), sites, recovery)).exit).toBe(0);
+      await expect(lastJob(timeout.s.h)).resolves.toMatchObject({ status: 'ACCEPTED', attempt: 2 });
+      await expect(lastJob(unresolved.s.h)).resolves.toEqual(unknown);
+    });
+
+    it('P15 CN-13 to CN-19 expose existing authorized thread, receipt and operational audit contracts', async () => {
+      const s = await scope();
+      const p = await person(s);
+      const requestId = await patientRequest(s, p);
+      const thread = (await http<{ threadId: string }>('POST', '/threads', s, p.doctor, { body: { requestId }, key: uuid() })).data.threadId;
+      const template = '/threads/{threadId}';
+      expect((await http('GET', template, s, p.doctor, { ids: [thread] })).data).toMatchObject({ requestId, version: 0 });
+      await http('GET', template, s, p.nurse, { ids: [thread], status: 404 });
+      const participant = (await http<{ participantId: string }>('POST', template + '/participants', s, p.doctor, {
+        ids: [thread], body: { membershipId: p.nurse.member, expectedVersion: 0 }, key: uuid(),
+      })).data.participantId;
+      const text = 'Synthetic coordination';
+      const sendKey = uuid();
+      const send = () => http<{ messageId: string }>('POST', template + '/messages', s, p.doctor, { ids: [thread], body: { text }, key: sendKey });
+      const message = (await send()).data.messageId;
+      expect((await send()).data.messageId).toBe(message);
+      expect((await http('GET', template + '/messages', s, p.nurse, { ids: [thread] })).data).toMatchObject([
+        { messageId: message, body: text, receivedAt: null },
+      ]);
+      const receipt = template + '/messages/{messageId}/receipt';
+      await http('POST', receipt, s, p.doctor, { ids: [thread, message], body: {}, status: 404 });
+      const receive = () => http('POST', receipt, s, p.nurse, { ids: [thread, message], body: {} });
+      const received = await receive();
+      expect((await receive()).data).toEqual(received.data);
+      await http('POST', template + '/participants/{participantId}/remove', s, p.doctor, {
+        ids: [thread, participant], body: { expectedVersion: 1 }, key: uuid(),
+      });
+      await http('GET', template + '/messages', s, p.nurse, { ids: [thread], status: 404 });
+
+      const operationalRequest = (await work(s)).r;
+      const delegate = await actor(s.h, 'HOSPITAL_ADMIN');
+      const audit = '/audit/requests/{requestId}';
+      await http('GET', audit, s, delegate, { ids: [operationalRequest], status: 404 });
+      await call(s.admin, 'configure_audit_grant', s.h, delegate.member, 'OPERATIONAL', true, uuid());
+      const { data } = await http<{ items: Record<string, unknown>[] }>('GET', audit, s, delegate, { ids: [operationalRequest] });
+      expect(data.items).toContainEqual(expect.objectContaining({ eventType: 'service_requests.created' }));
+      expect(data.items.every((entry) => !Object.hasOwn(entry, 'actorAuthUserId'))).toBe(true);
+      await http('GET', audit, s, delegate, { ids: [requestId], status: 404 });
+    });
+
+    function requireCursor(value: string | undefined): string {
+      if (!value) throw new Error('Expected a genuine cursor.');
+      return value;
+    }
+
+    async function openStream(s: Scope, member: Actor, token?: string, resume?: string) {
+      const controller = new AbortController();
+      const response = await fetch(origin + streamPath, {
+        headers: {
+          Authorization: 'Bearer ' + (token ?? auth.token(member.id)),
+          'X-Hospital-Id': s.h,
+          ...(resume ? { 'Last-Event-ID': resume } : {}),
+        },
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]),
+      });
+      if (!response.ok) {
+        await response.text();
+        return { response, close: () => controller.abort(), frame: async () => null };
+      }
+      expect(response.headers.get('content-type')).toMatch(/^text\/event-stream/);
+      expect(response.headers.get('cache-control')).toBe('no-store, no-transform');
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error('Expected an SSE response reader.');
+      const decoder = new TextDecoder();
+      let remaining = '';
+      covered.add('GET ' + streamPath);
+      return {
+        response,
+        close: () => controller.abort(),
+        async frame() {
+          while (!remaining.includes('\n\n')) {
+            const { done, value } = await reader.read();
+            if (done) return null;
+            remaining += decoder.decode(value, { stream: true });
+          }
+          const boundary = remaining.indexOf('\n\n');
+          const frame = remaining.slice(0, boundary);
+          remaining = remaining.slice(boundary + 2);
+          return frame;
+        },
+      };
+    }
+
+    function signalId(frame: string | null) {
+      expect(frame).toMatch(/^id: [\w.-]+\nevent: inbox\.invalidate\ndata: \{"resource":"notification\.inbox"\}$/);
+      return requireCursor(frame?.split('\n')[0].slice(4));
+    }
+
+    it('P15 O and P stream minimal invalidations in observed order and resume without repeating an unchanged snapshot', async () => {
+      const s = await scope();
+      await publish(s, 'task_assignments.created', { mandatory: true, ack: 60 });
+      const start = await openStream(s, s.cleaner);
+      let resumed: Awaited<ReturnType<typeof openStream>> | undefined;
+      try {
+        expect(await start.frame()).toBe('retry: 3000');
+        const initial = signalId(await start.frame());
+        const w = await work(s);
+        expect((await runNotificationCycle(dbUrl(), [s.h])).exit).toBe(0);
+        const changed = signalId(await start.frame());
+        expect(changed).not.toBe(initial);
+        start.close();
+        const parts = changed.split('.');
+        const tampered = parts[0] + '.' + (parts[1][0] === 'A' ? 'B' : 'A') + parts[1].slice(1);
+        expect((await openStream(s, s.cleaner, undefined, tampered)).response.status).toBe(400);
+        expect((await openStream(s, s.peer, undefined, changed)).response.status).toBe(400);
+        resumed = await openStream(s, s.cleaner, undefined, changed);
+        expect(await resumed.frame()).toBe('retry: 3000');
+        const resumedChange = resumed.frame();
+        expect(await Promise.race([resumedChange, delay(2_300, 'quiet')])).toBe('quiet');
+        const ids = [(await produced(s, w.event)).recipient];
+        await http('POST', notificationPath + '/read', s, s.cleaner, { ids, body: {} });
+        const read = signalId(await resumedChange);
+        await http('POST', notificationPath + '/acknowledge', s, s.cleaner, { ids, body: {} });
+        expect(signalId(await resumed.frame())).not.toBe(read);
+      } finally {
+        start.close();
+        resumed?.close();
+      }
+    });
+
+    it('P15 F and Q close revoked sessions and memberships and bound streams across hospitals', async () => {
+      const home = await scope();
+      const other = await scope();
+      await owner.query(
+        "INSERT INTO hospitalflow_iam.hospital_memberships(hospital_id,profile_id,status) VALUES($1,$2,'ACTIVE')",
+        [other.h, home.cleaner.profile],
+      );
+      await owner.query(
+        "INSERT INTO hospitalflow_iam.membership_roles(membership_id,role_id) SELECT m.id,r.id FROM hospitalflow_iam.hospital_memberships m CROSS JOIN hospitalflow_iam.roles r WHERE m.hospital_id=$1 AND m.profile_id=$2 AND r.code='CLEANER'",
+        [other.h, home.cleaner.profile],
+      );
+      const anonymous = await fetch(origin + streamPath, { headers: { 'X-Hospital-Id': home.h } });
+      expect(anonymous.status).toBe(401);
+      await anonymous.text();
+      const token = auth.token(home.cleaner.id, { iat: Math.floor(Date.now() / 1000) - 5 });
+      const first = await openStream(home, home.cleaner, token);
+      const second = await openStream(home, home.cleaner);
+      let switched: Awaited<ReturnType<typeof openStream>> | undefined;
+      try {
+        expect(await first.frame()).toBe('retry: 3000');
+        const cursor = signalId(await first.frame());
+        expect(await second.frame()).toBe('retry: 3000');
+        signalId(await second.frame());
+        const limited = await openStream(other, home.cleaner);
+        expect(limited.response.status).toBe(429);
+        expect(limited.response.headers.get('retry-after')).toBe('3');
+        expect((await http('GET', '/notifications/realtime/metrics', home, home.admin)).data).toEqual({ activeConnections: 2 });
+        auth.revoke(token);
+        expect(await first.frame()).toBeNull();
+        expect((await openStream(home, home.cleaner, token)).response.status).toBe(401);
+        expect((await openStream(other, home.cleaner, undefined, cursor)).response.status).toBe(400);
+        switched = await openStream(other, home.cleaner);
+        expect(await switched.frame()).toBe('retry: 3000');
+        signalId(await switched.frame());
+        await owner.query("UPDATE hospitalflow_iam.hospital_memberships SET status='REVOKED' WHERE id=$1", [home.cleaner.member]);
+        expect(await second.frame()).toBeNull();
+        await http('GET', '/notifications/inbox', home, home.cleaner, { status: 403 });
+        expect((await http('GET', '/notifications/realtime/metrics', other, other.admin)).data).toEqual({ activeConnections: 1 });
+      } finally {
+        first.close();
+        second.close();
+        switched?.close();
+      }
+    });
+
+    it('P15 Q closes a stream at token expiry while the first authorized projection is blocked', async () => {
+      const s = await scope();
+      await publish(s, 'task_assignments.created');
+      const w = await work(s);
+      await materialize(s.h, w.event);
+      const observer = await fixture.connect(roles.migration);
+      await owner.query('BEGIN');
+      const fetchDeadline = AbortSignal.timeout(9_000);
+      try {
+        await owner.query('SELECT id FROM hospitalflow_workflow.task_assignments WHERE id=$1 FOR UPDATE', [w.assignment]);
+        const pid = (await first<{ pid: number }>('SELECT pg_backend_pid() AS pid')).pid;
+        const token = auth.token(s.cleaner.id, { exp: Math.floor(Date.now() / 1000) + 4 });
+        const handshake = fetch(origin + streamPath, {
+          headers: { Authorization: 'Bearer ' + token, 'X-Hospital-Id': s.h },
+          signal: fetchDeadline,
+        }).then(async (response) => {
+          await response.text();
+          return { status: response.status, closed: false };
+        }, () => ({ status: null, closed: !fetchDeadline.aborted }));
+        let blocked = false;
+        for (let attempt = 0; attempt < 30 && !blocked; attempt++) {
+          const { rows: [state] } = await observer.query<{ waiting: boolean }>(
+            'SELECT EXISTS (SELECT 1 FROM pg_locks p WHERE NOT p.granted AND $1=ANY(pg_blocking_pids(p.pid))) AS waiting',
+            [pid],
+          );
+          blocked = state.waiting;
+          if (!blocked) await delay(50);
+        }
+        expect(blocked).toBe(true);
+        expect(await Promise.race([handshake, delay(5_000, 'open')])).toEqual({ status: null, closed: true });
+      } finally {
+        await owner.query('ROLLBACK');
+        await observer.end();
+      }
+    });
+
+    it('P15 E records coverage of each production Communication route and degrades after PostgreSQL stops', async () => {
+      const routes = Object.entries(document.paths)
+        .filter(([path]) => path.startsWith(prefix + '/'))
+        .flatMap(([path, methods]) => Object.keys(methods).map((method) => method.toUpperCase() + ' ' + path));
+      expect(routes).toHaveLength(25);
+      expect(covered).toEqual(new Set(routes));
+      const s = await scope();
+      expect((await fetch(origin + '/health')).status).toBe(200);
+      expect((await fetch(origin + '/health/ready')).status).toBe(200);
+      expect((await runNotificationCycle(dbUrl(), [s.h])).exit).toBe(0);
+      await fixture.stop();
+      fixtureStopped = true;
+      expect((await fetch(origin + '/health')).status).toBe(200);
+      expect((await fetch(origin + '/health/ready')).status).toBe(503);
+      expect(await runNotificationCycle(dbUrl(), [s.h])).toMatchObject({
+        exit: 1, health: { state: 'degraded', errors: 1, claims: 0 },
+      });
     });
   });
 });

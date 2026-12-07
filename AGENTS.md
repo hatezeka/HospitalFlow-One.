@@ -641,3 +641,7 @@ P14.05 autorizon API-në Pharmacy dhe një migrim shtues për projeksione të ku
 ## 70. Engineering Package P14.06 — menaxhimi i ushqyerjes i miratuar
 
 P14.06 autorizon API-në Nutrition dhe një migrim shtues të kufizuar në degën `feature/hospitalflow-one-architecture`. Provat përdorin PostgreSQL 18 të izoluar dhe identitete sintetike. Puna lokale, 41 migrimet historike, MVP-ja dhe Supabase ekzistuese mbrohen. Dorëzimi P14 dhe manifesti i propozuar dokumentohen. P15, checkpoint-i Git, eksporti dhe përdorimi klinik kërkojnë autorizime të veçanta. Pranimi lokal inxhinierik kaloi 20/20 kritere me 1,367 teste. [Kontratat dhe kriteret P14.06](docs/architecture/nutrition-management-api.md)
+
+## 71. Engineering Package P15 — Communication, njoftimet dhe Realtime të miratuara
+
+P15 autorizon API-të Communication, materializimin nga outbox-i vendas, worker-in me principalin e kufizuar dhe SSE të autentikuar në degën `feature/hospitalflow-one-architecture`, mbi checkpoint-in P14 `2141964e2aa7fe7ad7720709a3245526aa1a35c5`. Autorizimi përfshin migrimin 43 me grante të kufizuara dhe provat në PostgreSQL 18 të izoluar me identitete dhe adapter sintetik. Ruajtja e historikut, MVP-së dhe punës lokale mbetet kriter i verifikimit. Ofruesit realë, integrimi mobil, përdorimi klinik, P17 dhe publikimi përdorin autorizimet e tyre. [Kontratat P15](docs/architecture/communication-notifications-api.md) · [Worker-i](docs/architecture/notification-worker-runtime.md) · [Realtime dhe dorëzimi P16/P17](docs/architecture/realtime-integration-contracts.md)

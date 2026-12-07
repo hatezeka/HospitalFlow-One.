@@ -415,9 +415,9 @@ describe('RBAC on isolated PostgreSQL 18 with the restricted runtime', () => {
       roles: 23,
       permissions: 340,
       mappings: 778,
-      runtime: 555,
+      runtime: 557,
       sync: 5,
-      worker: 9,
+      worker: 13,
     });
     expect([
       catalog.policies.length,

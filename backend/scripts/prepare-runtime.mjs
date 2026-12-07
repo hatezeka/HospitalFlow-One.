@@ -31,7 +31,10 @@ const buildLock = readJson(join(source, 'package-lock.json'));
 delete pkg.devDependencies;
 delete pkg.overrides['@prisma/config@7.10.1'];
 delete pkg.overrides['@nestjs/mau'];
-pkg.scripts = { 'start:prod': pkg.scripts['start:prod'] };
+pkg.scripts = {
+  'start:prod': pkg.scripts['start:prod'],
+  'start:notifications': pkg.scripts['start:notifications'],
+};
 
 mkdirSync(output);
 writeFileSync(

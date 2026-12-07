@@ -1449,7 +1449,7 @@ describe('Nutrition services in isolated PostgreSQL 18', () => {
       checksum:
         '856046922fc9a497f6bf3589c2bb5ac12711fbe5350f4f90576c0b3a8600d777',
     });
-    expect(deployed).toHaveLength(42);
+    expect(deployed).toHaveLength(43);
     expect(deployed.slice(0, 15)).toEqual(staged);
     expect(deployed[15]?.migration_name).toBe(nutritionMigration);
     expect(deployed[16]?.migration_name).toBe(communicationMigration);

@@ -41,7 +41,7 @@ type Parameter =
   | Reference
   | {
       name: string;
-      in: 'path' | 'query';
+      in: 'path' | 'query' | 'header';
       required: boolean;
       schema: unknown;
     };
@@ -137,6 +137,15 @@ function requestContracts(
   }
   if (doc.idempotencyKey) {
     parameters.push(component('parameters', 'IdempotencyKey'));
+  }
+
+  if (doc.lastEventId) {
+    parameters.push({
+      name: 'Last-Event-ID',
+      in: 'header',
+      required: false,
+      schema: { type: 'string', minLength: 1, maxLength: 300 },
+    });
   }
 
   const result: RequestDocumentation = { parameters };

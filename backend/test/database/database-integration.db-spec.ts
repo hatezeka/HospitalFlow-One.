@@ -331,7 +331,7 @@ describe('P02.12 database integration on isolated PostgreSQL 18', () => {
     });
     const deployed = await history();
     expect(deployed.slice(0, 17)).toEqual(previous);
-    expect(deployed).toHaveLength(42);
+    expect(deployed).toHaveLength(43);
     expect(deployed[17].migration_name).toBe(integrationMigration);
     expect(deployed[18].migration_name).toBe(identityLifecycleMigration);
     expect(deployed[19].migration_name).toBe(ownHospitalMembershipMigration);
@@ -630,9 +630,9 @@ describe('P02.12 database integration on isolated PostgreSQL 18', () => {
       roles: 23,
       permissions: 340,
       mappings: 778,
-      runtime: 555,
+      runtime: 557,
       sync: 5,
-      worker: 9,
+      worker: 13,
     });
     expect(actual.violations).toEqual({
       unprotectedTables: [],
@@ -660,12 +660,16 @@ describe('P02.12 database integration on isolated PostgreSQL 18', () => {
       'begin_submission',
       'claim_jobs',
       'confirm_provider_receipt',
+      'due_escalations',
       'escalate_due',
       'materialize_event',
+      'pending_endpoint_verifications',
       'pending_event_handoffs',
       'record_outcome',
+      'reject_invalid_endpoint',
       'renew_lease',
       'verify_endpoint',
+      'worker_queue_metrics',
     ]);
     const publicObjects = await owner.query(
       "SELECT to_regnamespace('auth') AS auth,to_regclass('public.kerkesat_pastrimit') AS legacy",

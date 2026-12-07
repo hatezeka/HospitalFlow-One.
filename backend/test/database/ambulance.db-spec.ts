@@ -38,6 +38,7 @@ import {
   radiologyManagementMigration,
   pharmacyManagementMigration,
   nutritionManagementMigration,
+  communicationNotificationsMigration,
   nursingContractsMigration,
   appointmentMigration,
   roles,
@@ -599,6 +600,7 @@ describe('Ambulance foundation on isolated PostgreSQL 18', () => {
       radiologyManagementMigration,
       pharmacyManagementMigration,
       nutritionManagementMigration,
+      communicationNotificationsMigration,
     ]);
     expect(await history()).toEqual(migrated);
     expect(beforeRecords).toHaveLength(1);

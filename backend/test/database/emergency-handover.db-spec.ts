@@ -669,7 +669,7 @@ describe('P13.02 receiving handover through synthetic HTTPS and PostgreSQL 18', 
       checksum:
         'a8abb58077bf9fd4d016308ac1a38d7af49476969d3a7366dd98220cd9906402',
     });
-    expect(applied).toHaveLength(42);
+    expect(applied).toHaveLength(43);
     expect(applied.slice(0, 32)).toEqual(previous);
     expect(applied[32].migration_name).toBe(emergencyHandoverMigration);
     for (const row of applied) {

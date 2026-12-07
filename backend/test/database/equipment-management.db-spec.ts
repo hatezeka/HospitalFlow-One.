@@ -329,7 +329,7 @@ describe('P14.02 equipment and maintenance through restricted PostgreSQL and HTT
         '5a01345db97ed40e00c81c127316a7404a4f2e2057d8dcee4a80bd669954317f',
     });
     const history = await migrationHistory(owner);
-    expect(history).toHaveLength(42);
+    expect(history).toHaveLength(43);
     expect(history.slice(0, 36)).toEqual(previous);
     expect(history[36]?.migration_name).toBe(
       equipmentManagementContractsMigration,

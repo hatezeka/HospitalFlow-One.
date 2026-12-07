@@ -107,7 +107,7 @@ describe('Appointment Management HTTP authorization and DTO contracts', () => {
       path.startsWith(appointmentsPath + '/'),
     );
     expect(routes).toHaveLength(26);
-    expect(app.routes).toHaveLength(517);
+    expect(app.routes).toHaveLength(542);
     for (const { path, method, boundary, requirements } of routes) {
       const route =
         document.paths[path.replace(/:([A-Za-z]\w*)/g, '{$1}')][

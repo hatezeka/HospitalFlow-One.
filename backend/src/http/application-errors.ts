@@ -124,6 +124,8 @@ export const applicationErrors = {
     'Çelësi i riprovimit është lidhur me një kërkesë tjetër.',
   ],
   BUSINESS_STATE_CONFLICT: [409, 'Gjendja aktuale nuk e lejon operacionin.'],
+  REALTIME_CAPACITY_REACHED: [429, 'Kufiri i lidhjeve Realtime u arrit.'],
+  REALTIME_UNAVAILABLE: [503, 'Sherbimi Realtime nuk eshte i disponueshem.'],
   DATABASE_UNAVAILABLE: [
     503,
     'Databaza nuk është e disponueshme për momentin.',

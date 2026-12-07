@@ -39,6 +39,7 @@ import {
   radiologyManagementMigration,
   pharmacyManagementMigration,
   nutritionManagementMigration,
+  communicationNotificationsMigration,
   nursingContractsMigration,
   coordinationMigration,
   roles,
@@ -636,6 +637,7 @@ describe('Appointment scheduling in isolated PostgreSQL 18', () => {
       radiologyManagementMigration,
       pharmacyManagementMigration,
       nutritionManagementMigration,
+      communicationNotificationsMigration,
     ]);
     expect(oldRecords).toHaveLength(1);
     expect(await baseline()).toEqual(oldRecords);
