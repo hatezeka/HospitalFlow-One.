@@ -58,12 +58,31 @@ const headersOf = (r: Recorded) => r.init.headers as Record<string, string>;
 const anyBody = (_: unknown): _ is never => true;
 
 describe('generated contract', () => {
-  it('exposes exactly the 218 published operations of the pinned OpenAPI document (P11 bae1b57, verified package)', () => {
-    expect(OPERATION_COUNT).toBe(218);
-    expect(Object.keys(OPERATIONS)).toHaveLength(218);
-    expect(API_CONTRACT_SHA256).toBe('781db9914ce426e87e3e3c1ed04abc622ca647f98697d53579ba62f0653a85a5');
+  // P16.06.01: the verified INT-01 package (ea0aa30c) supersedes and extends
+  // P11 (bae1b57). Same test identity, stronger assertions: P11's 218
+  // operations are a strict subset (0 removed) and the one intentional
+  // authorization correction (SD-P16.06-01) is pinned.
+  it('exposes exactly the 313 published operations of the pinned OpenAPI document (INT-01 ea0aa30c, verified package)', () => {
+    expect(OPERATION_COUNT).toBe(313);
+    expect(Object.keys(OPERATIONS)).toHaveLength(313);
+    expect(API_CONTRACT_SHA256).toBe('6fdc76ba535817fff09002f4725da981d4d9f3febbf95fe5367a797de82e8805');
     expect(OPERATIONS.getOwnIdentity).toMatchObject({ method: 'GET', path: '/auth/me', hospitalContext: false });
     expect(OPERATIONS.listOwnEffectivePermissions).toMatchObject({ path: '/hospitals/permissions', hospitalContext: true });
+    expect(OPERATIONS.getHospitalContextMetadata).toMatchObject({
+      method: 'GET',
+      path: '/hospitals/context/metadata',
+      hospitalContext: true,
+      authorization: { boundary: 'hospital-context', requirements: [] },
+    });
+    expect(OPERATIONS.listOwnCleaningSupervisorDepartments.authorization.requirements).toEqual([
+      { mode: 'ALL', codes: ['cleaning.schedule.manage'] },
+    ]);
+    expect(OPERATIONS.changeCleaningPriority.authorization.requirements).toEqual([
+      {
+        mode: 'ALL',
+        codes: ['cleaning.priority.manage', 'workflow.request.priority.manage', 'workflow.task.priority.manage'],
+      },
+    ]);
   });
 
   it('marks every mutation that requires Idempotency-Key as a non-GET operation', () => {

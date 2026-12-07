@@ -3,34 +3,35 @@
   "note": "Verified backend contract inputs for mobile generation. Written by scripts/import-contract-package.mjs; verified by scripts/contract-source.mjs on every run. Do not edit.",
   "source": {
     "repository": "hatezeka/HospitalFlow-One.",
-    "commit": "bae1b57412fbb35da5850972f1ff562ad0b38879",
-    "parentCommit": "974448236df38211f291b32618c1d18f4d2878e2",
+    "commit": "ea0aa30c6617146b0147b90ad844130cd399ea6e",
+    "parentCommit": "c55a95b3afc0c4579aa1a655d743c0b6d9aba867",
     "branch": "feature/hospitalflow-one-architecture",
     "publication": "PENDING_NETWORK"
   },
   "package": {
-    "archiveSha256": "d061914be05e0007fd4dc87a4e59932554c3ebf320d68cb6940c3b0dc9b4e63a",
-    "manifestSha256": "c86701f056ebcfa6b9050a8e617b646bbd69fa78b66d387f285e057322c82c5b",
-    "checksums": 19
+    "archiveSha256": "84e52a91be31a0dabace246adbbcccd5eb9ff2dda908693d4dcbcd7fc5b3374a",
+    "manifestSha256": "cc5525058425f68b7877e79329e9930527362b5480964f312fc9a39d6052079b",
+    "checksums": 25
   },
   "inventory": {
     "openApiVersion": "3.1.2",
-    "httpOperations": 218,
-    "openApiPaths": 190,
+    "httpOperations": 313,
+    "openApiPaths": 273,
     "permissionCodes": 340,
-    "frontendApiErrorCodes": 46,
     "iamRoles": 23,
-    "historicalMigrations": 30,
-    "passingBackendTests": 1217,
-    "openApiExampleFields": 0,
-    "regressionEvidence": "docs/architecture/ambulance-backend-acceptance.md"
+    "rolePermissionMappings": 778,
+    "domainTables": 249,
+    "runtimeFunctions": 519,
+    "historicalMigrations": 36,
+    "passingBackendTests": 1318,
+    "regressionEvidence": "docs/architecture/shared-contract-integration-int-01.md"
   },
   "inputs": {
     "openApi": {
       "path": "docs/architecture/openapi.json",
-      "sha256": "781db9914ce426e87e3e3c1ed04abc622ca647f98697d53579ba62f0653a85a5",
-      "bytes": 3938111,
-      "gitBlob": "788bda1a127a5a9e64b06d63549c878dfb6cfb5f"
+      "sha256": "6fdc76ba535817fff09002f4725da981d4d9f3febbf95fe5367a797de82e8805",
+      "bytes": 5691666,
+      "gitBlob": "20ba8e84e291f26f13163376d074a38eca7fb19c"
     },
     "permissions": {
       "path": "backend/src/modules/authorization/permission-codes.generated.ts",
