@@ -171,7 +171,9 @@ describe('identity, hospital selection and workspaces', () => {
     expect(screen.getByTestId('workspace-careRecords')).toBeTruthy();
     expect(screen.queryByTestId('workspace-workflow')).toBeNull();
     expect(screen.queryByTestId('workspace-patient')).toBeNull();
-    expect(screen.getByTestId('deferred-cleaning')).toBeTruthy();
+    // P16.06: Cleaning is an implemented workspace now (it was listed as deferred before).
+    expect(screen.getByTestId('workspace-cleaning')).toBeTruthy();
+    expect(screen.queryByTestId('deferred-cleaning')).toBeNull();
     expect(screen.getByText('Synthetic User')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('workspace-careRecords'));

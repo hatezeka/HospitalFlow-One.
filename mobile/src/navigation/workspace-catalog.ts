@@ -93,6 +93,15 @@ export const WORKSPACES: readonly WorkspaceDescriptor[] = [
     operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/appointments`)),
   },
   {
+    id: 'cleaning',
+    titleKey: 'workspace.cleaning.title',
+    descriptionKey: 'workspace.cleaning.description',
+    icon: 'check',
+    audience: 'shared',
+    plannedPackage: 'P16.06',
+    operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/cleaning`)),
+  },
+  {
     id: 'careRecords',
     titleKey: 'workspace.careRecords.title',
     descriptionKey: 'workspace.careRecords.description',
@@ -127,7 +136,6 @@ export const WORKSPACE_IDS = WORKSPACES.map((w) => w.id);
  */
 export type DeferredContractArea = { readonly feature: FeatureDescriptor['id']; readonly operations: readonly OperationId[] };
 export const DEFERRED_CONTRACT_AREAS: readonly DeferredContractArea[] = [
-  { feature: 'cleaning', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/cleaning`)) },
   { feature: 'ambulance', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/ambulances`)) },
   { feature: 'emergencyDispatch', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/emergency-dispatch`)) },
   { feature: 'emergencyTeam', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/emergency-team`)) },
@@ -204,7 +212,7 @@ export function visibleWorkspaces(permissions: EffectivePermissions | null): Wor
 }
 
 /** Registry entries now covered by a contract-backed workspace. */
-const COVERED_FEATURES = new Set<FeatureDescriptor['id']>(['patient', 'nurse', 'doctor', 'appointments']);
+const COVERED_FEATURES = new Set<FeatureDescriptor['id']>(['patient', 'nurse', 'doctor', 'appointments', 'cleaning']);
 
 /**
  * Areas without an implemented workspace (no published operations, or a

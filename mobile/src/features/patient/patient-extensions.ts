@@ -32,6 +32,7 @@ export const PATIENT_EXTENSION_POINTS: readonly PatientExtensionPoint[] = [
     titleKey: 'feature.cleaning',
     plannedPackage: 'P16.06',
     requirement: { any: ['cleaning.request.create.self', 'cleaning.request.read.self'] },
+    workspace: 'cleaning',
   },
   {
     id: 'nutrition',

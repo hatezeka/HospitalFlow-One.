@@ -48,6 +48,7 @@ export function isResumablePath(path: string): boolean {
     // Appointment and Cleaning workspaces (P16.06): fixed screens only. Detail
     // screens need a perspective / department parameter and query strings are
     // never remembered, so they are not resumed.
-    /^\/appointments(\/(book|mine|doctor|reception|calendars))?$/.test(path)
+    /^\/appointments(\/(book|mine|doctor|reception|calendars))?$/.test(path) ||
+    /^\/cleaning(\/(request|inspections|schedules|checklists))?$/.test(path)
   );
 }

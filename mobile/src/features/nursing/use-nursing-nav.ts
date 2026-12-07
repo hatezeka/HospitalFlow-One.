@@ -20,6 +20,7 @@ export function useNursingNav(): NursingNav {
       patient: (patientId: string, recordCode: string) => router.push({ pathname: '/nursing/patients/[patientId]', params: { patientId, recordCode } }),
       review: (reviewId: string) => router.push({ pathname: '/nursing/reviews/[reviewId]', params: { reviewId } }),
       history: () => router.push('/nursing/history'),
+      cleaningRequest: (encounterId: string) => router.push({ pathname: '/cleaning/request', params: { encounterId } }),
     }),
     [router],
   );

@@ -25,6 +25,8 @@ export type NursingNav = {
   readonly patient: (patientId: string, recordCode: string) => void;
   readonly review: (reviewId: string) => void;
   readonly history: () => void;
+  /** P16.06: nurse-assisted cleaning request for an encounter (Cleaning workspace). */
+  readonly cleaningRequest?: (encounterId: string) => void;
 };
 
 export function useNursingAccess() {

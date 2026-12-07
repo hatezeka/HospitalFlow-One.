@@ -12,6 +12,8 @@ import { SecondaryButton } from '@/design-system/components/Button';
 import { CollectionList, FilterChips, ListRow } from '@/design-system/components/collections/Collections';
 import { EmptyState } from '@/design-system/components/StateViews';
 import { useI18n } from '@/localization/LocalizationProvider';
+import { canPresentOperation } from '@/navigation/operation-access';
+import { useReady } from '@/navigation/screens/WorkspaceScreens';
 import { isBackendUuid } from '@/services/api/contracts';
 import { useCursorPagination } from '@/services/pagination/use-cursor-pagination';
 
@@ -90,7 +92,7 @@ export function NursingPatientEncountersScreen({ nav, patientId, recordCode }: {
       subtitle={code ? t('nursing.patient.record', { code }) : undefined}
       testID="screen-nursing-encounters">
       {isBackendUuid(patientId) ? (
-        <EncounterList patientId={patientId} />
+        <EncounterList patientId={patientId} onRequestCleaning={nav.cleaningRequest} />
       ) : (
         <EmptyState title={t('nursing.notFound.title')} body={t('nursing.notFound.body')} testID="nursing-encounters-invalid" />
       )}
@@ -99,8 +101,10 @@ export function NursingPatientEncountersScreen({ nav, patientId, recordCode }: {
   );
 }
 
-function EncounterList({ patientId }: { readonly patientId: string }) {
+function EncounterList({ patientId, onRequestCleaning }: { readonly patientId: string; readonly onRequestCleaning?: (encounterId: string) => void }) {
   const { t } = useI18n();
+  // P16.06: an ACTIVE encounter offers the nurse-assisted cleaning request (only `encounterId` is sent).
+  const cleaning = canPresentOperation(useReady()?.permissions ?? null, 'createNurseAssistedCleaningRequest') && onRequestCleaning ? onRequestCleaning : null;
   const api = useNursingApi();
   const time = useInstantText();
   const failureText = useFailureText();
@@ -128,6 +132,8 @@ function EncounterList({ patientId }: { readonly patientId: string }) {
             subtitle={t('nursing.encounter.rowSubtitle', { time: time(e.openedAt), ref: shortRef(e.encounterId) })}
             status={encounterStatus(t, e.status)}
             icon="bed"
+            onPress={cleaning && e.status === 'ACTIVE' ? () => cleaning(e.encounterId) : undefined}
+            accessibilityHint={cleaning && e.status === 'ACTIVE' ? t('ops.cleaning.assisted.hint') : undefined}
             testID={`nursing-encounter-${e.encounterId}`}
           />
         )}
