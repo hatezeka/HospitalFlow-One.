@@ -45,6 +45,7 @@ import {
   SectionHeader,
   useHospitalTimeText,
   useHospitalZone,
+  useMinuteClock,
   useOpsReady,
   usePageFailureText,
   ZoneMismatchNotice,
@@ -365,6 +366,7 @@ function AppointmentDetail({ nav, appointmentId, perspective, departmentId }: { 
   const time = useHospitalTimeText();
   const zone = useHospitalZone();
   const { permissions } = useOpsReady();
+  const now = useMinuteClock();
   const view = useApiResource(`booking|${appointmentId}|${perspective}|${departmentId ?? '-'}`, () => api.booking(appointmentId, perspective, departmentId));
   const [historyToken, setHistoryToken] = useState(0);
   return (
@@ -373,7 +375,7 @@ function AppointmentDetail({ nav, appointmentId, perspective, departmentId }: { 
       testID="appointment-detail"
       notFound={<NotificationBanner tone="info" title={t('ops.notFound.title')} message={t('ops.appointment.notFound')} testID="appointment-detail-not-found" />}>
       {(b) => {
-        const commands = offeredCommands(permissions, perspective, b, Date.now());
+        const commands = offeredCommands(permissions, perspective, b, now);
         const refresh = () => {
           view.reload();
           setHistoryToken((x) => x + 1);

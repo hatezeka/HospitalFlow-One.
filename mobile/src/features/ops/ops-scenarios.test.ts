@@ -8,6 +8,7 @@
  * lifecycles. Distinct synthetic actors; no real backend, no PostgreSQL, no
  * real concurrency or transactional guarantee is claimed.
  */
+import { parseEffectivePermissions } from '@/access/permissions';
 import type { LocalDate, LocalTime } from '@/design-system/components/forms/date-time-values';
 import type { ApiClient, ApiResult } from '@/services/api/client/api-client';
 import { collectAllPages } from '@/services/pagination/collect-pages';
@@ -20,7 +21,6 @@ import { createAppointmentApi, type AppointmentAction } from '../appointments/ap
 import { createCleaningApi, type CleaningAction } from '../cleaning/cleaning-api';
 import { canChangeCleaningPriority } from './ops-access';
 import { hospitalDayWindow, resolveHospitalLocal, resolveMoment } from './hospital-time';
-import { parseEffectivePermissions } from '@/access/permissions';
 
 const D = (s: string) => s as LocalDate;
 const T = (s: string) => s as LocalTime;

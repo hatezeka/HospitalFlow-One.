@@ -80,3 +80,9 @@ Notes taken from the contract:
 ## Test identity affected by the synchronization
 
 `src/services/api/client/api-client.test.ts` › *exposes exactly the … published operations of the pinned OpenAPI document*. The test keeps the same identity and gets **stronger** assertions: 313 operations and the INT-01 hash, plus the shape of the two new operations and the three-permission priority requirement. P11's 218/`781db991…` pin cannot hold after an authorized contract upgrade.
+
+## Generator correction (checkpoint B, `eb5a570e`)
+
+INT-01 is the first snapshot whose schemas contain `oneOf` arrays of object literals. `scripts/generate-api-client.mjs › wrap()` emitted `readonly {…}|{…}[]`, which is TS1354, and did not parenthesize `&` and `|` combinations. The new helper `isSingleObjectLiteral`, together with the rule `/^Schema_\w+$/`, now parenthesizes every union before `[]` or an intersection is applied.
+
+The client was regenerated: 313 operations, the same OpenAPI hash, byte-identical across two runs, and `api:check` exit 0. The inventory and the `x-authorization` metadata are unchanged; only the TypeScript type spelling changed. The generated-file SHA-256 in the table above is the checkpoint A value. After the fix, `src/services/api/generated/openapi.generated.ts` has SHA-256 `a7bb0eb657766e404ed58b402afd2a348f36048295c5401e5423b566ba58daa0`, which is the current pinned output, verified by `api:check`.

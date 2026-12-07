@@ -9,7 +9,7 @@
  * (src/test-utils/ops-backend.ts). Synthetic evidence only; not a real
  * backend, not a physical device.
  */
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, renderRouter, screen } from 'expo-router/testing-library';
 
 import { AppProviders } from '@/app-shell/AppProviders';
 import { ToastProvider } from '@/design-system/components/feedback/Toast';

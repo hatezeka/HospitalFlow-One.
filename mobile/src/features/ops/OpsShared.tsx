@@ -4,7 +4,7 @@
  * shared professional `CommandRunner`: no new visual system, no second
  * authorization or workflow engine.
  */
-import { useCallback, type ReactNode } from 'react';
+import { useCallback, useSyncExternalStore, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { AppText } from '@/design-system/components/AppText';
@@ -118,6 +118,23 @@ export function usePageFailureText() {
 }
 
 // ---------------------------------------------------------------- hospital time (MOB-OPS-04)
+
+const MINUTE = 60_000;
+const subscribeMinute = (onChange: () => void) => {
+  const timer = setInterval(onChange, MINUTE);
+  return () => clearInterval(timer);
+};
+const minuteSnapshot = () => Math.floor(Date.now() / MINUTE) * MINUTE;
+
+/**
+ * The current instant, rounded down to the minute, as an external store:
+ * render stays pure and the value updates once a minute. Used only for
+ * presentation hints (e.g. whether a booked interval has ended); the server
+ * decides every time-dependent rule.
+ */
+export function useMinuteClock(): number {
+  return useSyncExternalStore(subscribeMinute, minuteSnapshot, minuteSnapshot);
+}
 
 /** The authoritative hospital zone of the current context (INT-01). Never the device zone. */
 export function useHospitalZone(): HospitalTimezone {

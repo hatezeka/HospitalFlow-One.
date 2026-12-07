@@ -21,7 +21,7 @@ import { useCursorPagination } from '@/services/pagination/use-cursor-pagination
 
 import { addLocalDays, hospitalDayWindow, hospitalToday } from '../../ops/hospital-time';
 import type { AppointmentPerspective } from '../../ops/ops-access';
-import { useHospitalTimeText, usePageFailureText } from '../../ops/OpsShared';
+import { useHospitalTimeText, useMinuteClock, usePageFailureText } from '../../ops/OpsShared';
 import { shortRef } from '../../patient/patient-presentation';
 import { bookingFilterKey, useAppointmentApi, type BookingFilter } from '../appointment-api';
 import type { AppointmentBooking, AppointmentDepartment, AppointmentDoctor, AppointmentType, AvailabilitySlot, BookingStatus, BookingWindow } from '../appointment-contracts';
@@ -168,8 +168,9 @@ export function SlotPicker({
   const api = useAppointmentApi();
   const time = useHospitalTimeText();
   const failureText = usePageFailureText();
-  const [date, setDate] = useState<LocalDate>(() => hospitalToday(zone));
-  const today = hospitalToday(zone);
+  const now = useMinuteClock();
+  const today = hospitalToday(zone, now);
+  const [date, setDate] = useState<LocalDate>(today);
   const day = hospitalDayWindow(date, zone);
   const slots = useCursorPagination<AvailabilitySlot>({
     fetchPage: api.availabilityPage({ providerId, appointmentTypeId, from: day.from, until: day.until }),
