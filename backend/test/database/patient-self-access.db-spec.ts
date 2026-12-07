@@ -347,6 +347,10 @@ describe('Patient self-access and professional context on isolated PostgreSQL 18
       /\n  endedTransportDestinations +TransportDestinationReservation\[\][^\n]*\n/,
       /\n  destinationReservations +TransportDestinationReservation\[\][^\n]*\n/,
       /\n  @@unique\(\[hospitalId, requestId, revision, destinationRoomId, destinationBedId\], map: "transport_reservation_plan_bed_key"\)/,
+      /\n  acknowledgementRequired +Boolean\?[^\n]*\n/,
+      /\n  acknowledgementPolicyNumber +Int\?[^\n]*\n/,
+      /\n  acknowledgementPolicyOrigin +LaboratoryResultRelease\?[^\n]*\n/,
+      /\n  inheritedAcknowledgementPolicies +LaboratoryResultRelease\[\][^\n]*\n/,
     ];
     for (const addition of subsequentAdditions) expect(currentSchema).toMatch(addition);
     await writeFile(

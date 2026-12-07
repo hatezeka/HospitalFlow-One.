@@ -118,6 +118,18 @@ export const transportDestinationReservationsMigration =
   '20261206170000_integrate_exclusive_transport_destination_reservations';
 export const sharedContextContractsMigration =
   '20261206180000_integrate_shared_hospital_and_cleaning_context_contracts';
+export const nutritionManagementMigration =
+  '20261208010000_integrate_nutrition_management_contracts';
+export const pharmacyManagementMigration =
+  '20261207230000_integrate_pharmacy_management_contracts';
+export const radiologyManagementMigration =
+  '20261207200000_integrate_radiology_management_contracts';
+export const laboratoryAcknowledgementMigration =
+  '20261207160000_enforce_laboratory_effective_result_acknowledgement';
+export const laboratoryManagementContractsMigration =
+  '20261207130000_integrate_laboratory_management_contracts';
+export const equipmentManagementContractsMigration =
+  '20261207100000_integrate_equipment_maintenance_management_contracts';
 const testDatabases = [
   databaseName,
   'hospitalflow_p0202_test',
@@ -156,6 +168,7 @@ const testDatabases = [
   'hospitalflow_p1401_transport_test',
   'hospitalflow_p140101_destination_test',
   'hospitalflow_int01_contracts_test',
+  'hospitalflow_p1402_equipment_test',
 ] as const;
 
 export async function startPostgres(
@@ -344,7 +357,13 @@ export async function startPostgres(
         | 'emergency-team'
         | 'emergency-handover'
         | 'internal-transport-contracts'
-        | 'transport-destination-reservations',
+        | 'transport-destination-reservations'
+        | 'shared-context-contracts'
+        | 'equipment-management-contracts'
+        | 'laboratory-management-contracts'
+        | 'laboratory-acknowledgement'
+        | 'radiology-management'
+        | 'pharmacy-management',
     ) {
       const migrations = join(root, through + '-migrations');
       await mkdir(migrations);
@@ -402,6 +421,7 @@ export async function startPostgres(
         emergencyHandoverMigration,
         internalTransportContractsMigration,
       ];
+      const laboratoryManagement = [...internalTransport, transportDestinationReservationsMigration, sharedContextContractsMigration, equipmentManagementContractsMigration, laboratoryManagementContractsMigration];
       const migrationsByStage = {
         ...stages,
         care,
@@ -451,6 +471,12 @@ export async function startPostgres(
         'emergency-handover': [...patientInformation, nursingContractsMigration, doctorContractsMigration, appointmentManagementMigration, cleaningManagementMigration, ambulanceManagementMigration, ambulanceTransportMigration, emergencyDispatchMigration, emergencyTeamMigration, emergencyHandoverMigration],
         'internal-transport-contracts': internalTransport,
         'transport-destination-reservations': [...internalTransport, transportDestinationReservationsMigration],
+        'shared-context-contracts': [...internalTransport, transportDestinationReservationsMigration, sharedContextContractsMigration],
+        'equipment-management-contracts': [...internalTransport, transportDestinationReservationsMigration, sharedContextContractsMigration, equipmentManagementContractsMigration],
+        'laboratory-management-contracts': laboratoryManagement,
+        'laboratory-acknowledgement': [...laboratoryManagement, laboratoryAcknowledgementMigration],
+        'radiology-management': [...laboratoryManagement, laboratoryAcknowledgementMigration, radiologyManagementMigration],
+        'pharmacy-management': [...laboratoryManagement, laboratoryAcknowledgementMigration, radiologyManagementMigration, pharmacyManagementMigration],
       };
       const history = migrationsByStage[through];
       for (const migration of history) {

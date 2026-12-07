@@ -350,3 +350,26 @@ P14.01 mbulon kërkesat, planet, caktimet, marrjen, lëvizjen, dorëzimin dhe kt
 ## INT-01 — Integrimi i kontratave për frontend-in
 
 INT-01 shton qasjen e autorizuar te emri dhe zona IANA e spitalit dhe te departamentet e mbikëqyrësit të pastrimit. Kontrata e prioritetit përfshin tri lejet efektive që kontrollon PostgreSQL. Kërkimi i vizitave, siguria e rezervimit të shtratit të P14.01.01 dhe faqosja me kursor ripërdorin kontratat ekzistuese. [Integrimi dhe provat INT-01](shared-contract-integration-int-01.md)
+
+
+## P14.02 — API-ja e pajisjeve dhe mirëmbajtjes
+
+Moduli lexon regjistrin kanonik dhe zbaton rezervimet, kufizimet, riparimin, verifikimin e pavarur dhe rikthimin në shërbim përmes rutinave PostgreSQL. Pajisja ruan identitetin kur përdoret nga Transport dhe domenet e tjera. Orari parandalues gjeneron shfaqje me kërkesë të autorizuar dhe me datën lokale të spitalit. [Arkitektura, kontratat dhe dorëzimi Laboratory](equipment-maintenance-management-api.md)
+
+
+## P14.03 — API-ja laboratorike
+
+`LaboratoryManagementModule` përdor kontratat autoritative për porositë, kujdestarinë, rezervimin e pajisjeve dhe versionet e rezultateve. Rrugët ndodhen nën `/api/v1/hospitals/laboratory`. [Inventari dhe gjurmueshmëria](laboratory-management-api.md)
+
+
+## P14.04 — API-ja e menaxhimit radiologjik
+
+API-ja Radiology përdor katalogun dhe porositë native, orarin me zonën e spitalit, identitetin kanonik Equipment dhe kontratat Transport dhe Care. Ekzaminimi, kthimi, raporti, verifikimi dhe konfirmimi mbajnë evidencë të veçantë. Migrimi 40 shton projeksione të kufizuara dhe ruan kushtet ekzistuese të mbylljes. Pranimi lokal inxhinierik kaloi 20/20 kritere me 1,351 teste. [Kriteret dhe provat](radiology-management-api.md)
+
+## P14.05 — API-ja e menaxhimit të farmacisë
+
+Pharmacy përdor katalogun, sasitë decimale, rezervimin FEFO dhe ledger-in vendas. Përgatitja, verifikimi i pavarur, lëshimi, pranimi dhe kthimi regjistrohen me aktorë dhe evidencë të veçantë. Pranimi lokal inxhinierik kaloi 20/20 kritere me 1,359 teste. [Kontratat dhe kriteret](pharmacy-management-api.md)
+
+## P14.06 — API-ja e menaxhimit të ushqyerjes
+
+Nutrition përdor dietën e autorizuar, sensibilitetet, revizionet e menysë dhe kapacitetin vendas. Përgatitja, verifikimi, lëshimi, dorëzimi dhe pranimi regjistrohen veçmas. Pranimi lokal inxhinierik kaloi 20/20 kritere me 1,367 teste. [Kontratat P14.06](nutrition-management-api.md) · [Dorëzimi i konsoliduar P14](p14-hospital-services-handoff.md)

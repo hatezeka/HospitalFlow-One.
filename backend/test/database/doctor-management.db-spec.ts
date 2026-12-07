@@ -349,7 +349,7 @@ describe('Doctor Management against isolated PostgreSQL 18', () => {
     expect(previous).toHaveLength(25);
     expect(previous.at(-1)?.migration_name).toBe(nursingContractsMigration);
     expect(deployed.slice(0, 25)).toEqual(previous);
-    expect(deployed).toHaveLength(36);
+    expect(deployed).toHaveLength(42);
     expect(deployed[25]?.migration_name).toBe(doctorContractsMigration);
     expect(deployed[26]?.migration_name).toBe(appointmentManagementMigration);
     expect(deployed[27]?.migration_name).toBe(cleaningManagementMigration);

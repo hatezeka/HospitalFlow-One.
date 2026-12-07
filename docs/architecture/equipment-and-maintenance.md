@@ -515,3 +515,8 @@ përdorimit radiologjik regjistron `equipment.radiology.attention_required`
 dhe e mban rezervimin ndërsa përgjegjësia është e pazgjidhur.
 
 [Kontratat, matrica e përputhshmërisë dhe provat P02.10.05](radiology-coordination.md).
+
+
+## Integrimi P14.02 në backend
+
+P14.02 lidh kontratat e mësipërme me endpoint-e të autorizuara, projeksione të kufizuara dhe kursore të nënshkruara. Gjurmueshmëria MT dhe kriteret teknike EQ-MNT dokumentohen në kontratën e API-së. [Kontratat P14.02](equipment-maintenance-management-api.md)

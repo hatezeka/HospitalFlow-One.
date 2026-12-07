@@ -73,6 +73,13 @@ const signatures = {
   plan_maintenance_slot: 'uuid,uuid,text,text,integer,uuid',
   change_maintenance_slot: 'uuid,uuid,uuid,text,integer,uuid',
   read_reservation_schedule: 'uuid,uuid,integer',
+  read_management_assets: 'uuid,uuid,hospitalflow_equipment.category_code,uuid,boolean,uuid,integer',
+  read_management_reservations: 'uuid,uuid,timestamptz,uuid,integer',
+  read_management_asset_history: 'uuid,uuid,text,timestamptz,uuid,integer',
+  read_management_work: 'uuid,uuid,uuid,uuid,timestamptz,uuid,integer',
+  read_management_work_history: 'uuid,uuid,text,timestamptz,uuid,integer',
+  read_management_preventive: 'uuid,uuid,uuid,text,timestamptz,uuid,integer',
+  read_management_workers: 'uuid,uuid,uuid,integer',
 } as const;
 const transportSignatures = {
   configure_mode: 'uuid,hospitalflow_transport.mode_code,boolean,integer,uuid',

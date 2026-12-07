@@ -1,0 +1,624 @@
+{
+  "format": 1,
+  "status": "PROPOSED_REQUIRES_SEPARATE_AUTHORIZATION",
+  "branch": "feature/hospitalflow-one-architecture",
+  "baseCommit": "ea0aa30c6617146b0147b90ad844130cd399ea6e",
+  "gitCheckpoint": {
+    "includes": [
+      {
+        "path": "AGENTS.md",
+        "bytes": 46301,
+        "sha256": "14762bbfbf4740daffaed7a9a977417f6fc93d37dce104de44d29fe9ea55387f"
+      },
+      {
+        "path": "backend/prisma/migrations/20261207100000_integrate_equipment_maintenance_management_contracts/migration.sql",
+        "bytes": 25443,
+        "sha256": "323dda28e4d9c16a816f1cb5148c25c8867d4067cc8679684015800cba004e57"
+      },
+      {
+        "path": "backend/prisma/migrations/20261207130000_integrate_laboratory_management_contracts/migration.sql",
+        "bytes": 17274,
+        "sha256": "e4cc90ca1799d5c0cdcb212fead5921a58e3310ec50d5c148d0a33b6b16369d0"
+      },
+      {
+        "path": "backend/prisma/migrations/20261207160000_enforce_laboratory_effective_result_acknowledgement/migration.sql",
+        "bytes": 13823,
+        "sha256": "c59a266540c430beb03a79630253beeb50280e0640d97413d8e34357a31e90c0"
+      },
+      {
+        "path": "backend/prisma/migrations/20261207200000_integrate_radiology_management_contracts/migration.sql",
+        "bytes": 21210,
+        "sha256": "8276faa35ffd7958b1e7ab1ea067cec0f05a167aa133e2d44658a01e1fd8a202"
+      },
+      {
+        "path": "backend/prisma/migrations/20261207230000_integrate_pharmacy_management_contracts/migration.sql",
+        "bytes": 5610,
+        "sha256": "2b93daf9fe5b4e7bee466006c9d6b0e05f042ff7e4a18a9dd7797a454ec107f4"
+      },
+      {
+        "path": "backend/prisma/migrations/20261208010000_integrate_nutrition_management_contracts/migration.sql",
+        "bytes": 6753,
+        "sha256": "7146e195fa9a03f8c850de96b0179dbfbfcc9b4b8ffd51c8258df62d9cd07e65"
+      },
+      {
+        "path": "backend/prisma/migrations/README.md",
+        "bytes": 22638,
+        "sha256": "bd4d18d7c4558587b4949b58f6f3f873f10ee513eda826a0a484832668c50de1"
+      },
+      {
+        "path": "backend/prisma/schema.prisma",
+        "bytes": 519361,
+        "sha256": "f9bad0ee29744ec648f2f86b30de96f370d4c96eb57e4b27a479d929ad05645e"
+      },
+      {
+        "path": "backend/scripts/inspect-transaction-bindings.mjs",
+        "bytes": 51146,
+        "sha256": "960c29866289623224f53e35219f8c7b7ff042a4afa334b541e31368c0efeaa1"
+      },
+      {
+        "path": "backend/src/app.module.ts",
+        "bytes": 2904,
+        "sha256": "ac2ade1f9a9115d1c8a0bc4361bafb0a9bf1def3052eda445d51f784b695bd92"
+      },
+      {
+        "path": "backend/src/http/cursor-codec.ts",
+        "bytes": 4018,
+        "sha256": "4e3f68b80143054aef46e524ec6ba37e1c3c5510bd458289df980b5ddb3a2659"
+      },
+      {
+        "path": "backend/src/modules/equipment-management/equipment-asset-commands.controller.ts",
+        "bytes": 10847,
+        "sha256": "67636ed339102127976f67eed40cecd46ca4a5221386ad05f0e1136cb0d82bde"
+      },
+      {
+        "path": "backend/src/modules/equipment-management/equipment-commands.service.spec.ts",
+        "bytes": 1081,
+        "sha256": "f4089188d18cb9f42f14bea337d243d4c8c6ce891a54672e25cfec01150e2034"
+      },
+      {
+        "path": "backend/src/modules/equipment-management/equipment-commands.service.ts",
+        "bytes": 14306,
+        "sha256": "cedc26970fbf89079b42d3c91f3bcd044aa9b371d3e0403ab57fc382daa4d702"
+      },
+      {
+        "path": "backend/src/modules/equipment-management/equipment-contracts.ts",
+        "bytes": 14587,
+        "sha256": "423e929e6500024cd6b670d291afb9a4338554dc8913c564bc6b026974065b91"
+      },
+      {
+        "path": "backend/src/modules/equipment-management/equipment-maintenance-commands.controller.ts",
+        "bytes": 11415,
+        "sha256": "052066080119955afaa9b19eaf33e7207fb6c44a2bc36d41697c321903143a5a"
+      },
+      {
+        "path": "backend/src/modules/equipment-management/equipment-management.module.ts",
+        "bytes": 954,
+        "sha256": "235ae4a7af89dd6f4265e3e8c92a59a951a0bc6a3980699c31040e2293cbcd3c"
+      },
+      {
+        "path": "backend/src/modules/equipment-management/equipment-reads.controller.ts",
+        "bytes": 8632,
+        "sha256": "a5fcbaf1ed85613e95dcb35377c3417b24ec40ffdde1f9b1dbb221093f4a36cf"
+      },
+      {
+        "path": "backend/src/modules/equipment-management/equipment-reads.service.ts",
+        "bytes": 10079,
+        "sha256": "41bf2c5f27d76fef656920f6c337c1f1fcab8838de0cec4da53b3fc85d6366c8"
+      },
+      {
+        "path": "backend/src/modules/laboratory-management/laboratory-commands.service.spec.ts",
+        "bytes": 2224,
+        "sha256": "e586fab2285252a6fa4ce35174f2b2d3ba173d8ec50b77a746e1a19f8ba6a9f4"
+      },
+      {
+        "path": "backend/src/modules/laboratory-management/laboratory-commands.service.ts",
+        "bytes": 14815,
+        "sha256": "7c72b0633f097ae71efdedc8ac73658cfd836afa2210a48d0011f025839b9e77"
+      },
+      {
+        "path": "backend/src/modules/laboratory-management/laboratory-contracts.ts",
+        "bytes": 11043,
+        "sha256": "5a6ce633676cfb539f4ae0f7aed61cd9efe977ff55f1a783be84fc4ccecbcf12"
+      },
+      {
+        "path": "backend/src/modules/laboratory-management/laboratory-management.module.ts",
+        "bytes": 967,
+        "sha256": "9be336ab9f71b850d8a3061d63a238f69f5159a2c7a597184e70c5827bc4759d"
+      },
+      {
+        "path": "backend/src/modules/laboratory-management/laboratory-order-commands.controller.ts",
+        "bytes": 11639,
+        "sha256": "f205976b44fe01ecc217b9ffc59579e33f4b167440100c5a1bfea68f29db8a55"
+      },
+      {
+        "path": "backend/src/modules/laboratory-management/laboratory-processing-commands.controller.ts",
+        "bytes": 9029,
+        "sha256": "8b17ce1093afbc3820df115e6b60165f75d0ab2146c71dd3a30ea1b75a4b02a4"
+      },
+      {
+        "path": "backend/src/modules/laboratory-management/laboratory-reads.controller.ts",
+        "bytes": 6868,
+        "sha256": "5a6438b4a66930a63d3050a958b0f2ba07f68faed3bab2e85d5b22292842fb64"
+      },
+      {
+        "path": "backend/src/modules/laboratory-management/laboratory-reads.service.ts",
+        "bytes": 8881,
+        "sha256": "091adb15de60098f58542554d583c593ee3ebd1f9f3e6e8dcd34dfe25c33a8cf"
+      },
+      {
+        "path": "backend/src/modules/nutrition-management/nutrition-contracts.ts",
+        "bytes": 17353,
+        "sha256": "d042e7e8d10e037fd2651f644e08f6cffddbb58a2173fa1ae7fa56cf53bce571"
+      },
+      {
+        "path": "backend/src/modules/nutrition-management/nutrition-inventory-commands.controller.ts",
+        "bytes": 16901,
+        "sha256": "393a37d050353be7c582cb5a378bb09113b1e138ecf9064216e621ea6f9d11ff"
+      },
+      {
+        "path": "backend/src/modules/nutrition-management/nutrition-management.module.ts",
+        "bytes": 867,
+        "sha256": "f80ac32529f4e49b54265cd23e2689e81cf0e5113d68a4dde364a0aabc889b03"
+      },
+      {
+        "path": "backend/src/modules/nutrition-management/nutrition-operations.service.ts",
+        "bytes": 3688,
+        "sha256": "6c1a6c249490da28b10a34c162cb801bbf4462c4cefb8f2ed78d5ad96448e416"
+      },
+      {
+        "path": "backend/src/modules/nutrition-management/nutrition-reads.controller.ts",
+        "bytes": 17008,
+        "sha256": "8f1e92f038bd37d30e5d0e3bd9e1b837358a627354ef283bb8315a8d1fd637cd"
+      },
+      {
+        "path": "backend/src/modules/nutrition-management/nutrition-request-commands.controller.ts",
+        "bytes": 17671,
+        "sha256": "6eed42dffe6a6e024becb2f6f6881bf613da8e20658ad567d4b50774a04ecba7"
+      },
+      {
+        "path": "backend/src/modules/pharmacy-management/pharmacy-contracts.ts",
+        "bytes": 16287,
+        "sha256": "2917968e0ba55ab737bc6df66f4128664076762a7a2f641bae4f00aa39cc0395"
+      },
+      {
+        "path": "backend/src/modules/pharmacy-management/pharmacy-inventory-commands.controller.ts",
+        "bytes": 13336,
+        "sha256": "616500ab59e0e670a0201219e04a8289c1b8702e506c7ce3e6cf453d362248da"
+      },
+      {
+        "path": "backend/src/modules/pharmacy-management/pharmacy-management.module.ts",
+        "bytes": 857,
+        "sha256": "790980cf7a9c7c049d29d3479c864feabb0506c69b0ab4bb02cc60320b949898"
+      },
+      {
+        "path": "backend/src/modules/pharmacy-management/pharmacy-operations.service.ts",
+        "bytes": 3481,
+        "sha256": "d90ab2469b2af0e3ef5a1d1e9e9e2aaa40e5f8e98623b0d3cd46d47bd98954c1"
+      },
+      {
+        "path": "backend/src/modules/pharmacy-management/pharmacy-reads.controller.ts",
+        "bytes": 21536,
+        "sha256": "d7aa8fcab9ea4decd9c176dbb281e6c8b44a3ddf0d6b364408441c4def22e7d4"
+      },
+      {
+        "path": "backend/src/modules/pharmacy-management/pharmacy-request-commands.controller.ts",
+        "bytes": 16083,
+        "sha256": "2b3ae640e7335b8caa304d6810b32c79277a8a596707517bd492b89972e0824f"
+      },
+      {
+        "path": "backend/src/modules/radiology-management/radiology-commands.service.ts",
+        "bytes": 13430,
+        "sha256": "b50b0a8736202945464b4327df427d9a79221482ccc1780a2713e1ea40942c6b"
+      },
+      {
+        "path": "backend/src/modules/radiology-management/radiology-contracts.ts",
+        "bytes": 14565,
+        "sha256": "23c14232a0765e1f3a300ad9c6fd82349df5404b8f73172f67cdae89bab3c13d"
+      },
+      {
+        "path": "backend/src/modules/radiology-management/radiology-errors.ts",
+        "bytes": 826,
+        "sha256": "f739594d40ff6665812f4503f98693cf0937654a09dc2d5c3420491b9ab4cdf8"
+      },
+      {
+        "path": "backend/src/modules/radiology-management/radiology-examination-commands.controller.ts",
+        "bytes": 10057,
+        "sha256": "a1dd23066458aa35981e28bfe7eea2764bebb5de0794e26f60d1520d6d314866"
+      },
+      {
+        "path": "backend/src/modules/radiology-management/radiology-management.module.ts",
+        "bytes": 1088,
+        "sha256": "06a19ff56b425aee90508ceeb244d1bf221b0e020c46535ffb8ea0d5bae7f885"
+      },
+      {
+        "path": "backend/src/modules/radiology-management/radiology-order-commands.controller.ts",
+        "bytes": 5173,
+        "sha256": "c39dac4b92421d72a152462ba8fcb064a2de0e5fe6a2892ef02dd353e9ee5881"
+      },
+      {
+        "path": "backend/src/modules/radiology-management/radiology-reads.controller.ts",
+        "bytes": 8305,
+        "sha256": "e320afc7718d736564a6ae25c54f291d6a2113f324fa17b05e5a7965c197ba95"
+      },
+      {
+        "path": "backend/src/modules/radiology-management/radiology-reads.service.ts",
+        "bytes": 10374,
+        "sha256": "aa93c7ad54e3c89f465b66abe401e8aa57dda43a5653818f61271f12137f18d4"
+      },
+      {
+        "path": "backend/src/modules/radiology-management/radiology-report-commands.controller.ts",
+        "bytes": 6118,
+        "sha256": "868968c19eab8c36074a123cbedf03af58f8cb5dd29d5d337dc5872c9578c3b2"
+      },
+      {
+        "path": "backend/test/ambulance-management.e2e-spec.ts",
+        "bytes": 7304,
+        "sha256": "a0512fa1bb97d55ff95fefb5e43fc97e204241414ad7bfbb22a505658eecf547"
+      },
+      {
+        "path": "backend/test/ambulance-transport.e2e-spec.ts",
+        "bytes": 8111,
+        "sha256": "3ef83d9ae8290e54530cc17d2baac48652cf731691f75dc8c055c17585d820b2"
+      },
+      {
+        "path": "backend/test/appointment-management.e2e-spec.ts",
+        "bytes": 8180,
+        "sha256": "f0133094f90558bf9f866fe5467e9033cef99de7cce0104333acc18d96dc7d45"
+      },
+      {
+        "path": "backend/test/cleaning-management.e2e-spec.ts",
+        "bytes": 8192,
+        "sha256": "6ed9bb97587ad7f275374a850834d2f085ef518e88e014f9f99f7e4d9aad25c5"
+      },
+      {
+        "path": "backend/test/database/ambulance-management.db-spec.ts",
+        "bytes": 53743,
+        "sha256": "864330900048d8a06c80a1462390a1045cbcc473343311cac9447dd9ec7493af"
+      },
+      {
+        "path": "backend/test/database/ambulance-transport.db-spec.ts",
+        "bytes": 59468,
+        "sha256": "2b82bd1e72b07ddb3a5686b6ba8d8bb7f53c19e0585e8563fafdff9bf126a7ee"
+      },
+      {
+        "path": "backend/test/database/ambulance.db-spec.ts",
+        "bytes": 67453,
+        "sha256": "2c9e90d09e9222364839cfca39a02276ca64166a62e112d0468d5dad78b2f2fc"
+      },
+      {
+        "path": "backend/test/database/appointment-management.db-spec.ts",
+        "bytes": 35161,
+        "sha256": "9e744898b65fd188c3e6257a89a876d3a6113e4e8c1bfa39d6109c6fdd75dded"
+      },
+      {
+        "path": "backend/test/database/appointment.db-spec.ts",
+        "bytes": 58957,
+        "sha256": "7af618d73eb5935b8612d3347c82c7b2fd7618018d3982df4d966a392cce4c01"
+      },
+      {
+        "path": "backend/test/database/authorization.db-spec.ts",
+        "bytes": 29412,
+        "sha256": "16505e1e4ba218314cc2aa47bae99d2a37947bd6880adba082392f047f760f60"
+      },
+      {
+        "path": "backend/test/database/care.db-spec.ts",
+        "bytes": 44714,
+        "sha256": "2324d276ef4f9260260015cf661da9093665255195a6e76b438e9d74d5319c81"
+      },
+      {
+        "path": "backend/test/database/cleaning-management.db-spec.ts",
+        "bytes": 43973,
+        "sha256": "1948c5027ea8db5ffe8ef605dc7e5942ee264a55336ab83b0036f14a5e131f09"
+      },
+      {
+        "path": "backend/test/database/communication.db-spec.ts",
+        "bytes": 75220,
+        "sha256": "32a54f674ffad986bc91f0dec9f55286ab80df8394dfa43bf5617597f51ff9df"
+      },
+      {
+        "path": "backend/test/database/coordination.db-spec.ts",
+        "bytes": 50203,
+        "sha256": "d0be0e7605021d76ee53abf7dabf71e4600f126fc7a72ffb0b9dc10c6d01ac72"
+      },
+      {
+        "path": "backend/test/database/database-integration.db-spec.ts",
+        "bytes": 38094,
+        "sha256": "23f9d4b610b21002396e2b9b311da39f8ef3f22e450fb9a48554807652abbe46"
+      },
+      {
+        "path": "backend/test/database/doctor-management.db-spec.ts",
+        "bytes": 29037,
+        "sha256": "0acf3fc900cad6ab832274d20b45451681e00a64a41d5573455b63bf09f75038"
+      },
+      {
+        "path": "backend/test/database/emergency-dispatch.db-spec.ts",
+        "bytes": 39982,
+        "sha256": "d4b65881120fa39fa95ba12be2e76efc3eb99414df4dc34a30fdc91235cdd379"
+      },
+      {
+        "path": "backend/test/database/emergency-handover.db-spec.ts",
+        "bytes": 46401,
+        "sha256": "908828005ec3815b821818345ca0c52600e02b25cb521ae7a2e13a19b67a9eee"
+      },
+      {
+        "path": "backend/test/database/emergency-team.db-spec.ts",
+        "bytes": 57599,
+        "sha256": "b0e9731241ffbcee8b07afeabd4c8b95031f2d24662cfb36294d30625f8deb3f"
+      },
+      {
+        "path": "backend/test/database/equipment-management.db-spec.ts",
+        "bytes": 51780,
+        "sha256": "39c352f6bc3f87fb8f662977e644c95da5a9faab1efdadd542d27a35a9cba7b6"
+      },
+      {
+        "path": "backend/test/database/equipment.db-spec.ts",
+        "bytes": 78027,
+        "sha256": "c118575603c2d854803ecf9cabf60a349fdef177cfbb918b4b8de9b497f6bc60"
+      },
+      {
+        "path": "backend/test/database/hospital.db-spec.ts",
+        "bytes": 17028,
+        "sha256": "dc5223e13120ba8aff45ea810023868ea067bdfe3c231e2a4319052121bce4f7"
+      },
+      {
+        "path": "backend/test/database/identity-sync.db-spec.ts",
+        "bytes": 43259,
+        "sha256": "07e5bfd53229dd0e74bb4be5444178b448fbd8f9573886a5468e818433e7e8ee"
+      },
+      {
+        "path": "backend/test/database/laboratory.db-spec.ts",
+        "bytes": 154493,
+        "sha256": "e129654e575524a944e363ebffc65bc28102c9680e054eb48373c25ac843b408"
+      },
+      {
+        "path": "backend/test/database/nursing.db-spec.ts",
+        "bytes": 46637,
+        "sha256": "e935a32b0fdde32f4f4ef6b5fc919f34a5a86c0ab926d1d32921bc1bd6f419e7"
+      },
+      {
+        "path": "backend/test/database/nutrition.db-spec.ts",
+        "bytes": 144980,
+        "sha256": "f6596d9c83b57cdd5b3f48a4b80333e364a3f9e1a9e0842fb1de78a479e4d15c"
+      },
+      {
+        "path": "backend/test/database/patient-management.db-spec.ts",
+        "bytes": 83771,
+        "sha256": "282dbcf35eae52436d96776dbce6df3cb81b7d2c50c50dcce49cfac07a81ed7b"
+      },
+      {
+        "path": "backend/test/database/patient-self-access.db-spec.ts",
+        "bytes": 30051,
+        "sha256": "2571fab3e931eaa999866e7ac9afaa216794c7b028ebd4023ced8bf2b38a8df0"
+      },
+      {
+        "path": "backend/test/database/pharmacy.db-spec.ts",
+        "bytes": 123854,
+        "sha256": "9cc71df3d2d66a7682aa12060c6f8e1daee84f64ed04864c5855c056c11fb4b5"
+      },
+      {
+        "path": "backend/test/database/postgres-fixture.ts",
+        "bytes": 25492,
+        "sha256": "332e3b3286c5e45fbf403426de36ce2d6d42a4fadda2437611e710846326322f"
+      },
+      {
+        "path": "backend/test/database/radiology.db-spec.ts",
+        "bytes": 153935,
+        "sha256": "0df17a3fe16984405dcf2cbf9a959b4c9fe24fadea3bad69a6a4ae722a9d9e8d"
+      },
+      {
+        "path": "backend/test/database/shared-contract-integration.db-spec.ts",
+        "bytes": 33261,
+        "sha256": "b13c938bc28ed709566c238e6fb9179341d03f157963b749a1832f7c91d820fd"
+      },
+      {
+        "path": "backend/test/database/transport-destination.db-spec.ts",
+        "bytes": 39480,
+        "sha256": "4eeea813d446e451081b23b2de06869c6e5a8e383114de330133e6a2b88901da"
+      },
+      {
+        "path": "backend/test/database/workflow.db-spec.ts",
+        "bytes": 139988,
+        "sha256": "d52dc94115236bfb9c729c1b258a9495c17a86fa3d51099e4008989289e05aa1"
+      },
+      {
+        "path": "backend/test/doctor-management.e2e-spec.ts",
+        "bytes": 9652,
+        "sha256": "e39b687d67ef22fedd19e3d3a3bc0dece499c839381612e59900da6c420a4d4e"
+      },
+      {
+        "path": "backend/test/internal-transport.e2e-spec.ts",
+        "bytes": 5979,
+        "sha256": "4935b5a6de651874425175ce5744e225136ea31ca22e176624012b5ee7e6c6ba"
+      },
+      {
+        "path": "backend/test/nursing.e2e-spec.ts",
+        "bytes": 6957,
+        "sha256": "2e307e93869ed4698595ea90addaf0c11f93bbc4b720827a164dd420baf26064"
+      },
+      {
+        "path": "backend/test/openapi.e2e-spec.ts",
+        "bytes": 35039,
+        "sha256": "3a742e0a15a1ff3ca62f72e765d2db10ff9da93f43b7a85479772bbc6a2e1de1"
+      },
+      {
+        "path": "backend/test/patient-management.e2e-spec.ts",
+        "bytes": 13467,
+        "sha256": "91521d981989808606e99af6b5c366f4926480f561b79fba37abe016a7ea3c96"
+      },
+      {
+        "path": "backend/test/support/compiled-api-runtime.ts",
+        "bytes": 3901,
+        "sha256": "5c7bb7db21ccd3e0aefa2eac4ff0809a914dfef99c50ec5f1cbdca40dd5ac69e"
+      },
+      {
+        "path": "docs/architecture/backend-database-contracts.md",
+        "bytes": 36405,
+        "sha256": "929ff1ca0665f107617ad304f550de74bf4769f2259ff010bd4f5374833bc11b"
+      },
+      {
+        "path": "docs/architecture/database-integration.md",
+        "bytes": 65926,
+        "sha256": "d17b32b74583de5ea1970b325d0643955823207e2b2c400c6a0f7d5c77e061d1"
+      },
+      {
+        "path": "docs/architecture/database-operation-manifest.json",
+        "bytes": 1140121,
+        "sha256": "b00f421161c2f0aabf1390a84c3af4bf528963804f05236a2012a56949c5f843"
+      },
+      {
+        "path": "docs/architecture/equipment-and-maintenance.md",
+        "bytes": 54014,
+        "sha256": "5a69cb155a0a386459be07bbd213774d5f2d8269276cb4326bbfcf3f90d6d3a0"
+      },
+      {
+        "path": "docs/architecture/equipment-maintenance-management-api.md",
+        "bytes": 41835,
+        "sha256": "6e9e63fb5f4a9ff6af5cbeba77d8258541888dd7100a351a7686584c670fcd3b"
+      },
+      {
+        "path": "docs/architecture/laboratory-coordination.md",
+        "bytes": 63756,
+        "sha256": "35bc80b0e7f3da7a931c5f0e6f37df178fc7b5caf2bb902303e6a458e506c1c0"
+      },
+      {
+        "path": "docs/architecture/laboratory-management-api.md",
+        "bytes": 57341,
+        "sha256": "9e0c11f9ba7ed80a07639f21abfe42d95c798d3cc1d24c1fc492a769abfaa771"
+      },
+      {
+        "path": "docs/architecture/nutrition-management-api.md",
+        "bytes": 20911,
+        "sha256": "ff4d62a4f08f1e0248719f62ef2499354662264ecae4f86bb01cd2544f7fc530"
+      },
+      {
+        "path": "docs/architecture/openapi.json",
+        "bytes": 9356442,
+        "sha256": "94d67d2765e123c82757da9b8c1d701629370ca2a38ddd46e7287cbd76eb5017"
+      },
+      {
+        "path": "docs/architecture/overview.md",
+        "bytes": 29231,
+        "sha256": "368365ce807c88e2dacdec880b62797d06c879a2ff8308aa8593a631915b6bc9"
+      },
+      {
+        "path": "docs/architecture/p14-hospital-services-handoff.md",
+        "bytes": 5165,
+        "sha256": "475756dedd38350e2a0544422c37637685a168a556c593c9283c5481c998b2b6"
+      },
+      {
+        "path": "docs/architecture/pharmacy-management-api.md",
+        "bytes": 22053,
+        "sha256": "1009f3be48e4e34d642a1ff3134c2a5f20b6d9bf61e307474ee8458c002f5715"
+      },
+      {
+        "path": "docs/architecture/radiology-management-api.md",
+        "bytes": 31593,
+        "sha256": "52110eace0dcfb7501e4b69c34194d3ff523fbe714eeae76727dd6a1550dadf3"
+      }
+    ],
+    "manifestPath": "docs/architecture/p14-publication-backup-manifest.json",
+    "excluded": [
+      "mobile/src/app/index.tsx",
+      "mobile/src/services/api/client.ts"
+    ],
+    "remotePublicationRequiresSeparateAuthorization": true
+  },
+  "contractExport": {
+    "suggestedFileName": "HospitalFlow-One-P14-contracts.zip",
+    "paths": [
+      {
+        "path": "backend/prisma/migrations/README.md",
+        "bytes": 22638,
+        "sha256": "bd4d18d7c4558587b4949b58f6f3f873f10ee513eda826a0a484832668c50de1"
+      },
+      {
+        "path": "docs/architecture/backend-database-contracts.md",
+        "bytes": 36405,
+        "sha256": "929ff1ca0665f107617ad304f550de74bf4769f2259ff010bd4f5374833bc11b"
+      },
+      {
+        "path": "docs/architecture/communication-notifications-audit.md",
+        "bytes": 81837,
+        "sha256": "518977a78fe8eb11742cbf88c372ee460f630c487ad4366526f5a1ec4325dbd8"
+      },
+      {
+        "path": "docs/architecture/database-operation-manifest.json",
+        "bytes": 1140121,
+        "sha256": "b00f421161c2f0aabf1390a84c3af4bf528963804f05236a2012a56949c5f843"
+      },
+      {
+        "path": "docs/architecture/domain-api-implementation-guide.md",
+        "bytes": 5208,
+        "sha256": "8e6701da60fcf2ada2f4de0faec4df06c64234dc91716c14d5ce79224df9a5af"
+      },
+      {
+        "path": "docs/architecture/equipment-maintenance-management-api.md",
+        "bytes": 41835,
+        "sha256": "6e9e63fb5f4a9ff6af5cbeba77d8258541888dd7100a351a7686584c670fcd3b"
+      },
+      {
+        "path": "docs/architecture/internal-patient-transport-api.md",
+        "bytes": 51855,
+        "sha256": "e23df33e30543eb081fd9101fd4106a7415a5f742d946924ec2962cd002c6ab4"
+      },
+      {
+        "path": "docs/architecture/laboratory-management-api.md",
+        "bytes": 57341,
+        "sha256": "9e0c11f9ba7ed80a07639f21abfe42d95c798d3cc1d24c1fc492a769abfaa771"
+      },
+      {
+        "path": "docs/architecture/nutrition-management-api.md",
+        "bytes": 20911,
+        "sha256": "ff4d62a4f08f1e0248719f62ef2499354662264ecae4f86bb01cd2544f7fc530"
+      },
+      {
+        "path": "docs/architecture/openapi.json",
+        "bytes": 9356442,
+        "sha256": "94d67d2765e123c82757da9b8c1d701629370ca2a38ddd46e7287cbd76eb5017"
+      },
+      {
+        "path": "docs/architecture/overview.md",
+        "bytes": 29231,
+        "sha256": "368365ce807c88e2dacdec880b62797d06c879a2ff8308aa8593a631915b6bc9"
+      },
+      {
+        "path": "docs/architecture/p14-hospital-services-handoff.md",
+        "bytes": 5165,
+        "sha256": "475756dedd38350e2a0544422c37637685a168a556c593c9283c5481c998b2b6"
+      },
+      {
+        "path": "docs/architecture/pharmacy-management-api.md",
+        "bytes": 22053,
+        "sha256": "1009f3be48e4e34d642a1ff3134c2a5f20b6d9bf61e307474ee8458c002f5715"
+      },
+      {
+        "path": "docs/architecture/radiology-management-api.md",
+        "bytes": 31593,
+        "sha256": "52110eace0dcfb7501e4b69c34194d3ff523fbe714eeae76727dd6a1550dadf3"
+      },
+      {
+        "path": "docs/architecture/shared-contract-integration-int-01.md",
+        "bytes": 21352,
+        "sha256": "17bd16a047d5c9bd7436b3af4905f451640356e3360c41d73a8e4b8c48a620af"
+      }
+    ],
+    "manifestPath": "docs/architecture/p14-publication-backup-manifest.json"
+  },
+  "localBackup": {
+    "suggestedBundleName": "HospitalFlow-One-P14.bundle",
+    "history": "checkpoint branch including its base history",
+    "mobileLocalOnly": [
+      {
+        "path": "mobile/src/app/index.tsx",
+        "bytes": 9938,
+        "sha256": "b045b50d9db963981e14382fd09edc2df07d180c22b174cb918c510f1b7b51f7"
+      },
+      {
+        "path": "mobile/src/services/api/client.ts",
+        "bytes": 874,
+        "sha256": "6db2063324df3d4ba51e1e6975c0d04aff06aff28d2d60fdd2425ad4c833635f"
+      }
+    ]
+  },
+  "hashScope": "Exact working-tree bytes before staging or export. The manifest itself is included by path."
+}

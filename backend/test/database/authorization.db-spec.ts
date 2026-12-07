@@ -415,7 +415,7 @@ describe('RBAC on isolated PostgreSQL 18 with the restricted runtime', () => {
       roles: 23,
       permissions: 340,
       mappings: 778,
-      runtime: 519,
+      runtime: 555,
       sync: 5,
       worker: 9,
     });
@@ -424,7 +424,7 @@ describe('RBAC on isolated PostgreSQL 18 with the restricted runtime', () => {
       catalog.schemas.length,
       catalog.foreignKeys.length,
       catalog.indexes.length,
-    ]).toEqual([265, 17, 638, 856]);
+    ]).toEqual([265, 17, 639, 856]);
     expect(Object.values(catalog.violations).flat()).toEqual([]);
     const attributes = await owner.query(
       `SELECT rolname, rolcanlogin,

@@ -370,7 +370,7 @@ describe('P10 Cleaning and Hygiene through the restricted PostgreSQL runtime', (
   it('upgrades populated P09, preserves its migration checksums and grants only the Cleaning bindings', async () => {
     const deployed = await migrationHistory(owner);
     expect(deployed.slice(0, 27)).toEqual(before);
-    expect(deployed).toHaveLength(36);
+    expect(deployed).toHaveLength(42);
     expect(deployed[27]?.migration_name).toBe(cleaningManagementMigration);
     expect(deployed[28]?.migration_name).toBe(ambulanceManagementMigration);
     expect(deployed[29]?.migration_name).toBe(ambulanceTransportMigration);

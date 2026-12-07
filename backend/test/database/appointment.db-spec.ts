@@ -33,6 +33,12 @@ import {
   internalTransportContractsMigration,
   transportDestinationReservationsMigration,
   sharedContextContractsMigration,
+  equipmentManagementContractsMigration,
+  laboratoryManagementContractsMigration,
+  laboratoryAcknowledgementMigration,
+  radiologyManagementMigration,
+  pharmacyManagementMigration,
+  nutritionManagementMigration,
   nursingContractsMigration,
   coordinationMigration,
   roles,
@@ -624,6 +630,12 @@ describe('Appointment scheduling in isolated PostgreSQL 18', () => {
       internalTransportContractsMigration,
       transportDestinationReservationsMigration,
       sharedContextContractsMigration,
+      equipmentManagementContractsMigration,
+      laboratoryManagementContractsMigration,
+      laboratoryAcknowledgementMigration,
+      radiologyManagementMigration,
+      pharmacyManagementMigration,
+      nutritionManagementMigration,
     ]);
     expect(oldRecords).toHaveLength(1);
     expect(await baseline()).toEqual(oldRecords);

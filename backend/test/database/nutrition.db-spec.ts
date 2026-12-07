@@ -1,6 +1,15 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import type { Client } from 'pg';
+import { Test } from '@nestjs/testing';
+import request, { type Response } from 'supertest';
+import { createResponseValidator } from '../../scripts/openapi-validation.mjs';
+import { AppModule } from '../../src/app.module.js';
+import { AppConfig } from '../../src/config/app-config.js';
+import type { OpenApiDocument } from '../../src/http/openapi-document.js';
+import { startApiTestApp } from '../support/api-http.js';
+import { startCompiledApiRuntime } from '../support/compiled-api-runtime.js';
+import { startTlsSyntheticAuthProvider } from '../support/synthetic-auth-tls.js';
 import { validateConfig } from '../../src/config/app-config.js';
 import { Prisma } from '../../src/generated/prisma/client.js';
 import { DatabaseService } from '../../src/modules/database/database.service.js';
@@ -71,6 +80,11 @@ const signatures = {
     'uuid,uuid,uuid,hospitalflow_nutrition.exception_outcome,text,integer,uuid',
   cancel_request: 'uuid,uuid,hospitalflow_nutrition.actor_source,integer,uuid',
   complete_request: 'uuid,uuid,integer,uuid',
+  read_api_context: 'uuid,uuid,uuid',
+  read_api_service: 'uuid,uuid',
+  read_api_preparations: 'uuid,uuid,integer,integer',
+  read_api_custody: 'uuid,uuid',
+  read_api_requests: 'uuid,uuid,uuid,integer,integer',
   read_catalog: 'uuid,uuid,date,integer',
   evaluate_offer: 'uuid,uuid,uuid,uuid',
   read_meal: 'uuid,uuid',
@@ -183,6 +197,7 @@ function expression(
 describe('Nutrition services in isolated PostgreSQL 18', () => {
   let fixture: Awaited<ReturnType<typeof startPostgres>>;
   let owner: Client;
+  let fixtureClosed = false;
   let db: DatabaseService;
   let h: string,
     foreign: string,
@@ -1421,9 +1436,9 @@ describe('Nutrition services in isolated PostgreSQL 18', () => {
 
   afterAll(async () => {
     try {
-      await db?.onApplicationShutdown();
+      if (!fixtureClosed) await db?.onApplicationShutdown();
     } finally {
-      await fixture?.stop();
+      if (!fixtureClosed) await fixture?.stop();
     }
   });
 
@@ -1434,7 +1449,7 @@ describe('Nutrition services in isolated PostgreSQL 18', () => {
       checksum:
         '856046922fc9a497f6bf3589c2bb5ac12711fbe5350f4f90576c0b3a8600d777',
     });
-    expect(deployed).toHaveLength(36);
+    expect(deployed).toHaveLength(42);
     expect(deployed.slice(0, 15)).toEqual(staged);
     expect(deployed[15]?.migration_name).toBe(nutritionMigration);
     expect(deployed[16]?.migration_name).toBe(communicationMigration);
@@ -3882,5 +3897,878 @@ describe('Nutrition services in isolated PostgreSQL 18', () => {
     expect(
       await read(w.person.self, 'read_meal', h, standard.revision),
     ).toHaveLength(1);
+  });
+  describe('P14.06 Nutrition Management HTTP', () => {
+    const prefix = '/api/v1/hospitals/nutrition';
+    const observed = new Set<string>();
+    let auth: Awaited<ReturnType<typeof startTlsSyntheticAuthProvider>>;
+    let production:
+      Awaited<ReturnType<typeof startCompiledApiRuntime>> | undefined;
+    let app: Awaited<ReturnType<typeof startApiTestApp>> | undefined;
+    let http: ReturnType<typeof request>;
+    let document: OpenApiDocument;
+    let validate: ReturnType<typeof createResponseValidator>;
+
+    beforeAll(async () => {
+      auth = await startTlsSyntheticAuthProvider();
+      const artifact = process.env.HOSPITALFLOW_P1406_RUNTIME_ARTIFACT;
+      if (artifact) {
+        production = await startCompiledApiRuntime(
+          'p1406',
+          artifact,
+          fixture.urlFor(roles.runtime),
+          auth.config,
+          auth.certificate,
+        );
+        http = request(production.origin);
+      } else {
+        const module = await Test.createTestingModule({ imports: [AppModule] })
+          .overrideProvider(AppConfig)
+          .useValue({
+            settings: validateConfig({
+              NODE_ENV: 'test',
+              ...auth.config,
+              TEST_DATABASE_URL: fixture.urlFor(roles.runtime),
+            }),
+          })
+          .compile();
+        app = await startApiTestApp(module);
+        http = request(app.app.getHttpServer());
+      }
+      document = JSON.parse(
+        await readFile('../docs/architecture/openapi.json', 'utf8'),
+      ) as OpenApiDocument;
+      validate = createResponseValidator(document);
+    });
+
+    afterAll(async () => {
+      try {
+        await app?.app.close();
+        await production?.stop();
+      } finally {
+        await auth?.close();
+      }
+    });
+
+    type Options = {
+      ids?: string[];
+      status?: number | 'race';
+      hospital?: string;
+      query?: Record<string, string>;
+      key?: string;
+    };
+    function call(
+      method: 'get' | 'post',
+      template: string,
+      who: Member,
+      options: Options,
+    ) {
+      let index = 0;
+      const path =
+        prefix +
+        template.replace(/\{[^}]+\}/g, () => {
+          const id = options.ids?.[index++];
+          if (!id) throw new Error('An HTTP path identifier is missing.');
+          return id;
+        });
+      const requestId = retry();
+      const response = http[method](path)
+        .auth(auth.token(who.id), { type: 'bearer' })
+        .set('X-Hospital-Id', options.hospital ?? h)
+        .set('X-Request-Id', requestId)
+        .query(options.query ?? {})
+        .expect('X-Request-Id', requestId)
+        .expect('Cache-Control', 'no-store')
+        .expect(({ status, body, headers }: Response) => {
+          const verb = method.toUpperCase();
+          validate({
+            method: verb,
+            path: prefix + template,
+            status,
+            body,
+            headers,
+          });
+          if (status === 200) observed.add(verb + ' ' + prefix + template);
+        });
+      if (options.status !== 'race') response.expect(options.status ?? 200);
+      return method === 'post'
+        ? response.set('Idempotency-Key', options.key ?? retry())
+        : response;
+    }
+    const get = (route: string, who: Member, options: Options = {}) =>
+      call('get', route, who, options);
+    const post = (
+      route: string,
+      who: Member,
+      body: object,
+      options: Options = {},
+    ) => call('post', route, who, options).send(body);
+    const data = <T>(response: Response) => (response.body as { data: T }).data;
+    const id = (response: Response, field: string) =>
+      data<Record<string, string>>(response)[field];
+    const cursor = (response: Response) =>
+      (response.body as { meta: { pagination: { nextCursor: string } } }).meta
+        .pagination.nextCursor;
+
+    const r = '/requests/{requestId}';
+    const c = '/patients/{patientId}/encounters/{encounterId}';
+    const ctx = (p: Person) => ({ ids: [p.patient, p.encounter] });
+    const at = async (
+      route: string,
+      who: Member,
+      w: Work,
+      body: object = {},
+      rest: string[] = [],
+      status = 200,
+    ) =>
+      post(
+        r + route,
+        who,
+        { ...body, version: await reqVersion(w.request) },
+        { ids: [w.request, ...rest], status },
+      );
+    const payload = (p: Person, source = 'PATIENT') => ({
+      patientId: p.patient,
+      encounterId: p.encounter,
+      offerId: offer,
+      portions: 2,
+      source,
+    });
+
+    it('P14.06 A/D — publishes authorized catalog revisions and preserves the hospital-local service date', async () => {
+      const foreignSpec = await key(
+        "INSERT INTO hospitalflow_care.professional_specializations(hospital_id,code,name) VALUES($1,$2,'Synthetic policy') RETURNING id",
+        [foreign, code()],
+      );
+      expect(
+        data(
+          await post(
+            '/policy',
+            foreignAdmin,
+            { specializationId: foreignSpec },
+            { hospital: foreign },
+          ),
+        ),
+      ).toEqual({ hospitalId: foreign });
+      const allergenId = id(
+        await post('/allergens', admin, {
+          code: code(),
+          label: 'Synthetic allergen',
+          sourceReference: code(),
+        }),
+        'allergenId',
+      );
+      const ingredientId = id(
+        await post('/ingredients', admin, { code: code() }),
+        'ingredientId',
+      );
+      const ingredientRevisionId = id(
+        await post(
+          '/ingredients/{ingredientId}/revisions',
+          admin,
+          {
+            label: 'Synthetic component',
+            declarationsComplete: true,
+            sourceReference: code(),
+            declarations: [declaration(allergenId, 'UNKNOWN')],
+            version: 0,
+          },
+          { ids: [ingredientId] },
+        ),
+        'ingredientRevisionId',
+      );
+      const dietId = id(
+        await post('/diets', admin, {
+          code: code(),
+          label: 'Synthetic requirement',
+          sourceReference: code(),
+        }),
+        'dietId',
+      );
+      const mealId = id(
+        await post('/meals', admin, { code: code(), active: true, version: 0 }),
+        'mealId',
+      );
+      const mealRevisionId = id(
+        await post(
+          '/meals/{mealId}/revisions',
+          admin,
+          {
+            label: 'Synthetic meal',
+            categoryCode: 'SYNTHETIC_CATEGORY',
+            textureCode: 'SYNTHETIC_TEXTURE',
+            compositionComplete: true,
+            declarationsComplete: true,
+            sourceReference: code(),
+            ingredientRevisionIds: [ingredientRevisionId],
+            dietIds: [dietId],
+            declarations: [declaration(allergenId, 'UNKNOWN')],
+            version: 0,
+          },
+          { ids: [mealId] },
+        ),
+        'mealRevisionId',
+      );
+      expect(
+        data(
+          await get('/meal-revisions/{mealRevisionId}', doctor, {
+            ids: [mealRevisionId],
+          }),
+        ),
+      ).toMatchObject({
+        mealId,
+        ingredients: [
+          {
+            id: ingredientRevisionId,
+            allergens: [{ allergenId, declaration: 'UNKNOWN' }],
+          },
+        ],
+      });
+      await get('/meal-revisions/{mealRevisionId}', foreignAdmin, {
+        ids: [mealRevisionId],
+        status: 404,
+        hospital: foreign,
+      });
+      await owner.query(
+        "UPDATE hospitalflow.hospitals SET timezone='Europe/Berlin' WHERE id=$1",
+        [h],
+      );
+      try {
+        const periodBody = {
+          serviceDate: '2099-06-15',
+          periodCode: code(),
+          startsAt: '2099-06-15T01:00:00+02:00',
+          endsAt: '2099-06-15T06:00:00+02:00',
+          active: true,
+          version: 0,
+        };
+        await post(
+          '/departments/{departmentId}/periods',
+          departmentAdmin,
+          { ...periodBody, startsAt: '2099-06-15T01:00:00+01:00' },
+          { ids: [department], status: 400 },
+        );
+        const serviceId = id(
+          await post(
+            '/departments/{departmentId}/periods',
+            departmentAdmin,
+            periodBody,
+            { ids: [department] },
+          ),
+          'serviceId',
+        );
+        expect(
+          data(
+            await get('/periods/{serviceId}', departmentAdmin, {
+              ids: [serviceId],
+            }),
+          ),
+        ).toMatchObject({
+          serviceDate: '2099-06-15',
+          timeZone: 'Europe/Berlin',
+          startsAt: '2099-06-14T23:00:00.000Z',
+        });
+        const offerId = id(
+          await post(
+            '/periods/{serviceId}/offers',
+            departmentAdmin,
+            { mealRevisionId, capacity: 6, active: true, version: 0 },
+            { ids: [serviceId] },
+          ),
+          'offerId',
+        );
+        expect(
+          data(
+            await get(
+              '/departments/{departmentId}/catalog/{serviceDate}',
+              doctor,
+              { ids: [department, periodBody.serviceDate] },
+            ),
+          ),
+        ).toMatchObject({ items: [{ offerId, mealRevisionId }] });
+      } finally {
+        await owner.query(
+          "UPDATE hospitalflow.hospitals SET timezone='UTC' WHERE id=$1",
+          [h],
+        );
+      }
+    });
+
+    it('P14.06 B/C/H — keeps clinical authority, provenance and unresolved sensitivities separate from preferences', async () => {
+      const p = await person();
+      const other = await person(true);
+      const ctxPath = ctx(p);
+      const authBody = { dietId: diet, sourceReference: code(), version: 0 };
+      await post(c + '/diet-authorizations', worker, authBody, {
+        ...ctxPath,
+        status: 403,
+      });
+      const authorizationId = id(
+        await post(c + '/diet-authorizations', doctor, authBody, ctxPath),
+        'authorizationId',
+      );
+      expect(
+        data(await get(c + '/diet-authorizations', p.self, ctxPath)),
+      ).toMatchObject({ items: [{ authorizationId, revision: 1 }] });
+      await get(c + '/diet-authorizations', other.self, {
+        ...ctxPath,
+        status: 404,
+      });
+      expect(data(await get(c + '/context', doctor, ctxPath))).toMatchObject({
+        contextVersion: await contextVersion(p),
+      });
+      const selection = id(
+        await post(
+          c + '/preferences',
+          p.self,
+          { mealId: standard.id, choice: 'PREFER' },
+          ctxPath,
+        ),
+        'preferenceId',
+      );
+      await post(
+        '/requests',
+        p.self,
+        { ...payload(p), encounterId: other.encounter },
+        { status: 404 },
+      );
+      const w: Work = {
+        request: id(
+          await post('/requests', p.self, {
+            ...payload(p),
+            preferenceId: selection,
+          }),
+          'requestId',
+        ),
+        person: p,
+        offer,
+        meal: standard,
+        portions: 2,
+      };
+      const restrictionId = id(
+        await post(
+          c + '/restrictions',
+          doctor,
+          {
+            kind: 'INGREDIENT',
+            ingredientId: standard.ingredient,
+            sourceReference: code(),
+            contextVersion: await contextVersion(p),
+          },
+          ctxPath,
+        ),
+        'restrictionId',
+      );
+      expect(
+        data(await get(c + '/restrictions', doctor, ctxPath)),
+      ).toMatchObject({
+        items: [{ restrictionId, ingredientId: standard.ingredient }],
+      });
+      expect(
+        data(
+          await get(c + '/offers/{offerId}/eligibility', p.self, {
+            ids: [p.patient, p.encounter, offer],
+          }),
+        ),
+      ).toEqual({ eligibility: 'CONFLICT' });
+      await at('/review', reviewer, w, { approved: false, reason: 'CONFLICT' });
+      await post(
+        c + '/restrictions/{restrictionId}/revocation',
+        doctor,
+        { sourceReference: code(), contextVersion: await contextVersion(p) },
+        { ids: [p.patient, p.encounter, restrictionId] },
+      );
+      const unknown = id(
+        await post(
+          c + '/sensitivities',
+          p.self,
+          { kind: 'INTOLERANCE', source: 'PATIENT' },
+          ctxPath,
+        ),
+        'sensitivityId',
+      );
+      expect(
+        data(
+          await get(c + '/offers/{offerId}/eligibility', p.self, {
+            ids: [p.patient, p.encounter, offer],
+          }),
+        ),
+      ).toEqual({ eligibility: 'REVIEW_REQUIRED' });
+      await post(
+        c + '/sensitivities/{sensitivityId}/decisions',
+        doctor,
+        { decision: 'RESOLVED', sourceReference: code(), version: 1 },
+        { ids: [p.patient, p.encounter, unknown] },
+      );
+      const sensitive = id(
+        await post(
+          c + '/sensitivities',
+          nurse,
+          {
+            allergenId: allergen,
+            kind: 'ALLERGY',
+            source: 'CARE',
+            sourceReference: code(),
+          },
+          ctxPath,
+        ),
+        'sensitivityId',
+      );
+      await post(
+        c + '/sensitivities/{sensitivityId}/decisions',
+        doctor,
+        { decision: 'VERIFIED', sourceReference: code(), version: 1 },
+        { ids: [p.patient, p.encounter, sensitive] },
+      );
+      expect(
+        data(await get(c + '/sensitivities', p.self, ctxPath)),
+      ).toMatchObject({
+        items: expect.arrayContaining([
+          expect.objectContaining({
+            sensitivityId: sensitive,
+            evidenceStatus: 'REPORTED',
+            source: 'CARE',
+          }),
+          expect.objectContaining({
+            sensitivityId: sensitive,
+            evidenceStatus: 'VERIFIED',
+            currentStatus: 'VERIFIED',
+          }),
+        ]),
+      });
+      const incomplete = await newMeal({ ingredientState: null });
+      const incompleteOffer = await publishOffer(service, incomplete);
+      expect(
+        data(
+          await get(c + '/offers/{offerId}/eligibility', p.self, {
+            ids: [p.patient, p.encounter, incompleteOffer],
+          }),
+        ),
+      ).toEqual({ eligibility: 'MISSING_INFORMATION' });
+      await post('/requests', nurse, payload(other, 'CARE'));
+
+      const incompatible = await newMeal({ ingredientState: 'PRESENT' });
+      const otherOffer = await publishOffer(service, incompatible);
+      expect(
+        data(
+          await get(c + '/offers/{offerId}/eligibility', p.self, {
+            ids: [p.patient, p.encounter, otherOffer],
+          }),
+        ),
+      ).toEqual({ eligibility: 'CONFLICT' });
+      await at(
+        '/selections',
+        p.self,
+        w,
+        { offerId: otherOffer, portions: 2, source: 'PATIENT' },
+        [],
+        409,
+      );
+    });
+
+    it('P14.06 E/M — reserves concurrently, releases capacity and replaces an unprepared selection', async () => {
+      const first = await create(undefined, standard, offer, 3);
+      const second = await create(undefined, standard, offer, 3);
+      for (const w of [first, second]) {
+        await at('/review', reviewer, w, { approved: true });
+        const assignment = id(
+          await at('/assignments', manager, w, {
+            staffId: worker.staff,
+            replaceActive: false,
+          }),
+          'assignmentId',
+        );
+        await at(
+          '/assignments/{assignmentId}/response',
+          worker,
+          w,
+          { accepted: true },
+          [assignment],
+        );
+      }
+      const results = await Promise.all(
+        [first, second].map(async (w) =>
+          post(
+            r + '/reservation',
+            worker,
+            { version: await reqVersion(w.request) },
+            { ids: [w.request], status: 'race' },
+          ),
+        ),
+      );
+      expect(results.map((x) => x.status).sort((a, b) => a - b)).toEqual([
+        200, 409,
+      ]);
+      const winner = results[0].status === 200 ? first : second;
+      expect(
+        data(await get('/offers/{offerId}/capacity', worker, { ids: [offer] })),
+      ).toMatchObject({ capacity: 5, committed: 3, consistent: true });
+      await at('/reservation-release', worker, winner);
+      await at('/selections', winner.person.self, winner, {
+        offerId: offer,
+        portions: 2,
+        source: 'PATIENT',
+      });
+      expect(
+        data(await get(r, winner.person.self, { ids: [winner.request] })),
+      ).toMatchObject({ selectionRevision: 2, portions: 2 });
+      await at('/cancellation', winner.person.self, winner, {
+        source: 'PATIENT',
+      });
+      expect(
+        data(await get('/offers/{offerId}/capacity', worker, { ids: [offer] })),
+      ).toMatchObject({ committed: 0, consistent: true });
+    });
+
+    it('P14.06 F/G/J/K/L — retains the rejected preparation and records authorized issue, delivery and receipt separately', async () => {
+      const w = await ready();
+      await reserve(w);
+      const prepBody = {
+        mealRevisionId: w.meal.revision,
+        portions: w.portions,
+      };
+      const prior = id(
+        await at('/preparations', worker, w, prepBody),
+        'preparationId',
+      );
+      await at(
+        '/preparations/{preparationId}/verification',
+        worker,
+        w,
+        { approved: true },
+        [prior],
+        404,
+      );
+      await at(
+        '/preparations/{preparationId}/verification',
+        reviewer,
+        w,
+        { approved: false, reason: 'INCORRECT_MEAL' },
+        [prior],
+      );
+      const preparationId = id(
+        await at('/preparations', worker, w, prepBody),
+        'preparationId',
+      );
+      await at(
+        '/preparations/{preparationId}/verification',
+        reviewer,
+        w,
+        { approved: true },
+        [prior],
+        409,
+      );
+      await at(
+        '/preparations/{preparationId}/verification',
+        reviewer,
+        w,
+        { approved: true },
+        [preparationId],
+      );
+      expect(
+        data(
+          await get(r + '/preparations', w.person.self, { ids: [w.request] }),
+        ),
+      ).toMatchObject([
+        {
+          preparationId,
+          approved: true,
+          preparedByStaffId: worker.staff,
+          verifiedByStaffId: reviewer.staff,
+        },
+        {
+          preparationId: prior,
+          approved: false,
+          rejectionReason: 'INCORRECT_MEAL',
+        },
+      ]);
+      await at(
+        '/issues',
+        worker,
+        w,
+        { preparationId, portions: w.portions, roomId: otherRoom },
+        [],
+        409,
+      );
+      const issueId = id(
+        await at('/issues', worker, w, {
+          preparationId,
+          portions: w.portions,
+          roomId: room,
+        }),
+        'issueId',
+      );
+      expect(
+        data(await get(r + '/custody', w.person.self, { ids: [w.request] })),
+      ).toMatchObject({
+        issueId,
+        preparationId,
+        deliveryId: null,
+        accepted: null,
+      });
+      await at(
+        '/deliveries',
+        worker,
+        w,
+        { issueId, roomId: otherRoom },
+        [],
+        409,
+      );
+      const deliveryId = id(
+        await at('/deliveries', worker, w, { issueId, roomId: room }),
+        'deliveryId',
+      );
+      await at('/completion', manager, w, {}, [], 409);
+      await at(
+        '/deliveries/{deliveryId}/receipt',
+        (await person(true)).self,
+        w,
+        { accepted: true, reportedPortions: w.portions, source: 'PATIENT' },
+        [deliveryId],
+        404,
+      );
+      await at(
+        '/deliveries/{deliveryId}/receipt',
+        nurse,
+        w,
+        { accepted: true, reportedPortions: w.portions, source: 'CARE' },
+        [deliveryId],
+      );
+      expect(
+        data(await get(r + '/custody', nurse, { ids: [w.request] })),
+      ).toMatchObject({
+        issueId,
+        deliveryId,
+        issuedAt: expect.any(String),
+        deliveredAt: expect.any(String),
+        receivedAt: expect.any(String),
+        accepted: true,
+        receivedByStaffId: nurse.staff,
+        receiptSource: 'CARE',
+      });
+      await at('/completion', manager, w);
+      await get(r + '/history', w.person.self, { ids: [w.request] });
+    });
+
+    it('P14.06 I/M — invalidates stale diet and allergy evidence while retaining prepared and issued obligations', async () => {
+      const p = await prepared();
+      await verify(p);
+      await post(
+        c + '/diet-authorizations',
+        doctor,
+        { dietId: alternativeDiet, sourceReference: code(), version: 1 },
+        ctx(p.person),
+      );
+      expect(
+        data(await get(r, p.person.self, { ids: [p.request] })),
+      ).toMatchObject({
+        verificationCurrent: false,
+        preparationId: p.preparation,
+      });
+      await at(
+        '/issues',
+        worker,
+        p,
+        { preparationId: p.preparation, portions: p.portions, roomId: room },
+        [],
+        409,
+      );
+      await at('/cancellation', p.person.self, p, { source: 'PATIENT' });
+      const pending = data<{ openExceptionId: string; requestStatus: string }>(
+        await get(r, p.person.self, { ids: [p.request] }),
+      );
+      expect(pending).toMatchObject({
+        requestStatus: 'OPEN',
+        openExceptionId: expect.any(String),
+      });
+      await at('/completion', manager, p, {}, [], 409);
+      await at(
+        '/exceptions/{exceptionId}/resolution',
+        manager,
+        p,
+        { outcome: 'CLOSE_UNFULFILLED', reference: code() },
+        [pending.openExceptionId],
+      );
+
+      const incidentService = await period();
+      const incidentMeal = await newMeal({
+        ingredientState: 'PRESENT',
+        mealState: 'PRESENT',
+      });
+      const incidentOffer = await publishOffer(incidentService, incidentMeal);
+      const x = await issued(
+        await prepared(await ready(undefined, incidentMeal, incidentOffer)),
+      );
+      await post(
+        c + '/sensitivities',
+        x.person.self,
+        { allergenId: allergen, kind: 'ALLERGY', source: 'PATIENT' },
+        ctx(x.person),
+      );
+      await at(
+        '/deliveries',
+        worker,
+        x,
+        { issueId: x.issue, roomId: room },
+        [],
+        409,
+      );
+      const exception = id(
+        await at('/exceptions', worker, x, {
+          reason: 'CONTEXT_CHANGED',
+          asPatient: false,
+        }),
+        'exceptionId',
+      );
+      await at(
+        '/exceptions/{exceptionId}/resolution',
+        manager,
+        x,
+        { outcome: 'CLOSE_UNFULFILLED', reference: code() },
+        [exception],
+      );
+      expect(
+        data(await get(r + '/custody', x.person.self, { ids: [x.request] })),
+      ).toMatchObject({ issueId: x.issue, deliveryId: null });
+    });
+
+    it('P14.06 N/O — reauthorizes reads, cursors and idempotent replays', async () => {
+      const p = await person(true);
+      const keyValue = retry();
+      const response = await post('/requests', p.self, payload(p), {
+        key: keyValue,
+      });
+      const requestId = id(response, 'requestId');
+      expect(
+        data(await post('/requests', p.self, payload(p), { key: keyValue })),
+      ).toEqual(data(response));
+      await post(
+        '/requests',
+        p.self,
+        { ...payload(p), portions: 1 },
+        { key: keyValue, status: 409 },
+      );
+      await get(r, workerElsewhere, { ids: [requestId], status: 404 });
+      await get(r, foreignWorker, {
+        hospital: foreign,
+        ids: [requestId],
+        status: 404,
+      });
+      await create();
+      const first = await get('/requests', worker, { query: { limit: '1' } });
+      const next = cursor(first);
+      expect(next).toBeTruthy();
+      await get('/requests', worker, { query: { limit: '1', cursor: next } });
+      await get('/requests', reviewer, {
+        query: { limit: '1', cursor: next },
+        status: 400,
+      });
+      await get('/requests', worker, {
+        query: { limit: '1', cursor: next, departmentId: department },
+        status: 400,
+      });
+      await owner.query(
+        "UPDATE hospitalflow_iam.hospital_memberships SET status='SUSPENDED' WHERE id=$1",
+        [p.self.membership],
+      );
+      try {
+        await post('/requests', p.self, payload(p), {
+          key: keyValue,
+          status: 403,
+        });
+      } finally {
+        await owner.query(
+          "UPDATE hospitalflow_iam.hospital_memberships SET status='ACTIVE' WHERE id=$1",
+          [p.self.membership],
+        );
+      }
+    });
+
+    it('P14.06 N — rolls back a reservation, capacity, audit, outbox and idempotency claim together', async () => {
+      const w = await ready();
+      const version = await reqVersion(w.request);
+      const requestKey = retry();
+      const options = { ids: [w.request], key: requestKey };
+      const inventory = () =>
+        first(
+          `SELECT
+          (SELECT count(*)::int FROM hospitalflow_nutrition.portion_reservations WHERE request_id=$1) AS reservations,
+          (SELECT count(*)::int FROM hospitalflow_workflow.workflow_events WHERE request_id=$1) AS audit,
+          (SELECT count(*)::int FROM hospitalflow_workflow.outbox WHERE payload->>'requestId'=$1::text) AS outbox,
+          (SELECT count(*)::int FROM hospitalflow_workflow.idempotency WHERE key=$2) AS claims`,
+          [w.request, requestKey],
+        );
+      const before = await inventory();
+      await owner.query(`
+        CREATE FUNCTION hospitalflow_nutrition.p1406_test_fail_outbox() RETURNS trigger
+        LANGUAGE plpgsql SET search_path=pg_catalog,pg_temp AS $$
+        BEGIN
+          IF NEW.payload->>'requestId'=TG_ARGV[0] THEN
+            RAISE EXCEPTION 'Synthetic outbox failure' USING ERRCODE='23514';
+          END IF;
+          RETURN NEW;
+        END;
+        $$`);
+      await owner.query(`CREATE TRIGGER p1406_test_fail_outbox BEFORE INSERT ON hospitalflow_workflow.outbox
+        FOR EACH ROW EXECUTE FUNCTION hospitalflow_nutrition.p1406_test_fail_outbox('${w.request}')`);
+      try {
+        await post(
+          r + '/reservation',
+          worker,
+          { version },
+          { ...options, status: 409 },
+        );
+        expect(await inventory()).toEqual(before);
+        expect(await reqVersion(w.request)).toBe(version);
+        expect(await capacity()).toMatchObject([
+          { committed: 0, consistent: true },
+        ]);
+      } finally {
+        await owner.query(
+          'DROP TRIGGER p1406_test_fail_outbox ON hospitalflow_workflow.outbox',
+        );
+        await owner.query(
+          'DROP FUNCTION hospitalflow_nutrition.p1406_test_fail_outbox()',
+        );
+      }
+      const committed = await post(
+        r + '/reservation',
+        worker,
+        { version },
+        options,
+      );
+      expect(
+        data(await post(r + '/reservation', worker, { version }, options)),
+      ).toEqual(data(committed));
+      expect(await inventory()).toMatchObject({ reservations: 1, claims: 1 });
+    });
+
+    it('P14.06 — exercises every operation and verifies health and unavailable public routes', async () => {
+      const operations = Object.entries(document.paths)
+        .filter(([path]) => path.startsWith(prefix + '/'))
+        .flatMap(([path, methods]) =>
+          Object.keys(methods).map(
+            (method) => method.toUpperCase() + ' ' + path,
+          ),
+        );
+      expect(operations).toHaveLength(45);
+      expect([...observed].sort()).toEqual(operations.sort());
+      await http.get('/health').expect(200);
+      await http.get('/health/ready').expect(200);
+      for (const path of [
+        '/swagger',
+        '/api/docs',
+        '/openapi.json',
+        '/hospitals/context-probe',
+      ])
+        await http.get(path).expect(404);
+      if (production) {
+        await db.onApplicationShutdown();
+        await fixture.stop();
+        fixtureClosed = true;
+        await http.get('/health/ready').expect(503);
+        await http.get('/health').expect(200);
+      }
+    });
   });
 });

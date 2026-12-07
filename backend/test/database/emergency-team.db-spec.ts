@@ -521,7 +521,7 @@ describe('P13.01 Emergency Team Connect through synthetic HTTPS and PostgreSQL 1
       checksum:
         'b101be3a04f8a1f6d966b78995ae1e33b02237dedbda8737a631c1aee5022cff',
     });
-    expect(applied).toHaveLength(36);
+    expect(applied).toHaveLength(42);
     expect(applied.slice(0, 31)).toEqual(previous);
     expect(applied[31].migration_name).toBe(emergencyTeamMigration);
     for (const { migration_name, checksum } of applied) {

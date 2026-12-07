@@ -102,7 +102,7 @@ describe('Cleaning management HTTP guards and schemas', () => {
     const supervisorContext = cleaningPath + '/supervisors/me/departments';
     expect(routes.filter(({ path }) => path !== supervisorContext)).toHaveLength(35);
     expect(routes.filter(({ path }) => path === supervisorContext)).toHaveLength(1);
-    expect(app.routes).toHaveLength(313);
+    expect(app.routes).toHaveLength(517);
     for (const { path, method, boundary, requirements } of routes) {
       const operation =
         document.paths[path.replace(/:([A-Za-z]\w*)/g, '{$1}')][

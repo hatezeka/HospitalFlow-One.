@@ -9,7 +9,7 @@ import { randomBytes } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
 export async function startCompiledApiRuntime(
-  packageId: 'p09' | 'p10' | 'p1101' | 'p1102' | 'p12' | 'p1301' | 'p1302' | 'p1401' | 'int01',
+  packageId: 'p09' | 'p10' | 'p1101' | 'p1102' | 'p12' | 'p1301' | 'p1302' | 'p1401' | 'int01' | 'p1402' | 'p1403' | 'p1404' | 'p1405' | 'p1406',
   artifactDirectory: string,
   database: string,
   syntheticAuth: Record<string, string>,

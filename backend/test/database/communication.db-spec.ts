@@ -660,7 +660,7 @@ describe('Communication, notifications and audit on PostgreSQL 18', () => {
         '597ac5b7271e6c98b305c6cc556880ab227e9243f850984d034940e72ff26f64',
     });
     const deployed = await history();
-    expect(deployed).toHaveLength(36);
+    expect(deployed).toHaveLength(42);
     expect(deployed.slice(0, 16)).toEqual(previousHistory);
     expect(deployed[16].migration_name).toBe(communicationMigration);
     expect(deployed[17].migration_name).toBe(integrationMigration);

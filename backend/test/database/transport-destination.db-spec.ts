@@ -471,7 +471,7 @@ describe('P14.01.01 destination reservation on the compiled Transport API', () =
       checksum:
         '3f8c34ef022d0ca43fedac94604e9b6a613b42e819a05a23738860cf62e70236',
     });
-    expect(applied).toHaveLength(36);
+    expect(applied).toHaveLength(42);
     expect(applied.slice(0, 34)).toEqual(previousHistory);
     expect(applied[34].migration_name).toBe(
       transportDestinationReservationsMigration,

@@ -245,3 +245,31 @@ Migrimi i 17-të `20261204130000_create_communication_foundation` krijon skemën
 ## INT-01 — Projektime të autorizuara dhe prioriteti i pastrimit
 
 Migrimi 36 `20261206180000_integrate_shared_hospital_and_cleaning_context_contracts` shton dy projeksione vetëm për lexim dhe ruan kontrollin kontekstual të prioritetit edhe për rezultatet idempotente. SHA-256 `5a01345db97ed40e00c81c127316a7404a4f2e2057d8dcee4a80bd669954317f`. [Kontratat dhe evidenca](../../../docs/architecture/shared-contract-integration-int-01.md)
+
+
+## P14.02 — Kontratat HTTP për pajisjet dhe mirëmbajtjen
+
+Migrimi 37 `20261207100000_integrate_equipment_maintenance_management_contracts` shton shtatë projeksione me `EXECUTE` të kufizuar. Për një slot mirëmbajtjeje të planifikuar, inspektimi respekton caktimin e pranuar dhe ruan identitetin historik të planifikuesit. SHA-256 `323dda28e4d9c16a816f1cb5148c25c8867d4067cc8679684015800cba004e57`. [Kontratat dhe provat](../../../docs/architecture/equipment-maintenance-management-api.md)
+
+
+## P14.03 — Kontratat e Laboratory me runtime të kufizuar
+
+Migrimi 38 `20261207130000_integrate_laboratory_management_contracts` shton tetë projeksione të faqosura dhe kontrollin e kujdestarisë para anulimit të artikullit nga API. SHA-256 `e4cc90ca1799d5c0cdcb212fead5921a58e3310ec50d5c148d0a33b6b16369d0`. [Kontratat dhe validimi](../../../docs/architecture/laboratory-management-api.md)
+
+
+## P14.03.02 — Konfirmimi i rezultatit efektiv
+
+Migrimi 39 `20261207160000_enforce_laboratory_effective_result_acknowledgement` ruan deklaratën e zbatueshmërisë dhe origjinën në publikimin Laboratory, kontrollon konfirmimet në transaksionin e mbylljes dhe ruan politikën gjatë korrigjimit. SHA-256 `c59a266540c430beb03a79630253beeb50280e0640d97413d8e34357a31e90c0`. [Kontratat dhe evidenca](../../../docs/architecture/laboratory-management-api.md#p140302--politika-eksplicite-për-konfirmimin-e-publikimit-efektiv)
+
+
+## P14.04 — Kontratat API Radiology me runtime të kufizuar
+
+Migrimi 40 `20261207200000_integrate_radiology_management_contracts` shton dhjetë projeksione të autorizuara dhe një kontroll privat të faqes. Komandat native, skema Prisma, RLS dhe ndarja e principalëve ruhen. SHA-256 `8276faa35ffd7958b1e7ab1ea067cec0f05a167aa133e2d44658a01e1fd8a202`. [Kontratat dhe validimi](../../../docs/architecture/radiology-management-api.md)
+
+## Migrimi 41 — kontratat Pharmacy
+
+`20261207230000_integrate_pharmacy_management_contracts` jep katër projeksione të kufizuara për runtime. SHA-256 `2b93daf9fe5b4e7bee466006c9d6b0e05f042ff7e4a18a9dd7797a454ec107f4`. [Evidenca e migrimit](../../../docs/architecture/pharmacy-management-api.md#migrimi-dhe-inventari)
+
+## Migrimi 42 — kontratat Nutrition
+
+`20261208010000_integrate_nutrition_management_contracts` shton pesë projeksione të kufizuara për runtime. SHA-256 `7146e195fa9a03f8c850de96b0179dbfbfcc9b4b8ffd51c8258df62d9cd07e65`. [Evidenca e migrimit](../../../docs/architecture/nutrition-management-api.md#migrimi-dhe-inventari)

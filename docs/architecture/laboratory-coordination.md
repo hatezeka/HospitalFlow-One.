@@ -687,3 +687,8 @@ Të **12 SHA-256** paraprake u krahasuan me raportin P02.10.03 dhe me historikun
 | Dokumentet e përditësuara | [`AGENTS.md`](../../AGENTS.md), [`overview.md`](overview.md) dhe [README i migrimeve](../../backend/prisma/migrations/README.md). |
 
 Validimi u kufizua te instancat e disponueshme vetëm në loopback dhe të dhënat sintetike. MVP-ja historike, tabela `public.kerkesat_pastrimit`, Supabase dhe autentikimi i menaxhuar mbeten jashtë migrimit. Ndryshimet e tjera të dukshme në `git status` janë pjesë e punës paraprake. Varësitë e backend-it ruajnë manifestin dhe lockfile-in e punës paraprake.
+
+
+## Integrimi P14.03 në backend
+
+P14.03 lidh veprimet native me NestJS dhe shton projeksione të faqosura për runtime-in e kufizuar. Klientët marrin vlerat numerike si tekst dhjetor ekzakt. Veprimet e pajisjes, versionit të rezultatit, konfirmimit dhe mbylljes ruajnë kontekstet e tyre autoritative. [Kontratat dhe provat P14.03](laboratory-management-api.md)

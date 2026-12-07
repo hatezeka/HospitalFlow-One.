@@ -95,7 +95,7 @@ describe('P11.01 HTTP authorization and controlled contracts', () => {
       path.startsWith(ambulancePath + '/') && /^Ambulance(?:Commands|Reads)Controller$/.test(controller),
     );
     expect(routes).toHaveLength(35);
-    expect(app.routes).toHaveLength(313);
+    expect(app.routes).toHaveLength(517);
     for (const { path, method, boundary, requirements } of routes) {
       const template = path.replace(/:([A-Za-z]\w*)/g, '{$1}');
       const operation = document.paths[template][method.toLowerCase()];

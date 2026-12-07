@@ -1,6 +1,15 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import type { Client } from 'pg';
+import { Test } from '@nestjs/testing';
+import request, { type Response } from 'supertest';
+import { createResponseValidator } from '../../scripts/openapi-validation.mjs';
+import { AppModule } from '../../src/app.module.js';
+import { AppConfig } from '../../src/config/app-config.js';
+import type { OpenApiDocument } from '../../src/http/openapi-document.js';
+import { startApiTestApp } from '../support/api-http.js';
+import { startCompiledApiRuntime } from '../support/compiled-api-runtime.js';
+import { startTlsSyntheticAuthProvider } from '../support/synthetic-auth-tls.js';
 import { validateConfig } from '../../src/config/app-config.js';
 import { Prisma } from '../../src/generated/prisma/client.js';
 import { DatabaseService } from '../../src/modules/database/database.service.js';
@@ -66,6 +75,10 @@ const signatures = {
   record_return:
     'uuid,uuid,uuid,uuid,uuid,uuid,text,hospitalflow_pharmacy.return_condition,text,uuid',
   close_request: 'uuid,uuid,integer,uuid',
+  read_api_revision: 'uuid,uuid',
+  read_api_requests: 'uuid,uuid,uuid,uuid,integer,integer',
+  read_api_preparations: 'uuid,uuid,integer,integer',
+  read_api_custody: 'uuid,uuid',
   read_units: 'uuid',
   read_catalog: 'uuid,integer,integer',
   read_conversions: 'uuid,uuid',
@@ -172,6 +185,7 @@ describe('Pharmacy and authoritative stock in PostgreSQL 18', () => {
   let fixture: Awaited<ReturnType<typeof startPostgres>>;
   let db: DatabaseService;
   let owner: Client;
+  let fixtureClosed = false;
   let h: string;
   let foreign: string;
   let ward: string;
@@ -1191,16 +1205,16 @@ describe('Pharmacy and authoritative stock in PostgreSQL 18', () => {
   });
   afterAll(async () => {
     try {
-      await db?.onApplicationShutdown();
+      if (!fixtureClosed) await db?.onApplicationShutdown();
     } finally {
-      await fixture?.stop();
+      if (!fixtureClosed) await fixture?.stop();
     }
   });
 
   it('preserves fourteen historical checksums and prior temporal, asset and clinical records on incremental and repeat deployment', async () => {
     expect(staged).toHaveLength(14);
     expect(staged.at(-1)?.migration_name).toBe(radiologyMigration);
-    expect(deployed).toHaveLength(36);
+    expect(deployed).toHaveLength(42);
     expect(deployed.slice(0, 14)).toEqual(staged);
     expect(deployed[14]?.migration_name).toBe(pharmacyMigration);
     expect(deployed[15]?.migration_name).toBe(nutritionMigration);
@@ -3141,5 +3155,793 @@ describe('Pharmacy and authoritative stock in PostgreSQL 18', () => {
     expect(
       await read(worker, 'verify_inventory', h, ordinary, w.stock, 20, 0),
     ).toMatchObject([{ consistent: true }]);
+  });
+  describe('P14.05 Pharmacy Management HTTP', () => {
+    const prefix = '/api/v1/hospitals/pharmacy';
+    const observed = new Set<string>();
+    let auth: Awaited<ReturnType<typeof startTlsSyntheticAuthProvider>>;
+    let production:
+      Awaited<ReturnType<typeof startCompiledApiRuntime>> | undefined;
+    let app: Awaited<ReturnType<typeof startApiTestApp>> | undefined;
+    let http: ReturnType<typeof request>;
+    let document: OpenApiDocument;
+    let validate: ReturnType<typeof createResponseValidator>;
+
+    beforeAll(async () => {
+      auth = await startTlsSyntheticAuthProvider();
+      const artifact = process.env.HOSPITALFLOW_P1405_RUNTIME_ARTIFACT;
+      if (artifact) {
+        production = await startCompiledApiRuntime(
+          'p1405',
+          artifact,
+          fixture.urlFor(roles.runtime),
+          auth.config,
+          auth.certificate,
+        );
+        http = request(production.origin);
+      } else {
+        const module = await Test.createTestingModule({ imports: [AppModule] })
+          .overrideProvider(AppConfig)
+          .useValue({
+            settings: validateConfig({
+              NODE_ENV: 'test',
+              ...auth.config,
+              TEST_DATABASE_URL: fixture.urlFor(roles.runtime),
+            }),
+          })
+          .compile();
+        app = await startApiTestApp(module);
+        http = request(app.app.getHttpServer());
+      }
+      document = JSON.parse(
+        await readFile('../docs/architecture/openapi.json', 'utf8'),
+      ) as OpenApiDocument;
+      validate = createResponseValidator(document);
+    });
+
+    afterAll(async () => {
+      try {
+        await app?.app.close();
+        await production?.stop();
+      } finally {
+        await auth?.close();
+      }
+    });
+
+    type Options = {
+      ids?: string[];
+      status?: number | 'race';
+      hospital?: string;
+      query?: Record<string, string>;
+      key?: string;
+    };
+    function call(
+      method: 'get' | 'post',
+      template: string,
+      who: Actor,
+      options: Options,
+    ) {
+      let index = 0;
+      const path =
+        prefix +
+        template.replace(/\{[^}]+\}/g, () => {
+          const id = options.ids?.[index++];
+          if (!id) throw new Error('An HTTP path identifier is missing.');
+          return id;
+        });
+      const requestId = retry();
+      const response = http[method](path)
+        .auth(auth.token(who.id), { type: 'bearer' })
+        .set('X-Hospital-Id', options.hospital ?? h)
+        .set('X-Request-Id', requestId)
+        .query(options.query ?? {})
+        .expect('X-Request-Id', requestId)
+        .expect('Cache-Control', 'no-store')
+        .expect(({ status, body, headers }: Response) => {
+          const verb = method.toUpperCase();
+          validate({
+            method: verb,
+            path: prefix + template,
+            status,
+            body,
+            headers,
+          });
+          if (status === 200) observed.add(verb + ' ' + prefix + template);
+        });
+      if (options.status !== 'race') response.expect(options.status ?? 200);
+      return method === 'post'
+        ? response.set('Idempotency-Key', options.key ?? retry())
+        : response;
+    }
+    const get = (route: string, who: Actor, options: Options = {}) =>
+      call('get', route, who, options);
+    const post = (
+      route: string,
+      who: Actor,
+      body: object,
+      options: Options = {},
+    ) => call('post', route, who, options).send(body);
+    const data = <T>(response: Response) => (response.body as { data: T }).data;
+    const id = (response: Response, field: string) =>
+      data<Record<string, string>>(response)[field];
+    const cursor = (response: Response) =>
+      (response.body as { meta: { pagination: { nextCursor: string } } }).meta
+        .pagination.nextCursor;
+    const itemPath = '/items/{itemId}';
+    const handoverPath = '/handovers/{handoverId}';
+    const prepPath = '/preparations/{preparationId}';
+    const requestPath = '/requests/{requestId}';
+    const lotPath = '/lots/{batchId}';
+    const locationPath = '/locations/{locationId}';
+    const orderPayload = (
+      context: Person,
+      p: Product = product,
+      quantity = '6',
+    ) => ({
+      patientId: context.patient,
+      encounterId: context.encounter,
+      sourceDepartmentId: ward,
+      departmentId: department,
+      priority: 'HIGH',
+      items: [ordered(p, quantity)],
+    });
+    const at = async (
+      route: string,
+      who: Actor,
+      o: Order,
+      ids: string[],
+      fields: object = {},
+      status = 200,
+    ) =>
+      post(
+        route,
+        who,
+        { ...fields, version: await reqVersion(o.request) },
+        { ids, status },
+      );
+
+    it('P14.05 A/C — publishes exact catalog revisions and projects eligible lot quantities as strings', async () => {
+      const unitId = id(
+        await post('/units', admin, {
+          code: code(),
+          label: 'Synthetic fractional unit',
+          decimalPlaces: 6,
+        }),
+        'unitId',
+      );
+      const productId = id(
+        await post('/products', admin, {
+          code: code(),
+          baseUnitId: unitId,
+          active: true,
+          version: 0,
+        }),
+        'productId',
+      );
+      const revisionId = id(
+        await post(
+          '/products/{productId}/revisions',
+          admin,
+          {
+            displayName: 'Synthetic fractional product',
+            formCode: 'FIXTURE_FORM',
+            strengthLabel: 'Fixture label',
+            sourceCode: 'FIXTURE',
+            specializationId: specialization,
+            conversions: [
+              { unitId: packageUnit, kind: 'PACKAGE', factor: '1.234567' },
+            ],
+            version: 0,
+          },
+          { ids: [productId] },
+        ),
+        'revisionId',
+      );
+      const locationId = id(
+        await post(
+          '/departments/{departmentId}/locations',
+          departmentAdmin,
+          {
+            code: code(),
+            label: 'Synthetic location',
+            kind: 'ORDINARY',
+            active: true,
+            version: 0,
+          },
+          { ids: [department] },
+        ),
+        'locationId',
+      );
+      const batchId = id(
+        await post(
+          '/departments/{departmentId}/lots',
+          worker,
+          { revisionId, lotCode: code(), expiresOn: day(60) },
+          { ids: [department] },
+        ),
+        'batchId',
+      );
+      await post(
+        lotPath + '/receipts',
+        worker,
+        { locationId, unitId: packageUnit, quantity: '3' },
+        { ids: [batchId] },
+      );
+      await post(
+        lotPath + '/receipts',
+        worker,
+        { locationId, unitId: incompatibleUnit, quantity: '1' },
+        { ids: [batchId], status: 409 },
+      );
+      await post(
+        lotPath + '/receipts',
+        worker,
+        { locationId, unitId, quantity: 0.1 },
+        { ids: [batchId], status: 400 },
+      );
+      expect(
+        data(
+          await get(locationPath + '/availability', worker, {
+            ids: [locationId],
+            query: { productId },
+          }),
+        ),
+      ).toMatchObject([
+        {
+          batchId,
+          revisionId,
+          physicalQuantity: '3.703701',
+          availableQuantity: '3.703701',
+        },
+      ]);
+      expect(
+        data(
+          await get('/revisions/{revisionId}', doctor, { ids: [revisionId] }),
+        ),
+      ).toMatchObject({ productId, baseUnitId: unitId });
+      expect(
+        data(
+          await get('/revisions/{revisionId}/conversions', doctor, {
+            ids: [revisionId],
+          }),
+        ),
+      ).toMatchObject({ items: [{ factor: '1.234567' }] });
+      await get('/units', doctor);
+      await get('/products', doctor);
+      await get('/departments/{departmentId}/locations', departmentAdmin, {
+        ids: [department],
+      });
+      await get('/revisions/{revisionId}', foreignAdmin, {
+        ids: [revisionId],
+        status: 404,
+        hospital: foreign,
+      });
+    });
+
+    it('P14.05 B/L — creates, reviews, corrects, assigns, cancels and closes within actual Care context', async () => {
+      const context = await person();
+      const payload = orderPayload(context);
+      await post(
+        '/requests',
+        doctor,
+        { ...payload, patientId: retry() },
+        { status: 409 },
+      );
+      await post('/requests', unrelated, payload, { status: 404 });
+      const key = retry();
+      const requestId = id(
+        await post('/requests', doctor, payload, { key }),
+        'requestId',
+      );
+      expect(
+        id(await post('/requests', doctor, payload, { key }), 'requestId'),
+      ).toBe(requestId);
+      await post(
+        '/requests',
+        doctor,
+        { ...payload, priority: 'NORMAL' },
+        { key, status: 409 },
+      );
+      expect(
+        data(await get(requestPath, doctor, { ids: [requestId] })),
+      ).toMatchObject({
+        patientId: context.patient,
+        encounterId: context.encounter,
+        orderedByStaffId: doctor.staff,
+        priority: 'HIGH',
+      });
+      await get(requestPath, unrelated, { ids: [requestId], status: 404 });
+      const listed = await get('/requests', doctor, {
+        query: { encounterId: context.encounter },
+      });
+      expect(data(listed)).toMatchObject([{ requestId }]);
+      const getItems = async () =>
+        data<{ items: { itemId: string }[] }>(
+          await get(requestPath + '/items', doctor, { ids: [requestId] }),
+        ).items;
+      const [{ itemId }] = await getItems();
+      const o: Order = { request: requestId, person: context, items: [itemId] };
+      await at(requestPath + '/completion', manager, o, [requestId], {}, 409);
+      await at(itemPath + '/review', reviewer, o, [itemId], {
+        decision: 'CLARIFICATION',
+        reason: 'ORDERING_REVIEW',
+      });
+      const replacement = id(
+        await at(itemPath + '/correction', doctor, o, [itemId], {
+          unitId: unit,
+          quantity: '3',
+        }),
+        'itemId',
+      );
+      await at(itemPath + '/review', reviewer, o, [replacement], {
+        decision: 'APPROVED',
+      });
+      const assignment = id(
+        await at(itemPath + '/assignments', manager, o, [replacement], {
+          staffId: worker.staff,
+          replaceActive: false,
+        }),
+        'assignmentId',
+      );
+      await at(
+        itemPath + '/assignments/{assignmentId}/response',
+        worker,
+        o,
+        [replacement, assignment],
+        { accepted: true },
+      );
+      await at(itemPath + '/cancellation', doctor, o, [replacement], {
+        reason: 'ORDERING_REVIEW',
+      });
+      await at(requestPath + '/completion', manager, o, [requestId]);
+      await get(requestPath + '/history', doctor, { ids: [requestId] });
+    });
+
+    it('P14.05 D/E/F — reserves deterministic FEFO stock, rejects competing demand and releases atomically', async () => {
+      const sooner = await batch(product, day(25));
+      const later = await batch(product, day(45));
+      await receive(later, '4');
+      await receive(sooner, '4');
+      const one = await ready('6');
+      const two = await ready('6');
+      const responses = await Promise.all(
+        [one, two].map(async (w) =>
+          post(
+            itemPath + '/reservations',
+            worker,
+            {
+              locationId: ordinary,
+              allowPartial: false,
+              version: await reqVersion(w.request),
+            },
+            { ids: [w.item], status: 'race' },
+          ),
+        ),
+      );
+      expect(
+        responses.map((r) => r.status).sort((left, right) => left - right),
+      ).toEqual([200, 409]);
+      const winner = responses[0].status === 200 ? one : two;
+      expect(
+        data(
+          await get(itemPath + '/allocations', doctor, { ids: [winner.item] }),
+        ),
+      ).toMatchObject([
+        { batchId: sooner, quantity: '4.000000' },
+        { batchId: later, quantity: '2.000000' },
+      ]);
+      await at(
+        itemPath + '/cancellation',
+        doctor,
+        winner,
+        [winner.item],
+        { reason: 'ORDERING_REVIEW' },
+        409,
+      );
+      await at(itemPath + '/reservation-release', worker, winner, [
+        winner.item,
+      ]);
+      expect(await balance(sooner)).toMatchObject({
+        on_hand: '4.000000',
+        reserved: '0.000000',
+      });
+      expect(await balance(later)).toMatchObject({
+        on_hand: '4.000000',
+        reserved: '0.000000',
+      });
+      await at(itemPath + '/cancellation', doctor, winner, [winner.item], {
+        reason: 'ORDERING_REVIEW',
+      });
+    });
+
+    it('P14.05 G/H/I/J — verifies an exact preparation, confirms separate receipt and limits quarantined returns', async () => {
+      const stock = await stocked('12');
+      const w = await ready();
+      await reserve(w);
+      const reservationIds = (await allocations(w)).map(
+        (a) => a.reservation_id,
+      );
+      const firstPrep = id(
+        await at(itemPath + '/preparations', worker, w, [w.item], {
+          reservationIds,
+          quantity: '6',
+        }),
+        'preparationId',
+      );
+      await at(
+        prepPath + '/issue',
+        worker,
+        w,
+        [firstPrep],
+        { receiverStaffId: nurse.staff },
+        409,
+      );
+      await at(
+        prepPath + '/verification',
+        worker,
+        w,
+        [firstPrep],
+        { approved: true },
+        404,
+      );
+      await at(prepPath + '/verification', reviewer, w, [firstPrep], {
+        approved: false,
+        reason: 'DOCUMENTATION_REVIEW',
+      });
+      const prep = id(
+        await at(itemPath + '/preparations', worker, w, [w.item], {
+          reservationIds,
+          quantity: '6',
+        }),
+        'preparationId',
+      );
+      await at(
+        prepPath + '/verification',
+        reviewer,
+        w,
+        [firstPrep],
+        { approved: true },
+        409,
+      );
+      await post(
+        prepPath + '/verification',
+        reviewer,
+        { approved: true, version: (await reqVersion(w.request)) - 1 },
+        { ids: [prep], status: 409 },
+      );
+      await at(prepPath + '/verification', reviewer, w, [prep], {
+        approved: true,
+      });
+      expect(
+        data(await get(itemPath + '/preparations', doctor, { ids: [w.item] })),
+      ).toMatchObject([
+        { preparationId: prep, approved: true, quantity: '6.000000' },
+        {
+          preparationId: firstPrep,
+          approved: false,
+          rejectionReason: 'DOCUMENTATION_REVIEW',
+        },
+      ]);
+      const handoverId = id(
+        await at(prepPath + '/issue', worker, w, [prep], {
+          receiverStaffId: nurse.staff,
+        }),
+        'handoverId',
+      );
+      expect(
+        data(await get(handoverPath, nurse, { ids: [handoverId] })),
+      ).toMatchObject({
+        preparationId: prep,
+        issuedByStaffId: worker.staff,
+        receiverStaffId: nurse.staff,
+        accepted: null,
+      });
+      await at(requestPath + '/completion', manager, w, [w.request], {}, 409);
+      await at(
+        handoverPath + '/receipt',
+        anotherNurse,
+        w,
+        [handoverId],
+        { accepted: true, quantity: '6' },
+        404,
+      );
+      await at(handoverPath + '/receipt', nurse, w, [handoverId], {
+        accepted: true,
+        quantity: '6',
+      });
+      expect(
+        data(await get(handoverPath, nurse, { ids: [handoverId] })),
+      ).toMatchObject({
+        accepted: true,
+        receivedByStaffId: nurse.staff,
+        receivedQuantity: '6.000000',
+      });
+      const [{ lineId }] = data<{ lineId: string }[]>(
+        await get(handoverPath + '/lines', doctor, { ids: [handoverId] }),
+      );
+      const returned = {
+        batchId: stock,
+        productId: product.id,
+        quarantineLocationId: quarantine,
+        unitId: unit,
+        quantity: '2',
+        condition: 'UNRESOLVED',
+        reference: code(),
+      };
+      await post(
+        '/handover-lines/{lineId}/returns',
+        worker,
+        { ...returned, quantity: '7' },
+        { ids: [lineId], status: 409 },
+      );
+      await post('/handover-lines/{lineId}/returns', worker, returned, {
+        ids: [lineId],
+      });
+      expect(await balance(stock, quarantine)).toMatchObject({
+        on_hand: '2.000000',
+      });
+      expect(
+        data(await get(handoverPath + '/lines', doctor, { ids: [handoverId] })),
+      ).toMatchObject([{ returnedQuantity: '2.000000' }]);
+      await at(requestPath + '/completion', manager, w, [w.request]);
+    });
+
+    it('P14.05 J/K — preserves restriction, reconciliation and immutable ledger evidence', async () => {
+      const stock = await stocked('12');
+      await post(
+        lotPath + '/transfers',
+        worker,
+        {
+          sourceLocationId: ordinary,
+          destinationLocationId: alternative,
+          unitId: unit,
+          quantity: '2',
+        },
+        { ids: [stock] },
+      );
+      const restriction = id(
+        await post(
+          lotPath + '/restrictions',
+          reviewer,
+          { reason: 'RECALL', evidenceReference: code(), safetyGeneration: 0 },
+          { ids: [stock] },
+        ),
+        'restrictionId',
+      );
+      const w = await ready();
+      await at(
+        itemPath + '/reservations',
+        worker,
+        w,
+        [w.item],
+        { locationId: ordinary, allowPartial: false },
+        409,
+      );
+      expect(
+        data(await get(lotPath + '/restrictions', worker, { ids: [stock] })),
+      ).toMatchObject([
+        { restrictionId: restriction, reason: 'RECALL', clearedAt: null },
+      ]);
+      await post(
+        '/restrictions/{restrictionId}/clearance',
+        manager,
+        {
+          clearanceReference: code(),
+          safetyGeneration: await generation(stock),
+        },
+        { ids: [restriction] },
+      );
+      const countId = id(
+        await post(
+          lotPath + '/counts',
+          worker,
+          {
+            locationId: ordinary,
+            quantity: '9',
+            reason: 'COUNT_VARIANCE',
+            balanceVersion: (await balance(stock)).version,
+          },
+          { ids: [stock] },
+        ),
+        'countId',
+      );
+      await post(
+        '/counts/{countId}/approval',
+        worker,
+        { balanceVersion: (await balance(stock)).version },
+        { ids: [countId], status: 404 },
+      );
+      await post(
+        '/counts/{countId}/approval',
+        reviewer,
+        { balanceVersion: (await balance(stock)).version },
+        { ids: [countId] },
+      );
+      expect(
+        data(
+          await get(locationPath + '/counts', worker, {
+            ids: [ordinary],
+            query: { batchId: stock },
+          }),
+        ),
+      ).toMatchObject([{ countId, disposition: 'ADJUSTED' }]);
+      expect(
+        data(
+          await get(locationPath + '/reconciliation', worker, {
+            ids: [ordinary],
+            query: { batchId: stock },
+          }),
+        ),
+      ).toMatchObject([{ consistent: true, ledgerQuantity: '9.000000' }]);
+      expect(
+        data(
+          await get(locationPath + '/ledger', worker, {
+            ids: [ordinary],
+            query: { batchId: stock },
+          }),
+        ),
+      ).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            kind: 'ADJUSTMENT',
+            signedQuantity: '-1.000000',
+          }),
+          expect.objectContaining({
+            kind: 'RECEIPT',
+            signedQuantity: '12.000000',
+          }),
+        ]),
+      );
+      const w2 = await issued();
+      const issuedBatch = w2.lines[0].batch_id;
+      await returnStock(w2, '1', code(), retry(), issuedBatch);
+      await post(
+        lotPath + '/disposals',
+        worker,
+        {
+          locationId: quarantine,
+          unitId: unit,
+          quantity: '1',
+          reference: code(),
+        },
+        { ids: [issuedBatch] },
+      );
+    });
+
+    it('P14.05 M/N — scopes typed cursors and replays and preserves domain dependencies', async () => {
+      const other = await newProduct();
+      const o = await order([ordered(product, '1'), ordered(other, '1')]);
+      await at(itemPath + '/dependencies', reviewer, o, o.items.slice(1), {
+        predecessorId: o.items[0],
+        rule: 'FINISH_TO_START',
+      });
+      const page = await get('/products', doctor, { query: { limit: '1' } });
+      const next = cursor(page);
+      expect(next).toBeTruthy();
+      await get('/products', doctor, { query: { limit: '1', cursor: next } });
+      await get('/products', nurse, {
+        query: { limit: '1', cursor: next },
+        status: 400,
+      });
+      await get('/requests', doctor, {
+        query: { limit: '1', cursor: next },
+        status: 400,
+      });
+      await get(requestPath, foreignPharmacist, {
+        hospital: foreign,
+        ids: [o.request],
+        status: 404,
+      });
+      const context = await person();
+      const replay = { key: retry() };
+      await post('/requests', doctor, orderPayload(context), replay);
+      await owner.query(
+        "UPDATE hospitalflow_iam.hospital_memberships SET status='SUSPENDED' WHERE id=$1",
+        [doctor.membership],
+      );
+      try {
+        await post('/requests', doctor, orderPayload(context), {
+          ...replay,
+          status: 403,
+        });
+      } finally {
+        await owner.query(
+          "UPDATE hospitalflow_iam.hospital_memberships SET status='ACTIVE' WHERE id=$1",
+          [doctor.membership],
+        );
+      }
+    });
+
+    it('P14.05 M — rolls back reservation, balance, audit, outbox and idempotency together', async () => {
+      const stock = await stocked('12');
+      const w = await ready();
+      const version = await reqVersion(w.request);
+      const requestKey = retry();
+      const args = { locationId: ordinary, allowPartial: false, version };
+      const options = { ids: [w.item], key: requestKey };
+      const inventory = () =>
+        first(
+          `SELECT
+          (SELECT count(*)::int FROM hospitalflow_pharmacy.stock_reservations WHERE item_id=$1) AS reservations,
+          (SELECT count(*)::int FROM hospitalflow_workflow.workflow_events WHERE request_id=$2) AS audit,
+          (SELECT count(*)::int FROM hospitalflow_workflow.outbox WHERE payload->>'requestId'=$2::text) AS outbox,
+          (SELECT count(*)::int FROM hospitalflow_workflow.idempotency WHERE key=$3) AS claims`,
+          [w.item, w.request, requestKey],
+        );
+      const before = await inventory();
+      await owner.query(`
+        CREATE FUNCTION hospitalflow_pharmacy.p1405_test_fail_outbox() RETURNS trigger
+        LANGUAGE plpgsql SET search_path=pg_catalog,pg_temp AS $$
+        BEGIN
+          IF NEW.event_type='pharmacy.stock.reserved' AND NEW.payload->>'requestId'=TG_ARGV[0] THEN
+            RAISE EXCEPTION 'Synthetic outbox write failure' USING ERRCODE='23514';
+          END IF;
+          RETURN NEW;
+        END;
+        $$`);
+      await owner.query(`CREATE TRIGGER p1405_test_fail_outbox BEFORE INSERT ON hospitalflow_workflow.outbox
+        FOR EACH ROW EXECUTE FUNCTION hospitalflow_pharmacy.p1405_test_fail_outbox('${w.request}')`);
+      try {
+        await post(itemPath + '/reservations', worker, args, {
+          ...options,
+          status: 409,
+        });
+        expect(await inventory()).toEqual(before);
+        expect(await reqVersion(w.request)).toBe(version);
+        expect(await balance(stock)).toMatchObject({
+          on_hand: '12.000000',
+          reserved: '0.000000',
+        });
+      } finally {
+        await owner.query(
+          'DROP TRIGGER p1405_test_fail_outbox ON hospitalflow_workflow.outbox',
+        );
+        await owner.query(
+          'DROP FUNCTION hospitalflow_pharmacy.p1405_test_fail_outbox()',
+        );
+      }
+      const reserved = await post(
+        itemPath + '/reservations',
+        worker,
+        args,
+        options,
+      );
+      expect(
+        data(await post(itemPath + '/reservations', worker, args, options)),
+      ).toEqual(data(reserved));
+      expect(await inventory()).toMatchObject({ reservations: 1, claims: 1 });
+      expect(await balance(stock)).toMatchObject({
+        on_hand: '12.000000',
+        reserved: '6.000000',
+      });
+    });
+
+    it('P14.05 — exercises every production operation and excludes public and test surfaces', async () => {
+      const operations = Object.entries(document.paths)
+        .filter(([path]) => path.startsWith(prefix + '/'))
+        .flatMap(([path, methods]) =>
+          Object.keys(methods).map(
+            (method) => method.toUpperCase() + ' ' + path,
+          ),
+        );
+      expect(operations).toHaveLength(45);
+      expect([...observed].sort()).toEqual(operations.sort());
+      await http.get('/health').expect(200);
+      await http.get('/health/ready').expect(200);
+      for (const path of [
+        '/swagger',
+        '/api/docs',
+        '/openapi.json',
+        '/hospitals/context-probe',
+      ])
+        await http.get(path).expect(404);
+      if (production) {
+        await db.onApplicationShutdown();
+        await fixture.stop();
+        fixtureClosed = true;
+        await http.get('/health/ready').expect(503);
+        await http.get('/health').expect(200);
+      }
+    });
   });
 });

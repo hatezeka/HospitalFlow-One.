@@ -215,3 +215,26 @@ Shtatë lidhjet P13.02 përdorin kufirin e besuar të `emergency-team` dhe e ço
 ## INT-01 — Hyrjet e kufizuara për kontekstet
 
 `HospitalContextService.metadata` thërret `hospitalflow_iam.own_hospital_metadata(uuid)` nën identitetin e verifikuar dhe anëtarësinë e spitalit. `CleaningReadsService.supervisorDepartments` thërret `hospitalflow_cleaning.read_supervisor_departments(uuid,uuid,integer)` pas riverifikimit të `cleaning.schedule.manage`. `hospitalflow_cleaning.set_priority` riverifikon të dy autorizimet e Workflow para konsultimit të rezultatit të ruajtur. [Kontratat, pozicioni i kursorit dhe provat](shared-contract-integration-int-01.md#kontratat-e-korrigjuara)
+
+
+## P14.02 — Kontratat e pajisjeve me runtime të kufizuar
+
+`EquipmentCommandsService` lidh komandat me funksionet native, versionet dhe idempotencën ekzistuese. `EquipmentReadsService` përdor projeksionet e autorizuara me kursore për regjistrin, rezervimet, historikun, punën, teknikët dhe oraret. Inspektimi i mirëmbajtjes mbështetet në slotin aktiv dhe caktimin e pranuar. [Inventari HTTP–SQL](equipment-maintenance-management-api.md#inventari-http-dhe-sql) · [Manifesti PostgreSQL](database-operation-manifest.json)
+
+
+## P14.03 — Kontratat e Laboratory
+
+`hospitalflow_laboratory.read_api_*` projektojnë vetëm burimet e autorizuara me kufij të faqes dhe kohë UTC. `cancel_api_item` e mbron zinxhirin e kujdestarisë nën kyçjen e porosisë dhe delegon te shkrimi native. Rutinat e mëparshme mbeten autoriteti i versionimit, verifikimit, publikimit, idempotencës dhe rezervimit. [Harta HTTP–SQL](laboratory-management-api.md#inventari-httpsql-dhe-lejet)
+
+
+## P14.04 — Kontratat API Radiology
+
+`RadiologyCommandsService` delegon te rutinat native me versionin dhe idempotencën ekzistuese. `RadiologyReadsService` përdor dhjetë projeksione runtime të migrimit 40 dhe rutinat native `read_items` e `read_transport`. Leximi i publikimeve kontrollon ekipin aktual Care. Autori i caktuar dhe verifikuesi i specializuar kanë projeksione versionesh me të drejtën përkatëse. Autoriteti i planifikimit dhe i ndërprerjes mbetet te Radiology dhe Equipment. [Inventari HTTP–SQL](radiology-management-api.md#inventari-httpsql)
+
+## P14.05 — Kontratat API Pharmacy
+
+API-ja Pharmacy shton 45 lidhje me rutinat e autorizuara. Migrimi 41 shton projeksionet për revizionin, kërkesat, përgatitjet dhe kujdestarinë. [Inventari HTTP–SQL](pharmacy-management-api.md#inventari-httpsql)
+
+## P14.06 — Kontratat API Nutrition
+
+API-ja Nutrition shton 45 lidhje. Migrimi 42 shton projeksionet e kufizuara të kontekstit, periudhës, përgatitjes, kujdestarisë dhe kërkesave. [Inventari HTTP–SQL](nutrition-management-api.md#inventari-httpsql)

@@ -16,6 +16,10 @@ const payload = z.strictObject({
   timestamp: utcTimestampText,
   id: uuidInput,
 });
+const offsetPayload = z.strictObject({
+  v: z.literal(2),
+  offset: z.int().min(0).max(2_147_483_547),
+});
 const tokenPattern = /^([A-Za-z0-9_-]{1,256})\.([A-Za-z0-9_-]{43})$/;
 const maxPayloadBytes = 192;
 
@@ -46,13 +50,35 @@ export class CursorCodec {
       id: position.id,
     });
     if (!value.success) throw new InternalServerErrorException();
-    const encoded = Buffer.from(JSON.stringify(value.data), 'utf8').toString(
+    return this.encodePayload(value.data, scope);
+  }
+
+  encodeOffset(offset: number, scope: CursorScope): string {
+    const value = offsetPayload.safeParse({ v: 2, offset });
+    if (!value.success) throw new InternalServerErrorException();
+    return this.encodePayload(value.data, scope);
+  }
+
+  decodeOffset(token: unknown, scope: CursorScope): number {
+    const result = offsetPayload.safeParse(this.decodePayload(token, scope));
+    if (!result.success) throw new ApplicationHttpError('CURSOR_INVALID');
+    return result.data.offset;
+  }
+
+  private encodePayload(value: object, scope: CursorScope): string {
+    const encoded = Buffer.from(JSON.stringify(value), 'utf8').toString(
       'base64url',
     );
     return encoded + '.' + this.signature(encoded, scope).toString('base64url');
   }
 
   decode(token: unknown, scope: CursorScope): CursorPosition {
+    const result = payload.safeParse(this.decodePayload(token, scope));
+    if (!result.success) throw new ApplicationHttpError('CURSOR_INVALID');
+    return { timestamp: result.data.timestamp, id: result.data.id };
+  }
+
+  private decodePayload(token: unknown, scope: CursorScope): unknown {
     const match =
       typeof token === 'string' && token.length <= MAX_CURSOR_LENGTH
         ? tokenPattern.exec(token)
@@ -74,15 +100,11 @@ export class CursorCodec {
       throw new ApplicationHttpError('CURSOR_INVALID');
     }
 
-    let decoded: unknown;
     try {
-      decoded = JSON.parse(bytes.toString('utf8'));
+      return JSON.parse(bytes.toString('utf8')) as unknown;
     } catch {
       throw new ApplicationHttpError('CURSOR_INVALID');
     }
-    const result = payload.safeParse(decoded);
-    if (!result.success) throw new ApplicationHttpError('CURSOR_INVALID');
-    return { timestamp: result.data.timestamp, id: result.data.id };
   }
 
   private signature(encoded: string, scope: CursorScope): Buffer {

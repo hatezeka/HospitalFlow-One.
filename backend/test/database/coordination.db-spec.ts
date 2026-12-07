@@ -34,6 +34,12 @@ import {
   internalTransportContractsMigration,
   transportDestinationReservationsMigration,
   sharedContextContractsMigration,
+  equipmentManagementContractsMigration,
+  laboratoryManagementContractsMigration,
+  laboratoryAcknowledgementMigration,
+  radiologyManagementMigration,
+  pharmacyManagementMigration,
+  nutritionManagementMigration,
   nursingContractsMigration,
   roles,
   runPrisma,
@@ -488,6 +494,12 @@ describe('Clinical coordination on isolated PostgreSQL 18', () => {
       internalTransportContractsMigration,
       transportDestinationReservationsMigration,
       sharedContextContractsMigration,
+      equipmentManagementContractsMigration,
+      laboratoryManagementContractsMigration,
+      laboratoryAcknowledgementMigration,
+      radiologyManagementMigration,
+      pharmacyManagementMigration,
+      nutritionManagementMigration,
     ]);
     expect(await history()).toEqual(deployed);
     expect(previousData).toHaveLength(1);

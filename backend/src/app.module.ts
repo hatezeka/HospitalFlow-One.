@@ -12,6 +12,11 @@ import { AmbulanceTransportModule } from './modules/ambulance-transport/ambulanc
 import { EmergencyDispatchModule } from './modules/emergency-dispatch/emergency-dispatch.module.js';
 import { EmergencyTeamModule } from './modules/emergency-team/emergency-team.module.js';
 import { InternalTransportModule } from './modules/internal-transport/internal-transport.module.js';
+import { EquipmentManagementModule } from './modules/equipment-management/equipment-management.module.js';
+import { LaboratoryManagementModule } from './modules/laboratory-management/laboratory-management.module.js';
+import { NutritionManagementModule } from './modules/nutrition-management/nutrition-management.module.js';
+import { PharmacyManagementModule } from './modules/pharmacy-management/pharmacy-management.module.js';
+import { RadiologyManagementModule } from './modules/radiology-management/radiology-management.module.js';
 import { CleaningManagementModule } from './modules/cleaning-management/cleaning-management.module.js';
 import { AppointmentManagementModule } from './modules/appointment-management/appointment-management.module.js';
 import { DoctorManagementModule } from './modules/doctor-management/doctor-management.module.js';
@@ -36,6 +41,11 @@ import { AppService } from './app.service.js';
     EmergencyDispatchModule,
     EmergencyTeamModule,
     InternalTransportModule,
+    EquipmentManagementModule,
+    LaboratoryManagementModule,
+    RadiologyManagementModule,
+    PharmacyManagementModule,
+    NutritionManagementModule,
   ],
   controllers: [AppController],
   providers: [

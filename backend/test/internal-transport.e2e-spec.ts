@@ -101,7 +101,7 @@ describe('P14.01 Internal Patient Transport HTTP contracts', () => {
       routes.filter((route) => !reservationRoutes.includes(route)),
     ).toHaveLength(27);
     expect(reservationRoutes).toHaveLength(2);
-    expect(app.routes).toHaveLength(313);
+    expect(app.routes).toHaveLength(517);
     for (const [method, route, id, mode, codes] of [
       ...internalTransportOperations,
       ...transportDestinationOperations,

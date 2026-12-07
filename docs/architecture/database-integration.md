@@ -454,3 +454,18 @@ Katalogu kalon në 507 funksione runtime dhe ruan 5 identity sync dhe 9 notifica
 ## Regjistri i migrimit INT-01
 
 `20261206180000_integrate_shared_hospital_and_cleaning_context_contracts` shton dy hyrje runtime të kufizuara për emrin dhe zonën e spitalit, dhe për departamentet e mbikëqyrësit aktiv. Kontrolli i `set_priority` ruan autorizimin e Workflow kur përsëritet e njëjta komandë. SHA-256 `5a01345db97ed40e00c81c127316a7404a4f2e2057d8dcee4a80bd669954317f`. [Manifesti PostgreSQL](database-operation-manifest.json) · [Evidenca INT-01](shared-contract-integration-int-01.md)
+
+
+## Regjistri i migrimit P14.02
+
+`20261207100000_integrate_equipment_maintenance_management_contracts` është migrimi 37. Shton shtatë projeksione të pajisjeve dhe mirëmbajtjes për principalin runtime, dhe verifikon caktimin aktual të teknikut gjatë inspektimit të një sloti të planifikuar. Tabelat, RLS dhe kufizimet e rezervimit ruajnë të njëjtët identifikues e rregulla. SHA-256 `323dda28e4d9c16a816f1cb5148c25c8867d4067cc8679684015800cba004e57`. [Provat dhe dorëzimi](equipment-maintenance-management-api.md)
+
+
+## Regjistri i migrimit P14.03
+
+Migrimi 38 `20261207130000_integrate_laboratory_management_contracts` shton rutinat Laboratory me leje `EXECUTE` për runtime. Krahasimi i katalogut 37 → 38 ruan skemat, relacionet, kufizimet, politikat dhe indekset. SHA-256 `e4cc90ca1799d5c0cdcb212fead5921a58e3310ec50d5c148d0a33b6b16369d0`. [Evidenca e integrimit](laboratory-management-api.md)
+
+
+## Regjistri i migrimit P14.04
+
+Migrimi `20261207200000_integrate_radiology_management_contracts` shton dhjetë projeksione të kufizuara për Radiology dhe një funksion privat për kufirin e faqes. Kontrolli i ndryshimit në PostgreSQL 18 përfshin instalimin e bazës me 39 migrime, aplikimin vetëm të migrimit 40, riaplikimin dhe Prisma diff. Inventari i marrëdhënieve, privilegjeve të vjetra, indekseve dhe RLS mbetet i njëjtë. SHA-256 `8276faa35ffd7958b1e7ab1ea067cec0f05a167aa133e2d44658a01e1fd8a202`. [Evidenca P14.04](radiology-management-api.md)

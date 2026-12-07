@@ -1,6 +1,15 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { Test } from '@nestjs/testing';
 import type { Client } from 'pg';
+import request, { type Response } from 'supertest';
+import { createResponseValidator } from '../../scripts/openapi-validation.mjs';
+import { AppModule } from '../../src/app.module.js';
+import { AppConfig } from '../../src/config/app-config.js';
+import type { OpenApiDocument } from '../../src/http/openapi-document.js';
+import { startApiTestApp } from '../support/api-http.js';
+import { startCompiledApiRuntime } from '../support/compiled-api-runtime.js';
+import { startTlsSyntheticAuthProvider } from '../support/synthetic-auth-tls.js';
 import { withContextualHttp } from '../support/contextual-http.js';
 import { validateConfig } from '../../src/config/app-config.js';
 import { Prisma } from '../../src/generated/prisma/client.js';
@@ -8,6 +17,10 @@ import { DatabaseService } from '../../src/modules/database/database.service.js'
 import {
   equipmentMigration,
   laboratoryMigration,
+  equipmentManagementContractsMigration,
+  laboratoryManagementContractsMigration,
+  laboratoryAcknowledgementMigration,
+  radiologyManagementMigration,
   radiologyMigration,
   pharmacyMigration,
   nutritionMigration,
@@ -61,6 +74,7 @@ const signatures = {
   verify_result:
     'uuid,uuid,boolean,hospitalflow_laboratory.verification_rejection,integer,uuid',
   release_result: 'uuid,uuid,boolean,integer,uuid',
+  release_result_with_acknowledgement: 'uuid,uuid,boolean,boolean,integer,uuid',
   acknowledge_result: 'uuid,uuid,integer,uuid',
   close_order: 'uuid,uuid,integer,uuid',
   read_catalog: 'uuid,uuid',
@@ -72,6 +86,15 @@ const signatures = {
   review_versions: 'uuid,uuid,integer,integer',
   read_history: 'uuid,uuid,integer,integer',
   read_components: 'uuid,uuid',
+  read_api_catalog: 'uuid,uuid,timestamptz,uuid,integer',
+  read_api_orders: 'uuid,uuid,uuid,uuid,timestamptz,uuid,integer',
+  read_api_specimens: 'uuid,uuid,timestamptz,uuid,integer',
+  read_api_custody: 'uuid,uuid,timestamptz,uuid,integer',
+  read_api_processing: 'uuid,uuid,timestamptz,uuid,integer',
+  read_api_versions: 'uuid,uuid,timestamptz,uuid,integer',
+  read_api_releases: 'uuid,uuid,boolean,timestamptz,uuid,integer',
+  read_api_history: 'uuid,uuid,timestamptz,uuid,integer',
+  cancel_api_item: 'uuid,uuid,hospitalflow_laboratory.cancellation_reason,integer,uuid',
 } as const;
 const pagedReads = new Set<keyof typeof signatures>([
   'read_specimens',
@@ -255,6 +278,14 @@ describe('Laboratory coordination in PostgreSQL 18', () => {
   let transportMode: string;
   let staged: Migration[];
   let deployed: Migration[];
+  let fixtureClosed = false;
+  let legacy: Work & {
+    resultVersion: string;
+    releaseId: string;
+    releaseVersion: number;
+    releaseKey: ReturnType<typeof retry>;
+    evidence: Record<string, unknown>;
+  };
 
   function labSql(op: keyof typeof signatures, args: unknown[]) {
     const signature = signatures[op];
@@ -944,9 +975,8 @@ describe('Laboratory coordination in PostgreSQL 18', () => {
     historicalBefore = await historicalSnapshot();
     staged = await history();
     const deploymentBegan = performance.now();
-    await runPrisma(fixture, owner, ['migrate', 'deploy']);
-    const incrementalMs = Math.round(performance.now() - deploymentBegan);
-    deployed = await history();
+    const beforePolicy = await fixture.stageMigrations('laboratory-management-contracts');
+    await runPrisma(fixture, owner, ['migrate', 'deploy', '--config', beforePolicy]);
     specimenType = await command(
       home.admin,
       'configure_specimen_type',
@@ -989,6 +1019,41 @@ describe('Laboratory coordination in PostgreSQL 18', () => {
       retry(),
     );
 
+    const prior = await processed();
+    const resultVersion = await writeResult(prior);
+    await submit(prior, resultVersion);
+    await verify(prior, resultVersion);
+    const releaseVersion = await latest(prior.order);
+    const releaseKey = retry();
+    const releaseId = await release(
+      prior,
+      resultVersion,
+      true,
+      verifier,
+      releaseVersion,
+      releaseKey,
+    );
+    const evidence = (
+      await owner.query<{ data: Record<string, unknown> }>(
+        'SELECT to_jsonb(e) AS data FROM hospitalflow_laboratory.result_releases e WHERE id=$1',
+        [releaseId],
+      )
+    ).rows[0].data;
+    const previous = await history();
+    expect(previous).toHaveLength(38);
+    legacy = {
+      ...prior,
+      resultVersion,
+      releaseId,
+      releaseVersion,
+      releaseKey,
+      evidence,
+    };
+    await runPrisma(fixture, owner, ['migrate', 'deploy']);
+    const incrementalMs = Math.round(performance.now() - deploymentBegan);
+    deployed = await history();
+    expect(deployed.slice(0, 38)).toEqual(previous);
+
     if (process.env.HOSPITALFLOW_TEST_TIMINGS === '1')
       console.info(
         'P02.10.04 fixture setup: %d ms (incremental deploy: %d ms)',
@@ -999,16 +1064,23 @@ describe('Laboratory coordination in PostgreSQL 18', () => {
 
   afterAll(async () => {
     try {
-      await db?.onApplicationShutdown();
+      if (!fixtureClosed) await db?.onApplicationShutdown();
     } finally {
-      await fixture?.stop();
+      if (!fixtureClosed) await fixture?.stop();
     }
   });
 
   it('deploys incrementally and repeatedly and preserves twelve checksums and canonical equipment history', async () => {
     expect(staged).toHaveLength(12);
     expect(staged.at(-1)?.migration_name).toBe(equipmentMigration);
-    expect(deployed).toHaveLength(36);
+    expect(deployed).toHaveLength(42);
+    expect(deployed[36]).toEqual({
+      migration_name: equipmentManagementContractsMigration,
+      checksum: '323dda28e4d9c16a816f1cb5148c25c8867d4067cc8679684015800cba004e57',
+    });
+    expect(deployed[37].migration_name).toBe(laboratoryManagementContractsMigration);
+    expect(deployed[38].migration_name).toBe(laboratoryAcknowledgementMigration);
+    expect(deployed[39].migration_name).toBe(radiologyManagementMigration);
     expect(deployed.slice(0, 12)).toEqual(staged);
     expect(deployed[12]?.migration_name).toBe(laboratoryMigration);
     expect(deployed[13]?.migration_name).toBe(radiologyMigration);
@@ -2141,6 +2213,30 @@ describe('Laboratory coordination in PostgreSQL 18', () => {
       expect(nurseNotice).not.toHaveProperty('component_values');
       expect(nurseNotice.recipientId).not.toBe(doctorNotice.recipientId);
       expect(await inbox(unrelated)).toEqual([]);
+      expect(nurseNotice).toHaveProperty('acknowledgmentDueAt');
+      expect(doctorNotice).toHaveProperty('acknowledgmentDueAt');
+      expect(await releasedViews(w, false, doctor)).toMatchObject([
+        { release_id: released, acknowledged_at: null },
+      ]);
+
+      // Exercise the restricted routine with both notification obligations still outstanding.
+      const expected = await latest(w.order);
+      const rolledBack = new Error('Restore open order for the notification test');
+      await expect(
+        db.transactionAs(peer, async (tx) => {
+          const result = await tx.$queryRaw<
+            { id: string }[]
+          >`SELECT ${labSql('close_order', [h, w.order, expected, retry()])} AS id`;
+          expect(result).toEqual([{ id: w.order }]);
+          const status = await tx.$queryRaw<
+            { status: string }[]
+          >`SELECT status FROM ${labSql('read_order', [h, w.order])}`;
+          expect(status).toEqual([{ status: 'COMPLETED' }]);
+          throw rolledBack;
+        }),
+      ).rejects.toBe(rolledBack);
+      expect(await latest(w.order)).toBe(expected);
+
       const [marked] = await run<{ result: Record<string, unknown> }>(
         nurse,
         Prisma.sql`
@@ -2210,6 +2306,44 @@ describe('Laboratory coordination in PostgreSQL 18', () => {
           Prisma.sql`SELECT hospitalflow_communication.read_notification(${h}::uuid,${nurseNotice.recipientId}::uuid)`,
         ),
       ).rejects.toMatchObject(denied);
+
+      const required = await processed();
+      const requiredVersion = await writeResult(required);
+      await submit(required, requiredVersion);
+      await verify(required, requiredVersion);
+      const requiredId = await command(
+        verifier,
+        'release_result_with_acknowledgement',
+        h,
+        requiredVersion,
+        true,
+        true,
+        await latest(required.order),
+        retry(),
+      );
+      const requiredSource = await key(
+        "SELECT id FROM hospitalflow_workflow.workflow_events WHERE event_type='laboratory.result.important_notice' AND resource_id=$1",
+        [requiredId],
+      );
+      await worker.query(
+        'SELECT * FROM hospitalflow_communication.materialize_event($1,$2)',
+        [h, requiredSource],
+      );
+      const requiredRecipient = await key(
+        'SELECT r.id FROM hospitalflow_communication.recipients r JOIN hospitalflow_communication.notifications n ON n.id=r.notification_id WHERE n.event_id=$1 AND r.membership_id=$2',
+        [requiredSource, doctor.membership],
+      );
+      await run(
+        doctor,
+        Prisma.sql`SELECT hospitalflow_communication.acknowledge(${h}::uuid,${requiredRecipient}::uuid)`,
+      );
+      expect(await releasedViews(required, false, doctor)).toMatchObject([
+        { release_id: requiredId, acknowledged_at: null },
+      ]);
+      await expect(complete(required)).rejects.toMatchObject(invalid);
+      await acknowledge(required, requiredId, doctor);
+      await complete(required);
+
     } finally {
       await worker.end();
     }
@@ -2969,6 +3103,1397 @@ describe('Laboratory coordination in PostgreSQL 18', () => {
         { releaseId, itemId: w.item, number: 1, releasedAt: expect.stringMatching(/Z$/) },
       ]);
       await http.get(path + '/releases', unrelated, h).expect(404);
+    });
+  });
+
+  describe('P14.03 Laboratory Management HTTP', () => {
+    const prefix = '/api/v1/hospitals/laboratory';
+    const orderPath = '/orders/{orderId}';
+    const itemPath = '/items/{itemId}';
+    const samplePath = '/specimens/{specimenId}';
+    const runPath = '/processing/{processingId}';
+    const versionPath = '/result-versions/{versionId}';
+    const observed = new Set<string>();
+    let auth: Awaited<ReturnType<typeof startTlsSyntheticAuthProvider>>;
+    let production:
+      Awaited<ReturnType<typeof startCompiledApiRuntime>> | undefined;
+    let app: Awaited<ReturnType<typeof startApiTestApp>> | undefined;
+    let http: ReturnType<typeof request>;
+    let document: OpenApiDocument;
+    let validate: ReturnType<typeof createResponseValidator>;
+
+    beforeAll(async () => {
+      auth = await startTlsSyntheticAuthProvider();
+      const artifact = process.env.HOSPITALFLOW_P1403_RUNTIME_ARTIFACT;
+      if (artifact) {
+        production = await startCompiledApiRuntime(
+          'p1403',
+          artifact,
+          fixture.urlFor(roles.runtime),
+          auth.config,
+          auth.certificate,
+        );
+        http = request(production.origin);
+      } else {
+        const module = await Test.createTestingModule({ imports: [AppModule] })
+          .overrideProvider(AppConfig)
+          .useValue({
+            settings: validateConfig({
+              NODE_ENV: 'test',
+              ...auth.config,
+              TEST_DATABASE_URL: fixture.urlFor(roles.runtime),
+            }),
+          })
+          .compile();
+        app = await startApiTestApp(module);
+        http = request(app.app.getHttpServer());
+      }
+      document = JSON.parse(
+        await readFile('../docs/architecture/openapi.json', 'utf8'),
+      ) as OpenApiDocument;
+      validate = createResponseValidator(document);
+    });
+
+    afterAll(async () => {
+      try {
+        await app?.app.close();
+        await production?.stop();
+      } finally {
+        await auth?.close();
+      }
+    });
+
+    type Options = {
+      ids?: readonly string[];
+      status?: number | 'race';
+      hospital?: string;
+      query?: Record<string, string>;
+      key?: string;
+      base?: string;
+    };
+
+    function call(
+      method: 'get' | 'post',
+      template: string,
+      who: Actor,
+      options: Options,
+    ) {
+      const base = options.base ?? prefix;
+      let index = 0;
+      const path =
+        base +
+        template.replace(/\{[^}]+\}/g, () => {
+          const id = options.ids?.[index++];
+          if (!id) throw new Error('An HTTP path identifier is missing.');
+          return id;
+        });
+      const correlation = retry();
+      const response = http[method](path)
+        .auth(auth.token(who.id), { type: 'bearer' })
+        .query(options.query ?? {})
+        .set('X-Hospital-Id', options.hospital ?? h)
+        .set('X-Request-Id', correlation)
+        .expect('X-Request-Id', correlation)
+        .expect('Cache-Control', 'no-store')
+        .expect(({ status, body, headers }: Response) => {
+          const verb = method.toUpperCase();
+          validate({
+            method: verb,
+            path: base + template,
+            status,
+            body,
+            headers,
+          });
+          if (status === 200 && base === prefix)
+            observed.add(verb + ' ' + base + template);
+        });
+      if (options.status !== 'race') response.expect(options.status ?? 200);
+      return method === 'post'
+        ? response.set('Idempotency-Key', options.key ?? retry())
+        : response;
+    }
+
+    const get = (template: string, who: Actor, options: Options = {}) =>
+      call('get', template, who, options);
+    const post = (
+      template: string,
+      who: Actor,
+      body: object,
+      options: Options = {},
+    ) => call('post', template, who, options).send(body);
+    const payload = (p: Person, tests = [manual]) => ({
+      patientId: p.patient,
+      encounterId: p.encounter,
+      sourceDepartmentId: home.clinical,
+      departmentId: home.lab,
+      testIds: tests,
+    });
+    const commandAt = async (
+      path: string,
+      who: Actor,
+      order: string,
+      ids: string[],
+      body: object = {},
+      status = 200,
+    ) =>
+      post(path, who, { version: await latest(order), ...body }, { ids, status });
+    async function moveSpecimen(
+      order: string,
+      specimen: string,
+      accession: string,
+      reject: boolean,
+    ) {
+      for (const stage of ['/collection', '/handover', '/transfer']) {
+        await commandAt(samplePath + stage, nurse, order, [specimen]);
+      }
+      await commandAt(
+        samplePath + '/receipt',
+        technician,
+        order,
+        [specimen],
+        { accession: code() },
+        409,
+      );
+      await commandAt(samplePath + '/receipt', technician, order, [specimen], {
+        accession,
+      });
+      await commandAt(
+        samplePath + '/evaluation',
+        technician,
+        order,
+        [specimen],
+        reject
+          ? { decision: 'REJECTED', reason: 'IDENTITY_UNRESOLVED' }
+          : { decision: 'ACCEPTED' },
+      );
+    }
+
+    it('A, B, E–H — exercises orders, specimen replacement, exact decimals, verification, correction and acknowledgement', async () => {
+      const p = await person(true);
+      const createKey = retry();
+      const requestBody = payload(p);
+      const response = await post('/orders', doctor, requestBody, {
+        key: createKey,
+      });
+      const order = response.body.data.orderId as string;
+      expect(
+        (await post('/orders', doctor, requestBody, { key: createKey })).body
+          .data,
+      ).toEqual({ orderId: order });
+      await post('/orders', doctor, payload(p, [alternative]), {
+        key: createKey,
+        status: 409,
+      });
+      await post('/orders', departmentAdmin, requestBody, { status: 403 });
+      expect(
+        (await get(orderPath, doctor, { ids: [order] })).body.data,
+      ).toMatchObject({
+        orderId: order,
+        patientId: p.patient,
+        encounterId: p.encounter,
+        requesterStaffId: doctor.staff,
+        totalItems: 1,
+      });
+      expect(
+        (await get('/orders', doctor, { query: { encounterId: p.encounter } }))
+          .body.data,
+      ).toEqual([expect.objectContaining({ orderId: order })]);
+
+      const catalog = await get('/departments/{departmentId}/catalog', doctor, {
+        ids: [home.lab],
+        query: { limit: '2' },
+      });
+      expect(catalog.body.data).toHaveLength(2);
+      const catalogPage = await get(
+        '/departments/{departmentId}/catalog',
+        doctor,
+        {
+          ids: [home.lab],
+          query: { cursor: catalog.body.meta.pagination.nextCursor as string },
+        },
+      );
+      const definitions = [...catalog.body.data, ...catalogPage.body.data];
+      const revision = definitions.find(
+        (entry: { testId: string }) => entry.testId === manual,
+      ) as { testRevisionId: string };
+      expect(
+        (
+          await get('/catalog/revisions/{testRevisionId}/components', doctor, {
+            ids: [revision.testRevisionId],
+          })
+        ).body.data.components,
+      ).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ code: 'COUNT', unit: 'synthetic-unit' }),
+        ]),
+      );
+
+      const item = await itemFor(order, manual);
+      const extra = (
+        await commandAt(orderPath + '/items', doctor, order, [order], {
+          testId: alternative,
+        })
+      ).body.data.itemId as string;
+      await commandAt(itemPath + '/dependencies', peer, order, [extra], {
+        predecessorId: item,
+        rule: 'FINISH_TO_START',
+      });
+      await commandAt(itemPath + '/cancellation', doctor, order, [extra], {
+        reason: 'ORDERING_REVIEW',
+      });
+      await commandAt(orderPath + '/review', peer, order, [order]);
+      await commandAt(
+        orderPath + '/completion',
+        technician,
+        order,
+        [order],
+        {},
+        409,
+      );
+
+      const accession = code();
+      const registration = {
+        patientId: p.patient,
+        encounterId: p.encounter,
+        typeRevisionId: specimenType,
+        accession,
+        itemIds: [item],
+      };
+      await commandAt(
+        orderPath + '/specimens',
+        nurse,
+        order,
+        [order],
+        { ...registration, patientId: retry() },
+        409,
+      );
+      const specimen = (
+        await commandAt(
+          orderPath + '/specimens',
+          nurse,
+          order,
+          [order],
+          registration,
+        )
+      ).body.data.specimenId as string;
+      await commandAt(
+        samplePath + '/receipt',
+        technician,
+        order,
+        [specimen],
+        { accession },
+        409,
+      );
+      await moveSpecimen(order, specimen, accession, true);
+      const replacementAccession = code();
+      const replacement = (
+        await commandAt(samplePath + '/replacement', nurse, order, [specimen], {
+          accession: replacementAccession,
+        })
+      ).body.data.specimenId as string;
+      await moveSpecimen(order, replacement, replacementAccession, false);
+      expect(
+        (await get(orderPath + '/specimens', doctor, { ids: [order] })).body.data,
+      ).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ specimenId: specimen, stage: 'REJECTED' }),
+          expect.objectContaining({
+            specimenId: replacement,
+            stage: 'ACCEPTED',
+            replacesId: specimen,
+          }),
+        ]),
+      );
+      const oldHistory = (
+        await get(samplePath + '/custody', doctor, { ids: [specimen] })
+      ).body.data;
+      expect(oldHistory).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            kind: 'REJECTED',
+            rejectionReason: 'IDENTITY_UNRESOLVED',
+            actorStaffId: technician.staff,
+          }),
+          expect.objectContaining({
+            kind: 'COLLECTED',
+            actorStaffId: nurse.staff,
+            occurredAt: expect.stringMatching(/Z$/),
+          }),
+          expect.objectContaining({ kind: 'IN_TRANSIT' }),
+        ]),
+      );
+      expect(oldHistory).toHaveLength(6);
+      await commandAt(
+        itemPath + '/cancellation',
+        doctor,
+        order,
+        [item],
+        { reason: 'ORDERING_REVIEW' },
+        409,
+      );
+      const assignment = (
+        await commandAt(itemPath + '/assignments', peer, order, [item], {
+          staffId: technician.staff,
+          replaceActive: false,
+        })
+      ).body.data.assignmentId as string;
+      await commandAt(
+        itemPath + '/assignments/{assignmentId}/response',
+        technician,
+        order,
+        [item, assignment],
+        { accept: true },
+      );
+      await commandAt(
+        itemPath + '/processing',
+        technician,
+        order,
+        [item],
+        { specimenId: specimen },
+        409,
+      );
+      const run = (
+        await commandAt(itemPath + '/processing', technician, order, [item], {
+          specimenId: replacement,
+        })
+      ).body.data.processingId as string;
+      await commandAt(runPath + '/start', technician, order, [run]);
+      await commandAt(runPath + '/finish', technician, order, [run]);
+      expect(
+        (await get(itemPath + '/processing', technician, { ids: [item] })).body
+          .data,
+      ).toEqual([
+        expect.objectContaining({ processingId: run, status: 'COMPLETED' }),
+      ]);
+
+      const values = {
+        ...fixtureValues,
+        COUNT: { value: precise, unit: 'synthetic-unit' },
+      };
+      await commandAt(
+        itemPath + '/results',
+        technician,
+        order,
+        [item],
+        { values: { COUNT: { value: 1 } } },
+        400,
+      );
+      await commandAt(
+        itemPath + '/results',
+        technician,
+        order,
+        [item],
+        {
+          values: {
+            ...values,
+            COUNT: { value: precise + '9', unit: 'synthetic-unit' },
+          },
+        },
+        409,
+      );
+      await commandAt(
+        itemPath + '/results',
+        technician,
+        order,
+        [item],
+        { values: { ...values, COUNT: { value: precise, unit: 'wrong' } } },
+        409,
+      );
+      const first = (
+        await commandAt(itemPath + '/results', technician, order, [item], {
+          values,
+        })
+      ).body.data.versionId as string;
+      expect(
+        (await get(itemPath + '/results', verifier, { ids: [item] })).body.data,
+      ).toEqual([]);
+      await commandAt(versionPath + '/submission', technician, order, [first]);
+      await commandAt(
+        versionPath + '/verification',
+        technician,
+        order,
+        [first],
+        { approve: true },
+        404,
+      );
+      await commandAt(
+        versionPath + '/release',
+        verifier,
+        order,
+        [first],
+        { important: false },
+        409,
+      );
+      await commandAt(versionPath + '/verification', verifier, order, [first], {
+        approve: false,
+        reason: 'VALUE_REVIEW',
+      });
+      const repaired = (
+        await commandAt(itemPath + '/results', technician, order, [item], {
+          values,
+        })
+      ).body.data.versionId as string;
+      await commandAt(
+        versionPath + '/verification',
+        verifier,
+        order,
+        [first],
+        { approve: true },
+        409,
+      );
+      await commandAt(versionPath + '/submission', technician, order, [repaired]);
+      await commandAt(
+        versionPath + '/verification',
+        verifier,
+        order,
+        [repaired],
+        { approve: true },
+      );
+      const released = (
+        await commandAt(versionPath + '/release', verifier, order, [repaired], {
+          important: true,
+        })
+      ).body.data.releaseId as string;
+      const effective = (
+        await get(orderPath + '/releases', doctor, { ids: [order] })
+      ).body.data;
+      expect(effective).toEqual([
+        expect.objectContaining({
+          releaseId: released,
+          versionId: repaired,
+          effective: true,
+          acknowledgedAt: null,
+          componentValues: {
+            COUNT: { kind: 'NUMERIC', value: precise, unit: 'synthetic-unit' },
+            CHOICE: { kind: 'CODED', value: 'ALPHA' },
+            QUALITY: { kind: 'QUALITATIVE', value: 'DEFINED' },
+            REMARK: { kind: 'TEXT', value: 'synthetic content' },
+          },
+        }),
+      ]);
+      await get(orderPath + '/releases', unrelated, {
+        ids: [order],
+        status: 404,
+      });
+      const next = (
+        await commandAt(itemPath + '/corrections', technician, order, [item], {
+          priorReleaseId: released,
+          reason: 'VALUE_CORRECTION',
+          values: fixtureValues,
+        })
+      ).body.data.versionId as string;
+      await commandAt(
+        orderPath + '/completion',
+        technician,
+        order,
+        [order],
+        {},
+        409,
+      );
+      await commandAt(
+        versionPath + '/release',
+        verifier,
+        order,
+        [next],
+        { important: false },
+        409,
+      );
+      await commandAt(versionPath + '/submission', technician, order, [next]);
+      await commandAt(versionPath + '/verification', verifier, order, [next], {
+        approve: true,
+      });
+      const updated = (
+        await commandAt(versionPath + '/release', verifier, order, [next], {
+          important: false,
+        })
+      ).body.data.releaseId as string;
+      await commandAt(
+        '/releases/{releaseId}/acknowledgement',
+        doctor,
+        order,
+        [released],
+        {},
+        409,
+      );
+      const acknowledgement = await commandAt(
+        '/releases/{releaseId}/acknowledgement',
+        doctor,
+        order,
+        [updated],
+      );
+      expect(
+        (
+          await get(orderPath + '/releases', doctor, {
+            ids: [order],
+            query: { includeHistory: 'true' },
+          })
+        ).body.data,
+      ).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            releaseId: released,
+            versionId: repaired,
+            effective: false,
+            acknowledgedAt: null,
+            componentValues: expect.objectContaining({
+              COUNT: { kind: 'NUMERIC', value: precise, unit: 'synthetic-unit' },
+            }),
+          }),
+          expect.objectContaining({
+            releaseId: updated,
+            versionId: next,
+            effective: true,
+            acknowledgedAt: expect.stringMatching(/Z$/),
+          }),
+        ]),
+      );
+      expect(
+        (await get(itemPath + '/results', verifier, { ids: [item] })).body.data,
+      ).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            versionId: first,
+            approved: false,
+            rejectionReason: 'VALUE_REVIEW',
+          }),
+          expect.objectContaining({
+            versionId: next,
+            approved: true,
+            correctionReason: 'VALUE_CORRECTION',
+          }),
+        ]),
+      );
+      expect(
+        (await get(orderPath + '/items', technician, { ids: [order] })).body.data
+          .items,
+      ).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ itemId: item, effectiveReleaseId: updated }),
+        ]),
+      );
+      expect(
+        (await get(orderPath + '/history', doctor, { ids: [order] })).body.data,
+      ).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            eventType: 'laboratory.result.acknowledged',
+            resourceId: acknowledgement.body.data.acknowledgementId,
+          }),
+        ]),
+      );
+      await commandAt(orderPath + '/completion', technician, order, [order]);
+      expect(
+        (await get(orderPath, doctor, { ids: [order] })).body.data,
+      ).toMatchObject({ status: 'COMPLETED' });
+    });
+
+    it('C, D — enforces canonical custody and retains the hold after a technical interruption', async () => {
+      const w = await work(instrumentTest);
+      const unknown = await registeredAsset(instrumentCategory);
+      const asset = await commissionedAsset(instrumentCategory);
+      const other = await work(instrumentTest);
+      await commandAt(
+        itemPath + '/processing',
+        technician,
+        w.order,
+        [w.item],
+        { specimenId: w.specimen, assetId: unknown },
+        409,
+      );
+      await commandAt(
+        itemPath + '/processing',
+        technician,
+        w.order,
+        [w.item],
+        { specimenId: other.specimen, assetId: asset },
+        409,
+      );
+      const first = (
+        await commandAt(itemPath + '/processing', technician, w.order, [w.item], {
+          specimenId: w.specimen,
+          assetId: asset,
+        })
+      ).body.data.processingId as string;
+      await commandAt(
+        itemPath + '/processing',
+        technician,
+        other.order,
+        [other.item],
+        { specimenId: other.specimen, assetId: asset },
+        409,
+      );
+      await commandAt(runPath + '/cancellation', technician, w.order, [first]);
+      const run = (
+        await commandAt(itemPath + '/processing', technician, w.order, [w.item], {
+          specimenId: w.specimen,
+          assetId: asset,
+        })
+      ).body.data.processingId as string;
+      await commandAt(runPath + '/start', technician, w.order, [run]);
+      await post(
+        '/assets/{assetId}/restrictions',
+        home.admin,
+        { reason: 'SAFETY_CONCERN', version: await assetVersion(asset) },
+        { base: '/api/v1/hospitals/equipment', ids: [asset] },
+      );
+      const runs = await get(itemPath + '/processing', technician, {
+        ids: [w.item],
+      });
+      expect(runs.body.data).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            processingId: run,
+            assetId: asset,
+            status: 'INTERRUPTION_REQUIRED',
+          }),
+          expect.objectContaining({ processingId: first, status: 'CANCELLED' }),
+        ]),
+      );
+      await commandAt(runPath + '/finish', technician, w.order, [run], {}, 409);
+      await commandAt(
+        runPath + '/cancellation',
+        technician,
+        w.order,
+        [run],
+        {},
+        409,
+      );
+      await commandAt(runPath + '/interruption', technician, w.order, [run]);
+      await commandAt(
+        itemPath + '/results',
+        technician,
+        w.order,
+        [w.item],
+        { values: fixtureValues },
+        409,
+      );
+      const reservation = await owner.query(
+        'SELECT r.purpose, r.released_at FROM hospitalflow_laboratory.processing_runs p JOIN hospitalflow_equipment.reservations r ON r.id=p.reservation_id WHERE p.id=$1',
+        [run],
+      );
+      expect(reservation.rows).toEqual([
+        { purpose: 'LABORATORY', released_at: null },
+      ]);
+    });
+
+    it('I — binds cursors and replay to current authority and serializes competing order writes', async () => {
+      const p = await person();
+      const order = (await post('/orders', doctor, payload(p))).body.data
+        .orderId as string;
+      await post('/orders', doctor, payload(p, [alternative]));
+      const first = await get('/orders', doctor, {
+        query: { limit: '1', encounterId: p.encounter },
+      });
+      const cursor = first.body.meta.pagination.nextCursor as string;
+      expect(cursor).toBeTypeOf('string');
+      await get('/orders', nurse, {
+        query: { cursor, encounterId: p.encounter },
+        status: 400,
+      });
+      await get('/orders', doctor, {
+        query: { cursor, encounterId: retry() },
+        status: 400,
+      });
+      await get(orderPath, wrongDepartment, { ids: [order], status: 404 });
+      await get(orderPath, outsideLab, {
+        ids: [order],
+        hospital: foreign.hospital,
+        status: 404,
+      });
+      const suspended = await actor(h, 'LABORATORY_STAFF', home.lab);
+      await owner.query(
+        "UPDATE hospitalflow_iam.hospital_memberships SET status='SUSPENDED' WHERE id=$1",
+        [suspended.membership],
+      );
+      await get(orderPath, suspended, { ids: [order], status: 403 });
+
+      const reviewKey = retry();
+      const rivalKey = retry();
+      const paths = [reviewKey, rivalKey].map((key) =>
+        post(
+          orderPath + '/review',
+          peer,
+          { version: 0 },
+          { ids: [order], key, status: 'race' },
+        ),
+      );
+      const outcomes = await Promise.all(paths);
+      expect(outcomes.map((r) => r.status).sort((a, b) => a - b)).toEqual([
+        200, 409,
+      ]);
+      const winnerKey = outcomes[0].status === 200 ? reviewKey : rivalKey;
+      expect(
+        (
+          await post(
+            orderPath + '/review',
+            peer,
+            { version: 0 },
+            { ids: [order], key: winnerKey },
+          )
+        ).body.data,
+      ).toEqual({ orderId: order });
+      await post(
+        orderPath + '/review',
+        peer,
+        { version: 1 },
+        { ids: [order], key: winnerKey, status: 409 },
+      );
+
+      const target = await itemFor(order, manual);
+      const offered = await commandAt(
+        itemPath + '/assignments',
+        peer,
+        order,
+        [target],
+        { staffId: technician.staff, replaceActive: false },
+      );
+      const assignment = offered.body.data.assignmentId as string;
+      await commandAt(itemPath + '/assignments', peer, order, [target], {
+        staffId: verifier.staff,
+        replaceActive: true,
+      });
+      await commandAt(
+        itemPath + '/assignments/{assignmentId}/response',
+        technician,
+        order,
+        [target, assignment],
+        { accept: true },
+        404,
+      );
+    });
+
+    it('I — rolls back the order, tasks, events, outbox and native replay claim after an outbox failure', async () => {
+      const p = await person();
+      const commandKey = retry();
+      const counts = async () =>
+        (
+          await owner.query(
+            "SELECT (SELECT count(*) FROM hospitalflow_workflow.workflow_events WHERE hospital_id=$1 AND event_type='laboratory.order.created') AS events, (SELECT count(*) FROM hospitalflow_workflow.outbox WHERE hospital_id=$1 AND event_type='laboratory.order.created') AS outbox",
+            [h],
+          )
+        ).rows;
+      const before = await counts();
+      await owner.query(`
+          CREATE FUNCTION hospitalflow_meta.p1403_reject_outbox() RETURNS trigger LANGUAGE plpgsql AS $$
+          BEGIN IF NEW.event_type='laboratory.order.created' THEN
+            RAISE EXCEPTION 'synthetic transaction failure' USING ERRCODE='23514';
+          END IF; RETURN NEW; END; $$;
+          CREATE TRIGGER p1403_reject_outbox BEFORE INSERT ON hospitalflow_workflow.outbox
+          FOR EACH ROW EXECUTE FUNCTION hospitalflow_meta.p1403_reject_outbox();
+        `);
+      try {
+        await post('/orders', doctor, payload(p), {
+          key: commandKey,
+          status: 409,
+        });
+      } finally {
+        await owner.query(`DROP TRIGGER p1403_reject_outbox ON hospitalflow_workflow.outbox;
+            DROP FUNCTION hospitalflow_meta.p1403_reject_outbox();`);
+      }
+      const state = await owner.query(
+        `
+          SELECT EXISTS(SELECT 1 FROM hospitalflow_laboratory.orders WHERE encounter_id=$1) AS orders,
+            EXISTS(SELECT 1 FROM hospitalflow_workflow.service_requests WHERE encounter_id=$1) AS workflow,
+            EXISTS(SELECT 1 FROM hospitalflow_workflow.idempotency WHERE key=$2) AS claim`,
+        [p.encounter, commandKey],
+      );
+      expect(state.rows).toEqual([
+        { orders: false, workflow: false, claim: false },
+      ]);
+      expect(await counts()).toEqual(before);
+      await post('/orders', doctor, payload(p), { key: commandKey });
+    });
+
+    const acknowledgePath = '/releases/{releaseId}/acknowledgement';
+    const completePath = orderPath + '/completion';
+
+    it('P14.03.01 A, B, G and J — keeps technical completion, publication and clinical acknowledgement separate', async () => {
+      const asset = await commissionedAsset(instrumentCategory);
+      const w = await processed(instrumentTest, asset);
+      const physical = await owner.query(
+        `SELECT p.state, p.ended_at, r.released_at,
+              EXISTS (SELECT 1 FROM hospitalflow_laboratory.custody_events e
+                WHERE e.processing_id=p.id AND e.specimen_id=p.specimen_id AND e.kind='PROCESSED') AS processed
+              FROM hospitalflow_laboratory.processing_runs p
+              JOIN hospitalflow_equipment.reservations r ON r.id=p.reservation_id AND r.hospital_id=p.hospital_id
+              WHERE p.id=$1 AND p.asset_id=$2`,
+        [w.run, asset],
+      );
+      expect(physical.rows).toEqual([
+        {
+          state: 'COMPLETED',
+          ended_at: expect.any(Date),
+          released_at: expect.any(Date),
+          processed: true,
+        },
+      ]);
+
+      const v = await writeResult(w);
+      await submit(w, v);
+      await verify(w, v);
+      const releases = () =>
+        get(orderPath + '/releases', doctor, { ids: [w.order] });
+      expect((await releases()).body.data).toEqual([]);
+      const { releaseId } = (
+        await commandAt(versionPath + '/release', verifier, w.order, [v], {
+          important: true,
+        })
+      ).body.data as { releaseId: string };
+      const publishedVersion = await latest(w.order);
+      expect((await releases()).body.data).toEqual([
+        expect.objectContaining({
+          releaseId,
+          versionId: v,
+          effective: true,
+          important: true,
+          acknowledgedAt: null,
+        }),
+      ]);
+      expect(await latest(w.order)).toBe(publishedVersion);
+      await commandAt(acknowledgePath, unrelated, w.order, [releaseId], {}, 404);
+      await owner.query(
+        'UPDATE hospitalflow_care.care_team_assignments SET ended_at=GREATEST(started_at,clock_timestamp()) WHERE encounter_id=$1 AND staff_id=$2',
+        [w.person.encounter, nurse.staff],
+      );
+      await commandAt(acknowledgePath, nurse, w.order, [releaseId], {}, 404);
+      await commandAt(completePath, wrongDepartment, w.order, [w.order], {}, 404);
+      const suspended = await actor(h, 'LABORATORY_STAFF', home.lab);
+      await owner.query(
+        "UPDATE hospitalflow_iam.hospital_memberships SET status='SUSPENDED' WHERE id=$1",
+        [suspended.membership],
+      );
+      await commandAt(completePath, suspended, w.order, [w.order], {}, 403);
+
+      await commandAt(completePath, technician, w.order, [w.order]);
+      expect(
+        (await get(orderPath, doctor, { ids: [w.order] })).body.data.status,
+      ).toBe('COMPLETED');
+      expect((await releases()).body.data[0]).toMatchObject({
+        releaseId,
+        acknowledgedAt: null,
+      });
+      const { acknowledgementId } = (
+        await commandAt(acknowledgePath, doctor, w.order, [releaseId])
+      ).body.data as { acknowledgementId: string };
+      expect((await releases()).body.data[0]).toMatchObject({
+        releaseId,
+        acknowledgedAt: expect.stringMatching(/Z$/),
+      });
+      expect(
+        (
+          await owner.query(
+            'SELECT release_id, acknowledged_by_staff_id FROM hospitalflow_laboratory.acknowledgments WHERE id=$1',
+            [acknowledgementId],
+          )
+        ).rows,
+      ).toEqual([
+        { release_id: releaseId, acknowledged_by_staff_id: doctor.staff },
+      ]);
+    });
+
+    it('P14.03.01 D, F and H — serializes correction, acknowledgement and closure and preserves exact-version evidence', async () => {
+      const w = await published();
+      await commandAt(acknowledgePath, nurse, w.order, [w.released]);
+      const version = await latest(w.order);
+      const correctionBody = {
+        version,
+        priorReleaseId: w.released,
+        reason: 'VALUE_CORRECTION',
+        values: fixtureValues,
+      };
+      const [correction, acknowledgement, closure] = await Promise.all([
+        post(itemPath + '/corrections', technician, correctionBody, {
+          ids: [w.item],
+          status: 'race',
+        }),
+        post(
+          acknowledgePath,
+          doctor,
+          { version },
+          { ids: [w.released], status: 'race' },
+        ),
+        post(
+          completePath,
+          technician,
+          { version },
+          { ids: [w.order], status: 'race' },
+        ),
+      ]);
+      expect(
+        [correction.status, acknowledgement.status, closure.status].sort(
+          (a, b) => a - b,
+        ),
+      ).toEqual([200, 409, 409]);
+      expect(await latest(w.order)).toBe(version + 1);
+      const correctionId =
+        correction.status === 200
+          ? (correction.body.data.versionId as string)
+          : await correct(w, w.released);
+      if (closure.status !== 200) {
+        await commandAt(completePath, technician, w.order, [w.order], {}, 409);
+      }
+      await submit(w, correctionId);
+      await verify(w, correctionId);
+      const corrected = await release(w, correctionId);
+      await commandAt(acknowledgePath, doctor, w.order, [w.released], {}, 409);
+      const history = () =>
+        get(orderPath + '/releases', nurse, {
+          ids: [w.order],
+          query: { includeHistory: 'true' },
+        });
+      expect((await history()).body.data).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            releaseId: w.released,
+            effective: false,
+            acknowledgedAt: expect.stringMatching(/Z$/),
+          }),
+          expect.objectContaining({
+            releaseId: corrected,
+            versionId: correctionId,
+            effective: true,
+            acknowledgedAt: null,
+          }),
+        ]),
+      );
+      await commandAt(acknowledgePath, nurse, w.order, [corrected]);
+      expect(
+        (await history()).body.data.find(
+          (entry: { releaseId: string }) => entry.releaseId === corrected,
+        ),
+      ).toMatchObject({
+        effective: true,
+        acknowledgedAt: expect.stringMatching(/Z$/),
+      });
+      if (closure.status !== 200) {
+        await commandAt(completePath, technician, w.order, [w.order]);
+      }
+      expect(
+        (await get(orderPath, doctor, { ids: [w.order] })).body.data.status,
+      ).toBe('COMPLETED');
+    });
+
+    it('P14.03.01 I — rolls back late acknowledgement and closure failures and preserves native replay', async () => {
+      const w = await published();
+      const ackKey = retry();
+      const closeKey = retry();
+      const version = await latest(w.order);
+      const state = async () =>
+        (
+          await owner.query(
+            `SELECT o.version, r.status,
+              (SELECT count(*)::integer FROM hospitalflow_laboratory.acknowledgments WHERE release_id=$2) AS acknowledgements,
+              (SELECT count(*) FROM hospitalflow_workflow.workflow_events WHERE request_id=o.id) AS events,
+              (SELECT count(*) FROM hospitalflow_workflow.outbox WHERE payload->>'requestId'=o.id::text) AS outbox,
+              (SELECT count(*)::integer FROM hospitalflow_workflow.idempotency WHERE key IN ($3,$4)) AS claims
+              FROM hospitalflow_laboratory.orders o
+              JOIN hospitalflow_workflow.service_requests r ON r.hospital_id=o.hospital_id AND r.id=o.id
+              WHERE o.id=$1`,
+            [w.order, w.released, ackKey, closeKey],
+          )
+        ).rows;
+      const initial = await state();
+      await owner.query(`
+            CREATE FUNCTION hospitalflow_meta.reject_lab_ack_closure_outbox()
+              RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+              IF NEW.event_type IN ('laboratory.result.acknowledged', 'laboratory.order.completed') THEN
+                RAISE EXCEPTION 'synthetic outbox write failure' USING ERRCODE='23514';
+              END IF;
+              RETURN NEW;
+            END;
+            $$;
+            CREATE TRIGGER reject_lab_ack_closure_outbox BEFORE INSERT ON hospitalflow_workflow.outbox
+              FOR EACH ROW EXECUTE FUNCTION hospitalflow_meta.reject_lab_ack_closure_outbox();
+          `);
+      try {
+        await post(
+          acknowledgePath,
+          doctor,
+          { version },
+          { ids: [w.released], key: ackKey, status: 409 },
+        );
+        expect(await state()).toEqual(initial);
+        await post(
+          completePath,
+          technician,
+          { version },
+          { ids: [w.order], key: closeKey, status: 409 },
+        );
+        expect(await state()).toEqual(initial);
+      } finally {
+        await owner.query(`DROP TRIGGER reject_lab_ack_closure_outbox ON hospitalflow_workflow.outbox;
+              DROP FUNCTION hospitalflow_meta.reject_lab_ack_closure_outbox();`);
+      }
+
+      const disposition = { ids: [w.order], key: closeKey };
+      expect(
+        (await post(completePath, technician, { version }, disposition)).body.data,
+      ).toEqual({ orderId: w.order });
+      const current = { version: await latest(w.order) };
+      const options = { ids: [w.released], key: ackKey };
+      const ack = await post(acknowledgePath, doctor, current, options);
+      expect(
+        (await post(acknowledgePath, doctor, current, options)).body.data,
+      ).toEqual(ack.body.data);
+      expect(
+        (await post(completePath, technician, { version }, disposition)).body.data,
+      ).toEqual({ orderId: w.order });
+      expect(await state()).toMatchObject([
+        {
+          version: version + 2,
+          status: 'COMPLETED',
+          acknowledgements: 1,
+          claims: 2,
+        },
+      ]);
+    });
+
+    const publicationPath = versionPath + '/release';
+    const acknowledgementCount = async (order: string) => {
+      const response = await get(orderPath, technician, { ids: [order] });
+      return response.body.data.pendingRequiredAcknowledgements as number;
+    };
+
+    it('P14.03.02 — blocks closure until every explicitly required effective release has its own acknowledgement', async () => {
+      const w = await open([manual, alternative]);
+      await review(w);
+      const accession = code();
+      const specimen = await registered(w, w.items, accession);
+      await transit(w, specimen, accession);
+      const released: string[] = [];
+      for (const item of w.items) {
+        await assign(w, item);
+        const workItem = { ...w, item, specimen };
+        const run = await prepare(workItem);
+        await commandAt(runPath + '/start', technician, w.order, [run]);
+        await commandAt(runPath + '/finish', technician, w.order, [run]);
+        const result = await writeResult(workItem);
+        await submit(workItem, result);
+        await verify(workItem, result);
+        const body = {
+          version: await latest(w.order),
+          important: false,
+          acknowledgementRequired: true,
+        };
+        const options = { ids: [result], key: retry() };
+        const first = await post(publicationPath, verifier, body, options);
+        expect(
+          (await post(publicationPath, verifier, body, options)).body.data,
+        ).toEqual(first.body.data);
+        await post(
+          publicationPath,
+          verifier,
+          { ...body, acknowledgementRequired: false },
+          { ...options, status: 409 },
+        );
+        released.push(first.body.data.releaseId as string);
+      }
+      expect(await acknowledgementCount(w.order)).toBe(2);
+      const before = await latest(w.order);
+      const visible = (
+        await get(orderPath + '/releases', doctor, { ids: [w.order] })
+      ).body.data;
+      expect(visible).toHaveLength(2);
+      expect(visible).toEqual(
+        expect.arrayContaining(
+          released.map((releaseId) =>
+            expect.objectContaining({
+              releaseId,
+              important: false,
+              acknowledgementRequired: true,
+              acknowledgementPolicyNumber: 1,
+              acknowledgementSatisfied: false,
+              acknowledgedAt: null,
+            }),
+          ),
+        ),
+      );
+      expect(await latest(w.order)).toBe(before);
+      const failedKey = retry();
+      const events = async () =>
+        (
+          await owner.query(
+            `SELECT (SELECT count(*) FROM hospitalflow_workflow.workflow_events WHERE request_id=$1) AS audit,
+               (SELECT count(*) FROM hospitalflow_workflow.outbox WHERE payload->>'requestId'=$1::text) AS outbox,
+               (SELECT count(*) FROM hospitalflow_workflow.idempotency WHERE key=$2) AS claim`,
+            [w.order, failedKey],
+          )
+        ).rows;
+      const initialEvents = await events();
+      const denied = await post(
+        completePath,
+        technician,
+        { version: before },
+        { ids: [w.order], key: failedKey, status: 409 },
+      );
+      expect(denied.body.error.code).toBe('BUSINESS_STATE_CONFLICT');
+      expect(await latest(w.order)).toBe(before);
+      expect(await events()).toEqual(initialEvents);
+      const foreignDoctor = await actor(
+        foreign.hospital,
+        'DOCTOR',
+        foreign.clinical,
+      );
+      await post(
+        acknowledgePath,
+        foreignDoctor,
+        { version: before },
+        { ids: [released[0]], hospital: foreign.hospital, status: 404 },
+      );
+      await commandAt(acknowledgePath, unrelated, w.order, [released[0]], {}, 404);
+      await commandAt(acknowledgePath, nurse, w.order, [released[0]]);
+      expect(await acknowledgementCount(w.order)).toBe(1);
+      await owner.query(
+        'UPDATE hospitalflow_care.care_team_assignments SET ended_at=GREATEST(started_at,clock_timestamp()) WHERE encounter_id=$1 AND staff_id=$2',
+        [w.person.encounter, nurse.staff],
+      );
+      await commandAt(acknowledgePath, nurse, w.order, [released[1]], {}, 404);
+      expect(await acknowledgementCount(w.order)).toBe(1);
+      await commandAt(completePath, technician, w.order, [w.order], {}, 409);
+      await commandAt(acknowledgePath, doctor, w.order, [released[1]]);
+      expect(await acknowledgementCount(w.order)).toBe(0);
+      await post(
+        completePath,
+        technician,
+        { version: await latest(w.order) },
+        { ids: [w.order], key: failedKey },
+      );
+      const status = (await get(orderPath, doctor, { ids: [w.order] })).body.data
+        .status;
+      expect(status).toBe('COMPLETED');
+    });
+
+    it('P14.03.02 — preserves historical evidence and accepts an explicit declaration on an authorized open legacy correction', async () => {
+      expect(
+        await release(
+          legacy,
+          legacy.resultVersion,
+          true,
+          verifier,
+          legacy.releaseVersion,
+          legacy.releaseKey,
+        ),
+      ).toBe(legacy.releaseId);
+      const original = await owner.query(
+        `SELECT to_jsonb(e)-ARRAY['acknowledgement_required','acknowledgement_policy_number'] AS evidence,
+               acknowledgement_required, acknowledgement_policy_number
+             FROM hospitalflow_laboratory.result_releases e WHERE id=$1`,
+        [legacy.releaseId],
+      );
+      expect(original.rows).toEqual([
+        {
+          evidence: legacy.evidence,
+          acknowledgement_required: null,
+          acknowledgement_policy_number: null,
+        },
+      ]);
+      const revised = await correct(legacy, legacy.releaseId);
+      await submit(legacy, revised);
+      await verify(legacy, revised);
+      const body = { important: true, acknowledgementRequired: false };
+      await commandAt(publicationPath, doctor, legacy.order, [revised], body, 403);
+      await commandAt(
+        publicationPath,
+        unspecialized,
+        legacy.order,
+        [revised],
+        body,
+        404,
+      );
+      const publication = await commandAt(
+        publicationPath,
+        verifier,
+        legacy.order,
+        [revised],
+        body,
+      );
+      const id = publication.body.data.releaseId as string;
+      expect(await acknowledgementCount(legacy.order)).toBe(0);
+      const view = (
+        await get(orderPath + '/releases', doctor, {
+          ids: [legacy.order],
+          query: { includeHistory: 'true' },
+        })
+      ).body.data;
+      expect(view).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            releaseId: legacy.releaseId,
+            effective: false,
+            acknowledgementRequired: null,
+            acknowledgementPolicyNumber: null,
+          }),
+          expect.objectContaining({
+            releaseId: id,
+            effective: true,
+            important: true,
+            acknowledgementRequired: false,
+            acknowledgementPolicyNumber: 2,
+            acknowledgementSatisfied: false,
+          }),
+        ]),
+      );
+      const provenance = await owner.query(
+        'SELECT released_by_staff_id,number,acknowledgement_policy_number FROM hospitalflow_laboratory.result_releases WHERE id=$1',
+        [id],
+      );
+      expect(provenance.rows).toEqual([
+        {
+          released_by_staff_id: verifier.staff,
+          number: 2,
+          acknowledgement_policy_number: 2,
+        },
+      ]);
+      await expect(
+        owner.query(
+          'UPDATE hospitalflow_laboratory.result_releases SET acknowledgement_required=true WHERE id=$1',
+          [id],
+        ),
+      ).rejects.toMatchObject({ code: '23514' });
+      await commandAt(completePath, technician, legacy.order, [legacy.order]);
+    });
+
+    it('P14.03.02 — protects the declared obligation through races, correction and completed-order evidence', async () => {
+      const w = await processed();
+      const result = await writeResult(w);
+      await submit(w, result);
+      await verify(w, result);
+      const { releaseId } = (
+        await commandAt(publicationPath, verifier, w.order, [result], {
+          important: false,
+          acknowledgementRequired: true,
+        })
+      ).body.data as { releaseId: string };
+      await commandAt(acknowledgePath, nurse, w.order, [releaseId]);
+      const next = await correct(w, releaseId);
+      await submit(w, next);
+      await verify(w, next);
+      const version = await latest(w.order);
+      const forbiddenKey = retry();
+      await post(
+        publicationPath,
+        verifier,
+        { version, important: false, acknowledgementRequired: false },
+        { ids: [next], key: forbiddenKey, status: 409 },
+      );
+      expect(await latest(w.order)).toBe(version);
+      expect(
+        (
+          await owner.query(
+            'SELECT key FROM hospitalflow_workflow.idempotency WHERE key=$1',
+            [forbiddenKey],
+          )
+        ).rows,
+      ).toEqual([]);
+
+      const [published, acknowledged, closed] = await Promise.all([
+        post(
+          publicationPath,
+          verifier,
+          { version, important: false },
+          { ids: [next], status: 'race' },
+        ),
+        post(
+          acknowledgePath,
+          doctor,
+          { version },
+          { ids: [releaseId], status: 'race' },
+        ),
+        post(
+          completePath,
+          technician,
+          { version },
+          { ids: [w.order], status: 'race' },
+        ),
+      ]);
+      expect(closed.status).toBe(409);
+      expect([published.status, acknowledged.status].sort((a, b) => a - b)).toEqual(
+        [200, 409],
+      );
+      const corrected =
+        published.status === 200
+          ? (published.body.data.releaseId as string)
+          : await release(w, next);
+
+      const releasesFor = (who: Actor) =>
+        get(orderPath + '/releases', who, {
+          ids: [w.order],
+          query: { includeHistory: 'true' },
+        });
+      expect((await releasesFor(nurse)).body.data).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            releaseId,
+            effective: false,
+            acknowledgedAt: expect.stringMatching(/Z$/),
+          }),
+          expect.objectContaining({
+            releaseId: corrected,
+            effective: true,
+            acknowledgementRequired: true,
+            acknowledgementPolicyNumber: 1,
+            acknowledgementSatisfied: false,
+            acknowledgedAt: null,
+          }),
+        ]),
+      );
+      expect(await acknowledgementCount(w.order)).toBe(1);
+      await commandAt(acknowledgePath, nurse, w.order, [releaseId], {}, 409);
+      await commandAt(completePath, technician, w.order, [w.order], {}, 409);
+
+      // One authorized current acknowledgement satisfies the effective release for the order.
+      await commandAt(acknowledgePath, doctor, w.order, [corrected]);
+      expect(
+        (await releasesFor(nurse)).body.data.find(
+          (entry: { releaseId: string }) => entry.releaseId === corrected,
+        ),
+      ).toMatchObject({ acknowledgedAt: null, acknowledgementSatisfied: true });
+      await commandAt(completePath, technician, w.order, [w.order]);
+      const versionAfterClosure = await correct(w, corrected);
+      await submit(w, versionAfterClosure);
+      await verify(w, versionAfterClosure);
+      const afterClosure = await release(w, versionAfterClosure);
+      expect(
+        (await get(orderPath, doctor, { ids: [w.order] })).body.data,
+      ).toMatchObject({ status: 'COMPLETED', pendingRequiredAcknowledgements: 1 });
+      expect(
+        (await releasesFor(doctor)).body.data.find(
+          (entry: { releaseId: string }) => entry.releaseId === afterClosure,
+        ),
+      ).toMatchObject({
+        effective: true,
+        acknowledgementRequired: true,
+        acknowledgementPolicyNumber: 1,
+        acknowledgementSatisfied: false,
+      });
+    });
+
+    it('J — validates all Laboratory operations against OpenAPI and preserves production health boundaries', async () => {
+      const operations = Object.entries(document.paths)
+        .filter(([path]) => path.startsWith(prefix + '/'))
+        .flatMap(([path, methods]) =>
+          Object.keys(methods).map((method) => method.toUpperCase() + ' ' + path),
+        );
+      expect(operations).toHaveLength(37);
+      expect([...observed].sort()).toEqual(operations.sort());
+      await http.get('/health').expect(200);
+      await http.get('/health/ready').expect(200);
+      for (const path of [
+        '/swagger',
+        '/api/docs',
+        '/openapi.json',
+        '/hospitals/context-probe',
+      ]) {
+        await http.get(path).expect(404);
+      }
+      if (production) {
+        await db.onApplicationShutdown();
+        await fixture.stop();
+        fixtureClosed = true;
+        await http.get('/health/ready').expect(503);
+        await http.get('/health').expect(200);
+      }
     });
   });
 });

@@ -4398,6 +4398,8 @@ model LaboratoryResultRelease {
   important         Boolean
   releasedByStaffId String   @map("released_by_staff_id") @db.Uuid
   releasedAt        DateTime @default(now()) @map("released_at") @db.Timestamptz(3)
+  acknowledgementRequired     Boolean? @map("acknowledgement_required")
+  acknowledgementPolicyNumber Int?     @map("acknowledgement_policy_number")
 
   hospitalIdResultIdNumberVersionRelation                   LaboratoryResultVersion      @relation("LaboratoryResultReleaseToHospitalIdResultIdNumberVersionId", fields: [hospitalId, resultId, number, versionId], references: [hospitalId, resultId, number, id], onDelete: Restrict, onUpdate: Restrict, map: "result_releases_hospital_id_result_id_number_version_id_fkey")
   hospitalIdVersionIdApprovedRelation                       LaboratoryResultVerification @relation("LaboratoryResultReleaseToHospitalIdVersionIdApproved", fields: [hospitalId, versionId, approved], references: [hospitalId, versionId, approved], onDelete: Restrict, onUpdate: Restrict, map: "result_releases_hospital_id_version_id_approved_fkey")
@@ -4405,6 +4407,8 @@ model LaboratoryResultRelease {
   laboratoryResultByHospitalIdIdEffectiveNumber             LaboratoryResult[]           @relation("LaboratoryResultToHospitalIdIdEffectiveNumber")
   laboratoryResultVersionByHospitalIdResultIdReplacesNumber LaboratoryResultVersion[]    @relation("LaboratoryResultVersionToHospitalIdResultIdReplacesNumber")
   laboratoryAcknowledgmentByHospitalIdReleaseId             LaboratoryAcknowledgment[]   @relation("LaboratoryAcknowledgmentToHospitalIdReleaseId")
+  acknowledgementPolicyOrigin LaboratoryResultRelease? @relation("LaboratoryReleaseAckPolicyOrigin", fields: [hospitalId, resultId, acknowledgementPolicyNumber], references: [hospitalId, resultId, number], onDelete: Restrict, onUpdate: Restrict, map: "laboratory_release_ack_policy_origin_fkey")
+  inheritedAcknowledgementPolicies LaboratoryResultRelease[] @relation("LaboratoryReleaseAckPolicyOrigin")
 
   @@unique([hospitalId, id], map: "result_releases_hospital_id_id_key")
   @@unique([hospitalId, resultId, number], map: "result_releases_hospital_id_result_id_number_key")

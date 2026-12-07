@@ -364,7 +364,7 @@ describe('P11.01 Ambulance Management against the restricted PostgreSQL runtime'
       checksum:
         'f8b3625df660f0b2b15981bd2add7a5e99fbfcf9f20a44e5605c6abc1cadeab4',
     });
-    expect(applied).toHaveLength(36);
+    expect(applied).toHaveLength(42);
     expect(applied.slice(0, 28)).toEqual(before);
     expect(applied[28]?.migration_name).toBe(ambulanceManagementMigration);
     expect(applied[29]?.migration_name).toBe(ambulanceTransportMigration);

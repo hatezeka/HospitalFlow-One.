@@ -382,7 +382,7 @@ describe('P12 Emergency Dispatch Connect with synthetic HTTPS and PostgreSQL 18'
     expect(prior).toHaveLength(30);
     expect(prior.at(-1)?.migration_name).toBe(ambulanceTransportMigration);
     const deployed = await migrations(owner);
-    expect(deployed).toHaveLength(36);
+    expect(deployed).toHaveLength(42);
     expect(deployed.slice(0, 30)).toEqual(prior);
     expect(deployed[30]?.migration_name).toBe(emergencyDispatchMigration);
     for (const row of deployed) {

@@ -32,6 +32,12 @@ import {
   internalTransportContractsMigration,
   transportDestinationReservationsMigration,
   sharedContextContractsMigration,
+  equipmentManagementContractsMigration,
+  laboratoryManagementContractsMigration,
+  laboratoryAcknowledgementMigration,
+  radiologyManagementMigration,
+  pharmacyManagementMigration,
+  nutritionManagementMigration,
   nursingContractsMigration,
   appointmentMigration,
   roles,
@@ -587,6 +593,12 @@ describe('Ambulance foundation on isolated PostgreSQL 18', () => {
       internalTransportContractsMigration,
       transportDestinationReservationsMigration,
       sharedContextContractsMigration,
+      equipmentManagementContractsMigration,
+      laboratoryManagementContractsMigration,
+      laboratoryAcknowledgementMigration,
+      radiologyManagementMigration,
+      pharmacyManagementMigration,
+      nutritionManagementMigration,
     ]);
     expect(await history()).toEqual(migrated);
     expect(beforeRecords).toHaveLength(1);

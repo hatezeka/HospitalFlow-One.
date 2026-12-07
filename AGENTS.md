@@ -618,3 +618,26 @@ P14.01.01 autorizon korrigjimin për TR-API-05 dhe migrimin 35 në degën `featu
 ## 65. INT-01 — integrimi i kontratave dhe checkpoint-i lokal i miratuar
 
 INT-01 autorizon në degën `feature/hospitalflow-one-architecture` metadatat e spitalit, kontekstin e departamenteve për mbikëqyrësit e pastrimit, harmonizimin e prioritetit, provat dhe një migrim shtues të kufizuar. Pas pranimit, autorizimi mbulon një checkpoint për P14.01, P14.01.01 dhe INT-01, një Git bundle të rikuperueshëm dhe dorëzimin lokal të kontratave. Ruajtja e punës mobile, migrimeve, sigurisë dhe MVP-së mbetet në fuqi. Publikimi, P14.02, përdorimi klinik dhe qasja te Supabase ekzistuese mbeten jashtë këtij autorizimi. [Kontratat dhe pranimi INT-01](docs/architecture/shared-contract-integration-int-01.md)
+
+
+## 66. Engineering Package P14.02 — pajisjet dhe mirëmbajtja e miratuar
+
+P14.02 autorizon API-në e regjistrit kanonik të pajisjeve, rezervimet, defektet, mirëmbajtjen, verifikimin e pavarur, rikthimin në shërbim dhe gjenerimin manual të shfaqjeve parandaluese në degën `feature/hospitalflow-one-architecture`. Autorizimi mbulon një migrim shtues të kufizuar dhe provat vetëm në PostgreSQL 18 me të dhëna sintetike. Checkpoint-i INT-01, migrimet historike, MVP-ja dhe puna mobile mbeten të mbrojtura. Publikimi, procedurat fizike dhe P14.03 përdorin autorizimet e tyre. [Kontratat dhe kriteret P14.02](docs/architecture/equipment-maintenance-management-api.md)
+
+
+## 67. Engineering Package P14.03 — menaxhimi laboratorik i miratuar
+
+P14.03 autorizon API-në laboratorike për porositë, kujdestarinë e mostrave, përpunimin me pajisjet kanonike, versionet e rezultateve, verifikimin, publikimin, korrigjimin dhe konfirmimin. Autorizimi mbulon migrimin e kufizuar 38 dhe provat sintetike në PostgreSQL 18 në degën `feature/hospitalflow-one-architecture`. Kufijtë për sigurinë, punën lokale dhe MVP-në vazhdojnë të zbatohen. Integrimet fizike dhe LIS, politikat e reja klinike, paketat pasuese dhe publikimi kërkojnë autorizimet përkatëse. [Kontratat P14.03](docs/architecture/laboratory-management-api.md)
+
+
+## 68. Engineering Package P14.04 — menaxhimi radiologjik i miratuar
+
+P14.04 autorizon API-në e katalogut, porosive, planifikimit me rezervime kanonike, lidhjes me Transport, përgatitjes, ekzaminimit dhe raportimit të versionuar në degën `feature/hospitalflow-one-architecture`. Migrimi 40 kufizohet te projeksionet. Provat përdorin PostgreSQL 18 dhe identitete sintetike vetëm në loopback. Ruhen 39 migrimet historike, puna lokale Equipment dhe Laboratory, MVP-ja dhe kufijtë e Supabase. Përdorimi klinik, pajisjet fizike, RIS/PACS, ndryshimet e politikës për konfirmim dhe P14.05 kërkojnë autorizimet përkatëse. Pranimi lokal inxhinierik kaloi 20/20 kritere me 1,351 teste. [Kontratat P14.04](docs/architecture/radiology-management-api.md)
+
+## 69. Engineering Package P14.05 — menaxhimi i farmacisë i miratuar
+
+P14.05 autorizon API-në Pharmacy dhe një migrim shtues për projeksione të kufizuara në degën `feature/hospitalflow-one-architecture`. Provat përdorin PostgreSQL 18 të izoluar dhe identitete sintetike. Ruhen migrimet historike, puna lokale, kufijtë e Supabase dhe MVP-ja. Politikat institucionale dhe P14.06 kërkojnë autorizim të veçantë. Pranimi lokal inxhinierik kaloi 20/20 kritere me 1,359 teste. [Kontratat dhe provat P14.05](docs/architecture/pharmacy-management-api.md)
+
+## 70. Engineering Package P14.06 — menaxhimi i ushqyerjes i miratuar
+
+P14.06 autorizon API-në Nutrition dhe një migrim shtues të kufizuar në degën `feature/hospitalflow-one-architecture`. Provat përdorin PostgreSQL 18 të izoluar dhe identitete sintetike. Puna lokale, 41 migrimet historike, MVP-ja dhe Supabase ekzistuese mbrohen. Dorëzimi P14 dhe manifesti i propozuar dokumentohen. P15, checkpoint-i Git, eksporti dhe përdorimi klinik kërkojnë autorizime të veçanta. Pranimi lokal inxhinierik kaloi 20/20 kritere me 1,367 teste. [Kontratat dhe kriteret P14.06](docs/architecture/nutrition-management-api.md)
