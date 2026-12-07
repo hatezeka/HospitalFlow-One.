@@ -16,7 +16,7 @@ import { useI18n } from '@/localization/LocalizationProvider';
 import type { TranslationKey } from '@/localization/translator';
 import { AccessDenied, AuthorizedScreen, useReady } from '@/navigation/screens/WorkspaceScreens';
 import { ScreenTitle } from '@/navigation/screens/shared';
-import { canEnterWorkspace } from '@/navigation/workspace-catalog';
+import { canEnterWorkspace, type WorkspaceId } from '@/navigation/workspace-catalog';
 import type { ApiResult } from '@/services/api/client/api-client';
 import type { HospitalTimezone } from '@/session/hospital-timezone';
 import { useSession, useSessionController } from '@/session/SessionProvider';
@@ -55,7 +55,8 @@ export function OpsScreen({
   children,
 }: {
   readonly nav: OpsBaseNav;
-  readonly workspace: 'appointments' | 'cleaning';
+  /** Contract workspace whose entry is re-checked (Appointments, Cleaning; Ambulances since P16.07). */
+  readonly workspace: WorkspaceId;
   readonly allowed: boolean;
   readonly title: string;
   readonly subtitle?: string;

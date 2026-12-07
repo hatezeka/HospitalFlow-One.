@@ -49,6 +49,18 @@ export function isResumablePath(path: string): boolean {
     // screens need a perspective / department parameter and query strings are
     // never remembered, so they are not resumed.
     /^\/appointments(\/(book|mine|doctor|reception|calendars))?$/.test(path) ||
-    /^\/cleaning(\/(request|inspections|schedules|checklists))?$/.test(path)
+    /^\/cleaning(\/(request|inspections|schedules|checklists))?$/.test(path) ||
+    // Ambulance workspace (P16.07-A): fixed screens only. Detail screens
+    // (vehicle, crew, shift) are reached inside the app and never resumed.
+    // P16.07-B adds the mission list and mission creation; mission detail
+    // screens (mission, location, transport, patient, handover) are not resumed.
+    /^\/ambulance(\/(vehicles|vehicles\/register|fleet-types|crews|personnel|me|shifts|shifts\/activate|missions|missions\/create))?$/.test(path) ||
+    // Emergency Dispatch workspace (P16.07-C): fixed screens only. Case and
+    // mission screens are reached inside the app and never resumed.
+    /^\/dispatch(\/(cases|cases\/register|ambulances))?$/.test(path) ||
+    // Emergency Team workspace (P16.07-D): fixed screens only. Incoming case
+    // screens (offer, team, room, handover, …) are reached inside the app and
+    // never resumed.
+    /^\/emergency-team(\/(cases|handovers|personnel|configuration))?$/.test(path)
   );
 }

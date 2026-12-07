@@ -54,18 +54,71 @@ describe('workspace catalog is derived from the published contract', () => {
       expect(['P16.06', 'P16.07', 'P16.08']).toContain(feature.plannedPackage);
       for (const id of area.operations) expect(WORKSPACES.some((w) => w.operations.includes(id))).toBe(false);
     }
-    expect(DEFERRED_CONTRACT_AREAS.map((a) => [a.feature, a.operations.length])).toEqual([
-      ['ambulance', 66],
-      ['emergencyDispatch', 25],
-      ['emergencyTeam', 39],
-      ['internalTransport', 29],
-    ]);
-    // The P16.07 handoff: 130 Ambulance and Emergency operations are available but not offered.
-    expect(DEFERRED_CONTRACT_AREAS.slice(0, 3).reduce((n, a) => n + a.operations.length, 0)).toBe(130);
-    // Holding every code of a deferred area offers it only as "planned", never as a workspace.
-    const ambulance = perms(...new Set(DEFERRED_CONTRACT_AREAS[0].operations.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
-    expect(ids(visibleWorkspaces(ambulance)).some((id) => !['careRecords', 'workflow', 'nursing', 'doctor'].includes(id))).toBe(false);
-    expect(deferredFeatures(ambulance).map((f) => f.id)).toContain('ambulance');
+    // P16.07-B replacement of the P16.07-A assertions (29 in the workspace, 37 mission
+    // operations deferred): the mission and support-request operations joined the Ambulance
+    // workspace, so the Ambulance entry left the deferred areas. The 29 / 37 split is still
+    // asserted below, now as two parts of ONE workspace, with the same partition invariant.
+    // P16.07-C replacement of ['emergencyDispatch', 25] in the deferred list: the 25
+    // Emergency Dispatch operations are now the 'dispatch' workspace. Stronger: that
+    // workspace is asserted below to equal EXACTLY the 25 published emergency-dispatch paths.
+    // P16.07-D replacement of ['emergencyTeam', 39] in the deferred list: the 39 Emergency
+    // Team operations are now the 'emergencyTeam' workspace. Stronger: that workspace is
+    // asserted below to equal EXACTLY the 39 published emergency-team paths.
+    expect(DEFERRED_CONTRACT_AREAS.map((a) => [a.feature, a.operations.length])).toEqual([['internalTransport', 29]]);
+    const dispatchWorkspace = workspaceById('dispatch').operations;
+    const dispatchPaths = (Object.keys(OPERATIONS) as (keyof typeof OPERATIONS)[]).filter((id) => OPERATIONS[id].path.startsWith('/api/v1/hospitals/emergency-dispatch'));
+    expect(dispatchWorkspace).toHaveLength(25);
+    expect([...dispatchWorkspace].sort()).toEqual([...dispatchPaths].sort());
+    // The P16.07 handoff: 130 Ambulance and Emergency operations, each in exactly one workspace
+    // (Ambulance: P16.07-A + B; Dispatch: P16.07-C; Emergency Team: P16.07-D), never two and
+    // never none. P16.07-D replacement of the deferred `team` term: the same sum, now with the
+    // workspace, and no Ambulance or Emergency operation is deferred any more.
+    const ambulanceWorkspace = workspaceById('ambulances').operations;
+    expect(ambulanceWorkspace).toHaveLength(66);
+    const team = workspaceById('emergencyTeam').operations;
+    const teamPaths = (Object.keys(OPERATIONS) as (keyof typeof OPERATIONS)[]).filter((id) => OPERATIONS[id].path.startsWith('/api/v1/hospitals/emergency-team'));
+    expect(team).toHaveLength(39);
+    expect([...team].sort()).toEqual([...teamPaths].sort());
+    for (const area of DEFERRED_CONTRACT_AREAS) for (const id of area.operations) expect(OPERATIONS[id].path.startsWith('/api/v1/hospitals/emergency')).toBe(false);
+    expect(ambulanceWorkspace.length + dispatchWorkspace.length + team.length).toBe(130);
+    expect(new Set([...ambulanceWorkspace, ...dispatchWorkspace, ...team]).size).toBe(130);
+    const ambulancePaths = (Object.keys(OPERATIONS) as (keyof typeof OPERATIONS)[]).filter((id) => OPERATIONS[id].path.startsWith('/api/v1/hospitals/ambulances'));
+    expect([...ambulanceWorkspace].sort()).toEqual([...ambulancePaths].sort());
+    const isMissionPath = (id: keyof typeof OPERATIONS) => /^\/api\/v1\/hospitals\/ambulances\/(missions|support-requests)(\/|$)/.test(OPERATIONS[id].path);
+    expect(ambulanceWorkspace.filter(isMissionPath)).toHaveLength(37);
+    expect(ambulanceWorkspace.filter((id) => !isMissionPath(id))).toHaveLength(29);
+    for (const area of DEFERRED_CONTRACT_AREAS) for (const id of area.operations) expect(OPERATIONS[id].path.startsWith('/api/v1/hospitals/ambulances')).toBe(false);
+    // Holding only the codes of the former deferred mission operations now opens the workspace
+    // and never lists Ambulance as "planned".
+    const missionOnly = perms(...new Set(ambulanceWorkspace.filter(isMissionPath).flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
+    expect(ids(visibleWorkspaces(missionOnly))).toContain('ambulances');
+    expect(deferredFeatures(missionOnly).map((f) => f.id)).not.toContain('ambulance');
+    // Holding every code of a still-deferred area offers it only as "planned", never as a workspace.
+    // P16.07-D replacement: the still-deferred area is now Internal Transport (Emergency Team left).
+    const transportArea = DEFERRED_CONTRACT_AREAS.find((a) => a.feature === 'internalTransport')!.operations;
+    const transportCodes = perms(...new Set(transportArea.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
+    expect(deferredFeatures(transportCodes).map((f) => f.id)).toContain('internalTransport');
+    // Stronger, for the area that left the list: every Emergency Team code opens the
+    // 'emergencyTeam' workspace and Emergency Team is then never listed as "planned".
+    const teamCodes = perms(...new Set(team.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
+    expect(ids(visibleWorkspaces(teamCodes))).toContain('emergencyTeam');
+    expect(deferredFeatures(teamCodes).map((f) => f.id)).not.toContain('emergencyTeam');
+    // A single registry entry code of Emergency Team opens the workspace (not "planned").
+    expect(ids(visibleWorkspaces(perms('emergency.team.acknowledge')))).toEqual(['emergencyTeam']);
+    expect(deferredFeatures(perms('emergency.team.acknowledge')).map((f) => f.id)).toEqual([]);
+    for (const area of DEFERRED_CONTRACT_AREAS) expect(isWorkspaceId(area.feature)).toBe(false);
+    // Stronger, for the area that left the list: every Dispatch code opens the 'dispatch'
+    // workspace and Emergency Dispatch is then never listed as "planned".
+    const dispatch = perms(...new Set(dispatchWorkspace.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
+    expect(ids(visibleWorkspaces(dispatch))).toContain('dispatch');
+    expect(deferredFeatures(dispatch).map((f) => f.id)).not.toContain('emergencyDispatch');
+    // A single registry entry code of Dispatch opens the workspace (not "planned").
+    expect(ids(visibleWorkspaces(perms('emergency.case.create')))).toEqual(['dispatch']);
+    expect(deferredFeatures(perms('emergency.case.create')).map((f) => f.id)).toEqual([]);
+    // Every code of the Ambulance workspace opens it, and the entry is then not "planned".
+    const fleet = perms(...new Set(ambulanceWorkspace.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
+    expect(ids(visibleWorkspaces(fleet))).toContain('ambulances');
+    expect(deferredFeatures(fleet).map((f) => f.id)).not.toContain('ambulance');
   });
 
   it('every requirement code in the contract is a known catalog code', () => {
@@ -165,8 +218,21 @@ describe('presentation authorization', () => {
     expect(deferredFeatures(perms())).toEqual([]);
     // P16.06: Cleaning is a workspace now, so its codes no longer list it as deferred.
     expect(deferredFeatures(perms('cleaning.request.create.operational', 'encounter.read.assigned'))).toEqual([]);
-    const deferred = deferredFeatures(perms('ambulance.assessment.record', 'encounter.read.assigned'));
-    expect(deferred.map((f) => f.id)).toEqual(['ambulance']);
+    // P16.07-B: Ambulance is a workspace now (replaces the 'ambulance.assessment.record' -> ['ambulance']
+    // check); a code of a still-deferred area keeps the same guarantee.
+    expect(deferredFeatures(perms('ambulance.assessment.record', 'encounter.read.assigned'))).toEqual([]);
+    // P16.07-C replacement of 'emergency.case.create' -> ['emergencyDispatch']: Dispatch is a
+    // workspace now, so that code lists nothing as planned and opens the 'dispatch' workspace;
+    // the guarantee is kept with a code of a still-deferred area.
+    expect(deferredFeatures(perms('emergency.case.create', 'encounter.read.assigned'))).toEqual([]);
+    expect(visibleWorkspaces(perms('emergency.case.create', 'encounter.read.assigned')).map((w) => w.id)).toContain('dispatch');
+    // P16.07-D replacement of 'emergency.team.acknowledge' -> ['emergencyTeam']: Emergency Team is
+    // a workspace now, so that code lists nothing as planned and opens the 'emergencyTeam'
+    // workspace; the guarantee is kept with a code of the still-deferred Internal Transport area.
+    expect(deferredFeatures(perms('emergency.team.acknowledge', 'encounter.read.assigned'))).toEqual([]);
+    expect(visibleWorkspaces(perms('emergency.team.acknowledge', 'encounter.read.assigned')).map((w) => w.id)).toContain('emergencyTeam');
+    const deferred = deferredFeatures(perms('transport.equipment.read', 'encounter.read.assigned'));
+    expect(deferred.map((f) => f.id)).toEqual(['internalTransport']);
     expect(deferred.every((f) => !isWorkspaceId(f.id))).toBe(true);
     expect(deferredFeatures(perms('nursing.response.acknowledge')).map((f) => f.id)).not.toContain('nurse');
   });

@@ -134,14 +134,41 @@ export function formatLocalTime(value: LocalTime, locale: Locale): string {
   );
 }
 
-/** Display an instant in an explicit IANA zone (or the device zone when omitted). */
+/**
+ * Display an instant in an explicit IANA zone (or the device zone when omitted),
+ * always on a 24-hour clock: "6 dhj 2026, 14:30" / "6.12.26, 14:30" (sq),
+ * "6 Dec 2026, 14:30" / "06/12/2026, 14:30" (en, identical to `en-GB`).
+ *
+ * P16.07 stabilization: the text is built from the zone's wall clock
+ * (`wallClockIn`, the established conversion) and this file's month tables
+ * instead of `Intl` date styles. With `Intl`, Albanian depended on the
+ * engine (English "Dec 6, 2026, 1:30 PM" without Albanian data; "2:30 m.d."
+ * with it), and an invalid instant or zone threw a RangeError during render.
+ * Now an invalid instant or an unknown zone returns '' (fail-closed): another
+ * zone is never substituted.
+ */
 export function formatInstant(
   value: Instant,
   locale: Locale,
   options: { readonly timeZone?: string; readonly dateStyle?: 'medium' | 'short'; readonly timeStyle?: 'short' } = {},
 ): string {
-  const { timeZone, dateStyle = 'medium', timeStyle = 'short' } = options;
-  return new Intl.DateTimeFormat(INTL_TAGS[locale], { dateStyle, timeStyle, timeZone }).format(new Date(value));
+  const { timeZone, dateStyle = 'medium' } = options;
+  const w = timeZone === undefined ? deviceWallClock(value) : wallClockIn(value, timeZone);
+  if (!w) return '';
+  const time = `${pad(w.hour)}:${pad(w.minute)}`;
+  if (dateStyle === 'short') {
+    const date = locale === 'sq' ? `${w.day}.${w.month}.${pad(w.year % 100)}` : `${pad(w.day)}/${pad(w.month)}/${w.year}`;
+    return `${date}, ${time}`;
+  }
+  const month = locale === 'sq' ? SQ_MONTHS_SHORT[w.month - 1] : MONTHS.en[w.month - 1];
+  return `${w.day} ${month} ${w.year}, ${time}`;
+}
+
+/** Wall-clock fields in the device zone (no zone name needed); null for an invalid instant. */
+function deviceWallClock(value: Instant): WallClock | null {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return { year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate(), hour: date.getHours(), minute: date.getMinutes() };
 }
 
 /** Lexicographic order equals chronological order for `YYYY-MM-DD` / `HH:mm`. */

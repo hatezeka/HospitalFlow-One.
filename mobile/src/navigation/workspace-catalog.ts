@@ -10,7 +10,7 @@
  * navigable.
  */
 import type { EffectivePermissions } from '@/access/permissions';
-import { satisfies } from '@/access/permissions';
+import { isPermissionCode, satisfies } from '@/access/permissions';
 import type { IconName } from '@/design-system/components/Icon';
 import { FEATURE_REGISTRY, type FeatureDescriptor, type PlannedPackage } from '@/features/feature-registry';
 import type { TranslationKey } from '@/localization/translator';
@@ -18,7 +18,7 @@ import { OPERATIONS, type OperationId } from '@/services/api/generated/openapi.g
 
 import { canPresentOperation, satisfiesRequirements } from './operation-access';
 
-export type WorkspaceId = 'patient' | 'nursing' | 'doctor' | 'appointments' | 'cleaning' | 'careRecords' | 'workflow';
+export type WorkspaceId = 'patient' | 'nursing' | 'doctor' | 'appointments' | 'cleaning' | 'ambulances' | 'dispatch' | 'emergencyTeam' | 'careRecords' | 'workflow';
 
 export type WorkspaceDescriptor = {
   readonly id: WorkspaceId;
@@ -52,6 +52,9 @@ const ALL_IDS = Object.keys(OPERATIONS) as OperationId[];
 const byPath = (test: (path: string) => boolean) => ALL_IDS.filter((id) => test(OPERATIONS[id].path)).sort();
 
 const isPatientSelf = (p: string) => p === `${HOSPITAL_API}/patients/me` || p.startsWith(`${HOSPITAL_API}/patients/me/`);
+
+const AMBULANCE_API = `${HOSPITAL_API}/ambulances`;
+const isAmbulance = (p: string) => p === AMBULANCE_API || p.startsWith(`${AMBULANCE_API}/`);
 
 export const WORKSPACES: readonly WorkspaceDescriptor[] = [
   {
@@ -102,6 +105,44 @@ export const WORKSPACES: readonly WorkspaceDescriptor[] = [
     operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/cleaning`)),
   },
   {
+    // P16.07-A: fleet, crews, personnel, shifts, readiness and recovery.
+    // P16.07-B: missions, transport, location, prehospital evidence, sender
+    // handover and mission support. The whole `/ambulances` area.
+    id: 'ambulances',
+    titleKey: 'workspace.ambulances.title',
+    descriptionKey: 'workspace.ambulances.description',
+    icon: 'ambulance',
+    audience: 'professional',
+    plannedPackage: 'P16.07',
+    operations: byPath(isAmbulance),
+  },
+  {
+    // P16.07-C: Emergency Dispatch. The whole `/emergency-dispatch` area:
+    // cases, incident locations, coordination and classification
+    // attestation, missions, sharing grants, messages, support, closure.
+    id: 'dispatch',
+    titleKey: 'workspace.dispatch.title',
+    descriptionKey: 'workspace.dispatch.description',
+    icon: 'ambulance',
+    audience: 'professional',
+    plannedPackage: 'P16.07',
+    operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/emergency-dispatch`)),
+  },
+  {
+    // P16.07-D: Emergency Team (receiving side). The whole `/emergency-team`
+    // area: incoming offers, alerts, tracking, the human arrival observation,
+    // team, personnel availability, rooms, preparations, readiness,
+    // specialists, release, handover review and acceptance, transfer receipt,
+    // messages, history and unit configuration.
+    id: 'emergencyTeam',
+    titleKey: 'workspace.emergencyTeam.title',
+    descriptionKey: 'workspace.emergencyTeam.description',
+    icon: 'bed',
+    audience: 'professional',
+    plannedPackage: 'P16.07',
+    operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/emergency-team`)),
+  },
+  {
     id: 'careRecords',
     titleKey: 'workspace.careRecords.title',
     descriptionKey: 'workspace.careRecords.description',
@@ -129,16 +170,14 @@ export const WORKSPACE_IDS = WORKSPACES.map((w) => w.id);
  * Published contract areas whose screens belong to a LATER package (P11
  * contract, P16.05; INT-01, P16.06.01): their operations exist in the
  * generated client but no workspace offers them yet. Appointments and
- * Cleaning left this list in P16.06; Emergency Dispatch, Emergency Team and
- * Internal Transport joined it with the INT-01 snapshot. They stay "planned, not available" through the
+ * Cleaning left this list in P16.06; Ambulance left it in P16.07-B
+ * (P16.07-A had narrowed it to the mission operations); Emergency Dispatch, Emergency Team and
+ * Internal Transport joined it with the INT-01 snapshot; Emergency Dispatch left it in P16.07-C and Emergency Team in P16.07-D. It stays "planned, not available" through the
  * P16.01 registry entry and are never navigable. Every permission-protected
  * operation belongs to exactly one workspace or exactly one of these areas.
  */
 export type DeferredContractArea = { readonly feature: FeatureDescriptor['id']; readonly operations: readonly OperationId[] };
 export const DEFERRED_CONTRACT_AREAS: readonly DeferredContractArea[] = [
-  { feature: 'ambulance', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/ambulances`)) },
-  { feature: 'emergencyDispatch', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/emergency-dispatch`)) },
-  { feature: 'emergencyTeam', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/emergency-team`)) },
   { feature: 'internalTransport', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/internal-transport`)) },
 ];
 
@@ -212,7 +251,23 @@ export function visibleWorkspaces(permissions: EffectivePermissions | null): Wor
 }
 
 /** Registry entries now covered by a contract-backed workspace. */
-const COVERED_FEATURES = new Set<FeatureDescriptor['id']>(['patient', 'nurse', 'doctor', 'appointments', 'cleaning']);
+const COVERED_FEATURES = new Set<FeatureDescriptor['id']>(['patient', 'nurse', 'doctor', 'appointments', 'cleaning', 'ambulance', 'emergencyDispatch', 'emergencyTeam']);
+
+/**
+ * Registry entries PARTIALLY covered by a workspace: listed as "planned" only
+ * to a member holding a code of a still-deferred operation of that entry, so
+ * nobody is told that a workspace they can open is unavailable. P16.07-A used
+ * it for Ambulance while the mission operations were deferred; since
+ * P16.07-B the whole Ambulance area is a workspace (COVERED_FEATURES) and no
+ * entry is partially covered.
+ */
+const PARTIALLY_COVERED_FEATURES = new Set<FeatureDescriptor['id']>([]);
+
+const deferredAreaCodes = (feature: FeatureDescriptor['id']): ReadonlySet<string> =>
+  new Set(DEFERRED_CONTRACT_AREAS.filter((a) => a.feature === feature).flatMap((a) => a.operations.flatMap((id) => requirementsOf(id).flatMap((r) => r.codes))));
+
+const holdsAnyCode = (permissions: EffectivePermissions | null, codes: ReadonlySet<string>) =>
+  !!permissions && [...codes].some((c) => isPermissionCode(c) && permissions.known.has(c));
 
 /**
  * Areas without an implemented workspace (no published operations, or a
@@ -221,5 +276,10 @@ const COVERED_FEATURES = new Set<FeatureDescriptor['id']>(['patient', 'nurse', '
  * never navigable, never backed by legacy tables.
  */
 export function deferredFeatures(permissions: EffectivePermissions | null): FeatureDescriptor[] {
-  return FEATURE_REGISTRY.filter((f) => !COVERED_FEATURES.has(f.id) && satisfies(permissions, f.entryRequirement));
+  return FEATURE_REGISTRY.filter(
+    (f) =>
+      !COVERED_FEATURES.has(f.id) &&
+      satisfies(permissions, f.entryRequirement) &&
+      (!PARTIALLY_COVERED_FEATURES.has(f.id) || holdsAnyCode(permissions, deferredAreaCodes(f.id))),
+  );
 }

@@ -86,6 +86,67 @@ describe('calendar dates, wall-clock times and instants are distinct', () => {
     }
   });
 
+  describe('formatInstant portability (P16.07 stabilization S-B)', () => {
+    const at = (v: string) => v as Instant;
+
+    it('formats Albanian on a 24-hour clock with the app month names, never "p.d."/"m.d."', () => {
+      expect(formatInstant(at('2026-12-06T13:30:00Z'), 'sq', { timeZone: 'Europe/Tirane' })).toBe('6 dhj 2026, 14:30');
+      expect(formatInstant(at('2026-12-06T13:30:00Z'), 'sq', { timeZone: 'Europe/Tirane', dateStyle: 'short' })).toBe('6.12.26, 14:30');
+      expect(formatInstant(at('2026-12-06T13:30:00Z'), 'sq', { timeZone: 'UTC' })).toBe('6 dhj 2026, 13:30');
+      expect(formatInstant(at('2026-12-06T13:30:00Z'), 'sq', { timeZone: 'Europe/Tirane' })).not.toMatch(/p\.d\.|m\.d\./);
+    });
+
+    it('keeps English identical to full ICU en-GB output', () => {
+      const instants = ['2026-01-01T00:00:00Z', '2026-03-29T00:59:00Z', '2026-07-15T23:45:00+02:00', '2026-12-31T22:59:00Z'];
+      for (const v of instants) {
+        for (const timeZone of ['UTC', 'Europe/Tirane', 'Europe/Berlin', 'Asia/Tokyo', 'America/New_York']) {
+          for (const dateStyle of ['medium', 'short'] as const) {
+            const icu = new Intl.DateTimeFormat('en-GB', { dateStyle, timeStyle: 'short', timeZone }).format(new Date(v));
+            expect(formatInstant(at(v), 'en', { timeZone, dateStyle })).toBe(icu);
+          }
+        }
+      }
+    });
+
+    it('applies DST transitions in the given zone (spring gap and autumn repeat)', () => {
+      const tz = { timeZone: 'Europe/Tirane' };
+      expect(formatInstant(at('2026-03-29T00:59:00Z'), 'en', tz)).toBe('29 Mar 2026, 01:59');
+      expect(formatInstant(at('2026-03-29T01:00:00Z'), 'en', tz)).toBe('29 Mar 2026, 03:00');
+      expect(formatInstant(at('2026-10-25T00:30:00Z'), 'sq', tz)).toBe('25 tet 2026, 02:30');
+      expect(formatInstant(at('2026-10-25T01:30:00Z'), 'sq', tz)).toBe('25 tet 2026, 02:30');
+      // An explicit offset in the input is the same instant as its UTC form.
+      expect(formatInstant(at('2026-10-25T02:30:00+01:00'), 'en', tz)).toBe(formatInstant(at('2026-10-25T01:30:00Z'), 'en', tz));
+    });
+
+    it('fails closed on invalid input instead of throwing or substituting another zone', () => {
+      expect(formatInstant(at('not-a-date'), 'sq', { timeZone: 'UTC' })).toBe('');
+      expect(formatInstant(at('2026-12-06T13:30:00Z'), 'en', { timeZone: 'Mars/Olympus' })).toBe('');
+      expect(formatInstant(at('not-a-date'), 'en')).toBe('');
+    });
+
+    it('never needs Albanian Intl data: only the established en-US zone conversion is used', () => {
+      const RealFormat = Intl.DateTimeFormat;
+      const locales: unknown[] = [];
+      const spy = jest.spyOn(Intl, 'DateTimeFormat').mockImplementation(((locale?: unknown, opts?: Intl.DateTimeFormatOptions) => {
+        locales.push(locale);
+        return new RealFormat(locale as string, opts);
+      }) as unknown as typeof Intl.DateTimeFormat);
+      try {
+        expect(formatInstant(at('2026-12-06T13:30:00Z'), 'sq', { timeZone: 'Europe/Tirane' })).toBe('6 dhj 2026, 14:30');
+        expect(formatInstant(at('2026-12-06T13:30:00Z'), 'sq', { timeZone: 'UTC', dateStyle: 'short' })).toBe('6.12.26, 13:30');
+        expect(locales.every((l) => l === 'en-US')).toBe(true);
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it('uses the device zone only when no zone is given', () => {
+      const d = new Date('2026-12-06T13:30:00Z');
+      const expected = `${d.getDate()} Dec ${d.getFullYear()}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      expect(formatInstant(at('2026-12-06T13:30:00Z'), 'en')).toBe(expected);
+    });
+  });
+
   it('formats an instant in an explicit time zone', () => {
     const at = '2026-12-06T23:30:00Z' as Instant;
     expect(formatInstant(at, 'en', { timeZone: 'UTC', timeStyle: 'short' })).toMatch(/23:30|11:30/);

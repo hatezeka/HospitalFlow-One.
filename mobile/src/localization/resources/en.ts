@@ -1,3 +1,4 @@
+import { emEn } from './em.en';
 import { opsEn } from './ops.en';
 import type { TranslationKey } from './sq';
 
@@ -806,4 +807,5 @@ export const en: Record<TranslationKey, string> = {
   'doctor.encounter.rowTitle': '{type} · {code}',
   'doctor.encounter.rowSubtitle': 'Opened {time} · {ref}',
   ...opsEn,
+  ...emEn,
 };

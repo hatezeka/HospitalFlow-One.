@@ -15,6 +15,11 @@ export default function WorkspaceAreaRoute() {
   // Appointment and Cleaning workspaces are implemented (P16.06); their screens re-check access per perspective.
   if (area === 'appointments') return <Redirect href="/appointments" />;
   if (area === 'cleaning') return <Redirect href="/cleaning" />;
+  // The Ambulance fleet and crew readiness workspace is implemented (P16.07-A); its screens re-check access.
+  if (area === 'ambulances') return <Redirect href="/ambulance" />;
+  if (area === 'dispatch') return <Redirect href="/dispatch" />;
+  // The Emergency Team workspace is implemented (P16.07-D); its screens re-check access.
+  if (area === 'emergencyTeam') return <Redirect href="/emergency-team" />;
   return (
     <WorkspaceAreaScreen
       area={area}

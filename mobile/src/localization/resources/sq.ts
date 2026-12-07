@@ -6,6 +6,7 @@
  * error identifiers) are never translated here: they are mapped to these
  * display keys by explicit tables in code.
  */
+import { emSq } from './em.sq';
 import { opsSq } from './ops.sq';
 
 export const sq = {
@@ -812,6 +813,7 @@ export const sq = {
   'doctor.encounter.rowTitle': '{type} · {code}',
   'doctor.encounter.rowSubtitle': 'Hapur {time} · {ref}',
   ...opsSq,
+  ...emSq,
 } as const satisfies Record<string, string>;
 
 export type TranslationKey = keyof typeof sq;
