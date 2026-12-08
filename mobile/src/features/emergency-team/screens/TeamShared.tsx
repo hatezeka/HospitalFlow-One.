@@ -137,12 +137,30 @@ export function IncomingHeader({ c, testID }: { readonly c: IncomingCase; readon
 }
 
 /** Runner of the Emergency Team commands (one submission model; keyed by the authoritative version). */
-export function TeamRunner({ choices, onChanged, runnerKey, testID }: { readonly choices: CommandChoice<TeamAction>[]; readonly onChanged: () => void; readonly runnerKey: string; readonly testID: string }) {
+export function TeamRunner({
+  choices,
+  onChanged,
+  runnerKey,
+  testID,
+  rereadOnRefusal,
+}: {
+  readonly choices: CommandChoice<TeamAction>[];
+  readonly onChanged: () => void;
+  readonly runnerKey: string;
+  readonly testID: string;
+  /** P16.08: action kinds whose server refusal (403 / 409) re-reads the case at once. */
+  readonly rereadOnRefusal?: readonly TeamAction['kind'][];
+}) {
   const api = useTeamApi();
+  const run = async (action: TeamAction, key: string) => {
+    const r = await api.run(action, key);
+    if (!r.ok && r.kind === 'http' && (r.status === 403 || r.status === 409) && rereadOnRefusal?.includes(action.kind)) onChanged();
+    return r;
+  };
   return (
     <EmActionRunner<TeamAction, TeamActionResult>
       key={runnerKey}
-      run={api.run}
+      run={run}
       same={sameTeamAction}
       choices={choices}
       onConfirmed={onChanged}

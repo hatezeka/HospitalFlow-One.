@@ -52,6 +52,9 @@ export function AmbulanceMissionPatientScreen({ nav, missionId }: { readonly nav
   );
 }
 
+/** P16.08 (ATH:28): what the crew LEAD would be offered, to tell a non-lead clinician that the pickup is the lead's act. */
+const LEAD: CrewRole = { duty: 'CLINICIAN', lead: true };
+
 function PatientBody({ missionId }: { readonly missionId: string }) {
   const { t } = useI18n();
   const api = useMissionApi();
@@ -76,6 +79,9 @@ function PatientBody({ missionId }: { readonly missionId: string }) {
         </View>
       ) : null}
       {m && commands.includes('registerEncounter') ? <RegisterEncounter key={`enc|${m.version}`} mission={m} onChanged={refresh} /> : null}
+      {m && !commands.includes('pickUp') && clinicalCommands(core.p, m.status, e !== null, LEAD).includes('pickUp') && core.crew.role?.duty === 'CLINICIAN' ? (
+        <InlineMessage tone="info" message={t('em.pickup.leadOnly')} testID="ambulance-pickup-lead-only" />
+      ) : null}
       {m && commands.includes('pickUp') ? (
         <View style={{ gap: 8 }} testID="ambulance-pickup">
           <SectionHeader title={t('em.pickup.title')} description={t('em.pickup.description')} />

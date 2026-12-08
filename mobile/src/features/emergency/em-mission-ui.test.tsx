@@ -25,7 +25,7 @@ import type { HospitalContextMetadataResponse } from '@/services/api/contracts';
 import { OPERATIONS } from '@/services/api/generated/openapi.generated';
 import { SessionController } from '@/session/session-controller';
 import { SessionProvider } from '@/session/SessionProvider';
-import { createEmergencyBackend, EM, type EmActor, type EmergencyBackend } from '@/test-utils/emergency-backend';
+import { createEmergencyBackend, EM, EM_CODES, type EmActor, type EmergencyBackend } from '@/test-utils/emergency-backend';
 import { driveMission, flowKey, missionApiAs, MISSION_ACTORS, ok, readyMissionShift } from '@/test-utils/emergency-mission-flow';
 import { createMockAuth, createMockIdentity, okResult } from '@/test-utils/session-doubles';
 
@@ -154,6 +154,42 @@ describe('mission detail: crew-lead acceptance and distinct responsibilities', (
     expect(await screen.findByTestId('ambulance-mission-completion-blocked')).toBeTruthy();
     expect(screen.queryByTestId('ambulance-mission-cmd-complete')).toBeNull();
     expect(screen.getByTestId('mission-responsibilities-custody')).toHaveTextContent(/In ambulance custody/);
+  });
+});
+
+describe('P16.08 — lead-only crew acts and the support blocker on screen (ATH:28–41, FCM:50, DSP:69)', () => {
+  /** CLN-02 as a NON-lead clinician of the same crew, with every crew code. */
+  const MEMBER: EmActor = { name: 'ui-non-lead-clinician', codes: { [EM.h1]: EM_CODES.missionCrew }, staffId: EM.clinician2 };
+  async function memberMissionAt(until: Parameters<typeof driveMission>[2]) {
+    const backend = createEmergencyBackend({ actor: DISPATCHER });
+    const { shiftId } = await readyMissionShift(backend, { clinicianId: EM.clinician2 });
+    return { backend, missionId: await driveMission(backend, shiftId, until) };
+  }
+
+  it('a non-lead clinician is told that the destination and pre-arrival are the lead’s acts; nothing is sent', async () => {
+    const { backend, missionId } = await memberMissionAt('PICKED_UP');
+    await openInApp({ actor: MEMBER, url: `/ambulance/missions/${missionId}/transport`, backend });
+    expect(await screen.findByTestId('ambulance-destination-lead-only')).toHaveTextContent(/acts of the crew lead/);
+    expect(backend.calls.filter((c) => c.method === 'POST')).toEqual([]);
+  });
+
+  it('a non-lead clinician is told that the handover is the lead’s act; prepare is not offered', async () => {
+    const { backend, missionId } = await memberMissionAt('AT_HOSPITAL');
+    await openInApp({ actor: MEMBER, url: `/ambulance/missions/${missionId}/handover`, backend });
+    expect(await screen.findByTestId('ambulance-handover-lead-only')).toHaveTextContent(/acts of the crew lead/);
+    expect(screen.queryByTestId('ambulance-handover-no-actions')).toBeNull();
+    expect(backend.calls.filter((c) => c.method === 'POST')).toEqual([]);
+  });
+
+  it('an open support request blocks the dispatcher’s cancellation: the blocker and the unresolved list are shown, no cancel is offered', async () => {
+    const { backend, missionId } = await missionAt('ACCEPTED');
+    const lead = missionApiAs(backend, LEAD);
+    ok(await lead.run({ kind: 'requestSupport', missionId, version: ok(await lead.mission(missionId)).version, support: 'AMBULANCE' }, flowKey()));
+    await openInApp({ actor: DISPATCHER, url: `/ambulance/missions/${missionId}`, backend });
+    expect(await screen.findByTestId('mission-cancel-blocked-support')).toHaveTextContent(/support request is open/);
+    expect(screen.getByTestId('mission-cancel-unresolved')).toBeTruthy();
+    expect(screen.queryByTestId('ambulance-mission-cmd-cancel')).toBeNull();
+    expect(backend.calls.filter((c) => c.method === 'POST')).toEqual([]);
   });
 });
 

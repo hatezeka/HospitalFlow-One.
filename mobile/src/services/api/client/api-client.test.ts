@@ -1,5 +1,6 @@
 import { validateApiConfig } from '@/config/api-config';
 
+import int01 from '../../../../contracts/history/INT-01-ea0aa30c.operations.json';
 import { OPERATIONS, OPERATION_COUNT, API_CONTRACT_SHA256 } from '../generated/openapi.generated';
 import { createApiClient, createUuidV4, type ApiClientOptions } from './api-client';
 import {
@@ -58,14 +59,34 @@ const headersOf = (r: Recorded) => r.init.headers as Record<string, string>;
 const anyBody = (_: unknown): _ is never => true;
 
 describe('generated contract', () => {
-  // P16.06.01: the verified INT-01 package (ea0aa30c) supersedes and extends
-  // P11 (bae1b57). Same test identity, stronger assertions: P11's 218
-  // operations are a strict subset (0 removed) and the one intentional
-  // authorization correction (SD-P16.06-01) is pinned.
-  it('exposes exactly the 313 published operations of the pinned OpenAPI document (INT-01 ea0aa30c, verified package)', () => {
-    expect(OPERATION_COUNT).toBe(313);
-    expect(Object.keys(OPERATIONS)).toHaveLength(313);
-    expect(API_CONTRACT_SHA256).toBe('6fdc76ba535817fff09002f4725da981d4d9f3febbf95fe5367a797de82e8805');
+  // P16.06.01: the verified INT-01 package (ea0aa30c) superseded and extended
+  // P11 (bae1b57).
+  // P16.08-0: the verified P15 package (9e1367c) supersedes INT-01. This test
+  // REPLACES "exposes exactly the 313 published operations of the pinned
+  // OpenAPI document (INT-01 ea0aa30c, verified package)" with a stronger
+  // guarantee: every one of the 313 INT-01 operations (historical snapshot in
+  // contracts/history) is still published with the same method, path,
+  // x-authorization, Idempotency-Key and hospital context, exactly 229 are
+  // added, and the earlier pinned assertions still hold.
+  it('exposes exactly the 542 published operations of the pinned OpenAPI document (P15 9e1367c, verified package), a strict superset of INT-01', () => {
+    expect(OPERATION_COUNT).toBe(542);
+    expect(Object.keys(OPERATIONS)).toHaveLength(542);
+    expect(API_CONTRACT_SHA256).toBe('bfab6ca6c54f1a5c60c6171fc7968eda516f77eed522e4043e641fe5ee229fc4');
+    const baseline = int01.operations as Record<string, { method: string; path: string; authorization: string; idempotencyKey: boolean; hospitalContext: boolean }>;
+    expect(Object.keys(baseline)).toHaveLength(313);
+    for (const [id, b] of Object.entries(baseline)) {
+      const meta = (OPERATIONS as Record<string, (typeof OPERATIONS)[keyof typeof OPERATIONS]>)[id];
+      expect(meta).toBeDefined();
+      expect({ id, method: meta.method, path: meta.path, idempotencyKey: meta.idempotencyKey, hospitalContext: meta.hospitalContext }).toEqual({
+        id,
+        method: b.method,
+        path: b.path,
+        idempotencyKey: b.idempotencyKey,
+        hospitalContext: b.hospitalContext,
+      });
+      expect(JSON.parse(b.authorization)).toEqual(meta.authorization);
+    }
+    expect(Object.keys(OPERATIONS).filter((id) => !(id in baseline))).toHaveLength(229);
     expect(OPERATIONS.getOwnIdentity).toMatchObject({ method: 'GET', path: '/auth/me', hospitalContext: false });
     expect(OPERATIONS.listOwnEffectivePermissions).toMatchObject({ path: '/hospitals/permissions', hospitalContext: true });
     expect(OPERATIONS.getHospitalContextMetadata).toMatchObject({
@@ -88,6 +109,35 @@ describe('generated contract', () => {
   it('marks every mutation that requires Idempotency-Key as a non-GET operation', () => {
     for (const meta of Object.values(OPERATIONS)) {
       if (meta.idempotencyKey) expect(meta.method).not.toBe('GET');
+    }
+  });
+
+  it('classifies the single SSE operation as event-stream and every other operation by its success media (P16.08-0)', () => {
+    const byMedia: Record<string, string[]> = {};
+    for (const [id, meta] of Object.entries(OPERATIONS)) (byMedia[meta.responseMedia] ??= []).push(id);
+    expect(byMedia['event-stream']).toEqual(['streamNotificationInvalidations']);
+    expect(byMedia.text).toEqual(['getServiceGreeting']);
+    expect(byMedia.json).toHaveLength(540);
+    expect(OPERATIONS.streamNotificationInvalidations).toMatchObject({ method: 'GET', path: '/api/v1/hospitals/communication/notifications/realtime', hospitalContext: true });
+  });
+});
+
+describe('streaming operations are never sent through the JSON client (P16.08-0)', () => {
+  it('refuses the SSE operation locally: zero requests, validation failure, no unknown outcome', async () => {
+    const { client, calls } = setup(() => fakeResponse(200, 'event: inbox.invalidate\ndata: {}\n\n'));
+    const r = await client.call('streamNotificationInvalidations', { hospitalId: HOSPITAL, validate: anyBody } as never);
+    expect(calls).toHaveLength(0);
+    expect(r).toMatchObject({ ok: false, kind: 'invalidRequest', outcomeUnknown: false, error: { code: 'REQUEST_CONTENT_UNSUPPORTED', category: 'validation' } });
+  });
+
+  it('presents the two P15 realtime error codes as unavailable, never as an unknown write outcome', async () => {
+    for (const [status, code] of [
+      [429, 'REALTIME_CAPACITY_REACHED'],
+      [503, 'REALTIME_UNAVAILABLE'],
+    ] as const) {
+      const { client } = setup(() => fakeResponse(status, { error: { code }, meta: { requestId: SERVER_REQ } }));
+      const r = await client.call('getOwnIdentity', { validate: anyBody });
+      expect(r).toMatchObject({ ok: false, kind: 'http', status, outcomeUnknown: false, error: { code, category: 'unavailable', retryable: true } });
     }
   });
 });

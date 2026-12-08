@@ -21,6 +21,8 @@
  *  - JSON numbers stay JSON numbers; exact decimals and timestamps are
  *    strings in the contract and are passed through untouched.
  *  - Tokens, headers and bodies are never logged.
+ *  - Streaming (`responseMedia: 'event-stream'`) operations are refused
+ *    locally before any request: the JSON parser never reads an SSE body.
  */
 import { isBackendUuid } from '../contracts';
 import { toPresentableError, type PresentableError } from '../errors';
@@ -35,22 +37,29 @@ export type SuccessBody<Id extends OperationId> = {
 type Empty = Record<string, never>;
 type Maybe<K extends string, T> = T extends Empty ? { readonly [P in K]?: T } : { readonly [P in K]: T };
 
-export type CallOptions<Id extends OperationId, T = SuccessBody<Id>> = Maybe<'pathParams', Op<Id>['pathParams']> &
+/** Path, query and body of one operation, exactly as the contract defines them. */
+export type RequestParts<Id extends OperationId> = Maybe<'pathParams', Op<Id>['pathParams']> &
   Maybe<'query', Op<Id>['query']> &
-  ([Op<Id>['requestBody']] extends [never] ? { readonly body?: never } : { readonly body: Op<Id>['requestBody'] }) & {
-    /** Required for operations whose contract requires `X-Hospital-Id`. */
-    readonly hospitalId?: string;
-    /** Required for operations whose contract requires `Idempotency-Key`. */
-    readonly idempotencyKey?: string;
-    readonly signal?: AbortSignal;
-    /**
-     * Runtime shape check of the success body. Invalid bodies are never
-     * returned. `T` defaults to the contract type; a caller may validate a
-     * deliberately wider type (e.g. permission codes as `string` so codes
-     * added by a newer backend are isolated and denied, not rejected).
-     */
-    readonly validate: (body: unknown) => body is T;
-  };
+  ([Op<Id>['requestBody']] extends [never] ? { readonly body?: never } : { readonly body: Op<Id>['requestBody'] });
+
+/** Options of a call bound to the current hospital context (`useHospitalApi`). */
+export type HospitalCallOptions<Id extends OperationId, T = SuccessBody<Id>> = RequestParts<Id> & {
+  /** Required for operations whose contract requires `Idempotency-Key`. */
+  readonly idempotencyKey?: string;
+  /**
+   * Runtime shape check of the success body. Invalid bodies are never
+   * returned. `T` defaults to the contract type; a caller may validate a
+   * deliberately wider type (e.g. permission codes as `string` so codes
+   * added by a newer backend are isolated and denied, not rejected).
+   */
+  readonly validate: (body: unknown) => body is T;
+};
+
+export type CallOptions<Id extends OperationId, T = SuccessBody<Id>> = HospitalCallOptions<Id, T> & {
+  /** Required for operations whose contract requires `X-Hospital-Id`. */
+  readonly hospitalId?: string;
+  readonly signal?: AbortSignal;
+};
 
 export type ApiFailureKind =
   | 'http'
@@ -90,8 +99,34 @@ export type ApiClientOptions = {
 };
 
 export interface ApiClient {
-  call<Id extends OperationId, T = SuccessBody<Id>>(operationId: Id, options: CallOptions<Id, T>): Promise<ApiResult<T>>;
+  call<Id extends OperationId, T = SuccessBody<Id>>(operationId: Id, options: Id extends OperationId ? CallOptions<Id, T> : never): Promise<ApiResult<T>>;
 }
+
+/**
+ * Non-generic form of `ApiClient.call`, used only inside the client and by
+ * generic wrappers that forward an already type-checked call (P16.08-0).
+ */
+export type UntypedCallOptions = {
+  readonly pathParams?: Record<string, string>;
+  readonly query?: Record<string, unknown>;
+  readonly body?: unknown;
+  readonly hospitalId?: string;
+  readonly idempotencyKey?: string;
+  readonly signal?: AbortSignal;
+  readonly validate: (body: unknown) => boolean;
+};
+export type UntypedCall = (operationId: OperationId, options: UntypedCallOptions) => Promise<ApiResult<unknown>>;
+
+type OperationMeta = {
+  readonly method: string;
+  readonly path: string;
+  readonly hospitalContext: boolean;
+  readonly idempotencyKey: boolean;
+  readonly authenticated: boolean;
+  readonly hasRequestBody: boolean;
+  readonly successStatuses: readonly number[];
+  readonly responseMedia: string;
+};
 
 export const DEFAULT_TIMEOUT_MS = 15_000;
 const MAX_TIMEOUT_MS = 60_000;
@@ -154,95 +189,95 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const timeoutMs = Math.min(Math.max(options.timeoutMs ?? DEFAULT_TIMEOUT_MS, 1), MAX_TIMEOUT_MS);
   const newRequestId = options.createRequestId ?? createUuidV4;
 
-  return {
-    async call<Id extends OperationId, T>(operationId: Id, callOptions: CallOptions<Id, T>): Promise<ApiResult<T>> {
-      const meta = OPERATIONS[operationId];
-      if (!meta) return localFailure('invalidRequest', null);
-      const opts = callOptions as CallOptions<OperationId, unknown> & {
-        pathParams?: Record<string, string>;
-        query?: Record<string, unknown>;
-        body?: unknown;
-      };
-      const write = meta.method !== 'GET';
+  const call: UntypedCall = async (operationId, opts) => {
+    const meta = (OPERATIONS as Readonly<Record<string, OperationMeta | undefined>>)[operationId];
+    if (!meta) return localFailure('invalidRequest', null);
+    // P16.08-0: a text/event-stream (SSE) operation is never sent through the
+    // JSON request/response path; it needs a dedicated streaming adapter.
+    if (meta.responseMedia === 'event-stream') return localFailure('invalidRequest', { code: 'REQUEST_CONTENT_UNSUPPORTED' });
+    const write = meta.method !== 'GET';
 
-      const headers: Record<string, string> = { Accept: 'application/json' };
-      if (meta.hospitalContext) {
-        if (!isBackendUuid(opts.hospitalId)) return localFailure('invalidRequest', { code: 'HOSPITAL_CONTEXT_REQUIRED' });
-        headers['X-Hospital-Id'] = opts.hospitalId.toLowerCase();
-      }
-      if (meta.idempotencyKey) {
-        if (!isBackendUuid(opts.idempotencyKey)) return localFailure('invalidRequest', { code: 'IDEMPOTENCY_KEY_REQUIRED' });
-        headers['Idempotency-Key'] = opts.idempotencyKey.toLowerCase();
-      }
-      const url = buildUrl(options.baseUrl, meta.path, opts.pathParams ?? {}, opts.query ?? {});
-      if (!url) return localFailure('invalidRequest', { code: 'REQUEST_PATH_INVALID' });
-      if (meta.hasRequestBody) {
-        if (opts.body === undefined) return localFailure('invalidRequest', { code: 'REQUEST_BODY_INVALID' });
-        headers['Content-Type'] = 'application/json';
-      }
-      if (meta.authenticated) {
-        let token: string | null;
-        try {
-          token = await options.getAccessToken();
-        } catch {
-          token = null;
-        }
-        if (!token) return localFailure('unauthenticated', { code: 'AUTH_CREDENTIALS_MISSING' });
-        headers.Authorization = `Bearer ${token}`;
-      }
-      const hint = newRequestId();
-      if (hint && isBackendUuid(hint)) headers['X-Request-Id'] = hint;
-
-      if (opts.signal?.aborted) return localFailure('aborted', null);
-      const controller = new AbortController();
-      let timedOut = false;
-      const timer = setTimeout(() => {
-        timedOut = true;
-        controller.abort();
-      }, timeoutMs);
-      const onAbort = () => controller.abort();
-      opts.signal?.addEventListener('abort', onAbort);
-
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (meta.hospitalContext) {
+      if (!isBackendUuid(opts.hospitalId)) return localFailure('invalidRequest', { code: 'HOSPITAL_CONTEXT_REQUIRED' });
+      headers['X-Hospital-Id'] = opts.hospitalId.toLowerCase();
+    }
+    if (meta.idempotencyKey) {
+      if (!isBackendUuid(opts.idempotencyKey)) return localFailure('invalidRequest', { code: 'IDEMPOTENCY_KEY_REQUIRED' });
+      headers['Idempotency-Key'] = opts.idempotencyKey.toLowerCase();
+    }
+    const url = buildUrl(options.baseUrl, meta.path, opts.pathParams ?? {}, opts.query ?? {});
+    if (!url) return localFailure('invalidRequest', { code: 'REQUEST_PATH_INVALID' });
+    if (meta.hasRequestBody) {
+      if (opts.body === undefined) return localFailure('invalidRequest', { code: 'REQUEST_BODY_INVALID' });
+      headers['Content-Type'] = 'application/json';
+    }
+    if (meta.authenticated) {
+      let token: string | null;
       try {
-        let response: Response;
-        try {
-          response = await doFetch(url, {
-            method: meta.method,
-            headers,
-            body: meta.hasRequestBody ? JSON.stringify(opts.body) : undefined,
-            signal: controller.signal,
-            credentials: 'omit',
-            cache: 'no-store',
-          });
-        } catch {
-          if (timedOut) return localFailure('timeout', { code: 'HTTP_SERVICE_FAILURE' }, write);
-          if (opts.signal?.aborted) return localFailure('aborted', null, write);
-          return localFailure('network', { code: 'HTTP_SERVICE_FAILURE' }, write);
-        }
-        const headerId = response.headers.get('X-Request-Id');
-        const requestId = isBackendUuid(headerId) ? headerId.toLowerCase() : null;
-        const parsed = await readJson(response);
-        if (opts.signal?.aborted) return localFailure('aborted', null, false, response.status, requestId);
-        if (timedOut) return localFailure('timeout', { code: 'HTTP_SERVICE_FAILURE' }, write, response.status, requestId);
-
-        if ((meta.successStatuses as readonly number[]).includes(response.status)) {
-          if (!parsed.ok || !opts.validate(parsed.value)) {
-            // A malformed success body is never shown; for a write the effect is unknown.
-            return localFailure('invalidResponse', { code: 'HTTP_SERVICE_FAILURE' }, write, response.status, requestId);
-          }
-          return { ok: true, status: response.status, data: parsed.value as T, requestId };
-        }
-        const error = toPresentableError(parsed.ok ? parsed.value : null, requestId);
-        // An unrecognised server failure on a write (e.g. a gateway 502/504 with no
-        // contract error code) cannot prove the write was rolled back.
-        const unexplained = write && response.status >= 500 && error.code === null;
-        if (unexplained) return localFailure('http', null, true, response.status, requestId);
-        const outcomeUnknown = error.category === 'outcomeUnknown';
-        return { ok: false, kind: 'http', status: response.status, error, outcomeUnknown, requestId };
-      } finally {
-        clearTimeout(timer);
-        opts.signal?.removeEventListener('abort', onAbort);
+        token = await options.getAccessToken();
+      } catch {
+        token = null;
       }
-    },
+      if (!token) return localFailure('unauthenticated', { code: 'AUTH_CREDENTIALS_MISSING' });
+      headers.Authorization = `Bearer ${token}`;
+    }
+    const hint = newRequestId();
+    if (hint && isBackendUuid(hint)) headers['X-Request-Id'] = hint;
+
+    if (opts.signal?.aborted) return localFailure('aborted', null);
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+    const onAbort = () => controller.abort();
+    opts.signal?.addEventListener('abort', onAbort);
+
+    try {
+      let response: Response;
+      try {
+        response = await doFetch(url, {
+          method: meta.method,
+          headers,
+          body: meta.hasRequestBody ? JSON.stringify(opts.body) : undefined,
+          signal: controller.signal,
+          credentials: 'omit',
+          cache: 'no-store',
+        });
+      } catch {
+        if (timedOut) return localFailure('timeout', { code: 'HTTP_SERVICE_FAILURE' }, write);
+        if (opts.signal?.aborted) return localFailure('aborted', null, write);
+        return localFailure('network', { code: 'HTTP_SERVICE_FAILURE' }, write);
+      }
+      const headerId = response.headers.get('X-Request-Id');
+      const requestId = isBackendUuid(headerId) ? headerId.toLowerCase() : null;
+      const parsed = await readJson(response);
+      if (opts.signal?.aborted) return localFailure('aborted', null, false, response.status, requestId);
+      if (timedOut) return localFailure('timeout', { code: 'HTTP_SERVICE_FAILURE' }, write, response.status, requestId);
+
+      if ((meta.successStatuses as readonly number[]).includes(response.status)) {
+        if (!parsed.ok || !opts.validate(parsed.value)) {
+          // A malformed success body is never shown; for a write the effect is unknown.
+          return localFailure('invalidResponse', { code: 'HTTP_SERVICE_FAILURE' }, write, response.status, requestId);
+        }
+        return { ok: true, status: response.status, data: parsed.value, requestId };
+      }
+      const error = toPresentableError(parsed.ok ? parsed.value : null, requestId);
+      // An unrecognised server failure on a write (e.g. a gateway 502/504 with no
+      // contract error code) cannot prove the write was rolled back.
+      const unexplained = write && response.status >= 500 && error.code === null;
+      if (unexplained) return localFailure('http', null, true, response.status, requestId);
+      const outcomeUnknown = error.category === 'outcomeUnknown';
+      return { ok: false, kind: 'http', status: response.status, error, outcomeUnknown, requestId };
+    } finally {
+      clearTimeout(timer);
+      opts.signal?.removeEventListener('abort', onAbort);
+    }
   };
+  // The typed public signature is enforced for every caller; the body above is
+  // checked against the non-generic UntypedCall (P16.08-0: with 542 operations
+  // the generic signature exceeds TypeScript's union complexity limit, TS2590).
+  return { call: call as ApiClient['call'] };
 }

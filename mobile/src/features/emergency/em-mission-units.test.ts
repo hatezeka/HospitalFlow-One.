@@ -35,7 +35,20 @@ import {
   type PrehospitalEvidence,
   type SenderHandover,
 } from '../ambulance/mission-contracts';
-import { clinicalCommands, completionAllowed, correctable, handoverCommands, handoverStage, missionCommands, responsibilities, transportCommands, unresolvedItems } from '../ambulance/mission-presentation';
+import {
+  cancelBlockedBySupport,
+  clinicalCommands,
+  completionAllowed,
+  correctable,
+  handoverCommands,
+  handoverStage,
+  leadOnlyWithheld,
+  missionCommands,
+  responsibilities,
+  transportCommands,
+  transportLeadOnlyWithheld,
+  unresolvedItems,
+} from '../ambulance/mission-presentation';
 import { EM_CODES } from '@/test-utils/emergency-backend';
 import {
   accuracyMetres,
@@ -178,6 +191,21 @@ describe('mission command rules per server state', () => {
     expect(missionCommands(DISPATCH, mission({ status: 'EN_ROUTE_TO_SCENE' }), null, null)).toEqual([]);
   });
 
+  // P16.08 (ATH:42 no-transport "Udhëheqësi në vendngjarje"; DSP:69 / FCM:50 cancellation protects unresolved support).
+  it('P16.08: no-transport is the lead’s act; an open support request withholds the standalone cancellation', () => {
+    const atScene = transport({ status: 'AT_SCENE' });
+    expect(missionCommands(CREW, mission({ status: 'AT_SCENE' }), atScene, CLINICIAN)).toEqual([]);
+    expect(leadOnlyWithheld(CREW, mission({ status: 'AT_SCENE' }), atScene, CLINICIAN)).toEqual(['noTransport']);
+    // Start transport, arrival and departure stay with any crew member (not over-restricted).
+    expect(missionCommands(CREW, mission({ status: 'PICKED_UP' }), transport({ status: 'PICKED_UP', custody: 'IN_AMBULANCE_CUSTODY' }), CLINICIAN)).toEqual(['startTransport']);
+    expect(missionCommands(CREW, mission({ status: 'ACCEPTED' }), transport({ status: 'ACCEPTED' }), CLINICIAN)).toEqual(['depart']);
+    const withSupport = transport({ status: 'ACCEPTED', openSupportRequests: 1 });
+    expect(cancelBlockedBySupport(withSupport)).toBe(true);
+    expect(cancelBlockedBySupport(null)).toBe(false);
+    expect(missionCommands(DISPATCH, mission({ status: 'ACCEPTED' }), withSupport, null)).toEqual([]);
+    expect(missionCommands(DISPATCH, mission({ status: 'ACCEPTED' }), transport({ status: 'ACCEPTED' }), null)).toEqual(['cancel']);
+  });
+
   it('crew steps follow the lifecycle; nothing is offered on a closed mission', () => {
     expect(missionCommands(DRIVER_P, mission({ status: 'ACCEPTED' }), transport(), DRIVER)).toEqual(['depart']);
     expect(missionCommands(DRIVER_P, mission({ status: 'EN_ROUTE_TO_SCENE' }), transport(), DRIVER)).toEqual(['arriveScene']);
@@ -205,13 +233,25 @@ describe('mission command rules per server state', () => {
     expect(completionAllowed({ ...transferred, transferredAt: null })).toBe(false);
     expect(completionAllowed({ ...transferred, status: 'AT_HOSPITAL' })).toBe(false);
     expect(missionCommands(DRIVER_P, mission({ status: 'HANDOVER_PENDING' }), transferred, DRIVER)).toEqual([]);
-    expect(missionCommands(CREW, mission({ status: 'HANDOVER_PENDING' }), transferred, CLINICIAN)).toEqual(['complete']);
+    // P16.08 reconciliation replacement of `missionCommands(CREW, …HANDOVER_PENDING…, transferred, CLINICIAN)).toEqual(['complete'])`:
+    // ATH:41 (POST …/complete) "Udhëheqësi, transferimi i kryer dhe detyrimet e mbyllura" — the crew LEAD only.
+    expect(missionCommands(CREW, mission({ status: 'HANDOVER_PENDING' }), transferred, LEAD)).toEqual(['complete']);
+    expect(missionCommands(CREW, mission({ status: 'HANDOVER_PENDING' }), transferred, CLINICIAN)).toEqual([]);
+    expect(leadOnlyWithheld(CREW, mission({ status: 'HANDOVER_PENDING' }), transferred, CLINICIAN)).toEqual(['complete']);
+    expect(leadOnlyWithheld(CREW, mission({ status: 'HANDOVER_PENDING' }), transferred, LEAD)).toEqual([]);
   });
 
   it('transport commands: destination before arrival; ETA / pre-arrival only while transporting; support up to 4', () => {
     expect(transportCommands(CREW, transport({ status: 'PATIENT_ENCOUNTER', custody: 'ASSOCIATED' }), LEAD)).toEqual(expect.arrayContaining(['selectDestination', 'requestSupport', 'publishPosition']));
     const moving = transport({ status: 'TRANSPORTING', destination: destination() });
-    expect(transportCommands(CREW, moving, DRIVER)).toEqual(['selectDestination', 'setEstimate', 'prearrival', 'requestSupport', 'publishPosition']);
+    // P16.08 reconciliation replacement of `transportCommands(CREW, moving, DRIVER)).toEqual(['selectDestination', 'setEstimate', 'prearrival', 'requestSupport', 'publishPosition'])`:
+    // ATH:30 (destination) and ATH:33 (prearrival) "Udhëheqësi"; the ETA, support and position stay with the crew.
+    expect(transportCommands(CREW, moving, LEAD)).toEqual(['selectDestination', 'setEstimate', 'prearrival', 'requestSupport', 'publishPosition']);
+    expect(transportCommands(CREW, moving, DRIVER)).toEqual(['setEstimate', 'requestSupport', 'publishPosition']);
+    expect(transportCommands(CREW, moving, CLINICIAN)).toEqual(['setEstimate', 'requestSupport', 'publishPosition']);
+    expect(transportLeadOnlyWithheld(CREW, moving, DRIVER)).toEqual(['selectDestination', 'prearrival']);
+    expect(transportLeadOnlyWithheld(CREW, moving, LEAD)).toEqual([]);
+    expect(transportLeadOnlyWithheld(CREW, moving, null)).toEqual([]);
     const arrived = transport({ status: 'AT_HOSPITAL', destination: destination({ arrived: true }) });
     expect(transportCommands(CREW, arrived, DRIVER)).not.toContain('selectDestination');
     expect(transportCommands(CREW, arrived, DRIVER)).not.toContain('setEstimate');
@@ -224,7 +264,10 @@ describe('mission command rules per server state', () => {
   it('clinical commands only for a clinician of the crew', () => {
     expect(clinicalCommands(CREW, 'AT_SCENE', false, CLINICIAN)).toEqual(['registerEncounter']);
     expect(clinicalCommands(CREW, 'AT_SCENE', false, DRIVER)).toEqual([]);
-    expect(clinicalCommands(CREW, 'PATIENT_ENCOUNTER', true, CLINICIAN)).toEqual(['pickUp', 'recordAssessment', 'recordIntervention']);
+    // P16.08 reconciliation replacement of `clinicalCommands(CREW, 'PATIENT_ENCOUNTER', true, CLINICIAN)).toEqual(['pickUp', …])`:
+    // ATH:28 (POST …/pickup) "Udhëheqësi i ekuipazhit" — the pickup is the LEAD's; evidence stays with every clinician.
+    expect(clinicalCommands(CREW, 'PATIENT_ENCOUNTER', true, LEAD)).toEqual(['pickUp', 'recordAssessment', 'recordIntervention']);
+    expect(clinicalCommands(CREW, 'PATIENT_ENCOUNTER', true, CLINICIAN)).toEqual(['recordAssessment', 'recordIntervention']);
     expect(clinicalCommands(CREW, 'TRANSPORTING', true, LEAD)).toEqual(['recordAssessment', 'recordIntervention']);
     expect(clinicalCommands(CREW, 'COMPLETED', true, LEAD)).toEqual([]);
   });
@@ -232,20 +275,25 @@ describe('mission command rules per server state', () => {
   it('handover stages and commands follow the server record', () => {
     const arrived = transport({ status: 'AT_HOSPITAL', custody: 'IN_AMBULANCE_CUSTODY', destination: destination({ arrived: true }) });
     expect(handoverStage(null)).toBe('none');
-    expect(handoverCommands(CREW, arrived, null, CLINICIAN)).toEqual(['prepare']);
+    // P16.08 reconciliation replacement of the `…, CLINICIAN)` handover offers below (prepare / submit / clarify for any
+    // clinician): ATH:38–40 "Udhëheqësi" — the same offers for the crew LEAD, and nothing for a non-lead clinician.
+    expect(handoverCommands(CREW, arrived, null, LEAD)).toEqual(['prepare']);
+    expect(handoverCommands(CREW, arrived, null, CLINICIAN)).toEqual([]);
     expect(handoverCommands(CREW, arrived, null, DRIVER)).toEqual([]);
-    expect(handoverCommands(CREW, { ...arrived, destination: destination() }, null, CLINICIAN)).toEqual([]);
+    expect(handoverCommands(CREW, { ...arrived, destination: destination() }, null, LEAD)).toEqual([]);
     const prepared = handover();
     expect(handoverStage(prepared)).toBe('prepared');
-    expect(handoverCommands(CREW, arrived, prepared, CLINICIAN)).toEqual(['prepare', 'submit']);
+    expect(handoverCommands(CREW, arrived, prepared, LEAD)).toEqual(['prepare', 'submit']);
+    expect(handoverCommands(CREW, arrived, prepared, CLINICIAN)).toEqual([]);
     // A prepared record for an earlier destination is never offered for submission.
-    expect(handoverCommands(CREW, arrived, handover({ destinationSelectionId: U(99) }), CLINICIAN)).toEqual(['prepare']);
+    expect(handoverCommands(CREW, arrived, handover({ destinationSelectionId: U(99) }), LEAD)).toEqual(['prepare']);
     const submitted = handover({ submittedAt: LATER, receivingRevision: { handoverVersion: 1, incomingVersion: 0 } });
     expect(handoverStage(submitted)).toBe('submitted');
-    expect(handoverCommands(CREW, { ...arrived, status: 'HANDOVER_PENDING' }, submitted, CLINICIAN)).toEqual([]);
+    expect(handoverCommands(CREW, { ...arrived, status: 'HANDOVER_PENDING' }, submitted, LEAD)).toEqual([]);
     const clarify = { ...submitted, clarificationRequired: true };
     expect(handoverStage(clarify)).toBe('clarificationRequired');
-    expect(handoverCommands(CREW, { ...arrived, status: 'HANDOVER_PENDING' }, clarify, CLINICIAN)).toEqual(['clarify']);
+    expect(handoverCommands(CREW, { ...arrived, status: 'HANDOVER_PENDING' }, clarify, LEAD)).toEqual(['clarify']);
+    expect(handoverCommands(CREW, { ...arrived, status: 'HANDOVER_PENDING' }, clarify, CLINICIAN)).toEqual([]);
     expect(handoverStage({ ...submitted, transferredAt: LATER })).toBe('transferred');
   });
 
@@ -301,7 +349,13 @@ describe('location and ETA semantics', () => {
     expect(receiptDelaySeconds(LATER, AT)).toBeNull();
   });
   it('the trajectory window is an exact UTC interval ending at the anchor', () => {
-    expect(trajectoryWindow(AT, 0, 15)).toEqual({ from: '2027-03-27T21:45:00.000Z', to: AT });
+    // P16.08 reconciliation replacement of `trajectoryWindow(AT, 0, 15)).toEqual({ from: '2027-03-27T21:45:00.000Z', to: AT })`:
+    // ATH:50 "Trajektorja përdor `[from, to)`" — `to` is exclusive, so the anchored window ends 1 ms after the anchor
+    // (still exactly the chosen span) and includes the anchor measurement itself.
+    expect(trajectoryWindow(AT, 0, 15)).toEqual({ from: '2027-03-27T21:45:00.001Z', to: '2027-03-27T22:00:00.001Z' });
+    const w = trajectoryWindow(AT, 0, 240);
+    expect(Date.parse(w.to) - Date.parse(w.from)).toBe(240 * 60_000);
+    expect(Date.parse(AT) >= Date.parse(w.from) && Date.parse(AT) < Date.parse(w.to)).toBe(true);
     expect(trajectoryWindow(null, Date.parse('2027-03-27T22:00:42.500Z'), 60)).toEqual({ from: '2027-03-27T21:00:00.000Z', to: '2027-03-27T22:00:00.000Z' });
   });
   it('crew input follows the published ranges; scene needs coordinates or an address', () => {

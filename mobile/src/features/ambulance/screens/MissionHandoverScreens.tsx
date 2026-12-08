@@ -127,6 +127,9 @@ function HandoverCommands({
   const api = useMissionApi();
   const commands = handoverCommands(p, tr, h, role);
   const [answer, setAnswer] = useState<ClarificationAnswer>(CLARIFICATION_ANSWERS[0]);
+  // P16.08 (ATH:38–40): prepare, submit and clarify are the crew lead's acts; a non-lead member is told so.
+  if (commands.length === 0 && role && handoverCommands(p, tr, h, { duty: 'CLINICIAN', lead: true }).length > 0)
+    return <InlineMessage tone="info" message={t('em.handover.leadOnly')} testID="ambulance-handover-lead-only" />;
   if (commands.length === 0) return <Caption testID="ambulance-handover-no-actions">{t('em.handover.noActions')}</Caption>;
   const choices: CommandChoice<MissionAction>[] = [];
   if (commands.includes('prepare')) {

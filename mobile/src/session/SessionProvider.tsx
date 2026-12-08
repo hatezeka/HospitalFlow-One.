@@ -3,7 +3,7 @@ import { AppState, Platform } from 'react-native';
 
 import { AccessProvider } from '@/access/AccessProvider';
 import { UNRESOLVED_ACCESS, type AccessSnapshot } from '@/access/access-snapshot';
-import type { ApiResult, CallOptions, SuccessBody } from '@/services/api/client/api-client';
+import type { ApiResult, HospitalCallOptions, SuccessBody, UntypedCall, UntypedCallOptions } from '@/services/api/client/api-client';
 import { OPERATIONS, type OperationId } from '@/services/api/generated/openapi.generated';
 import { toPresentableError } from '@/services/api/errors';
 
@@ -103,7 +103,7 @@ export function useHospitalApi() {
   return useCallback(
     async <Id extends OperationId, T = SuccessBody<Id>>(
       operationId: Id,
-      options: Omit<CallOptions<Id, T>, 'hospitalId' | 'signal'>,
+      options: Id extends OperationId ? HospitalCallOptions<Id, T> : never,
     ): Promise<ApiResult<T>> => {
       const state = controller.getState();
       const api = controller.getServices()?.api;
@@ -118,11 +118,15 @@ export function useHospitalApi() {
           requestId: null,
         };
       }
-      const result = await api.call(operationId, {
-        ...(options as CallOptions<Id, T>),
+      // `options` was already checked against HospitalCallOptions<Id, T> by this
+      // function's signature; the forward uses the non-generic form because
+      // the generic one exceeds TypeScript's union limit (P16.08-0, TS2590).
+      const untyped = api.call as unknown as UntypedCall;
+      const result = (await untyped(operationId, {
+        ...(options as unknown as UntypedCallOptions),
         hospitalId: state.hospitalId,
         signal: controller.getContextSignal(),
-      });
+      })) as ApiResult<T>;
       if (generation !== controller.getGeneration()) {
         // The context changed while waiting: the data belongs to the previous
         // hospital and is never returned. A write sent before the switch may

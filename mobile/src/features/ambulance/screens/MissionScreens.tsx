@@ -49,7 +49,7 @@ import {
   type MissionStatus,
   type TransportEvent,
 } from '../mission-contracts';
-import { isClosedMission, missionCommands, missionStatus } from '../mission-presentation';
+import { cancelBlockedBySupport, isClosedMission, leadOnlyWithheld, missionCommands, missionStatus } from '../mission-presentation';
 import { AmbulanceScreen, lookupCode, useCrewLookup, useVehicleLookup, type AmbulanceNav } from './AmbulanceShared';
 import { MissionFrame, ResponsibilitiesCard, UnresolvedList, crewRoleKey, useMissionCore } from './MissionShared';
 
@@ -334,11 +334,22 @@ function MissionCommands({ mission: m, transport: tr, role, onChanged }: { reado
   if (commands.includes('complete')) push({ kind: 'complete', ...base }, true);
   if (commands.includes('reassign') && reassignShift) push({ kind: 'reassign', ...base, shiftId: reassignShift });
   if (commands.includes('cancel')) push({ kind: 'cancel', ...base, reason: cancelReason });
-  const completionBlocked = !!tr && !commands.includes('complete') && tr.status === 'HANDOVER_PENDING';
+  // P16.08 (ATH:41, ATH:42): completion and no-transport are the crew lead's acts; a non-lead member is told so.
+  const withheld = leadOnlyWithheld(p, m, tr, role);
+  const completionBlocked = !!tr && !commands.includes('complete') && !withheld.includes('complete') && tr.status === 'HANDOVER_PENDING';
+  // P16.08 (DSP:69, FCM:50): an open support request the caller can see blocks the cancellation.
+  const cancelBlocked = (m.status === 'ASSIGNED' || m.status === 'ACCEPTED') && canOp(p, 'cancelAmbulanceMission') && cancelBlockedBySupport(tr);
   return (
     <View style={{ gap: 8 }} testID="ambulance-mission-commands">
       <SectionHeader title={t('ops.actions.title')} description={t('em.mission.commandsHint')} />
       {m.status === 'ASSIGNED' && role && !(role.duty === 'CLINICIAN' && role.lead) && canOp(p, 'acceptAmbulanceMission') ? <Caption testID="ambulance-mission-lead-only">{t('em.mission.leadOnly')}</Caption> : null}
+      {withheld.length > 0 ? <InlineMessage tone="info" message={t('em.mission.leadOnlyActs')} testID="ambulance-mission-lead-only-acts" /> : null}
+      {cancelBlocked && tr ? (
+        <View style={{ gap: 8 }}>
+          <InlineMessage tone="warning" message={t('em.mission.cancelBlockedSupport')} testID="mission-cancel-blocked-support" />
+          <UnresolvedList transport={tr} testID="mission-cancel-unresolved" />
+        </View>
+      ) : null}
       {commands.includes('decline') ? (
         <RadioGroup<DeclineReason> label={t('em.mission.declineReason')} layout="chips" options={DECLINE_REASONS.map((r) => ({ value: r, label: t(`em.mission.reason.${r}` as TranslationKey) }))} value={declineReason} onChange={setDeclineReason} testID="ambulance-mission-decline-reason" />
       ) : null}

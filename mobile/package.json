@@ -59,7 +59,10 @@
     "contracts:check": "node scripts/sync-contract-snapshots.mjs --check",
     "api:generate": "node scripts/generate-api-client.mjs",
     "api:check": "node scripts/generate-api-client.mjs --check",
-    "validate": "npm run typecheck && npm run lint:full && npm run contracts:check && npm run api:check && npm run test:ci",
+    "contracts:compat": "node scripts/contract-compatibility.mjs --check",
+    "contracts:services-digest": "node scripts/services-contract-digest.mjs --check",
+    "contracts:narrative": "node scripts/verify-contract-narrative.mjs",
+    "validate": "npm run typecheck && npm run lint:full && npm run contracts:check && npm run api:check && npm run contracts:compat && npm run contracts:narrative && npm run test:ci",
     "lint:p16": "eslint src/access src/app src/app-shell src/config src/navigation src/session lib scripts/generate-api-client.mjs src/design-system src/errors src/features src/fixtures src/localization src/preferences src/services src/test-utils scripts/sync-contract-snapshots.mjs jest.setup.tsx eslint.config.js --max-warnings 0"
   },
   "private": true,

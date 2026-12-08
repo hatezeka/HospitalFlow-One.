@@ -20,6 +20,12 @@ export default function WorkspaceAreaRoute() {
   if (area === 'dispatch') return <Redirect href="/dispatch" />;
   // The Emergency Team workspace is implemented (P16.07-D); its screens re-check access.
   if (area === 'emergencyTeam') return <Redirect href="/emergency-team" />;
+  // The Internal Transport workspace is implemented (P16.08-A); its screens re-check access.
+  if (area === 'transport') return <Redirect href="/transport" />;
+  if (area === 'equipment') return <Redirect href="/equipment" />;
+  if (area === 'laboratory') return <Redirect href="/laboratory" />;
+  if (area === 'radiology') return <Redirect href="/radiology" />;
+  if (area === 'pharmacy') return <Redirect href="/pharmacy" />;
   return (
     <WorkspaceAreaScreen
       area={area}

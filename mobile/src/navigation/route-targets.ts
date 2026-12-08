@@ -61,6 +61,27 @@ export function isResumablePath(path: string): boolean {
     // Emergency Team workspace (P16.07-D): fixed screens only. Incoming case
     // screens (offer, team, room, handover, …) are reached inside the app and
     // never resumed.
-    /^\/emergency-team(\/(cases|handovers|personnel|configuration))?$/.test(path)
+    /^\/emergency-team(\/(cases|handovers|personnel|configuration))?$/.test(path) ||
+    // Internal Transport workspace (P16.08-A): fixed screens only. Request
+    // screens (detail, assignment, equipment, destination, history) are
+    // reached inside the app and never resumed; query strings never are.
+    /^\/transport(\/(requests|inbox|create|equipment|modes))?$/.test(path) ||
+    // Equipment and Maintenance workspace (P16.08-B): fixed screens only. Asset
+    // and maintenance-request screens (detail, reservations, history,
+    // inspection, schedule, assignment, plans) are reached inside the app and
+    // never resumed; query strings never are.
+    /^\/equipment(\/(assets|register|catalog|maintenance))?$/.test(path) ||
+    // Laboratory workspace (P16.08-C): fixed screens only. Order, item,
+    // specimen, processing, result and release screens are reached inside the
+    // app and never resumed; query strings never are.
+    /^\/laboratory(\/(catalog|create))?$/.test(path) ||
+    // Radiology workspace (P16.08-D): fixed screens only. Revision, order,
+    // item, schedule, report and release screens are reached inside the app
+    // and never resumed; query strings never are.
+    /^\/radiology(\/(catalog|create|catalog-admin))?$/.test(path) ||
+    // Pharmacy workspace (P16.08-E): fixed screens only. Revision, location,
+    // lot, request, item, preparation, handover and history screens are
+    // reached inside the app and never resumed; query strings never are.
+    /^\/pharmacy(\/(catalog|catalog-admin|create|stock))?$/.test(path)
   );
 }

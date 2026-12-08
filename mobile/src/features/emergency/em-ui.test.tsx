@@ -227,6 +227,8 @@ describe('readiness flow on the shift screen', () => {
     await fireEvent.press(screen.getByTestId('ambulance-inspection-submit'));
     await waitFor(() => expect(backend.calls.some((c) => c.method === 'POST' && c.path.endsWith('/inspections'))).toBe(true));
     const confirm = await screen.findByTestId('ambulance-cmd-confirmReadiness');
+    // P16.08: the server-read crew context identifies the lead, so no lead-only notice accompanies the confirmation.
+    expect(screen.queryByTestId('ambulance-shift-lead-only')).toBeNull();
     await fireEvent.press(confirm);
     // The readiness evaluation is confirmed explicitly; nothing is sent before.
     expect(backend.calls.some((c) => c.path.endsWith('/readiness'))).toBe(false);
@@ -235,5 +237,16 @@ describe('readiness flow on the shift screen', () => {
     expect(backend.state.vehicles.get(EM.vehicle1)!.availability).toBe('AVAILABLE');
     const post = backend.calls.filter((c) => c.method === 'POST');
     expect(post.every((c) => typeof c.headers['Idempotency-Key'] === 'string')).toBe(true);
+  });
+
+  it('P16.08 (FCM:44, ATH:44): a driver holding the crew-lead codes is told readiness is the lead’s act and is not offered the confirmation', async () => {
+    const DRIVER_WITH_CODE: EmActor = { name: 'driver-with-lead-codes', codes: { [EM.h1]: EM_CODES.crewLead }, staffId: EM.driver1 };
+    const backend = createEmergencyBackend({ actor: LEAD });
+    const shiftId = await activeShift(backend);
+    await openInApp({ actor: DRIVER_WITH_CODE, url: `/ambulance/shifts/${shiftId}`, backend });
+    expect(await screen.findByTestId('ambulance-shift-card')).toBeTruthy();
+    expect(await screen.findByTestId('ambulance-shift-lead-only')).toHaveTextContent(/Only the clinician lead/);
+    expect(screen.queryByTestId('ambulance-cmd-confirmReadiness')).toBeNull();
+    expect(backend.calls.some((c) => c.path.endsWith('/readiness'))).toBe(false);
   });
 });

@@ -32,7 +32,7 @@ export type FeatureId =
   | 'nutrition'
   | 'notifications';
 
-export type PlannedPackage = 'P16.04' | 'P16.05' | 'P16.06' | 'P16.07' | 'P16.08';
+export type PlannedPackage = 'P16.04' | 'P16.05' | 'P16.06' | 'P16.07' | 'P16.08' | 'P16.09';
 
 export type FeatureDescriptor = {
   readonly id: FeatureId;
@@ -89,5 +89,6 @@ export const FEATURE_REGISTRY: readonly FeatureDescriptor[] = [
   feature('radiology', 'professional', 'P16.08', hospitalScoped('radiology')),
   feature('pharmacy', 'professional', 'P16.08', hospitalScoped('pharmacy')),
   feature('nutrition', 'professional', 'P16.08', hospitalScoped('nutrition')),
-  feature('notifications', 'professional', 'P16.08', ['notification.inbox.read']),
+  // P16.08-0: Communication (25 operations incl. the SSE stream) is P16.09 scope.
+  feature('notifications', 'professional', 'P16.09', ['notification.inbox.read']),
 ];

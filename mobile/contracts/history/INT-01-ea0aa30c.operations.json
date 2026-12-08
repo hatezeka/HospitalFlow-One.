@@ -1,0 +1,2559 @@
+{
+  "label": "INT-01 ea0aa30c6617146b0147b90ad844130cd399ea6e",
+  "openApiSha256": "6fdc76ba535817fff09002f4725da981d4d9f3febbf95fe5367a797de82e8805",
+  "operationCount": 313,
+  "errorCodes": [
+    "APPLICATION_PROFILE_DISABLED",
+    "APPLICATION_PROFILE_MISSING",
+    "AUTHORIZATION_CONFIGURATION_INVALID",
+    "AUTHORIZATION_UNAVAILABLE",
+    "AUTH_CONTEXT_MISSING",
+    "AUTH_CREDENTIALS_MALFORMED",
+    "AUTH_CREDENTIALS_MISSING",
+    "AUTH_PROVIDER_INVALID_RESPONSE",
+    "AUTH_PROVIDER_TIMEOUT",
+    "AUTH_PROVIDER_UNAVAILABLE",
+    "AUTH_TOKEN_EXPIRED",
+    "AUTH_TOKEN_INVALID",
+    "AUTH_TOKEN_NOT_YET_VALID",
+    "AUTH_TOKEN_UNTRUSTED",
+    "AUTH_VERIFICATION_FAILED",
+    "BUSINESS_STATE_CONFLICT",
+    "CURSOR_INVALID",
+    "DATABASE_TRANSACTION_CONFLICT",
+    "DATABASE_UNAVAILABLE",
+    "EXPECTED_VERSION_CONFLICT",
+    "HOSPITAL_ACCESS_DENIED",
+    "HOSPITAL_CONTEXT_AMBIGUOUS",
+    "HOSPITAL_CONTEXT_INVALID",
+    "HOSPITAL_CONTEXT_MISMATCH",
+    "HOSPITAL_CONTEXT_REQUIRED",
+    "HOSPITAL_CONTEXT_UNAVAILABLE",
+    "HOSPITAL_TRANSACTION_CONFLICT",
+    "HOSPITAL_TRANSACTION_FAILED",
+    "HTTP_REQUEST_REJECTED",
+    "HTTP_SERVICE_FAILURE",
+    "IDEMPOTENCY_CONFLICT",
+    "IDEMPOTENCY_KEY_INVALID",
+    "IDEMPOTENCY_KEY_REQUIRED",
+    "INTERNAL_ERROR",
+    "PERMISSION_DENIED",
+    "PROFILE_INFRASTRUCTURE_UNAVAILABLE",
+    "PROFILE_MAPPING_CONFLICT",
+    "REQUEST_BODY_INVALID",
+    "REQUEST_BODY_TOO_LARGE",
+    "REQUEST_CONTENT_UNSUPPORTED",
+    "REQUEST_PATH_INVALID",
+    "REQUEST_VALIDATION_FAILED",
+    "RESOURCE_ID_INVALID",
+    "RESOURCE_NOT_FOUND",
+    "RESOURCE_VERSION_INVALID",
+    "TRANSACTION_OUTCOME_UNKNOWN"
+  ],
+  "operations": {
+    "acceptAmbulanceMission": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/accept",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.mission.respond\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "11860ea2d0490f64ceadb9cb21ee1d25ab75cff67b07d1e4203c0fa5dfc78375"
+    },
+    "acceptEmergencyReceivingHandover": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/handover/acceptance",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.handover.accept\",\"emergency.responsibility.transfer\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "b7072f2401cd644917e871ebfb7ea71b823b2221a3f3baeaf906f871050e5f6d"
+    },
+    "acceptOwnDoctorReview": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/doctors/reviews/{reviewId}/accept",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\",\"doctor.review.accept\",\"workflow.task.accept\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "d2c51a0911d8ecc1ac2b38cb55b2e7e79a09f13900166f8bc2cdd4e83e33fba3"
+    },
+    "acceptWorkflowAssignment": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/workflow/assignments/{assignmentId}/accept",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.accept\",\"workflow.task.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "c1b7eb0def9a133807be370911822aff980ad0410e8f69030829b0bb20fba4f1"
+    },
+    "acknowledgeEmergencyDispatchMessage": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/missions/{missionId}/messages/{messageId}/acknowledge",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.communication\",\"ambulance.mission.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "e1729ca3c7bbb51a342e1599cabc0f05b922ba3b24eaa3775ac469b1f8fdcdaa"
+    },
+    "acknowledgeEmergencyReceivingAssignment": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/team-acknowledgements",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.team.acknowledge\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "f5c30818bb39bcd947e61074ec2745a16abd08a00e56c06a174b931a5eddc019"
+    },
+    "acknowledgeEmergencyReceivingMessage": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/messages/{messageId}/acknowledge",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.communication\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "7bd836118db87289e795c593051d67d2506022a9a100ea62323f8ed5efa3502d"
+    },
+    "acknowledgeNursingDoctorResponse": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/nursing/responses/{responseId}/acknowledge",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\",\"nursing.response.acknowledge\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "d56a8cfe33c0e2e6fa4f071f48469442012f9d5ce33d028eb5c78bb7263f2fc7"
+    },
+    "activateAmbulanceShift": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/shifts",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.shift.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "b913da7811c4922ed46e1b8bf8e9eefcce864c7a05b5b246260db4c1666cb1f4"
+    },
+    "activateEncounter": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/encounters/{encounterId}/activate",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.lifecycle.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "64e7ff73057e90ace3ffd77997638381f8b7bdd790a4c45dcd5d9dd5b3ee8df9"
+    },
+    "addWorkflowTaskDependency": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/workflow/tasks/{taskId}/dependencies",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.dependency.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "dbc53a2b1424279c9cf29375c7946aba75f4b2832de48587b5ea71027cab064a"
+    },
+    "amendOwnDoctorReviewResponse": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/doctors/reviews/{reviewId}/responses/{responseId}/amend",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\",\"doctor.review.execute\",\"doctor.response.amend\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "e16913af674002fa0c7b8bd0de687ea9deff747d75eaef6be39b235703723aa8"
+    },
+    "applyInternalTransportCareLocationTransfer": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/care-transfer",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.care.transfer\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "aac63c386c12c5b53a0d179084a1c69c0470ce8f340d8dc22c0e0b6371c00a71"
+    },
+    "approveWorkflowTaskVerification": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/workflow/tasks/{taskId}/verification/approve",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.verify\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "43d914067c089381bef98ba67e305bd8bd2d8b6ae3313620d39ef91e7a3605c8"
+    },
+    "arriveAtAmbulanceMissionScene": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/scene/arrive",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.mission.execute\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "e875fb52da8d63ae20fddfc9785ca81bd314c5aa21e038abbb47b2af45a1e87a"
+    },
+    "arriveAtAmbulanceTransportDestination": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/destination/arrive",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.mission.execute\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "2a5bfde70b6497cd583048a65f3d9f9d403baeb9db902a1ac38a40ae55228921"
+    },
+    "assignCleaningWorker": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/cleaning/tasks/{taskId}/assignments",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.task.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "15e046484e2f6ee3c6db510dcc412cf5c699e47aad6d5c94f8df68a7a9959ec8"
+    },
+    "assignEmergencyDispatchMission": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/missions",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.mission.assign\",\"ambulance.mission.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "ce66ebe75d38bb5202018d715bc61d0cd832f9137e562ea06297d14a059dc7a4"
+    },
+    "assignEmergencyReceivingPreparation": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/preparations",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.team.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "f3fac1637396c59d7e7a437e38123773802527d6270cf7719922ef0f44acc4e3"
+    },
+    "assignEmergencyReceivingSpecialist": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/specialist-requests/{requestId}/assignment",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.specialist.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "e7fde762415741812cf5d131872f46c1e2a42f34fbacf71c5608b427a8c258bf"
+    },
+    "assignEmergencyReceivingTeam": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/team-assignments",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.team.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "a842346ba04da0f92576d1070c7538d3293a56504d072ed33ab4b3754520aeb2"
+    },
+    "assignEncounterCareTeam": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/encounters/{encounterId}/care-team",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"care.team.assignment.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "7a5cc911469b09361cd681dba910c0672cf53474875bd3e2d361472a52b7147d"
+    },
+    "assignEncounterLocation": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/encounters/{encounterId}/location",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.location.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "dc08091690313ca813ddfcd15f0e297deb686b2dcb158a10d104ec434705b000"
+    },
+    "assignInternalTransportWorker": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/assignments",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.task.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "5e98ff3dfe473cf941d4e6c5264990ee90ce5e94f64a84bc897050026ef10749"
+    },
+    "assignWorkflowTask": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/workflow/tasks/{taskId}/assignments",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "bfdb5d7cc32ad09aab51e0e1e63a98fc5c6f7fb1e17a7be43bff0631927c0cef"
+    },
+    "bookAssistedAppointment": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/appointments/bookings/assisted",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.booking.create.assisted\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "58e851c95837cc36167a9262a3ced90d24f2a669895903e70001c26989f01c2c"
+    },
+    "bookOwnAppointment": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/appointments/bookings/self",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"identity.membership.read.self\",\"appointment.booking.create.self\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "215180fa108f8043c65cdf16f84b0a9d8c82e2881e48b11d3c1065824fdd9a44"
+    },
+    "cancelAmbulanceMission": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/cancel",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.mission.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "70ecef69edc8647aa9dc736d83723617dc20cf01da516eaf7b4d69fa02d44d1a"
+    },
+    "cancelAppointmentBooking": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/appointments/bookings/{appointmentId}/cancel",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.booking.cancel.self\",\"appointment.booking.cancel.manage\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "ca2fd894adf1d856ea1ec4b4af50c8795d9e854cc016501b0e1e3e2aa301832d"
+    },
+    "cancelEmergencyDispatchMission": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/missions/{missionId}/cancel",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.mission.assign\",\"ambulance.mission.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "edaf95b60ff7bec9936f45bd4c7349a333fd15b2cae0063fa43903919db2431f"
+    },
+    "cancelEmergencyReceivingSpecialist": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/specialist-requests/{requestId}/cancellation",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.specialist.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "97eda783d8f04c763c7508248e2853ae93acd54e20834e0044a5055bd2b8f2be"
+    },
+    "cancelEncounter": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/encounters/{encounterId}/cancel",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.lifecycle.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "f32a3e8950735afe29627690cb0983b2fd115e190b47c7f862aa7c14390cf210"
+    },
+    "cancelInternalTransportRequest": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/cancel",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.request.cancel\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "9065934d23b716ebf486c506ae13722ebc293634925898a371bcfd0713f3f06e"
+    },
+    "cancelWorkflowRequest": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/workflow/requests/{requestId}/cancel",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.request.cancel\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "bc4a3bb020cd5d978cc80af797fe37b89ffb2c8e3d2f9259b7f2465ee1f2ec80"
+    },
+    "cancelWorkflowTask": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/workflow/tasks/{taskId}/cancel",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.cancel\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "3c2e4dfb0ed6750ea681afd005852e4e34ec9379d90d880b34af7f841c651523"
+    },
+    "changeAmbulanceCrewMembership": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/crews/{crewId}/members",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.crew.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "4f4f9c4b0973c341c57502220b4882e0d0e4566724d2b2a5342ad9dd9ede5408"
+    },
+    "changeCleaningPriority": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/cleaning/tasks/{taskId}/priority",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.priority.manage\",\"workflow.request.priority.manage\",\"workflow.task.priority.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "909e076a32a34d2f3a39eace5d8aaa7223e847ea6542ecf1c6c60b2f17651206"
+    },
+    "checkInAppointment": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/appointments/bookings/{appointmentId}/check-in",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.check.in\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "cc11da5198c13533aefd9600c5becf64656726b439c0b9472bfc32cdfa3245f9"
+    },
+    "clarifyAmbulanceTransportHandover": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/handover/clarifications",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.handover.submit\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "4819fa023ccf6fe11ad2925c55e6e1679df6a02e208ce769d0a33a7249892fc0"
+    },
+    "clarifyNursingDoctorResponse": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/nursing/responses/{responseId}/clarify",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\",\"nursing.clarification.respond\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "70ea061149fe5d769ee7efb5aa67d326097f4e59687821fc5c709a5534968690"
+    },
+    "closeEmergencyDispatchCase": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/close",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.case.close\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "e59e4e77c51a73ccaa68d7fc539a1cbeb70f0fbde9bf31408289c1a5ce49adb9"
+    },
+    "completeAmbulanceShift": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/shifts/{shiftId}/complete",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.shift.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "945d5b637b10ea4df1d655ee2af605ee0391d8240c6ba070f2406d5044d81e29"
+    },
+    "completeAmbulanceTransport": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/complete",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.mission.complete\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "87335a1559f6114fe0dec1b558a09ae7e1370c0ff820cf86d74bf28354043923"
+    },
+    "completeAppointmentVisit": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/appointments/bookings/{appointmentId}/complete",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.execute\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "8afe88ce9a50b5f0a923d4fe73b843450d606d232632412ff645d244283aa118"
+    },
+    "completeEncounter": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/encounters/{encounterId}/complete",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.lifecycle.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "948650fcb27b229ab6421dc2fdf2947a918c7b2f46987ee44c6ab60ef75bf057"
+    },
+    "completeInternalTransportRequest": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/complete",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.task.complete\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "759e47131552de5ecf0b8fdb922d6bb037f62883b26272bc19f146590c45f8c7"
+    },
+    "completeOwnDoctorReview": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/doctors/reviews/{reviewId}/complete",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\",\"doctor.review.execute\",\"workflow.task.execute\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "5aa0f0eef129fa715707d2cc8915dce6c8910b8492332eb703132925255a0c68"
+    },
+    "completeWorkflowRequest": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/workflow/requests/{requestId}/complete",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.request.complete\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "bc81fd225e2ccc1374ff8afba25387254aacedb76e36ec8e31055162acbd605a"
+    },
+    "completeWorkflowTask": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/workflow/tasks/{taskId}/complete",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.read.assigned\",\"workflow.task.execute\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "c517cbf9cff3f2b204aaf73994712aaf6d1f59f064df2ac206e27f2f7158f4fb"
+    },
+    "configureEmergencyReceivingPreparation": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/preparation-definitions",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.resources.configure\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "638cd6ed2cd162dbc6419535cc070fb6c7df84e2480926f3c8569d0480f72b6e"
+    },
+    "configureEmergencyReceivingTeam": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/teams",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.resources.configure\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "15fc6d4a31e2a571c878165e2c6111a86115cd00c45cb9414a75b1195c3aae8c"
+    },
+    "configureEmergencyReceivingTeamMember": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/teams/{teamId}/members",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.resources.configure\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "11789881401b262f66e5ba5ad0359625f400d0403e349705be95f1e16d4a7952"
+    },
+    "configureEmergencyReceivingUnit": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/unit",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.resources.configure\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "3ede29155753e98cc9e84a1b1b069416011ea2e5aec974782c497a6ae0f0810b"
+    },
+    "confirmAmbulanceReadiness": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/shifts/{shiftId}/readiness",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.readiness.confirm\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "4500ab6c2a4f124374c91cd04fe6c08af410ae22dcb94cf5e5d2563f8216d324"
+    },
+    "confirmAmbulanceRecovery": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/shifts/{shiftId}/recovery/confirm",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.readiness.confirm\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "c914084705c9573833581f169c31ff98dae1b572106280953b03b039a74af95d"
+    },
+    "confirmAppointmentBooking": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/appointments/bookings/{appointmentId}/confirm",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.booking.confirm\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "aedee9cb830f6075f0ac0b0e7cb6dca6ed280cb999085eeb668fbfb3515f2505"
+    },
+    "confirmEmergencyReceivingReadiness": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/readiness",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.readiness.confirm\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "fff7559b22fdbffb5bf0e856ab0a4eac92843f7571b356fe816dc0a035b80bb3"
+    },
+    "confirmInternalTransportArrival": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/arrival",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.destination.arrive\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "444099bf1d461cd056fbf9a429cb070047e0fb0e0d1da4ba944318e5cf2e3d77"
+    },
+    "confirmInternalTransportHandover": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/handover/confirmation",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.handover.confirm\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "6908ced965dd6dfe3a3167ecf9d79ae9ca35c5edebda953ade6d8086e746c3e6"
+    },
+    "confirmInternalTransportPickup": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/pickup",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.patient.pickup\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "25483edb69a018b68d992e0fa4ca569409b8df28dfb598fd4cf7889566d28723"
+    },
+    "coordinateEmergencyDispatchCase": {
+      "method": "PATCH",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/coordination",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.case.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "94656d83a0a3fe48c64acb2acef60edd99228771a6b46bfc35ae72c16f00d0f6"
+    },
+    "coordinateEmergencyDispatchSupport": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/missions/{missionId}/support",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.support.coordinate\",\"ambulance.mission.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "1218cb53ab7ae9b1b67dc83a6ca922e9869574e04a7896bf4409955ef03e15cd"
+    },
+    "createAmbulanceEquipmentRequirement": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/fleet-types/{typeId}/requirements",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.fleet.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "1eb69f264b7448b0ccf0a8278530483adc91a94a035b224f643d8454fb3b9591"
+    },
+    "createAmbulanceFleetType": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/fleet-types",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.fleet.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "ed3a1f457a74d4f2941b2565a5c99e1ba52984ee89b7e5087073e3d78f00355b"
+    },
+    "createAmbulanceMission": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.mission.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "316ba109e5295d234cc8c4f0fd2a2d56fbf73ad2f7fc1e4752217d2715a00fc5"
+    },
+    "createAppointmentException": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/appointments/calendars/{providerId}/departments/{departmentId}/exceptions",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.schedule.manage.self\",\"appointment.schedule.manage\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "e7ecdb3d56b619c2d5a4d1c2b61096915622206c21c8c01057a1494fb52084df"
+    },
+    "createAppointmentSchedule": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/appointments/calendars/{providerId}/departments/{departmentId}/schedules",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.schedule.manage.self\",\"appointment.schedule.manage\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "46b9b80bbf5befcb609d9f995f948b47ef3191e6fec53f45e7a749ddfdbbcd90"
+    },
+    "createCleaningChecklistTemplate": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/cleaning/checklists",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.checklist.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "6ffc38a31833c66fcaedc85dfcffa5e7bbbd669e7a0ae203ba993122e0eddae5"
+    },
+    "createCleaningSchedule": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/cleaning/schedules",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.schedule.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "8ccb59a66a6f887fd3db7048ff457d24cd79dd29186a3b28f265e0cc620c5dea"
+    },
+    "createInternalTransportRequest": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/internal-transport/requests",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.request.create\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "f65701c82769ceceea751ad9522ded9bbda0c807f7ef112af88674b5d1f00bef"
+    },
+    "createInternalTransportReturn": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/return",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.return.create\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "c115aed46329caeb6ee2ad550c67e39107a44de8178564ed9ae060525d3e935b"
+    },
+    "createNurseAssistedCleaningRequest": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/cleaning/requests/assisted",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.request.create.assisted\",\"encounter.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "197e13d2e1d6ebaf6a7bd32dfbc7a9bb9264ae6451896b6cff8b6660836b3e82"
+    },
+    "createOperationalCleaningRequest": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/cleaning/requests/operational",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.request.create.operational\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "75a288567518bda301151279f6d14cfdd78ad42b5bd94c8bf0f31da4e06924fd"
+    },
+    "createOwnCleaningRequest": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/cleaning/requests/self",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.request.create.self\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "06ef86ae56886b6c0bde035fb458ab62e0bb4e21d7b6475477a9f692220234b0"
+    },
+    "createOwnPatientAssistance": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/patients/me/requests",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"identity.membership.read.self\",\"workflow.request.create\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "dc50b6fc340df1f17c50d9cca454b8cb4b8bfcab1431f3b67ddccdb407bf474b"
+    },
+    "createWorkflowRequest": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/workflow/requests",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.request.create\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "2be52131b0465bf2c2051e0a7270f0f8e2b1b96988386a257b8bf75367896c1e"
+    },
+    "createWorkflowTask": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/workflow/requests/{requestId}/tasks",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.create\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "ee6598d034f6e90b6ee51bda62c799a868dac9e409f3e3556c8d22e7ad7e6560"
+    },
+    "decideCleaningInspection": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/cleaning/tasks/{taskId}/inspection",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.task.verify\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "a24b0876cfc79a0b6f5844ebfb7aa21c115a7e6ad64e4b119c275995820a067e"
+    },
+    "declareEmergencyReceivingAvailability": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/availability",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.team.acknowledge\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "5782353c9b3f1480026a1223c88d936f528c3e1e620e14b7d0162812beb47af8"
+    },
+    "declineAmbulanceMission": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/decline",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.mission.respond\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "58d23ead8ccb4658c86089a43ed5d66c0cf33e423690b84b2d55ca070480c070"
+    },
+    "departOnAmbulanceMission": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/depart",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.mission.execute\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "011c69830e85e689cdee50184d3b06a5c76cc38a485bc5acc925305411e623fb"
+    },
+    "endAmbulanceMissionWithoutTransport": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/no-transport",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.mission.complete\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "b60664557d317c20fb1b83de442dd555bf698a84fac387da17516e498e64bf12"
+    },
+    "endEncounterCareTeam": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/encounters/{encounterId}/care-team/end",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"care.team.assignment.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "9b16a423d288516fba59ec0cf861eff827bcdf0942a920c96f89a5e9046db282"
+    },
+    "escalateInternalTransportRequest": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/escalations",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.escalation.manage\",\"transport.escalation.report\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "21286356f2ababcddfeca2035ace3fe8d3856a2423a40ee9060650f5e2fb8a97"
+    },
+    "escalateWorkflowTask": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/workflow/tasks/{taskId}/escalations",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.escalate\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "fdb7128d17692501226afee483bd2fc9ba9f64a699a10d8641d3e46a750810b8"
+    },
+    "evaluateInternalTransportDestination": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/destination/evaluations",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.readiness.evaluate\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "f00b98e418c8996dfa87689848ac9540e471660072bbe04085af44e0a7b1575e"
+    },
+    "finishCleaningRequest": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/cleaning/requests/{requestId}/finish",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.task.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "1ec6236a0fb794eaa88d71c4918d858a3a91fb42422be9350366caee15f29966"
+    },
+    "generateCleaningOccurrence": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/cleaning/schedules/{scheduleId}/occurrences",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.schedule.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "80edb809fdc6907654c612712f1322f39814e2dd5e16a7ca46bd4be7d97ae8de"
+    },
+    "getAmbulanceMission": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.mission.read.assigned\",\"ambulance.history.read\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "6a355974249dfcba65542fcf56c8819c39885a6a603e808de9ce1b4fffda40ad"
+    },
+    "getAmbulanceMissionPosition": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/location",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.location.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "2f6760eb6098818434e1b877cb1522e206fb05d8aa4ae07170829fe7105d13df"
+    },
+    "getAmbulanceMissionScene": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/scene",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.location.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "4819bfba27ca0cc832bd9b34292cc7813f5ed11cb5208a157ae8c32eef3ef9ff"
+    },
+    "getAmbulancePrehospitalEncounter": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/patient-encounter",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.clinical.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "e61736e3fd06cf57bb03e8f008aeb7f174a00ec0f48876ba2ba212adcc05d904"
+    },
+    "getAmbulanceRecovery": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/shifts/{shiftId}/recovery",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.equipment.inspect\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "ce9cbd41d5cf6ee962224d10b7eb95277f115623091d851dd5041dfe5d6229fc"
+    },
+    "getAmbulanceShift": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/shifts/{shiftId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.fleet.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "b05f8b09cfdad36924523e6d57c314e5666d1ad259c283e53b6d06d6041bd189"
+    },
+    "getAmbulanceTransport": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/transport",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.mission.read.assigned\",\"ambulance.history.read\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "97b4f84f304e94bc8531b8bc5330a204a052d0e7e45b4a7600a8315bec604c1d"
+    },
+    "getAmbulanceTransportHandover": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/handover",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.clinical.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "4ac694e064313040901a8887d7bc47a5a12c6165460f6f365b80e4e688776365"
+    },
+    "getAmbulanceVehicle": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/vehicles/{vehicleId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.fleet.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "6eecfe2ebc7158e3902406685dc5e41094c03d0d96dedf3175c47c6b4cc95c3d"
+    },
+    "getAppointmentBooking": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/appointments/bookings/{appointmentId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.booking.read.self\",\"appointment.booking.read.assigned\",\"appointment.booking.read.reception\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "099ab710d2b24d7b7b15158574d42059acdfe03746f6e837c5501bdf57e54235"
+    },
+    "getAppointmentCalendar": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/appointments/calendars/{providerId}/departments/{departmentId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.schedule.manage.self\",\"appointment.schedule.manage\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "221e3cc7ac4998bef19783f8a3c325ba0df6af0b88c6fb82f4de5297986a3b62"
+    },
+    "getCleaningRequest": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/cleaning/requests/{requestId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.request.read.self\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "540bf771519bffee58e450dda3245dc227beb38513baee169ea63bf17037b4f9"
+    },
+    "getCleaningSchedule": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/cleaning/schedules/{scheduleId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.schedule.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "f1c26a3e160b41633fb7e05ae9321eb2d102f2cbc33be54a88efd4299b11c820"
+    },
+    "getCleaningTask": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/cleaning/tasks/{taskId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.task.read.assigned\",\"cleaning.task.read.department\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "ca76ccfd520148e9618d9441ff4826909f663e2da619af5eddd89b194d18e694"
+    },
+    "getCleaningTaskChecklist": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/cleaning/tasks/{taskId}/checklist",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.task.read.assigned\",\"cleaning.task.read.department\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "e3f213ba5197280b9843b430b86b3feb5b88fde15d8bcea37fb59c5a8bb77fbd"
+    },
+    "getEmergencyDispatchCase": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.case.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "d19cd59e183d4ac7c51c8fbf1145443d61ef2e2b793ed3d771aa5ff60bfe5e87"
+    },
+    "getEmergencyDispatchGrant": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/missions/{missionId}/sharing",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.case.read\",\"emergency.sharing.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "db1ee63c7492f66f8764521f296352dd29c52bdec5c9139bc4d9b9ebf3d6e9a8"
+    },
+    "getEmergencyDispatchMission": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/missions/{missionId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.case.read\",\"ambulance.mission.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "ece6c2e4fcfdd23a116ac66718b3412eb5b1233f1bd42418281ace0483ee4b1f"
+    },
+    "getEmergencyDispatchPosition": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/missions/{missionId}/location",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.case.read\",\"ambulance.mission.read.assigned\",\"ambulance.location.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "9e2f53f8266aec60f7e31df5d243c20b3185fa1c2499ee0bbe71f43c8345eefd"
+    },
+    "getEmergencyReceivingCase": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.incoming.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "139cb60515e69bb8278499e9d128441620be3694141869261677a7d10add5d8f"
+    },
+    "getEmergencyReceivingHandoverEvidence": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/handover/evidence",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.handover.review\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "e47ac21af9a8c7042d380ab9fe5b72df22cd49fb9d26b04765205dfc4d63c79c"
+    },
+    "getEmergencyReceivingTracking": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/tracking",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.incoming.acknowledge\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "b8e2b7cd5cf7cc7a0d5a9356ec1c30e12ad00f780daf68c7cfc91639358a2712"
+    },
+    "getEmergencyReceivingTransfer": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/handover/transfer",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.handover.accept\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "e264ac509e598126ad254581b04e212a27c647046bde78699d02b2e5659df513"
+    },
+    "getHospitalContext": {
+      "method": "GET",
+      "path": "/hospitals/context",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"hospital-context\",\"hospitalContextRequired\":true,\"requirements\":[]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "fe22a1c65a96496dd35a4da3989b6d46e134aacbdfb01584a0d4b680ee18e3fb"
+    },
+    "getHospitalContextMetadata": {
+      "method": "GET",
+      "path": "/hospitals/context/metadata",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"hospital-context\",\"hospitalContextRequired\":true,\"requirements\":[]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "31f4c77b2ceef7fd9a13ca4d4d7fb40b12f3b6d3257abf9baf845fc9a33bbf52"
+    },
+    "getInternalTransportDestination": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/destination",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.request.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "2b4c315b1cadfab750928730e40222729915a4c369e84188008cda8960e2ca15"
+    },
+    "getInternalTransportDestinationReservation": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/destination/reservation",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.request.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "405bf38302d49a2c24c3de8e39da6ac4241e6692a87846dff5988f73b204929e"
+    },
+    "getInternalTransportRequest": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.request.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "9c7130b8339b9097c8469f7fbf3d418aa56e2e288e5fbcdc7aa10eb7ce8bc3b0"
+    },
+    "getLiveness": {
+      "method": "GET",
+      "path": "/health",
+      "authorization": "{\"activeProfileRequired\":false,\"boundary\":\"public\",\"hospitalContextRequired\":false,\"requirements\":[]}",
+      "idempotencyKey": false,
+      "hospitalContext": false,
+      "closureSha256": "2a12953f27620361d390b302828d430ec7d962f9f22b15936f3592c5b6adc96f"
+    },
+    "getOwnAmbulancePersonnel": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/personnel/me",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.crew.operate\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "68dfe43223499e0b0c66bd68b1e66b0e91967b48ac6319b55229a1be944345a2"
+    },
+    "getOwnIdentity": {
+      "method": "GET",
+      "path": "/auth/me",
+      "authorization": "{\"activeProfileRequired\":false,\"boundary\":\"authenticated\",\"hospitalContextRequired\":false,\"requirements\":[]}",
+      "idempotencyKey": false,
+      "hospitalContext": false,
+      "closureSha256": "269f2f5ce972e7e10e2845e260d25e20ada70485271bbdbce24861fa63ec0270"
+    },
+    "getOwnProfile": {
+      "method": "GET",
+      "path": "/identity/profile",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"own-profile\",\"hospitalContextRequired\":false,\"requirements\":[]}",
+      "idempotencyKey": false,
+      "hospitalContext": false,
+      "closureSha256": "61467626dc63be4295a30387e53c9ce71950c9e255a80bdd4a05f6190d963ad5"
+    },
+    "getReadiness": {
+      "method": "GET",
+      "path": "/health/ready",
+      "authorization": "{\"activeProfileRequired\":false,\"boundary\":\"public\",\"hospitalContextRequired\":false,\"requirements\":[]}",
+      "idempotencyKey": false,
+      "hospitalContext": false,
+      "closureSha256": "85503499e69d37b35e5eef98f808822f786dbcb7e87b186dd80c34ad559d6984"
+    },
+    "getServiceGreeting": {
+      "method": "GET",
+      "path": "/",
+      "authorization": "{\"activeProfileRequired\":false,\"boundary\":\"public\",\"hospitalContextRequired\":false,\"requirements\":[]}",
+      "idempotencyKey": false,
+      "hospitalContext": false,
+      "closureSha256": "6446682b4db4bb5014a0de2cb1fa24a2404cf52dce1d1e6d84e0dd45f22a47c5"
+    },
+    "linkEmergencyDispatchMission": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/missions/link",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.mission.assign\",\"ambulance.mission.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "6f78e42a31ab9dd88331bdb6779e514eadeef916712f6792805ca94992b6cce3"
+    },
+    "listAmbulanceCrewMembers": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/crews/{crewId}/members",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.crew.manage\",\"ambulance.crew.operate\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "1eb5383fdc0d97d0ff9c57316e1aca2e50bd0f753be2f279a9a20393adbde2e3"
+    },
+    "listAmbulanceCrews": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/crews",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.crew.manage\",\"ambulance.crew.operate\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "15afd17599ba41516bb47f5606499d99194a5a7c055ce2a79b5712f8d84c6edc"
+    },
+    "listAmbulanceFleetTypes": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/fleet-types",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.fleet.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "c6459f9d45fc2c2a33c433ca5d5d7b810d59e1f69ac8ef1bc53f4457d40324ff"
+    },
+    "listAmbulanceInspectionItems": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/shifts/{shiftId}/inspections/{inspectionId}/items",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.equipment.inspect\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "cccef4bf06758d894aac9699460650781c510f6a83f003e500e9b53a66e776ee"
+    },
+    "listAmbulanceInspections": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/shifts/{shiftId}/inspections",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.equipment.inspect\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "d2d27a000d756e1b1820949467daa0e76cca722826efe9b4c5a3bd308b598da7"
+    },
+    "listAmbulanceMissionHistory": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/history",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.history.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "4e01fb97b0fbc7dfde13fae773a8971dd37243e87c693cd82a5318de08bf8e86"
+    },
+    "listAmbulanceMissions": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/missions",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.mission.read.assigned\",\"ambulance.history.read\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "fe84173b69a8c43d20961c7a3b6eed1efa7768281c082529e4f2c302fdbf4347"
+    },
+    "listAmbulanceMissionTrajectory": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/trajectory",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.location.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "1b3ee28aa507e82be5aea970af451199ee2ba0fb402dd0966ec35c1c8dbf1dc9"
+    },
+    "listAmbulancePrehospitalEvidence": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/prehospital-evidence",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.clinical.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "2b29f253529ba731dc6032f5615e4455ae81c384a45c9a14d54a8ea67b10022a"
+    },
+    "listAmbulanceReadinessChecklist": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/shifts/{shiftId}/checklist",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.equipment.inspect\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "3fce9fed9bd3587d4a01ff71dedbf0684bc0f6682aeffd550c0e2fafaebe8b0d"
+    },
+    "listAmbulanceShifts": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/shifts",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.fleet.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "67c310202d51a239b5e987aacaa516390720a6a43c3080721aa436d71008cec8"
+    },
+    "listAmbulanceTransportEvents": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/transport-history",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.history.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "85d6f61a266df2428be79c287cad322e15277994afadadcbfc7f58af51f2d8f3"
+    },
+    "listAmbulanceTransportHandoverRevisions": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/handover/revisions",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.clinical.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "7a45667cf039599b865230acdd873574f89eb6e07f0ed942e00069e1b851b023"
+    },
+    "listAmbulanceVehicleHistory": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/vehicles/{vehicleId}/history",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.fleet.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "b8ded8abfd2006ec5918345178bc1f83cb27890d6ede686e0a2f2bdd784de120"
+    },
+    "listAmbulanceVehicles": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/vehicles",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.fleet.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "ec165e5a4771f840d6284ee8450d51e3a26864d9f82def749d1de326f0d8dfa6"
+    },
+    "listAppointmentBookingHistory": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/appointments/bookings/{appointmentId}/history",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.booking.read.self\",\"appointment.booking.read.assigned\",\"appointment.booking.read.reception\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "3236b45a6a4aaff58539c90c6153da3ebeb0d37541128cfda5ea06b5a7e315a0"
+    },
+    "listAppointmentBookings": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/appointments/bookings",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.booking.read.self\",\"appointment.booking.read.assigned\",\"appointment.booking.read.reception\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "b15792b41bb3805c456ab2835427c16a0aed0a61a216d1fef6a7508493e443ab"
+    },
+    "listAppointmentDepartments": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/appointments/departments",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.directory.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "895a0acadd8bc58794cc918bab97f78eec5129c46908a8cf58c21a691b362d9a"
+    },
+    "listAppointmentDoctors": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/appointments/departments/{departmentId}/doctors",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.directory.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "a115376b7211ed1c249a1590e58f45c33eaa73575f03c12b5a0cf632ea1a32e9"
+    },
+    "listAppointmentExceptions": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/appointments/calendars/{providerId}/departments/{departmentId}/exceptions",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.schedule.manage.self\",\"appointment.schedule.manage\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "c1d062ec656332cf8a4184f387feb1f34c540d92561b790aedbf052d1a47bbd8"
+    },
+    "listAppointmentSchedules": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/appointments/calendars/{providerId}/departments/{departmentId}/schedules",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.schedule.manage.self\",\"appointment.schedule.manage\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "085ab8bd0c0cb90ac57ff05d953622d783dbce8b4ab759b80f2caf8a7feca722"
+    },
+    "listAppointmentTypes": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/appointments/departments/{departmentId}/types",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.directory.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "e327c212e7ae41332bb69b3c91a5b04b438f8cc3a858ee4333b3bcf0e9a264a2"
+    },
+    "listAssignedPatientEncounters": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/patients/{patientId}/encounters",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"patient.record.read.assigned\",\"encounter.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "37de4aade8222f242499bc095dfc9b9904cb865e708ec4fe1b57b34c4e10b5d0"
+    },
+    "listAssignedPatients": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/patients",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"patient.record.read.assigned\",\"encounter.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "c661c79a84ba7dd74fde39eed209eafc230a61f182ca6c0af0907351bbf0f66d"
+    },
+    "listAssignedWorkflowTasks": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/workflow/tasks",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "386542c69de5a9c08e744338c85875900425f685a762ff4c054b376b219be6a0"
+    },
+    "listCleaningAssignments": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/cleaning/tasks/{taskId}/assignments",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.task.read.assigned\",\"cleaning.task.read.department\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "74770a2cbaf6466f534c9abc63f0200791b1e6a1badda6539ca9d97bb91c9e93"
+    },
+    "listCleaningAttempts": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/cleaning/tasks/{taskId}/attempts",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.task.read.assigned\",\"cleaning.task.read.department\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "84caa8178fd6032ef0f750325d5e35fded07e9b19386a1a07bc8128a49ed7d00"
+    },
+    "listCleaningCategories": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/cleaning/departments/{departmentId}/categories",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.request.create.operational\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "d68820aab54ab968bae2c5c4d268a04b8019ff5095272aab9c4d974af80b95ff"
+    },
+    "listCleaningChecklistRevisions": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/cleaning/checklists/{templateId}/revisions",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.checklist.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "3403ba35a80ea1bbaace01ac653959be9f4c7e43f3fd7b14cb92848ef725ffd3"
+    },
+    "listCleaningChecklistTemplates": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/cleaning/checklists",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.checklist.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "0ebd06f4b8e1882d760dbcb70ae6ad92ff086fd3fea23ff24fd83fb9f1ca0457"
+    },
+    "listCleaningLocations": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/cleaning/departments/{departmentId}/locations",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.request.create.operational\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "f1611a707609ad1cd190f1025b9ad259df0d3b60a4e752f4d4829e1110ef4ef1"
+    },
+    "listCleaningOccurrences": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/cleaning/schedules/{scheduleId}/occurrences",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.schedule.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "ada188284690123818f157306584c542f589b00c7eb66a669124a8e07361fba7"
+    },
+    "listCleaningRequestHistory": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/cleaning/requests/{requestId}/history",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.audit.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "ea9cd93b4324d06171c2a6774d44bbdc1cf4e7f3bf84abba06ecdb1079bf326d"
+    },
+    "listCleaningRequests": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/cleaning/requests",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.request.read.self\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "d25798b88beabf37c69d9bc956570199717b1e5673571c403355196666406e06"
+    },
+    "listCleaningScheduleRevisions": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/cleaning/schedules/{scheduleId}/revisions",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.schedule.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "69831ea7e65865c94eb8eebc31f3ab05b4afa8722246279ec5258604ff123325"
+    },
+    "listCleaningSchedules": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/cleaning/departments/{departmentId}/schedules",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.schedule.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "dd968ea80cdff4802bb763dadbbccd4e51e72c84bfa1e7db363b699383ebe006"
+    },
+    "listCleaningTasks": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/cleaning/departments/{departmentId}/tasks",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.task.read.assigned\",\"cleaning.task.read.department\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "4e7194b7283d1cf883b34b14dea28fa6c7805ac7186e3f675238aad070f3a7f3"
+    },
+    "listDoctorAssignedPatientEncounters": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/doctors/patients/{patientId}/encounters",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"patient.record.read.assigned\",\"encounter.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "b39745d1b0debdc995c6cae2ee50abde563c8c61654d63dcad6ff5354deffd04"
+    },
+    "listDoctorAssignedPatients": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/doctors/patients",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"patient.record.read.assigned\",\"encounter.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "a4cf765b0b1f24b991cefda59aa4b4815cc7aefc410a5fc37659f8c3fda40e4a"
+    },
+    "listEligibleAmbulancePersonnel": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/ambulances/personnel",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.crew.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "c6435b034d76846c0c34469ef6f5e25686d9e688f57edbc96fcd52283c484faa"
+    },
+    "listEligibleCleaningWorkers": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/cleaning/departments/{departmentId}/workers",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.task.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "6245568964105054ad71303553df6ba715a9b77577c7ddc80bbaec664577d0ca"
+    },
+    "listEmergencyDispatchAmbulances": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-dispatch/available-ambulances",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.resource.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "d2fc2ab00facb80e3e83c740f83891db7cea4bdf8718f873b5d39675fde6e78e"
+    },
+    "listEmergencyDispatchCases": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.case.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "b7d590edf0450fe1b222382f73024b09c1753a78009149c99131bd93da1bd8f9"
+    },
+    "listEmergencyDispatchHistory": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/history",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.audit.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "1903021f13a172762a698aac4b060325ed147dbdc68460d62c398ea850a070b7"
+    },
+    "listEmergencyDispatchLocations": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/locations",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.case.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "2fb3b463e18ad9b069275f962c40256b5b57a84409b736ec87d1cbd69d64ecf3"
+    },
+    "listEmergencyDispatchMessages": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/missions/{missionId}/messages",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.communication\",\"ambulance.mission.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "12fbb66cf324907673708e29806fb224c8dc40e86ef19645403579974961ee40"
+    },
+    "listEmergencyDispatchMissions": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/missions",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.case.read\",\"ambulance.mission.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "778ea989e338e95f4bb2a3dae4ea2357e75e9918f3038ad67ed5d10ad8f3f18b"
+    },
+    "listEmergencyDispatchTrajectory": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/missions/{missionId}/trajectory",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.case.read\",\"ambulance.mission.read.assigned\",\"ambulance.location.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "fe7042050dcd1c9e0c9c622b8b4c0a3c056261aa7ca232a70811025dec2325dd"
+    },
+    "listEmergencyReceivingAlerts": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/alerts",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.incoming.acknowledge\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "2078b944c72b9ec9b8680ade49c6c0550d385ff0b839d4a9c93d2a216fd12d20"
+    },
+    "listEmergencyReceivingAssignments": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/team-assignments",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.incoming.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "9348f9650c013656bb102455e2ffea7efa55e92bc99d4e1947e9e1ae2a515a8b"
+    },
+    "listEmergencyReceivingCases": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-team/cases",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.incoming.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "b774bd178b22dc9a85803b937ae5e0ca65cd460436ef3978baad9259803f8f95"
+    },
+    "listEmergencyReceivingHandoverReviews": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/handover/reviews",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.handover.review\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "5b60ea5b2e8f3fd6d389deb97e53e1e1d5c4e07389060b0ff85a33f7db19935b"
+    },
+    "listEmergencyReceivingHandoverRevisions": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/handover/revisions",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.handover.review\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "5e97ca167d998fd9b7a0aea4b4c577449053efdf104957a3a4c72c0b0b589434"
+    },
+    "listEmergencyReceivingHandovers": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-team/handovers",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.handover.review\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "3e0ca1ae967b3ed4e15abe5a7c70ed8059afc60d893555f96026dbb57ee8e3e7"
+    },
+    "listEmergencyReceivingHistory": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/history",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.incoming.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "8d96ba37ff8bdf877ad6bb455f2b6bde0d72bd3222166319eae128ff3b337276"
+    },
+    "listEmergencyReceivingMembers": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/team-assignments/{assignmentId}/members",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.incoming.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "87b22d01b7e9506deac6253b81630904bb842000f259dd9e4328b6eee3767ee4"
+    },
+    "listEmergencyReceivingMessages": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/messages",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.communication\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "5a868edab1dbd78a85f79eebc1ec297876ac6dfad90f6f8fdc0f06ec060fed65"
+    },
+    "listEmergencyReceivingPersonnel": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-team/personnel",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.team.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "df86399f850b194956837d1a9ca1db27e263b548ca5c66d9f0573872883e8077"
+    },
+    "listEmergencyReceivingReservations": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/room-reservations",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.incoming.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "a412bed8718489a08f3ca5cb06968cc60c510ee2be780df6f83c43074d1a0c5a"
+    },
+    "listEmergencyReceivingResources": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/resources",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.team.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "31b4c5682be8bd9ab1f7856ec37bf999a97b3fcc4068146402c46834f4d355e2"
+    },
+    "listEncounterCareTeam": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/encounters/{encounterId}/care-team",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "18592e64ef0f2a9548be330571888a063feb1035932075c6de9713d24df54497"
+    },
+    "listEncounterLocations": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/encounters/{encounterId}/locations",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "f0c53f96d7d7339676813742751070816101d61b1956329da3638eeea6dfebf8"
+    },
+    "listInternalTransportAssignments": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/assignments",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.history.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "81129ddf8cb2095394811de3b9283d33c8f79939281daea5e4755d63d14ead1f"
+    },
+    "listInternalTransportEquipment": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/internal-transport/equipment",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.equipment.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "4a69a0533b84d32ae370cc1c56cf1ff2ce7e0125a0292880252d0c15f96ebd8d"
+    },
+    "listInternalTransportEvents": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/history",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.history.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "4bc15d485734d6d708f046c51a3516e4420084b246af9be25e63d1e0fccc4b4e"
+    },
+    "listInternalTransportModes": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/internal-transport/modes",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.mode.manage\",\"transport.request.read\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "221c5ad6325a58cd5e3fdf32499cee6d8436f8c8413ac7cadff16937483ef93d"
+    },
+    "listInternalTransportPlans": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/plans",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.history.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "952fb5408a9fa6c5afce349233e11771e09c4c603b64cde43dbafb875b5f80e0"
+    },
+    "listInternalTransportRequests": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/internal-transport/requests",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.request.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "9d5d41ae89339eb67e54eb90b90b3f524b62d378d997719c916b6f799b4cabfc"
+    },
+    "listInternalTransportWorkers": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/workers",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.task.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "7d833b12c0a3d9ca493f1f47807b2e4206ad63eb67f3fad1ebc44b88539f49f9"
+    },
+    "listNursingAssignedEncounters": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/nursing/patients/{patientId}/encounters",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"patient.record.read.assigned\",\"encounter.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "56ef003b661175c6d734e6b6aab859e6e73288dd5a48046b44abf833c02bfe94"
+    },
+    "listNursingAssignedPatients": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/nursing/patients",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"patient.record.read.assigned\",\"encounter.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "6968d1f8b161917959f912c09251c18c9d6f3a49bf55d3948d5dac9a12361a48"
+    },
+    "listNursingAssistanceAssignments": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/nursing/assignments",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\",\"workflow.request.read.assigned\",\"workflow.task.read.assigned\",\"workflow.task.execute\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "6d69c1892c0818f428c95451facebc06a94a4821c132c2860f49564c6e44b253"
+    },
+    "listOwnAppointmentCalendars": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/appointments/calendars",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\",\"appointment.schedule.manage.self\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "9b2cca4031bc374c2397b95ec499d6203ea66e1003fed3d5b36a8c18c8b95eda"
+    },
+    "listOwnCleaningSupervisorDepartments": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/cleaning/supervisors/me/departments",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.schedule.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "cb0a43e42d96184a7ccce85c5d3300256f6b7bc5eb55ce35cac8f4ce00f77064"
+    },
+    "listOwnCleaningWorkerContext": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/cleaning/workers/me",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.task.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "e37f59cf79948ec9e2db947be8858dcd607d90c135468a64fd67ef78b137f3dd"
+    },
+    "listOwnDoctorDepartmentAssignments": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/doctors/me/departments",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "241903508c1870034b1143742e216e1ed292758bcd028811941bdbe9557846c0"
+    },
+    "listOwnDoctorReviewHistory": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/doctors/reviews/history",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\",\"doctor.review.accept\",\"doctor.review.execute\",\"clinical.coordination.history.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "24af6533c3b8716e3443f063718d9fa1d7b0fc4a2ff0291f1ed273bb1ed58110"
+    },
+    "listOwnDoctorReviewInbox": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/doctors/reviews",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\",\"doctor.review.accept\",\"doctor.review.execute\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "56c02e0f233212e405e8194135a609658023eb0f6674b5254177d9cc83533c8c"
+    },
+    "listOwnDoctorReviewResponses": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/doctors/reviews/{reviewId}/responses",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\",\"doctor.review.accept\",\"doctor.review.execute\",\"clinical.coordination.history.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "75286c96deec1c9c15b040620b84a3f849cc50e6fa15fa305a36852f95063cb7"
+    },
+    "listOwnDoctorSpecializations": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/doctors/me/specializations",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "869aa0ba1442f7c491a43cdfbd29d764c0a8c3f891d7b2509c02d6b114526d93"
+    },
+    "listOwnEffectivePermissions": {
+      "method": "GET",
+      "path": "/hospitals/permissions",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"own-capabilities\",\"hospitalContextRequired\":true,\"requirements\":[]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "8566c350afda490c125639ba865d6de1cdbbad489105644fe93249596ab359c6"
+    },
+    "listOwnHospitalMemberships": {
+      "method": "GET",
+      "path": "/identity/hospitals",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"own-memberships\",\"hospitalContextRequired\":false,\"requirements\":[]}",
+      "idempotencyKey": false,
+      "hospitalContext": false,
+      "closureSha256": "0d60cbbfc2ca913dbf424e2ae4dcafd9fd5dbd6aa17cdbf68c34aa3a18ebe277"
+    },
+    "listOwnNursingDepartmentAssignments": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/nursing/me/departments",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "8c3d127d6c27ff78aaec15a1b6eecff9d6b739848e2b228b5aed03c34ea56960"
+    },
+    "listOwnPatientEncounterCareTeam": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/patients/me/encounters/{encounterId}/care-team",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"identity.membership.read.self\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "1a494c0d9c6e4e5b45e6b2adcb4253aaef759fc6f35078c27e4eeaebb3eea15d"
+    },
+    "listOwnPatientEncounterHistory": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/patients/me/encounters/history",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"identity.membership.read.self\",\"encounter.history.read.self\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "aec04f219d2dd53ea19da07c6e6a030409f7353bb749fe8c10d0ad92bd38096b"
+    },
+    "listOwnPatientEncounters": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/patients/me/encounters",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"identity.membership.read.self\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "edc833999bbdb095bec86cec984a5972ba455bcb9efca2883d802ef5cf0b21a3"
+    },
+    "listOwnPatientRequests": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/patients/me/requests",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"identity.membership.read.self\",\"workflow.request.read.self\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "f62ddd4f45131f6928eb29634f3a95db700c9faa7ca8d2547d04d4df3669fe3e"
+    },
+    "listPendingCleaningInspections": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/cleaning/departments/{departmentId}/inspections",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.task.read.department\",\"cleaning.task.verify\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "f604113ab85efa927f21db806197bc553411cd53ebfc3ff6cfa5881c9d7f7c53"
+    },
+    "listPendingWorkflowVerificationTasks": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/workflow/verifications/pending",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.verify\",\"workflow.task.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "fd21d8633ec200f10efab233a70308403086254e85da624c59ccfbfb51630c78"
+    },
+    "listWorkflowRequests": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/workflow/requests",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.request.read.self\",\"workflow.request.read.assigned\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "7f4dda43a62f6ddda165b6e04b2fba72546abeb0782df71f8ba2e46d415c830e"
+    },
+    "listWorkflowRequestTasks": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/workflow/requests/{requestId}/tasks",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.request.read.self\",\"workflow.request.read.assigned\"],\"mode\":\"ANY\"},{\"codes\":[\"workflow.task.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "a176d5fd40cb311c9b1b4ea6ed330c1a11dc58bf88493ccf844db71f4bcab7fe"
+    },
+    "listWorkflowTaskAssignments": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/workflow/tasks/{taskId}/assignments",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.read.assigned\",\"workflow.task.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "a03f9a76fa6a361276961766c1e8704d1a676ef0dd01e6d75ad78336c18f3ff6"
+    },
+    "listWorkflowTaskDependencies": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/workflow/tasks/{taskId}/dependencies",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "f944ea741a6f9967f65d1c1293e00651cbf261be548d182a71735971b1659c5e"
+    },
+    "listWorkflowTaskEscalations": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/workflow/tasks/{taskId}/escalations",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.escalate\",\"workflow.task.escalation.resolve\"],\"mode\":\"ANY\"},{\"codes\":[\"workflow.task.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "e80199edcd005c326b8392871989b85d17c411300ef2a6bc36e66fb5b131712b"
+    },
+    "listWorkflowTaskVerificationHistory": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/workflow/tasks/{taskId}/verifications",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.verify\",\"workflow.task.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "3b4e7a845fd9391c7fa8139ad95c083fd578b6c507e39fd5c0d3a86d20a41713"
+    },
+    "lookupAppointmentPatient": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/appointments/reception/departments/{departmentId}/patients",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.booking.create.assisted\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "c3f29b8a3ad226a90de88d65e80f80c3f5ba63f1adc6efd37d8dc77a983d9aab"
+    },
+    "observeEmergencyReceivingArrival": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/arrivals",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.arrival.confirm\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "b4cb12dd6b82711b6fa77964c9c7e07ea2f3774b72933526ec3a9f29afe4e28a"
+    },
+    "offerEmergencyDispatchSharing": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/missions/{missionId}/sharing",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.sharing.manage\",\"ambulance.mission.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "fce25301a88b09adc48aa7d1a7157a6a5fd84bf1773408fd9902f7d3bdf1ef9c"
+    },
+    "pickUpAmbulancePatient": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/pickup",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.patient.register\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "d021eec1f99330c96d204923a6890ba3e1b2dbef94e940e2254ef1a42ff0baa7"
+    },
+    "prepareAmbulanceTransportHandover": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/handover/prepare",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.handover.submit\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "90a9811e81dfe67d67a8ebe7d8c36a3a2eb5f3367fb0643fec14994d7e9de2b1"
+    },
+    "processEmergencyReceivingAlert": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/alerts/{reportId}/receipt",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.incoming.acknowledge\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "505f7f007b14d6873ab24db0c5d75a9817ea9992f7aa46412c5cc2f135109e24"
+    },
+    "publishAmbulanceMissionPosition": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/location",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.location.publish\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "e00d91de50401a337201ad48b76acc46e70a31799b41f211a88fa9b2d685cdf1"
+    },
+    "publishCleaningChecklistRevision": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/cleaning/checklists/{templateId}/revisions",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.checklist.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "713c1ea0e1ce54e4ed77ac62aac3b2d1d44c9928cc21dda67e4da8e8d8d7a195"
+    },
+    "readAssignedEncounter": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/encounters/{encounterId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "8e747f61486c423c7b46028b82544f7f86e5c12dee73f73a30484a1fa299537c"
+    },
+    "readAssignedPatient": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/patients/{patientId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"patient.record.read.assigned\",\"encounter.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "61515ab3c797a5e3c1c40bc8b7f09be66a231035a240a7dd780c792d188c7194"
+    },
+    "readNursingAssignedPatientAssistance": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/nursing/requests/{requestId}/assistance",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\",\"workflow.request.read.assigned\",\"workflow.task.read.assigned\",\"workflow.task.execute\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "1a5d0396c4fe11f254f929d7b02595f8c8980f0fe35fd67615ea5e228f9a8f2f"
+    },
+    "readNursingDoctorReview": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/nursing/reviews/{reviewId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\",\"clinical.coordination.history.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "88c1d5f10d31909b6e4d596c21bc70eae7fc1a029266e00c63e2a62d5a57d27c"
+    },
+    "readOwnDoctorContext": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/doctors/me",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "46626387b71382a78c2cce532b570262fa5666f2630679e2ba6c633436b04f05"
+    },
+    "readOwnDoctorReview": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/doctors/reviews/{reviewId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\",\"doctor.review.accept\",\"doctor.review.execute\",\"clinical.coordination.history.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "a31018eb4c2af312c496d27b207970c93ebfdeaa059fecf4d1a272355716a036"
+    },
+    "readOwnNursingContext": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/nursing/me",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "cbfd13fa0785e7f7ba1f15dc40599d1dae200072aa2c4d6056f422d5a6bde6fa"
+    },
+    "readOwnPatientAssistanceProgress": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/patients/me/requests/{requestId}/progress",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"identity.membership.read.self\",\"workflow.request.read.self\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "f24c4699c3ac79b925d642e9c1151a7c1aed3f8082211f5573ed1467d325acae"
+    },
+    "readOwnPatientContact": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/patients/me/contact",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"identity.membership.read.self\",\"patient.contact.manage.self\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "f3eefa5298fb8a2b6fb3311e202dbc5f613eedd08334b2b2e09469670bb88a5e"
+    },
+    "readOwnPatientEncounterLocation": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/patients/me/encounters/{encounterId}/location",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"identity.membership.read.self\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "4a8ba0b322ee7c340de7d79001ce81b5d627165ab3cd8d6225b79138ec1caffe"
+    },
+    "readOwnPatientProfile": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/patients/me",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"identity.membership.read.self\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "4e620446e59be2f6c72e557a372d22765e67fedb47d719e3ff0f807919119115"
+    },
+    "readOwnPatientRequest": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/patients/me/requests/{requestId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"identity.membership.read.self\",\"workflow.request.read.self\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "ae9074723d40f674d2d00e1473a1976973742e6edf80176f1b5f864920cbf58a"
+    },
+    "readWorkflowRequest": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/workflow/requests/{requestId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.request.read.self\",\"workflow.request.read.assigned\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "24b518b416a14419332bfa99a645f71bb6f71616800e401ed5504c39d62b3b9c"
+    },
+    "readWorkflowTask": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/workflow/tasks/{taskId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "ea6f6b37f76fb631c757ae915cf1d7ac54e93b9a5327d17821ca0ad59f4c409c"
+    },
+    "readWorkflowTaskAssignment": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/workflow/tasks/{taskId}/assignments/{assignmentId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.read.assigned\",\"workflow.task.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "673862b50515d62488130e946effc25e41a6c60d923c34fa1f9ea230feeae27b"
+    },
+    "readWorkflowTaskEscalation": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/workflow/escalations/{escalationId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.escalate\",\"workflow.task.escalation.resolve\"],\"mode\":\"ANY\"},{\"codes\":[\"workflow.task.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "2bc7d348e2cc5fe59782e7a03948575df4ddfd7cbe909e605d209ac9ec6b9c49"
+    },
+    "readWorkflowTaskVerification": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/workflow/verifications/{verificationId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.verify\",\"workflow.task.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "17fdaf39a9cc3019e964f4ee8ac6fa06170c6a944a925ad7c6d6a69e1cb35159"
+    },
+    "reassignAmbulanceMission": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/reassign",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.mission.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "ee3479ab5c523ae5087c73f87255585e9051d3baf50f6121fb25d5ff64b96ee6"
+    },
+    "reassignEmergencyDispatchMission": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/missions/{missionId}/reassign",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.mission.assign\",\"ambulance.mission.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "0c03efb7194fea7f2c3a9f910e96a09176c2a9a2576cceae8b1cd01602748bcb"
+    },
+    "reassignWorkflowTask": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/workflow/tasks/{taskId}/reassign",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.reassign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "ab741e6bbaccd095a192058ba4ab65f33a6b6d91651ac45203909abae2ea8419"
+    },
+    "recordAmbulanceInspection": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/shifts/{shiftId}/inspections",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.equipment.inspect\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "6bf2af2ac5ebc9e1c42593e09c9759b91a6639b70db253717a43fd0f0b7f9b42"
+    },
+    "recordAmbulanceMissionScene": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/scene",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.mission.execute\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "279cff074aadc961982297bf7d8785b179f459ec5bb1b45ca6019f10edba3332"
+    },
+    "recordAmbulancePrehospitalAssessment": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/prehospital-evidence/assessments",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.assessment.record\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "587e802b9048519898d41d175ee6c43261fde01121801180f1ec641af620ecb3"
+    },
+    "recordAmbulancePrehospitalIntervention": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/prehospital-evidence/interventions",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.intervention.record\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "649c105973c9531352f11a99c7817d6c97dc179ffe07a3a506a8b204850b4d88"
+    },
+    "recordAmbulanceRecoveryInspection": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/shifts/{shiftId}/recovery/inspections",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.equipment.inspect\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "f4d026fa50022e48f174a73425301fbbcce419e10cc524cbb0536c054d2f29ad"
+    },
+    "recordAppointmentNoShow": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/appointments/bookings/{appointmentId}/no-show",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.no.show\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "d72aa3e718c1cab19cacc8da9f5d710e723be072c0a33d74c05b831943e0e46e"
+    },
+    "recordCleaningChecklistItem": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/cleaning/tasks/{taskId}/attempts/{attemptId}/items/{itemId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.checklist.record\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "95a1a823f92a2ec8c2b52bf1c7544f3b0a78aaaf51c44804d6a2180183c3d515"
+    },
+    "recordEmergencyDispatchClassification": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/classifications",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.classification.record\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "4f317ba9adfdf3141c433a767c33243bcef47a4a887c244ca6a71989c609fc70"
+    },
+    "recordEmergencyDispatchLocation": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/locations",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.location.verify\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "06bbd12013bee6c4d72556dbe175ebfbd48f2189c426eb4eb5eb59768222facd"
+    },
+    "recordEmergencyReceivingPreparation": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/preparations/{preparationId}/evidence",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.team.acknowledge\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "06785035af232e6aa8bd8ec4f6e9c1240644daa2285c11bcf17674b719b9b51a"
+    },
+    "registerAmbulanceCrew": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/crews",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.crew.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "d21539bb9203fc55c7df8c983cbc6669c3097b195198c12b68865847da3ad75f"
+    },
+    "registerAmbulancePrehospitalEncounter": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/patient-encounter",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.patient.register\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "8b42066bd0237e9ce1c585059c84605bd34b8603ba6b6843162d3abd9a667a89"
+    },
+    "registerAmbulanceVehicle": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/vehicles",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.fleet.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "a59c7e6a2d30b3c05380529e372b4fd7b707ed016b7db7a86c511fab7c77bdd4"
+    },
+    "registerEmergencyDispatchCase": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.case.create\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "98e8f3737ed5b277239803de6e09a32f9a4bfef00c328a339ba709245bb94cdc"
+    },
+    "registerPatient": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/patients",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"patient.record.create\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "507d0457efa1aa414a9c84ddf787c9c5aeba0658a132b7c51518303041d98a4b"
+    },
+    "registerPatientEncounter": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/patients/{patientId}/encounters",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.create\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "6150160fa76c0bdbf37d0538c3b9870c1e5ea2cdc1def979190cd8638593d444"
+    },
+    "rejectAppointmentBooking": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/appointments/bookings/{appointmentId}/reject",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.booking.confirm\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "5ece07afea40ed7742643029d761e3c7708f4eab4f3edc53560e24b291511b1b"
+    },
+    "rejectWorkflowAssignment": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/workflow/assignments/{assignmentId}/reject",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.reject\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "5177fe8dd5f9804fb7c9cca8d6fc10512504a1967ec01571884e0438d90dfbf9"
+    },
+    "rejectWorkflowTaskVerification": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/workflow/tasks/{taskId}/verification/reject",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.verify\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "5d53a24ce3a24b4be51b0f0ad2ec9e9e1856a714a756549cc27d4c6c796f7340"
+    },
+    "releaseEmergencyReceivingResources": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/resource-releases",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.team.assign\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "bd7015b566e3d987144acac92070205a706f219135069d17d13eb7576acee08b"
+    },
+    "releaseEncounterLocation": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/encounters/{encounterId}/location/release",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.location.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "beb93300dc1ef85f7bfd54ca8fd7ff241fd709d0942a470d5ee33edd33e9c0fe"
+    },
+    "releaseInternalTransportEquipment": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/equipment-releases",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.equipment.reserve\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "06aef9bff5d62b2df43df54a274c3a11d971f8360fba0eb4625bc9df3d230ce8"
+    },
+    "requestAmbulanceMissionSupport": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/support",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.support.request\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "ff5e08498f106dd08949be861afc36acf604306139409869c7430b64b421f354"
+    },
+    "requestEmergencyReceivingSpecialist": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/specialist-requests",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.specialist.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "684e82eb8adbbe680394e5f75eb938121d5e78fc4875a93e321269823faec347"
+    },
+    "requestNursingDoctorReview": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/nursing/tasks/{taskId}/doctor-review",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\",\"nursing.review.escalate\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "13d690a813360a88844a68619ca856d0fc4ec6dd99179cd7a5a8ade119b9b53e"
+    },
+    "requestOwnDoctorReviewClarification": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/doctors/reviews/{reviewId}/clarifications",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\",\"doctor.review.execute\",\"doctor.clarification.request\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "b5da384df8d06fadf4ec7e357edd6452358abec8a56d8452c2166a796c311e18"
+    },
+    "rescheduleAppointmentBooking": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/appointments/bookings/{appointmentId}/reschedule",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.booking.reschedule.self\",\"appointment.booking.reschedule.manage\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "a39ee2771ab73acd7e8edb7c0623b671642a590e3fd6845ce1682d45e64e69b1"
+    },
+    "rescheduleInternalTransport": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/reschedule",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.request.reschedule\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "b204910e3d51a37a81c65dc180f1fd795dfd5dc4eac2706a70583a8da15b400a"
+    },
+    "reserveEmergencyReceivingRoom": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/room-reservations",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.room.reserve\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "4c4946cd433f9a0c2c0b594278f3ea6c59c399bba358ffe100dac36e530963ac"
+    },
+    "reserveInternalTransportDestination": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/destination/reservation",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.request.reschedule\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "4531064e6e17e4143a2b3bf8e6aeae48319f3a3c48d69fe9bbd242df7fe4af31"
+    },
+    "reserveInternalTransportEquipment": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/equipment-reservations",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.equipment.reserve\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "2f1b9bbbb5eaa87e91faf005de00db0bedf076435a00e30bf9603f33d9ddff35"
+    },
+    "resolveInternalTransportEscalation": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/escalations/{escalationId}/resolution",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.escalation.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "6c18bf4b715ee3333a0c7a92f8c6318837d0906b5b98672d5d43b420942192ab"
+    },
+    "resolveNursingDoctorReview": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/nursing/reviews/{reviewId}/resolve",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\",\"nursing.response.acknowledge\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "f295b13ae231cc3339fd78c5b4f7b85d6721790fcee2600184ad56553b0c03d0"
+    },
+    "resolveWorkflowTaskEscalation": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/workflow/escalations/{escalationId}/resolve",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.escalation.resolve\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "20ca8b2288b854f952aaf3b451086e6bfed284297e00cbd314d604823a5e8e29"
+    },
+    "respondToCleaningAssignment": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/cleaning/assignments/{assignmentId}/respond",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.task.accept\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "5985d27b2672cabe42fea3961dd0c67a914563721c3e4306e7c949290701c5cf"
+    },
+    "respondToEmergencyReceivingOffer": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/offer-response",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.incoming.acknowledge\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "8c0df2ee2b97e80a1c0e004b29be1d076d533ab6a2a011921c08dd8a2c214cea"
+    },
+    "respondToEmergencyReceivingSpecialist": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/specialist-requests/{requestId}/response",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.specialist.respond\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "697c3492be9bd5dd2a705db211b945fcfb11296a0e07f29f124adbd4e8368acd"
+    },
+    "respondToInternalTransportAssignment": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/assignments/{assignmentId}/response",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.task.accept\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "ab0f7e9f9a64e4107430d90f14870ed7e3c2665942ad9c93bf10d4de5b9e4a43"
+    },
+    "retireAmbulanceCrew": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/crews/{crewId}/retire",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.crew.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "ecec70bfc1ee35bdb47a76c02eebc4acf2ddb3861cc1348037c2845a4e6481e6"
+    },
+    "retireAmbulanceVehicle": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/vehicles/{vehicleId}/retire",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.fleet.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "ae22f7681a10914f2f421cb5f04c10f95b8bd8c67fb3e015c2f290461a08def3"
+    },
+    "retireAppointmentException": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/appointments/calendars/{providerId}/departments/{departmentId}/exceptions/{exceptionId}/retire",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.schedule.manage.self\",\"appointment.schedule.manage\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "7b7a6f844533eee3d67517b916a6f4e434336a83036d72cbb08d75889c1a3d8f"
+    },
+    "retireAppointmentSchedule": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/appointments/calendars/{providerId}/departments/{departmentId}/schedules/{scheduleId}/retire",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.schedule.manage.self\",\"appointment.schedule.manage\"],\"mode\":\"ANY\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "e49ae0916768c4b39923acbeb5ae05bd46590e908d0f7f8a83e413bfde0fdfd6"
+    },
+    "reviewEmergencyReceivingHandover": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/handover/reviews",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.handover.review\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "c8a36c5a8fe47e5d2ea3148d2e01c7e8199f152ba4295bd9fccb1afdeaef4da2"
+    },
+    "reviseCleaningSchedule": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/cleaning/schedules/{scheduleId}",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.schedule.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "8900c4c3314d0a1bc28d11cdb1e5dc6ff794cf03389015a08ad09c9aa8463b7c"
+    },
+    "revokeEmergencyDispatchSharing": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/missions/{missionId}/sharing/{grantId}/revoke",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.sharing.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "8665b09db9e20d4075e016144b6d2ae8337743cec548c706549f4a22bea3cd4f"
+    },
+    "searchAppointmentAvailability": {
+      "method": "GET",
+      "path": "/api/v1/hospitals/appointments/availability",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.availability.read\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "9e83fd71fecb5250784e2f1f6292d999b34e36269f64ee972569840055b8b831"
+    },
+    "selectAmbulanceTransportDestination": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/destination",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.destination.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "80efd6e634003f3befa4861b4acb5126acf3a01c8d353b4cd57b0bc09f42e4a4"
+    },
+    "sendEmergencyDispatchMessage": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-dispatch/cases/{caseId}/missions/{missionId}/messages",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.communication\",\"ambulance.mission.read.assigned\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "5890ec6c8a72bff4f40ff038d251ff499788815236d0b3b09bc548028a775592"
+    },
+    "sendEmergencyReceivingMessage": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/emergency-team/cases/{incomingId}/messages",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"emergency.communication\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "411598e39fea7dbf23d717125718e9048e9fd2bb118cf5ae4736832ea8e11206"
+    },
+    "setAmbulanceMaintenanceState": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/vehicles/{vehicleId}/maintenance",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.fleet.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "22d84a3b6d1e3b6572aecd315154b025deba8e1d10ae19e0537a68653b0fb9f9"
+    },
+    "setAmbulanceOperationalRestriction": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/vehicles/{vehicleId}/operational-restriction",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.availability.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "c728cd8ab1652f870aa399b6d84bccae5da304ac075e2e8e5abfffb24d02fe1e"
+    },
+    "setAmbulanceTransportEstimate": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/eta",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.eta.update\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "fd7088742da6384aae3ca7c1c51699a62ca73d532d0e4f9e8036a16983a566a2"
+    },
+    "startAmbulanceTransport": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/transport/start",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.mission.execute\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "840fd6217f807959bb6cf05e00d8e3b86d49f7d4b9cc1b75090876ad071e96e4"
+    },
+    "startAppointmentVisit": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/appointments/bookings/{appointmentId}/start",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"appointment.execute\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "21587567a2f70d5bf4e3068c9cdc0b41867e0a378985d6d50b94e06d70b6a8fd"
+    },
+    "startCleaningTask": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/cleaning/tasks/{taskId}/start",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.task.execute\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "9860a7d46ecde018340402f27f07d918a8581a751156a73c52a5f4a2b510e7bf"
+    },
+    "startInternalTransportMovement": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/start",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.task.execute\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "0ec11439f8c3de9690fd001d79d3d7b08a35551ddf180b389d4317f366852dbe"
+    },
+    "startOwnDoctorReview": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/doctors/reviews/{reviewId}/start",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\",\"doctor.review.execute\",\"workflow.task.execute\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "ebc804c610fe883b64df9ec6406b62bb61e66153538b8ececc23fc2970005867"
+    },
+    "startWorkflowTask": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/workflow/requests/{requestId}/tasks/{taskId}/start",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.read.assigned\",\"workflow.task.execute\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "dca579e5bcb66753b2089bdbe44abd352d3ad8c77643f211a1468c2d4ee6a49f"
+    },
+    "submitAmbulanceTransportHandover": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/handover/submit",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.handover.submit\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "c0f5025fb74eb3a632b98cb77cd08dffc5a1e890ed2148fd8c77f114626fe024"
+    },
+    "submitAmbulanceTransportPrearrival": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/missions/{missionId}/prearrival",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.prearrival.submit\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "e113c03f1e2cf45c6e56db252d5af8cbfd3013173d138b837debae9e22e5deef"
+    },
+    "submitCleaningForInspection": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/cleaning/tasks/{taskId}/submit",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"cleaning.task.completion.submit\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "7f7cf0c802c5571ea5c5c95b0f6cb0c1a15e4612616877cc733d7232c8dd3b4e"
+    },
+    "submitInternalTransportHandover": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/internal-transport/requests/{requestId}/handover/submission",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"transport.handover.submit\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "dfb0d94ba5b8c2f056dc467f788196b20e7b6ff3575969bc7519203f64d19faf"
+    },
+    "submitOwnDoctorReviewResponse": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/doctors/reviews/{reviewId}/responses",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.read.assigned\",\"doctor.review.execute\",\"doctor.response.create\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "f274b252c721cf25a0656fa8688ca7b4b703f3c9d9afe736cdeae4a1f9c46846"
+    },
+    "submitWorkflowTask": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/workflow/tasks/{taskId}/submit",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"workflow.task.read.assigned\",\"workflow.task.execute\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "d4daf11ad4057d5f610b93bc475fe18613df457a267f2348853c54faa1323721"
+    },
+    "transferEncounterLocation": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/encounters/{encounterId}/transfer",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"encounter.location.manage\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "e68522c305e564363683477f7222ebd7578a6113043ad6dcf9d5b0e8d425fe0d"
+    },
+    "updateOwnPatientContact": {
+      "method": "PATCH",
+      "path": "/api/v1/hospitals/patients/me/contact",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"identity.membership.read.self\",\"patient.contact.manage.self\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": false,
+      "hospitalContext": true,
+      "closureSha256": "2681fd974e4d0af8686bf151614d7bf6ffd8aa8057d74fb92c06386989968595"
+    },
+    "withdrawAmbulanceMissionSupport": {
+      "method": "POST",
+      "path": "/api/v1/hospitals/ambulances/support-requests/{supportRequestId}/withdraw",
+      "authorization": "{\"activeProfileRequired\":true,\"boundary\":\"permission-protected\",\"hospitalContextRequired\":true,\"requirements\":[{\"codes\":[\"ambulance.support.request\"],\"mode\":\"ALL\"}]}",
+      "idempotencyKey": true,
+      "hospitalContext": true,
+      "closureSha256": "33d37ef3ba793dcffa4e0c1c498b7480fafe653edffa9857a89e1d77c7f3ab58"
+    }
+  }
+}

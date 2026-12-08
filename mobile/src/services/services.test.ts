@@ -19,13 +19,18 @@ import {
 } from './operations/operation-status';
 
 describe('API contract snapshot', () => {
-  it('contains the 46 published error codes', () => {
-    expect(apiErrorCodes).toHaveLength(46);
+  // P16.08-0: P15 (9e1367c) adds REALTIME_CAPACITY_REACHED and REALTIME_UNAVAILABLE
+  // to the 46 codes of INT-01; no code was removed (CONTRACT_COMPATIBILITY.md).
+  it('contains the 48 published error codes', () => {
+    expect(apiErrorCodes).toHaveLength(48);
   });
 
-  it('matches docs/architecture/openapi.json when present', () => {
-    const source = join(__dirname, '../../../docs/architecture/openapi.json');
-    if (!existsSync(source)) return;
+  // P16.08-0: previously read the repository-root docs/architecture/openapi.json,
+  // a P07 backend checkpoint copy outside mobile/ that is no longer the generator
+  // input. The pinned, provenance-verified contract is the source of truth.
+  it('matches the pinned contracts/source/docs/architecture/openapi.json', () => {
+    const source = join(__dirname, '../../contracts/source/docs/architecture/openapi.json');
+    expect(existsSync(source)).toBe(true);
     const doc = JSON.parse(readFileSync(source, 'utf8'));
     expect(doc.openapi).toBe('3.1.2');
     expect([...apiErrorCodes]).toEqual([...doc.components.schemas.LegacyError.properties.code.enum].sort());

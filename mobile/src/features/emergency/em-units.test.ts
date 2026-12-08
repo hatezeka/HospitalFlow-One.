@@ -40,7 +40,7 @@ import {
 } from '../ambulance/ambulance-contracts';
 import { sameAmbulanceAction } from '../ambulance/ambulance-api';
 import { AMBULANCE_B_OPERATIONS } from '../ambulance/mission-contracts';
-import { inspectionEvidence, recoveryCommands, shiftCommands, vehicleCommands, EMPTY_DRAFT } from '../ambulance/ambulance-presentation';
+import { inspectionEvidence, recoveryCommands, shiftCommands, shiftLeadContext, shiftLeadNotice, vehicleCommands, EMPTY_DRAFT } from '../ambulance/ambulance-presentation';
 import { canonicalJson, emRef } from './em-shared';
 
 const H = '5e700000-0000-4000-8000-0000000000a1';
@@ -222,19 +222,46 @@ describe('vehicle, shift and recovery command rules', () => {
 
   it('readiness is offered while the server says INSPECTION_REQUIRED; a closed shift offers nothing', () => {
     const lead = perms(...LEAD);
-    expect(shiftCommands(lead, shift(), vehicle({ availability: 'INSPECTION_REQUIRED' }))).toEqual(['recordInspection', 'confirmReadiness']);
-    expect(shiftCommands(lead, shift(), vehicle({ availability: 'AVAILABLE' }))).toEqual([]);
-    expect(shiftCommands(perms(...MEMBER), shift(), null)).toEqual(['recordInspection']);
-    expect(shiftCommands(perms(...SHIFTS), shift(), vehicle({ availability: 'AVAILABLE' }))).toEqual(['complete']);
-    expect(shiftCommands(perms(...SHIFTS, ...LEAD), shift({ closedAt: AT }), null)).toEqual([]);
+    expect(shiftCommands(lead, shift(), vehicle({ availability: 'INSPECTION_REQUIRED' }), 'lead')).toEqual(['recordInspection', 'confirmReadiness']);
+    expect(shiftCommands(lead, shift(), vehicle({ availability: 'AVAILABLE' }), 'lead')).toEqual([]);
+    expect(shiftCommands(perms(...MEMBER), shift(), null, 'notLead')).toEqual(['recordInspection']);
+    expect(shiftCommands(perms(...SHIFTS), shift(), vehicle({ availability: 'AVAILABLE' }), 'unknown')).toEqual(['complete']);
+    expect(shiftCommands(perms(...SHIFTS, ...LEAD), shift({ closedAt: AT }), null, 'lead')).toEqual([]);
   });
 
   it('recovery commands follow recoveryRequired / readyForConfirmation exactly', () => {
     const lead = perms(...LEAD);
-    expect(recoveryCommands(lead, recovery())).toEqual([]);
-    expect(recoveryCommands(lead, recovery({ recoveryRequired: true }))).toEqual(['recordRecoveryInspection']);
-    expect(recoveryCommands(lead, recovery({ recoveryRequired: true, readyForConfirmation: true }))).toEqual(['recordRecoveryInspection', 'confirmRecovery']);
-    expect(recoveryCommands(perms(...MEMBER), recovery({ recoveryRequired: true, readyForConfirmation: true }))).toEqual(['recordRecoveryInspection']);
+    expect(recoveryCommands(lead, recovery(), 'lead')).toEqual([]);
+    expect(recoveryCommands(lead, recovery({ recoveryRequired: true }), 'lead')).toEqual(['recordRecoveryInspection']);
+    expect(recoveryCommands(lead, recovery({ recoveryRequired: true, readyForConfirmation: true }), 'lead')).toEqual(['recordRecoveryInspection', 'confirmRecovery']);
+    expect(recoveryCommands(perms(...MEMBER), recovery({ recoveryRequired: true, readyForConfirmation: true }), 'lead')).toEqual(['recordRecoveryInspection']);
+  });
+
+  // P16.08 (FCM:44, FCM:57, ATH:44, ATH:100): readiness and recovery confirmation are the shift lead's acts.
+  it('P16.08: readiness / recovery confirmation only for the shift lead; unknown context is offered with a notice, loading is not', () => {
+    const lead = perms(...LEAD);
+    const waiting = vehicle({ availability: 'INSPECTION_REQUIRED' });
+    const ready = recovery({ recoveryRequired: true, readyForConfirmation: true });
+    expect(shiftCommands(lead, shift(), waiting, 'notLead')).toEqual(['recordInspection']);
+    expect(shiftCommands(lead, shift(), waiting, 'loading')).toEqual(['recordInspection']);
+    expect(shiftCommands(lead, shift(), waiting, 'unknown')).toEqual(['recordInspection', 'confirmReadiness']);
+    expect(recoveryCommands(lead, ready, 'notLead')).toEqual(['recordRecoveryInspection']);
+    expect(recoveryCommands(lead, ready, 'loading')).toEqual(['recordRecoveryInspection']);
+    expect(recoveryCommands(lead, ready, 'unknown')).toEqual(['recordRecoveryInspection', 'confirmRecovery']);
+    expect((['lead', 'notLead', 'unknown', 'loading'] as const).map(shiftLeadNotice)).toEqual([false, true, true, false]);
+    expect(shiftLeadContext({ role: { duty: 'CLINICIAN', lead: true }, status: 'ready' })).toBe('lead');
+    expect(shiftLeadContext({ role: { duty: 'CLINICIAN', lead: false }, status: 'ready' })).toBe('notLead');
+    expect(shiftLeadContext({ role: { duty: 'DRIVER' }, status: 'ready' })).toBe('notLead');
+    expect(shiftLeadContext({ role: null, status: 'ready' })).toBe('notLead');
+    expect(shiftLeadContext({ role: null, status: 'unavailable' })).toBe('unknown');
+    expect(shiftLeadContext({ role: null, status: 'loading' })).toBe('loading');
+  });
+
+  // P16.08 (FCM:36 "pa rikuperim"): no operational restriction during post-mission recovery.
+  it('P16.08: no operational restriction is offered while the vehicle is RECOVERY_REQUIRED', () => {
+    const all = perms(...FLEET, 'ambulance.availability.manage');
+    expect(vehicleCommands(all, vehicle({ availability: 'RECOVERY_REQUIRED' }))).toEqual([]);
+    expect(vehicleCommands(perms(...AVAILABILITY), vehicle({ availability: 'RECOVERY_REQUIRED' }))).toEqual([]);
   });
 
   it('an inspection draft is complete only with one published result per listed requirement', () => {

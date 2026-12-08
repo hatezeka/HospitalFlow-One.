@@ -18,7 +18,7 @@ import { OPERATIONS, type OperationId } from '@/services/api/generated/openapi.g
 
 import { canPresentOperation, satisfiesRequirements } from './operation-access';
 
-export type WorkspaceId = 'patient' | 'nursing' | 'doctor' | 'appointments' | 'cleaning' | 'ambulances' | 'dispatch' | 'emergencyTeam' | 'careRecords' | 'workflow';
+export type WorkspaceId = 'patient' | 'nursing' | 'doctor' | 'appointments' | 'cleaning' | 'ambulances' | 'dispatch' | 'emergencyTeam' | 'transport' | 'equipment' | 'laboratory' | 'radiology' | 'pharmacy' | 'careRecords' | 'workflow';
 
 export type WorkspaceDescriptor = {
   readonly id: WorkspaceId;
@@ -143,6 +143,88 @@ export const WORKSPACES: readonly WorkspaceDescriptor[] = [
     operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/emergency-team`)),
   },
   {
+    // P16.08-A: Internal Transport. The whole `/internal-transport` area
+    // (exactly the 29 published operations): mode catalog, canonical transport
+    // equipment, requests, plans and rescheduling, worker assignment, equipment
+    // reservation, destination evaluation and exclusive bed reservation,
+    // pickup, movement, arrival, handover, the Care-authorized placement
+    // transfer, completion, cancellation, escalations, returns and history.
+    id: 'transport',
+    titleKey: 'workspace.transport.title',
+    descriptionKey: 'workspace.transport.description',
+    icon: 'team',
+    audience: 'professional',
+    plannedPackage: 'P16.08',
+    operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/internal-transport`)),
+  },
+  {
+    // P16.08-B: Equipment and Maintenance. The whole `/equipment` area
+    // (exactly the 39 published operations): category catalog and versioned
+    // checklists, the canonical asset registry (registration, stewardship,
+    // location, activation, retirement), Operations / Inspection reservations,
+    // defects and restrictions, inspections, the authorized return to service,
+    // maintenance requests (assignment, start, work, submission, independent
+    // verification, completion, plans) and preventive schedules.
+    id: 'equipment',
+    titleKey: 'workspace.equipment.title',
+    descriptionKey: 'workspace.equipment.description',
+    icon: 'check',
+    audience: 'professional',
+    plannedPackage: 'P16.08',
+    operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/equipment/`)),
+  },
+  {
+    // P16.08-C: Laboratory. The whole `/laboratory` area (exactly the 37
+    // published operations): department catalog and result components,
+    // orders and items, review, dependencies, cancellation and completion,
+    // specimen registration and the chain of custody, processing assignment
+    // and runs on canonical analyzers, result versions (record, submit,
+    // verify, release, correct) and the acknowledgement of the effective release.
+    id: 'laboratory',
+    titleKey: 'workspace.laboratory.title',
+    descriptionKey: 'workspace.laboratory.description',
+    icon: 'filter',
+    audience: 'professional',
+    plannedPackage: 'P16.08',
+    operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/laboratory/`)),
+  },
+  {
+    // P16.08-D: Radiology. The whole `/radiology` area (exactly the 38
+    // published operations): the examination catalog (identity, published
+    // revisions), orders and items, review, cancellation and closure, the
+    // operator and report-author assignments, temporal schedules on the
+    // canonical equipment reservation (candidates, scheduling, rescheduling,
+    // cancellation or missed disposition), preparation evidence, the human
+    // clearance, arrival and the Internal Transport links, the examination
+    // execution, study metadata, report versions (record, submit, verify,
+    // release, correct) and the acknowledgement of the effective release.
+    id: 'radiology',
+    titleKey: 'workspace.radiology.title',
+    descriptionKey: 'workspace.radiology.description',
+    icon: 'search',
+    audience: 'professional',
+    plannedPackage: 'P16.08',
+    operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/radiology/`)),
+  },
+  {
+    // P16.08-E: Pharmacy. The whole `/pharmacy` area (exactly the 45
+    // published operations): the catalog (units, products, immutable
+    // revisions, exact conversions), stock locations and lots, receipts,
+    // transfers, disposals, the immutable ledger, reconciliation, counts and
+    // their independent approval, restrictions (quarantine, recall, …) and
+    // their independent clearance, requests and items (review, correction,
+    // cancellation, dependency, assignment), server-FEFO reservation and
+    // release, preparation, independent verification, issue to a named
+    // receiver, the receipt, returns to quarantine and closure.
+    id: 'pharmacy',
+    titleKey: 'workspace.pharmacy.title',
+    descriptionKey: 'workspace.pharmacy.description',
+    icon: 'verified',
+    audience: 'professional',
+    plannedPackage: 'P16.08',
+    operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/pharmacy/`)),
+  },
+  {
     id: 'careRecords',
     titleKey: 'workspace.careRecords.title',
     descriptionKey: 'workspace.careRecords.description',
@@ -172,13 +254,21 @@ export const WORKSPACE_IDS = WORKSPACES.map((w) => w.id);
  * generated client but no workspace offers them yet. Appointments and
  * Cleaning left this list in P16.06; Ambulance left it in P16.07-B
  * (P16.07-A had narrowed it to the mission operations); Emergency Dispatch, Emergency Team and
- * Internal Transport joined it with the INT-01 snapshot; Emergency Dispatch left it in P16.07-C and Emergency Team in P16.07-D. It stays "planned, not available" through the
+ * Internal Transport joined it with the INT-01 snapshot; Emergency Dispatch left it in P16.07-C and Emergency Team in P16.07-D.
+ * Internal Transport left it in P16.08-A (all 29 operations reachable from the `transport` workspace);
+ * Equipment and Maintenance left it in P16.08-B (all 39 operations reachable from the `equipment` workspace);
+ * Laboratory left it in P16.08-C (all 37 operations reachable from the `laboratory` workspace);
+ * Radiology left it in P16.08-D (all 38 operations reachable from the `radiology` workspace);
+ * Pharmacy left it in P16.08-E (all 45 operations reachable from the `pharmacy` workspace).
+ * The P15 contract (9e1367c, P16.08-0) adds Equipment and Maintenance, Laboratory, Radiology,
+ * Pharmacy, Nutrition (P16.08) and Communication (P16.09). Each area stays "planned, not available" through the
  * P16.01 registry entry and are never navigable. Every permission-protected
  * operation belongs to exactly one workspace or exactly one of these areas.
  */
 export type DeferredContractArea = { readonly feature: FeatureDescriptor['id']; readonly operations: readonly OperationId[] };
 export const DEFERRED_CONTRACT_AREAS: readonly DeferredContractArea[] = [
-  { feature: 'internalTransport', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/internal-transport`)) },
+  { feature: 'nutrition', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/nutrition/`)) },
+  { feature: 'notifications', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/communication/`)) },
 ];
 
 export function isWorkspaceId(value: unknown): value is WorkspaceId {
@@ -251,7 +341,7 @@ export function visibleWorkspaces(permissions: EffectivePermissions | null): Wor
 }
 
 /** Registry entries now covered by a contract-backed workspace. */
-const COVERED_FEATURES = new Set<FeatureDescriptor['id']>(['patient', 'nurse', 'doctor', 'appointments', 'cleaning', 'ambulance', 'emergencyDispatch', 'emergencyTeam']);
+const COVERED_FEATURES = new Set<FeatureDescriptor['id']>(['patient', 'nurse', 'doctor', 'appointments', 'cleaning', 'ambulance', 'emergencyDispatch', 'emergencyTeam', 'internalTransport', 'equipmentMaintenance', 'laboratory', 'radiology', 'pharmacy']);
 
 /**
  * Registry entries PARTIALLY covered by a workspace: listed as "planned" only

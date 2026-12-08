@@ -1,0 +1,210 @@
+{
+  "sourcePath": "backend/src/http/application-errors.ts",
+  "sourceCommit": "9e1367c354eef3c311c0309e201d75d068f2e3c6",
+  "sourceSha256": "b68a754a4d4145cdc7cc967fccad0e8ee38785fbc2a9750edfed81c92d82f2b9",
+  "codes": {
+    "AUTH_CREDENTIALS_MISSING": {
+      "status": 401,
+      "message": "Bearer token mungon.",
+      "legacyLabel": "Unauthorized"
+    },
+    "AUTH_CREDENTIALS_MALFORMED": {
+      "status": 401,
+      "message": "Bearer token i keqformuar.",
+      "legacyLabel": "Unauthorized"
+    },
+    "AUTH_TOKEN_INVALID": {
+      "status": 401,
+      "message": "Token i pavlefshem.",
+      "legacyLabel": "Unauthorized"
+    },
+    "AUTH_TOKEN_EXPIRED": {
+      "status": 401,
+      "message": "Token i skaduar.",
+      "legacyLabel": "Unauthorized"
+    },
+    "AUTH_TOKEN_NOT_YET_VALID": {
+      "status": 401,
+      "message": "Token ende i pavlefshem.",
+      "legacyLabel": "Unauthorized"
+    },
+    "AUTH_TOKEN_UNTRUSTED": {
+      "status": 401,
+      "message": "Token nga nje burim i pabesuar.",
+      "legacyLabel": "Unauthorized"
+    },
+    "AUTH_CONTEXT_MISSING": {
+      "status": 401,
+      "message": "Identiteti i verifikuar mungon.",
+      "legacyLabel": "Unauthorized"
+    },
+    "AUTH_PROVIDER_UNAVAILABLE": {
+      "status": 503,
+      "message": "Verifikimi i autentikimit nuk eshte i disponueshem.",
+      "legacyLabel": "Service Unavailable"
+    },
+    "AUTH_PROVIDER_TIMEOUT": {
+      "status": 503,
+      "message": "Verifikimi i autentikimit nuk eshte i disponueshem.",
+      "legacyLabel": "Service Unavailable"
+    },
+    "AUTH_PROVIDER_INVALID_RESPONSE": {
+      "status": 503,
+      "message": "Verifikimi i autentikimit nuk eshte i disponueshem.",
+      "legacyLabel": "Service Unavailable"
+    },
+    "AUTH_VERIFICATION_FAILED": {
+      "status": 503,
+      "message": "Verifikimi i autentikimit nuk eshte i disponueshem.",
+      "legacyLabel": "Service Unavailable"
+    },
+    "APPLICATION_PROFILE_MISSING": {
+      "status": 403,
+      "message": "Profili i aplikacionit mungon."
+    },
+    "APPLICATION_PROFILE_DISABLED": {
+      "status": 403,
+      "message": "Profili i aplikacionit është i çaktivizuar."
+    },
+    "PROFILE_MAPPING_CONFLICT": {
+      "status": 409,
+      "message": "Lidhja e profilit nuk mund të konfirmohet."
+    },
+    "PROFILE_INFRASTRUCTURE_UNAVAILABLE": {
+      "status": 503,
+      "message": "Profili nuk mund të verifikohet për momentin."
+    },
+    "HOSPITAL_CONTEXT_REQUIRED": {
+      "status": 400,
+      "message": "Zgjidhni një spital për këtë kërkesë."
+    },
+    "HOSPITAL_CONTEXT_AMBIGUOUS": {
+      "status": 400,
+      "message": "Dërgoni një identifikues spitali në X-Hospital-Id."
+    },
+    "HOSPITAL_CONTEXT_INVALID": {
+      "status": 400,
+      "message": "Dërgoni një identifikues spitali në X-Hospital-Id."
+    },
+    "HOSPITAL_ACCESS_DENIED": {
+      "status": 403,
+      "message": "Qasja në kontekstin e kërkuar nuk u autorizua."
+    },
+    "HOSPITAL_CONTEXT_MISMATCH": {
+      "status": 409,
+      "message": "Konteksti i transaksionit nuk përputhet."
+    },
+    "HOSPITAL_CONTEXT_UNAVAILABLE": {
+      "status": 503,
+      "message": "Konteksti spitalor nuk mund të verifikohet për momentin."
+    },
+    "HOSPITAL_TRANSACTION_CONFLICT": {
+      "status": 409,
+      "message": "Transaksioni i kontekstit nuk mund të përfundohej."
+    },
+    "HOSPITAL_TRANSACTION_FAILED": {
+      "status": 500,
+      "message": "Operacioni nuk mund të përfundohej."
+    },
+    "PERMISSION_DENIED": {
+      "status": 403,
+      "message": "Qasja për këtë operacion nuk u autorizua."
+    },
+    "AUTHORIZATION_CONFIGURATION_INVALID": {
+      "status": 500,
+      "message": "Operacioni nuk mund të autorizohet."
+    },
+    "AUTHORIZATION_UNAVAILABLE": {
+      "status": 503,
+      "message": "Autorizimi nuk mund të verifikohet për momentin."
+    },
+    "RESOURCE_ID_INVALID": {
+      "status": 400,
+      "message": "Dërgoni një identifikues të vlefshëm të burimit."
+    },
+    "RESOURCE_VERSION_INVALID": {
+      "status": 400,
+      "message": "Dërgoni një version të vlefshëm të burimit."
+    },
+    "RESOURCE_NOT_FOUND": {
+      "status": 404,
+      "message": "Burimi i kërkuar nuk është i disponueshëm."
+    },
+    "REQUEST_VALIDATION_FAILED": {
+      "status": 400,
+      "message": "Fushat e kërkesës janë të pavlefshme."
+    },
+    "REQUEST_BODY_INVALID": {
+      "status": 400,
+      "message": "Trupi i kërkesës është i pavlefshëm."
+    },
+    "REQUEST_PATH_INVALID": {
+      "status": 400,
+      "message": "Adresa e kërkesës është e pavlefshme."
+    },
+    "REQUEST_BODY_TOO_LARGE": {
+      "status": 413,
+      "message": "Trupi i kërkesës tejkalon kufirin e lejuar."
+    },
+    "REQUEST_CONTENT_UNSUPPORTED": {
+      "status": 415,
+      "message": "Tipi ose kodimi i përmbajtjes nuk mbështetet."
+    },
+    "IDEMPOTENCY_KEY_REQUIRED": {
+      "status": 400,
+      "message": "Dërgoni një Idempotency-Key për këtë operacion."
+    },
+    "IDEMPOTENCY_KEY_INVALID": {
+      "status": 400,
+      "message": "Idempotency-Key duhet të jetë një UUID i vetëm i vlefshëm."
+    },
+    "TRANSACTION_OUTCOME_UNKNOWN": {
+      "status": 503,
+      "message": "Rezultati i transaksionit nuk u konfirmua."
+    },
+    "CURSOR_INVALID": {
+      "status": 400,
+      "message": "Cursor-i nuk është i vlefshëm për këtë listë."
+    },
+    "EXPECTED_VERSION_CONFLICT": {
+      "status": 409,
+      "message": "Versioni i burimit ka ndryshuar."
+    },
+    "IDEMPOTENCY_CONFLICT": {
+      "status": 409,
+      "message": "Çelësi i riprovimit është lidhur me një kërkesë tjetër."
+    },
+    "BUSINESS_STATE_CONFLICT": {
+      "status": 409,
+      "message": "Gjendja aktuale nuk e lejon operacionin."
+    },
+    "REALTIME_CAPACITY_REACHED": {
+      "status": 429,
+      "message": "Kufiri i lidhjeve Realtime u arrit."
+    },
+    "REALTIME_UNAVAILABLE": {
+      "status": 503,
+      "message": "Sherbimi Realtime nuk eshte i disponueshem."
+    },
+    "DATABASE_UNAVAILABLE": {
+      "status": 503,
+      "message": "Databaza nuk është e disponueshme për momentin."
+    },
+    "DATABASE_TRANSACTION_CONFLICT": {
+      "status": 409,
+      "message": "Transaksioni nuk mund të përfundohej."
+    },
+    "HTTP_REQUEST_REJECTED": {
+      "status": 400,
+      "message": "Kërkesa u refuzua."
+    },
+    "HTTP_SERVICE_FAILURE": {
+      "status": 500,
+      "message": "Shërbimi nuk mund ta përfundonte kërkesën."
+    },
+    "INTERNAL_ERROR": {
+      "status": 500,
+      "message": "Operacioni nuk mund të përfundohej."
+    }
+  }
+}

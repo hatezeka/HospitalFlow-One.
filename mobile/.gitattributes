@@ -6,3 +6,10 @@
 # must stay byte-exact on every platform (no CRLF conversion on Windows).
 # Listed last so it also wins for the pinned *.generated.ts input.
 contracts/source/** -text
+
+# The P15 narrative documents are verified against the package SHA256SUMS.txt
+# by `npm run contracts:narrative` and must stay byte-exact as well.
+contracts/narrative/** -text
+
+# Shell scripts run under bash on Linux and Git Bash: always LF.
+*.sh text eol=lf

@@ -130,48 +130,79 @@ export type MissionCommand =
   | 'arriveDestination'
   | 'complete';
 
+/** The caller is the clinician LEAD of the assigned crew (server membership rows only). */
+export const isCrewLead = (role: CrewRole | null): boolean => role?.duty === 'CLINICIAN' && role.lead;
+
 /**
  * Mission-level commands for the server-returned state.
  *  - accept / decline: ASSIGNED, crew LEAD of the assigned crew (server membership rows);
- *  - reassign: ASSIGNED ("before acceptance"); cancel: ASSIGNED / ACCEPTED (before departure);
- *    dispatch owner (`ambulance.mission.assign`);
+ *  - reassign: ASSIGNED ("before acceptance"); cancel: ASSIGNED / ACCEPTED (before departure)
+ *    and, P16.08 (DSP:69 / FCM:50: the native lifecycle protects unresolved support), not while
+ *    the transport read shows an open support request; dispatch owner (`ambulance.mission.assign`);
  *  - depart: ACCEPTED; arrive at scene: EN_ROUTE_TO_SCENE; start transport: PICKED_UP
  *    ("after the recorded pickup"); arrive at destination: TRANSPORTING with a selected,
  *    not yet arrived destination; any current crew member with the execute code;
- *  - no transport: AT_SCENE without a patient in custody (the no-patient outcome);
- *  - complete: only `completionAllowed` (server-confirmed transfer, no open obligation).
+ *  - no transport: AT_SCENE without a patient in custody (the no-patient outcome); crew LEAD
+ *    only (P16.08, ATH:42 "Udhëheqësi në vendngjarje");
+ *  - complete: only `completionAllowed` (server-confirmed transfer, no open obligation); crew
+ *    LEAD only (P16.08, ATH:41 "Udhëheqësi, transferimi i kryer").
  */
 export function missionCommands(p: Perms, m: AmbulanceMission, tr: AmbulanceTransport | null, role: CrewRole | null): MissionCommand[] {
   const out: MissionCommand[] = [];
   const crew = role !== null;
-  const lead = role?.duty === 'CLINICIAN' && role.lead;
+  const lead = isCrewLead(role);
   if (m.status === 'ASSIGNED' && lead) {
     if (canOp(p, 'acceptAmbulanceMission')) out.push('accept');
     if (canOp(p, 'declineAmbulanceMission')) out.push('decline');
   }
   if (m.status === 'ASSIGNED' && canOp(p, 'reassignAmbulanceMission')) out.push('reassign');
-  if ((m.status === 'ASSIGNED' || m.status === 'ACCEPTED') && canOp(p, 'cancelAmbulanceMission')) out.push('cancel');
+  if ((m.status === 'ASSIGNED' || m.status === 'ACCEPTED') && !cancelBlockedBySupport(tr) && canOp(p, 'cancelAmbulanceMission')) out.push('cancel');
   if (crew && m.status === 'ACCEPTED' && canOp(p, 'departOnAmbulanceMission')) out.push('depart');
   if (crew && m.status === 'EN_ROUTE_TO_SCENE' && canOp(p, 'arriveAtAmbulanceMissionScene')) out.push('arriveScene');
-  if (crew && m.status === 'AT_SCENE' && tr && tr.custody === 'NONE' && canOp(p, 'endAmbulanceMissionWithoutTransport')) out.push('noTransport');
+  if (lead && m.status === 'AT_SCENE' && tr && tr.custody === 'NONE' && canOp(p, 'endAmbulanceMissionWithoutTransport')) out.push('noTransport');
   if (crew && m.status === 'PICKED_UP' && canOp(p, 'startAmbulanceTransport')) out.push('startTransport');
   if (crew && m.status === 'TRANSPORTING' && tr?.destination && !tr.destination.arrived && canOp(p, 'arriveAtAmbulanceTransportDestination')) out.push('arriveDestination');
-  if (crew && tr && completionAllowed(tr) && canOp(p, 'completeAmbulanceTransport')) out.push('complete');
+  if (lead && tr && completionAllowed(tr) && canOp(p, 'completeAmbulanceTransport')) out.push('complete');
   return out;
+}
+
+/**
+ * P16.08 (DSP:69, FCM:50): the native cancellation protects unresolved support,
+ * so an open support request the caller CAN see blocks the offer. Without a
+ * transport read the offer stays and the server decides.
+ */
+export const cancelBlockedBySupport = (tr: AmbulanceTransport | null): boolean => !!tr && tr.closedAt === null && tr.openSupportRequests > 0;
+
+/**
+ * P16.08: lead-only commands a current crew member who is NOT the lead would
+ * otherwise see in this state (shown as a localized notice, never offered).
+ */
+export function leadOnlyWithheld(p: Perms, m: AmbulanceMission, tr: AmbulanceTransport | null, role: CrewRole | null): MissionCommand[] {
+  if (!role || isCrewLead(role)) return [];
+  const lead: CrewRole = { duty: 'CLINICIAN', lead: true };
+  const asLead = missionCommands(p, m, tr, lead);
+  const own = missionCommands(p, m, tr, role);
+  return asLead.filter((c) => !own.includes(c) && c !== 'accept' && c !== 'decline');
 }
 
 export type TransportCommand = 'selectDestination' | 'setEstimate' | 'prearrival' | 'requestSupport' | 'publishPosition' | 'recordScene';
 
-/** Transport and location commands of a current crew member, per server state. */
+/**
+ * Transport and location commands of a current crew member, per server state.
+ * P16.08: destination selection (ATH:30) and the pre-arrival / nearby
+ * declaration (ATH:33) belong to the crew LEAD; the ETA, support, position and
+ * scene stay with any current crew member.
+ */
 export function transportCommands(p: Perms, tr: AmbulanceTransport, role: CrewRole | null): TransportCommand[] {
   if (!role || tr.closedAt !== null) return [];
   const out: TransportCommand[] = [];
   const s = tr.status;
+  const lead = isCrewLead(role);
   const beforeArrival = !tr.destination || !tr.destination.arrived;
-  if ((s === 'PATIENT_ENCOUNTER' || s === 'PICKED_UP' || s === 'TRANSPORTING') && beforeArrival && canOp(p, 'selectAmbulanceTransportDestination')) out.push('selectDestination');
+  if (lead && (s === 'PATIENT_ENCOUNTER' || s === 'PICKED_UP' || s === 'TRANSPORTING') && beforeArrival && canOp(p, 'selectAmbulanceTransportDestination')) out.push('selectDestination');
   if (s === 'TRANSPORTING' && tr.destination && !tr.destination.arrived) {
     if (canOp(p, 'setAmbulanceTransportEstimate')) out.push('setEstimate');
-    if (canOp(p, 'submitAmbulanceTransportPrearrival')) out.push('prearrival');
+    if (lead && canOp(p, 'submitAmbulanceTransportPrearrival')) out.push('prearrival');
   }
   if (s !== 'ASSIGNED' && tr.openSupportRequests < MAX_OPEN_SUPPORT_REQUESTS && canOp(p, 'requestAmbulanceMissionSupport')) out.push('requestSupport');
   if (isDeparted(s) && canOp(p, 'publishAmbulanceMissionPosition')) out.push('publishPosition');
@@ -179,17 +210,25 @@ export function transportCommands(p: Perms, tr: AmbulanceTransport, role: CrewRo
   return out;
 }
 
-export type ClinicalCommand = 'registerEncounter' | 'pickUp' | 'recordAssessment' | 'recordIntervention';
+/** P16.08: lead-only transport commands (destination, pre-arrival) a non-lead crew member would otherwise see. */
+export function transportLeadOnlyWithheld(p: Perms, tr: AmbulanceTransport, role: CrewRole | null): TransportCommand[] {
+  if (!role || isCrewLead(role)) return [];
+  const own = transportCommands(p, tr, role);
+  return transportCommands(p, tr, { duty: 'CLINICIAN', lead: true }).filter((c) => !own.includes(c));
+}
+
+export type ClinicalCommand ='registerEncounter' | 'pickUp' | 'recordAssessment' | 'recordIntervention';
 
 /**
  * Prehospital commands of a current CLINICIAN of the assigned crew (a driver
- * is never offered them; the server refuses them too).
+ * is never offered them; the server refuses them too). P16.08 (ATH:28
+ * "Udhëheqësi i ekuipazhit"): the pickup is the crew LEAD's act.
  */
 export function clinicalCommands(p: Perms, status: MissionStatus, hasEncounter: boolean, role: CrewRole | null): ClinicalCommand[] {
   if (role?.duty !== 'CLINICIAN') return [];
   const out: ClinicalCommand[] = [];
   if (status === 'AT_SCENE' && !hasEncounter && canOp(p, 'registerAmbulancePrehospitalEncounter')) out.push('registerEncounter');
-  if (status === 'PATIENT_ENCOUNTER' && hasEncounter && canOp(p, 'pickUpAmbulancePatient')) out.push('pickUp');
+  if (status === 'PATIENT_ENCOUNTER' && hasEncounter && role.lead && canOp(p, 'pickUpAmbulancePatient')) out.push('pickUp');
   if (hasEncounter && hasPatientStage(status)) {
     if (canOp(p, 'recordAmbulancePrehospitalAssessment')) out.push('recordAssessment');
     if (canOp(p, 'recordAmbulancePrehospitalIntervention')) out.push('recordIntervention');
@@ -212,13 +251,14 @@ export function handoverStage(h: SenderHandover | null): HandoverStage {
 export type HandoverCommand = 'prepare' | 'submit' | 'clarify';
 
 /**
- * Sender commands (clinical crew with `ambulance.handover.submit`):
+ * Sender commands (the clinician crew LEAD with `ambulance.handover.submit`;
+ * P16.08, ATH:38–40 "Udhëheqësi"):
  *  - prepare: after the human-confirmed arrival, while nothing is submitted;
  *  - submit: the prepared record for THE CURRENT destination (exact handoverId and version);
  *  - clarify: only while the server says a clarification is required.
  */
 export function handoverCommands(p: Perms, tr: AmbulanceTransport, h: SenderHandover | null, role: CrewRole | null): HandoverCommand[] {
-  if (role?.duty !== 'CLINICIAN' || tr.closedAt !== null) return [];
+  if (!isCrewLead(role) || tr.closedAt !== null) return [];
   const out: HandoverCommand[] = [];
   const arrived = !!tr.destination && tr.destination.arrived;
   const stage = handoverStage(h);

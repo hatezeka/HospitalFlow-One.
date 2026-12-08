@@ -64,6 +64,9 @@ const CATEGORY: Readonly<Record<ApiErrorCode, ApiErrorCategory>> = {
   HTTP_SERVICE_FAILURE: 'unavailable',
   INTERNAL_ERROR: 'unknown',
   PROFILE_INFRASTRUCTURE_UNAVAILABLE: 'unavailable',
+  // P15 realtime (SSE) codes: 429 capacity reached and 503 unavailable (ERROR_CODES.json).
+  REALTIME_CAPACITY_REACHED: 'unavailable',
+  REALTIME_UNAVAILABLE: 'unavailable',
   TRANSACTION_OUTCOME_UNKNOWN: 'outcomeUnknown',
 };
 

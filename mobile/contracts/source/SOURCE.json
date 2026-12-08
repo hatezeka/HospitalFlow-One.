@@ -2,36 +2,79 @@
   "pinVersion": 1,
   "note": "Verified backend contract inputs for mobile generation. Written by scripts/import-contract-package.mjs; verified by scripts/contract-source.mjs on every run. Do not edit.",
   "source": {
-    "repository": "hatezeka/HospitalFlow-One.",
-    "commit": "ea0aa30c6617146b0147b90ad844130cd399ea6e",
-    "parentCommit": "c55a95b3afc0c4579aa1a655d743c0b6d9aba867",
+    "repository": "hatezeka/HospitalFlow-One",
+    "commit": "9e1367c354eef3c311c0309e201d75d068f2e3c6",
+    "parentCommit": "2141964e2aa7fe7ad7720709a3245526aa1a35c5",
+    "tree": "23c005dd8119f2cd703a54462822cafd694f4e56",
     "branch": "feature/hospitalflow-one-architecture",
-    "publication": "PENDING_NETWORK"
+    "publication": "local-only"
   },
   "package": {
-    "archiveSha256": "84e52a91be31a0dabace246adbbcccd5eb9ff2dda908693d4dcbcd7fc5b3374a",
-    "manifestSha256": "cc5525058425f68b7877e79329e9930527362b5480964f312fc9a39d6052079b",
-    "checksums": 25
+    "manifestVersion": 2,
+    "archiveSha256": "27acad6d662b4544f01ace50252d06c6555a622b288c42a36b40574c50778851",
+    "manifestSha256": "166c276e84199c172124536569ad9da013ca7c6f481412e1736418603d927aac",
+    "checksums": 57
   },
   "inventory": {
     "openApiVersion": "3.1.2",
-    "httpOperations": 313,
-    "openApiPaths": 273,
+    "openApiSha256": "bfab6ca6c54f1a5c60c6171fc7968eda516f77eed522e4043e641fe5ee229fc4",
+    "openApiPaths": 470,
+    "httpOperations": 542,
+    "p14HttpOperations": 233,
+    "p15HttpOperations": 25,
+    "p15JsonOperations": 24,
+    "p15SseOperations": 1,
+    "permissionCatalogSha256": "1fa977d85fd368425b1dda30265f92d64f47a91a6fa408c9740b516cc3a0b290",
     "permissionCodes": 340,
+    "errorCodes": 48,
+    "migrations": 43,
+    "domainSchemas": 17,
+    "rlsTables": 249,
+    "rlsPolicies": 265,
+    "foreignKeys": 639,
+    "otherConstraints": 3175,
+    "indexes": 856,
     "iamRoles": 23,
     "rolePermissionMappings": 778,
-    "domainTables": 249,
-    "runtimeFunctions": 519,
-    "historicalMigrations": 36,
-    "passingBackendTests": 1318,
-    "regressionEvidence": "docs/architecture/shared-contract-integration-int-01.md"
+    "runtimeFunctions": 557,
+    "identitySyncFunctions": 5,
+    "notificationWorkerFunctions": 13,
+    "transactionBindings": 478,
+    "passingBackendTests": 1377,
+    "compiledFiles": 1386,
+    "suites": [
+      {
+        "source": "unit.json",
+        "sha256": "af908c97a46ddfa4668dd185db4dd9991ce3fab8b165e30cf7598fc781f99988",
+        "tests": 293,
+        "files": 32,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "source": "http.json",
+        "sha256": "a7a7005e5f3c6ff8263f9fe253dbba327fbe3e33d816478c80532d7a0593491d",
+        "tests": 258,
+        "files": 23,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "source": "postgres-final.json",
+        "sha256": "71c166eb80198ccda395a524709f1052046cfe431b5e882400b7490c44484ef7",
+        "tests": 826,
+        "files": 42,
+        "failed": 0,
+        "skipped": 0
+      }
+    ]
   },
   "inputs": {
     "openApi": {
       "path": "docs/architecture/openapi.json",
-      "sha256": "6fdc76ba535817fff09002f4725da981d4d9f3febbf95fe5367a797de82e8805",
-      "bytes": 5691666,
-      "gitBlob": "20ba8e84e291f26f13163376d074a38eca7fb19c"
+      "sha256": "bfab6ca6c54f1a5c60c6171fc7968eda516f77eed522e4043e641fe5ee229fc4",
+      "bytes": 9795231,
+      "gitBlob": "73a14428ba02e0b8499b7da9ca2ffe480f51b647"
     },
     "permissions": {
       "path": "backend/src/modules/authorization/permission-codes.generated.ts",

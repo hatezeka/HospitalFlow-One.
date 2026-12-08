@@ -1,0 +1,121 @@
+/**
+ * P16.08: a reviewable digest of the 233 hospital service operations of the
+ * pinned contract, covering Internal Transport, Equipment, Laboratory,
+ * Radiology, Pharmacy and Nutrition.
+ *
+ *   node scripts/services-contract-digest.mjs           # write docs/p16-08/CONTRACT_DIGEST.md
+ *   node scripts/services-contract-digest.mjs --check   # fail on drift
+ *
+ * The input is the verified pinned OpenAPI, which `loadContractSource` re-hashes.
+ * The digest is generated, never hand-written. It lists operationId, method,
+ * path, summary, x-authorization, parameters, query, the request body and the
+ * 2xx response shapes, including enums and const discriminators. The output is
+ * deterministic: areas come in a fixed order, operations are sorted by
+ * operationId, and nothing is time-dependent.
+ */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { loadContractSource, mobileRoot, sha256 } from './contract-source.mjs';
+
+const AREAS = [
+  ['A Internal Transport', '/api/v1/hospitals/internal-transport/'],
+  ['B Equipment', '/api/v1/hospitals/equipment/'],
+  ['C Laboratory', '/api/v1/hospitals/laboratory/'],
+  ['D Radiology', '/api/v1/hospitals/radiology/'],
+  ['E Pharmacy', '/api/v1/hospitals/pharmacy/'],
+  ['F Nutrition', '/api/v1/hospitals/nutrition/'],
+];
+const EXPECTED_TOTAL = 233;
+const target = join(mobileRoot, 'docs/p16-08/CONTRACT_DIGEST.md');
+const check = process.argv.includes('--check');
+
+const source = loadContractSource();
+const spec = JSON.parse(source.openApiText);
+
+function deref(schema) {
+  let s = schema;
+  for (let i = 0; s && s.$ref && i < 10; i++) s = s.$ref.split('/').slice(1).reduce((a, k) => a[k], spec);
+  return s;
+}
+
+function shape(schema, depth = 0) {
+  const s = deref(schema);
+  if (!s) return '?';
+  if (s.allOf) return s.allOf.map((x) => shape(x, depth)).join(' & ');
+  if (s.oneOf) return `oneOf(${s.oneOf.map((x) => shape(x, depth)).join(' | ')})`;
+  if (s.anyOf) return `anyOf(${s.anyOf.map((x) => shape(x, depth)).join(' | ')})`;
+  if (s.enum) return `enum[${s.enum.join(',')}]`;
+  if (s.const !== undefined) return `const(${JSON.stringify(s.const)})`;
+  if (s.type === 'array') return `${shape(s.items, depth)}[]${s.maxItems ? `(<=${s.maxItems})` : ''}`;
+  if (s.type === 'object' || s.properties) {
+    if (depth > 4) return '{…}';
+    const required = new Set(s.required ?? []);
+    const props = Object.entries(s.properties ?? {}).map(([k, v]) => `${k}${required.has(k) ? '' : '?'}: ${shape(v, depth + 1)}`);
+    return `{ ${props.join('; ')} }`;
+  }
+  const type = Array.isArray(s.type) ? s.type.join('|') : (s.type ?? 'any');
+  const range = [s.minimum !== undefined ? `>=${s.minimum}` : '', s.maximum !== undefined ? `<=${s.maximum}` : '', s.maxLength ? `len<=${s.maxLength}` : '']
+    .filter(Boolean)
+    .join(',');
+  return `${type}${s.format ? `<${s.format}>` : ''}${range ? `(${range})` : ''}`;
+}
+
+const sections = [];
+const summary = [];
+let total = 0;
+for (const [area, prefix] of AREAS) {
+  const ops = [];
+  for (const [path, methods] of Object.entries(spec.paths)) {
+    if (!path.startsWith(prefix)) continue;
+    for (const [method, op] of Object.entries(methods)) {
+      if (!op || typeof op !== 'object' || !op.operationId) continue;
+      const auth = (op['x-authorization']?.requirements ?? []).map((r) => `${r.mode}(${r.codes.join(', ')})`).join(' ');
+      const params = (op.parameters ?? []).map(deref).filter((p) => p && p.in !== 'header').map((p) => `${p.in}:${p.name}`);
+      const idem = (op.parameters ?? []).some((p) => (p.$ref ?? '').endsWith('/IdempotencyKey'));
+      const lines = [`### \`${op.operationId}\``, '', `- \`${method.toUpperCase()} ${path}\``, `- Summary: ${op.summary ?? ''}`, `- Authorization: ${auth || 'none'}`, `- Idempotency-Key: ${idem ? 'required' : '—'}`];
+      if (params.length) lines.push(`- Parameters: ${params.join(', ')}`);
+      const query = op['x-query-schema'];
+      if (query && Object.keys(query.properties ?? {}).length) lines.push(`- Query: \`${shape(query)}\``);
+      if (op.requestBody) lines.push(`- Body: \`${shape(op.requestBody.content['application/json'].schema)}\``);
+      for (const [code, response] of Object.entries(op.responses ?? {})) {
+        if (!/^2/.test(code)) continue;
+        lines.push(`- ${code}: \`${response.content ? shape(response.content['application/json'].schema) : '(no body)'}\``);
+      }
+      ops.push({ id: op.operationId, text: lines.join('\n') });
+    }
+  }
+  ops.sort((a, b) => a.id.localeCompare(b.id));
+  total += ops.length;
+  summary.push(`| ${area} | \`${prefix}\` | ${ops.length} |`);
+  sections.push(`## ${area} (${ops.length})\n\n${ops.map((o) => o.text).join('\n\n')}`);
+}
+
+if (total !== EXPECTED_TOTAL) {
+  console.error(`expected ${EXPECTED_TOTAL} operations across the six P16.08 areas, found ${total}`);
+  process.exit(1);
+}
+
+const content = `# P16.08 contract digest (${total} operations)
+
+Generated by \`scripts/services-contract-digest.mjs\` from ${source.label}.
+OpenAPI SHA-256 \`${sha256(source.openApiText)}\`. Do not edit by hand.
+
+| Area | Path prefix | Operations |
+|---|---|---|
+${summary.join('\n')}
+
+${sections.join('\n\n')}
+`;
+
+if (check) {
+  const current = existsSync(target) ? readFileSync(target, 'utf8') : '';
+  if (current !== content) {
+    console.error(`out of date: ${target}`);
+    process.exit(1);
+  }
+  console.log(`up to date (${total} operations)`);
+} else {
+  writeFileSync(target, content);
+  console.log(`wrote ${total} operations`);
+}

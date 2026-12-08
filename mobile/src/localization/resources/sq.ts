@@ -7,6 +7,7 @@
  * display keys by explicit tables in code.
  */
 import { emSq } from './em.sq';
+import { hsSq } from './hs.sq';
 import { opsSq } from './ops.sq';
 
 export const sq = {
@@ -814,6 +815,7 @@ export const sq = {
   'doctor.encounter.rowSubtitle': 'Hapur {time} · {ref}',
   ...opsSq,
   ...emSq,
+  ...hsSq,
 } as const satisfies Record<string, string>;
 
 export type TranslationKey = keyof typeof sq;

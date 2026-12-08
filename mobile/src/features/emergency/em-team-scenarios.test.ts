@@ -35,6 +35,7 @@ import { dispatchApiAs, DISPATCH_ACTORS } from '@/test-utils/emergency-dispatch-
 import { flowKey, missionApiAs, MISSION_ACTORS, ok } from '@/test-utils/emergency-mission-flow';
 import {
   acceptCurrent,
+  confirmAssignment,
   crewStep,
   declareAvailable,
   makeReady,
@@ -77,10 +78,14 @@ async function setup(acknowledge = true) {
 }
 const caseOf = async (backend: EmergencyBackend, incomingId: string, a: EmActor = DOCTOR) => ok(await teamApiAs(backend, a).case(incomingId), 'case');
 
-/** Arrival at the destination, handover submitted, arrival observed by the nurse: ready for review. */
-async function atHandover(backend: EmergencyBackend, inc: Incoming) {
+/**
+ * Arrival at the destination, handover submitted, arrival observed by the nurse: ready for review. P16.08
+ * (EHT:59, EHT:92): TEAM-A is assigned and the DOCTOR confirmed it (`confirmed: false` leaves it unconfirmed).
+ */
+async function atHandover(backend: EmergencyBackend, inc: Incoming, options: { readonly confirmed?: boolean } = {}) {
   await submitHandover(backend, inc);
   ok(await teamStep(backend, NURSE, inc.incomingId, (version) => ({ kind: 'observeArrival', incomingId: inc.incomingId, version, observation: 'OBSERVED' })), 'arrival');
+  await confirmAssignment(backend, inc.incomingId, options.confirmed === false ? [] : [DOCTOR]);
 }
 
 describe('H — readiness, reservation vs availability, specialists', () => {
@@ -226,6 +231,15 @@ describe('I — arrival is a human observation', () => {
     const measuredAt = new Date(backend.now() - 5_000).toISOString();
     ok(await missionApiAs(backend, DRIVER).run({ kind: 'publishPosition', missionId, latitude: 10.5, longitude: 20.25, accuracyMeters: 30, measuredAt }, flowKey()));
     await crewStep(backend, missionId, (v) => ({ kind: 'setEstimate', missionId, version: v, destinationSelectionId: destinationId, arrivalEstimate: new Date(backend.now() + 600_000).toISOString(), uncertaintySeconds: 120 }));
+    // P16.08 reconciliation replacement of `ok(await teamApiAs(backend, NURSE).tracking(incomingId))`: ETR:92, ETR:126
+    // (mission context and tracking only for the acknowledger or a CONFIRMED member of the current assignment).
+    // A nurse who is not (yet) a confirmed member reads NEITHER the tracking NOR the mission context.
+    expect(code(await teamApiAs(backend, NURSE).tracking(incomingId))).toBe('RESOURCE_NOT_FOUND');
+    expect((await caseOf(backend, incomingId, NURSE)).mission).toBeNull();
+    // The acknowledging doctor reads it; once the nurse confirmed her assignment she reads the same tracking.
+    expect(ok(await teamApiAs(backend, DOCTOR).tracking(incomingId)).position).toMatchObject({ measuredAt, stale: false });
+    await confirmAssignment(backend, incomingId, [NURSE]);
+    expect((await caseOf(backend, incomingId, NURSE)).mission).not.toBeNull();
     const tracking = ok(await teamApiAs(backend, NURSE).tracking(incomingId));
     expect(tracking.position).toMatchObject({ latitude: 10.5, longitude: 20.25, accuracyMeters: 30, measuredAt, stale: false });
     expect(tracking.eta).toMatchObject({ uncertaintySeconds: 120 });
@@ -396,6 +410,71 @@ describe('K — exact-version acceptance', () => {
   });
 });
 
+describe('P16.08 — acceptance by the confirmed member who authored the latest REVIEWED review (EHT:59, EHT:92)', () => {
+  const acceptRaw = async (backend: EmergencyBackend, a: EmActor, incomingId: string) => {
+    const e = ok(await teamApiAs(backend, DOCTOR).evidence(incomingId));
+    return code(await raw(backend, a, 'acceptEmergencyReceivingHandover', { pathParams: { incomingId }, body: { version: e.version, handoverVersion: e.handoverVersion } }));
+  };
+
+  it('another doctor’s REVIEWED review does not authorize the acceptance (409) until the caller records their own', async () => {
+    const s = await setup();
+    const { backend, incomingId, missionId } = s;
+    await atHandover(backend, s);
+    ok(await reviewCurrent(backend, incomingId, DOCTOR2));
+    expect(ok(await teamApiAs(backend, DOCTOR).evidence(incomingId)).effectiveReview).toMatchObject({ action: 'REVIEWED', reviewerStaffId: EM.rdoctor2 });
+    expect(await acceptRaw(backend, DOCTOR, incomingId)).toBe('BUSINESS_STATE_CONFLICT');
+    // Through the app path too (the current version is acceptable locally; the server decides).
+    expect(code(await acceptCurrent(backend, incomingId))).toBe('BUSINESS_STATE_CONFLICT');
+    expect(ok(await missionApiAs(backend, LEAD).transport(missionId)).custody).toBe('IN_AMBULANCE_CUSTODY');
+    ok(await reviewCurrent(backend, incomingId));
+    ok(await acceptCurrent(backend, incomingId));
+    expect(ok(await teamApiAs(backend, DOCTOR).transfer(incomingId)).transferId).toEqual(expect.any(String));
+  });
+
+  it('an assigned doctor who has not confirmed the assignment is refused (409); after the confirmation the acceptance succeeds', async () => {
+    const s = await setup();
+    const { backend, incomingId } = s;
+    await atHandover(backend, s, { confirmed: false });
+    ok(await reviewCurrent(backend, incomingId));
+    expect(await acceptRaw(backend, DOCTOR, incomingId)).toBe('BUSINESS_STATE_CONFLICT');
+    expect(backend.state.grants.get(s.grantId)!.status).toBe('ACKNOWLEDGED');
+    ok(await teamStep(backend, DOCTOR, incomingId, (version) => ({ kind: 'acknowledgeAssignment', incomingId, version })));
+    ok(await acceptCurrent(backend, incomingId));
+    expect(backend.state.grants.get(s.grantId)!.status).toBe('TRANSFERRED');
+  });
+
+  it('a doctor with both codes who is not a member of the current assignment is refused (403), also without any assignment', async () => {
+    const s = await setup();
+    const { backend, incomingId } = s;
+    // No team assigned at all: even the acknowledging doctor with his own review is not a member.
+    await submitHandover(backend, s);
+    ok(await teamStep(backend, NURSE, incomingId, (version) => ({ kind: 'observeArrival', incomingId, version, observation: 'OBSERVED' })));
+    ok(await reviewCurrent(backend, incomingId));
+    expect(await acceptRaw(backend, DOCTOR, incomingId)).toBe('PERMISSION_DENIED');
+    // TEAM-A (DOCTOR confirmed): DOCTOR2 holds both codes and his own latest review, but is not on the team.
+    await confirmAssignment(backend, incomingId);
+    ok(await reviewCurrent(backend, incomingId, DOCTOR2));
+    expect(await acceptRaw(backend, DOCTOR2, incomingId)).toBe('PERMISSION_DENIED');
+    expect(backend.state.grants.get(s.grantId)!.status).toBe('ACKNOWLEDGED');
+    expect([...backend.state.incoming.values()].filter((i) => i.transfer)).toEqual([]);
+  });
+
+  it('after the transfer the active evidence is closed (404); the accepting doctor keeps the stored reviews, revisions and the receipt (EHT:47)', async () => {
+    const s = await setup();
+    const { backend, incomingId } = s;
+    await atHandover(backend, s);
+    ok(await reviewCurrent(backend, incomingId));
+    ok(await acceptCurrent(backend, incomingId));
+    for (const a of [DOCTOR, DOCTOR2]) expect(code(await teamApiAs(backend, a).evidence(incomingId))).toBe('RESOURCE_NOT_FOUND');
+    const doctor = teamApiAs(backend, DOCTOR);
+    const reviews = (await collectAllPages(doctor.reviewsPage(incomingId), { getKey: (r) => r.reviewId, signal: signal() })).items;
+    expect(reviews.map((r) => [r.action, r.reviewerStaffId])).toEqual([['REVIEWED', EM.rdoctor]]);
+    const revisions = (await collectAllPages(doctor.revisionsPage(incomingId), { getKey: (r) => r.revisionId, signal: signal() })).items;
+    expect(revisions.length).toBeGreaterThanOrEqual(1);
+    ok(await doctor.transfer(incomingId));
+  });
+});
+
 describe('O — authorization, department and hospital isolation on all 39 operations', () => {
   const probe = (op: OperationId): SyntheticRequest => ({
     method: OPERATIONS[op].method,
@@ -450,22 +529,35 @@ describe('O — authorization, department and hospital isolation on all 39 opera
     expect((await collectAllPages(teamApiAs(backend, H2, EM.h2).casesPage, { getKey: (r) => r.incomingId, signal: signal() })).items).toEqual([]);
   });
 
-  it('revocation: a revoked offer leaves the queue, publishes no mission context and accepts no command but release', async () => {
+  it('revocation: a revoked offer leaves the queue; its case, tracking, commands, release and replays answer 404 and the server releases the allocation', async () => {
     const { backend, incomingId, caseId, missionId, grantId } = await setup();
     await declareAvailable(backend, [DOCTOR, NURSE, COORD]);
-    ok(await teamStep(backend, COORD, incomingId, (version) => ({ kind: 'assignTeam', incomingId, version, teamId: EM.teamA, replacing: null })));
+    const assignKey = flowKey();
+    const assignBody = { version: (await caseOf(backend, incomingId)).version, teamId: EM.teamA };
+    ok(await raw(backend, COORD, 'assignEmergencyReceivingTeam', { pathParams: { incomingId }, body: assignBody, idempotencyKey: assignKey }));
     expect((await caseOf(backend, incomingId)).mission).toMatchObject({ caseId, missionId });
+    const before = await caseOf(backend, incomingId);
+    expect(before.teamAssignmentId).not.toBeNull();
     const d = dispatchApiAs(backend, DISPATCHER);
     ok(await d.run({ kind: 'revoke', caseId, missionId, grantId, version: ok(await d.grant(caseId, missionId)).grant!.version }, flowKey()));
     expect((await collectAllPages(teamApiAs(backend, DOCTOR).casesPage, { getKey: (r) => r.incomingId, signal: signal() })).items).toEqual([]);
-    const c = await caseOf(backend, incomingId);
-    expect(c.mission).toBeNull();
-    expect(c.teamAssignmentId).not.toBeNull();
-    expect(code(await teamStep(backend, DOCTOR, incomingId, (version) => ({ kind: 'respondToOffer', incomingId, version, decision: 'DECLINE' })))).toBe('BUSINESS_STATE_CONFLICT');
-    expect(code(await teamStep(backend, NURSE, incomingId, (version) => ({ kind: 'observeArrival', incomingId, version, observation: 'OBSERVED' })))).toBe('BUSINESS_STATE_CONFLICT');
+    // P16.08 reconciliation replacement of `c.mission` null / `c.teamAssignmentId` not null on a still-readable case,
+    // DECLINE and arrival → BUSINESS_STATE_CONFLICT and a successful TEAM release: ETR:112 (denial for the grant is
+    // masked as 404), ETR:133 ("E mohon lirimin e grantit të vjetër"), ETR:137 (released allocation rows are retained),
+    // EHT:85 / EHT:87 (G refuses the old grant's resource and the replay after supersession).
+    for (const a of [DOCTOR, NURSE, COORD]) expect(code(await teamApiAs(backend, a).case(incomingId))).toBe('RESOURCE_NOT_FOUND');
+    expect(code(await raw(backend, DOCTOR, 'respondToEmergencyReceivingOffer', { pathParams: { incomingId }, body: { version: before.version, decision: 'DECLINE' } }))).toBe('RESOURCE_NOT_FOUND');
+    expect(code(await raw(backend, NURSE, 'observeEmergencyReceivingArrival', { pathParams: { incomingId }, body: { version: before.version, observation: 'OBSERVED' } }))).toBe('RESOURCE_NOT_FOUND');
     expect(code(await teamApiAs(backend, NURSE).tracking(incomingId))).toBe('RESOURCE_NOT_FOUND');
-    ok(await teamStep(backend, COORD, incomingId, (version) => ({ kind: 'release', incomingId, version, resource: 'TEAM' })));
-    expect((await caseOf(backend, incomingId)).teamAssignmentId).toBeNull();
+    expect(code(await raw(backend, COORD, 'releaseEmergencyReceivingResources', { pathParams: { incomingId }, body: { version: before.version, resource: 'TEAM' } }))).toBe('RESOURCE_NOT_FOUND');
+    // The replay of the earlier (successful) assignment with the SAME key is refused too.
+    expect(code(await raw(backend, COORD, 'assignEmergencyReceivingTeam', { pathParams: { incomingId }, body: assignBody, idempotencyKey: assignKey }))).toBe('RESOURCE_NOT_FOUND');
+    // The server released the allocation itself; the released rows remain in the history.
+    const row = backend.state.incoming.get(incomingId)!;
+    expect(row.assignments).toHaveLength(1);
+    expect(row.assignments[0]!.releasedAt).not.toBeNull();
+    expect(row.assignments[0]!.members.every((x) => x.releasedAt !== null)).toBe(true);
+    expect(row.ready).toBe(false);
   });
 
   it('release of a room additionally needs emergency.room.reserve (published)', async () => {
@@ -529,9 +621,12 @@ describe('P — stale versions, idempotency and the unknown outcome of an accept
     const lost = await doctor.run(action, k);
     expect(!lost.ok && lost.outcomeUnknown).toBe(true);
     // Never resubmitted from stale state: the re-read sees the changed case and refuses locally.
+    // P16.08 reconciliation replacement of `toBe('EXPECTED_VERSION_CONFLICT')`: EHT:47 ("Marrja e evidencës aktive
+    // mbyllet me transferimin") — the re-read of the evidence now finds no active handover (404), still before any POST.
     backend.calls.length = 0;
-    expect(code(await doctor.run(action, k))).toBe('EXPECTED_VERSION_CONFLICT');
+    expect(code(await doctor.run(action, k))).toBe('RESOURCE_NOT_FOUND');
     expect(posts(backend)).toEqual([]);
+    expect(backend.calls.map((c) => c.method)).toEqual(['GET']);
     const receipt = ok(await doctor.transfer(incomingId));
     // The server replays the original outcome for the same key and body (one transfer only).
     const replay = await raw(backend, DOCTOR, 'acceptEmergencyReceivingHandover', { pathParams: { incomingId }, body: { version: e.version, handoverVersion: e.handoverVersion }, idempotencyKey: k });

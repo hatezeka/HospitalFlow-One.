@@ -245,6 +245,22 @@ describe('dispatch commands need confirmation; refusals are shown as returned', 
     expect(backend.state.missions.get(missionId)!.status).toBe('EN_ROUTE_TO_SCENE');
   });
 
+  it('P16.08 (DSP:69): an open support request blocks the cancellation; the blocker and the unresolved list are shown, no cancel is offered', async () => {
+    const backend = createEmergencyBackend({ actor: DISPATCHER });
+    const { shiftId } = await readyMissionShift(backend);
+    const caseId = await registerCase(backend, 'CASE-UI6B');
+    const missionId = await assignMission(backend, caseId, shiftId);
+    const lead = missionApiAs(backend, MISSION_ACTORS.lead);
+    ok(await lead.run({ kind: 'accept', missionId, version: ok(await lead.mission(missionId)).version }, flowKey()));
+    ok(await lead.run({ kind: 'requestSupport', missionId, version: ok(await lead.mission(missionId)).version, support: 'AMBULANCE' }, flowKey()));
+    await openInApp({ actor: DISPATCHER, url: `/dispatch/cases/${caseId}/missions/${missionId}`, backend });
+    expect(await screen.findByTestId('dispatch-cancel-blocked-support')).toHaveTextContent(/open support requests: 1/);
+    expect(screen.getByTestId('dispatch-cancel-unresolved')).toBeTruthy();
+    expect(screen.queryByTestId('dispatch-mission-cmd-cancel')).toBeNull();
+    expect(backend.calls.filter((c) => c.method === 'POST')).toEqual([]);
+    expect(backend.state.missions.get(missionId)!.status).toBe('ACCEPTED');
+  });
+
   it('closure is not offered while obligations remain; the supervisor sees them listed', async () => {
     const backend = createEmergencyBackend({ actor: DISPATCHER });
     const { shiftId } = await readyMissionShift(backend);

@@ -24,6 +24,11 @@ export default function WorkspaceHomeRoute() {
         else if (id === 'ambulances') router.push('/ambulance');
         else if (id === 'dispatch') router.push('/dispatch');
         else if (id === 'emergencyTeam') router.push('/emergency-team');
+        else if (id === 'transport') router.push('/transport');
+        else if (id === 'equipment') router.push('/equipment');
+        else if (id === 'laboratory') router.push('/laboratory');
+        else if (id === 'radiology') router.push('/radiology');
+        else if (id === 'pharmacy') router.push('/pharmacy');
         else router.push({ pathname: '/workspace/[area]', params: { area: id } });
       }}
       onOpenAccount={() => router.push('/account')}

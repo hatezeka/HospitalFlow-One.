@@ -34,7 +34,7 @@ import { ResourceStates } from '../../patient/screens/PatientShared';
 import type { CrewRole } from '../ambulance-access';
 import { sameMissionAction, useMissionApi, type MissionAction, type MissionActionResult } from '../mission-api';
 import { PREARRIVAL_KINDS, SUPPORT_KINDS, type AmbulanceTransport, type SupportKind } from '../mission-contracts';
-import { custodyStatus, missionStatus, transportCommands } from '../mission-presentation';
+import { custodyStatus, missionStatus, transportCommands, transportLeadOnlyWithheld } from '../mission-presentation';
 import type { AmbulanceNav } from './AmbulanceShared';
 import { MissionFrame, ResponsibilitiesCard, useMissionCore } from './MissionShared';
 
@@ -113,6 +113,7 @@ function Destination({ transport: tr, role, onChanged }: { readonly transport: A
       )}
       {d ? <EtaSummary facts={d} testID="ambulance-eta" /> : null}
       {d && !d.arrived ? <Caption testID="ambulance-destination-arrival-rule">{t('em.destination.arrivalRule')}</Caption> : null}
+      {transportLeadOnlyWithheld(p, tr, role).length > 0 ? <InlineMessage tone="info" message={t('em.destination.leadOnly')} testID="ambulance-destination-lead-only" /> : null}
       {commands.includes('selectDestination') ? <SelectDestination key={`dest|${tr.version}`} transport={tr} onChanged={onChanged} /> : null}
       {commands.includes('setEstimate') && d ? <EstimateForm key={`eta|${tr.version}`} transport={tr} destinationSelectionId={d.destinationSelectionId} onChanged={onChanged} /> : null}
       {commands.includes('prearrival') && d ? (

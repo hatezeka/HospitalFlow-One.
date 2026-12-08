@@ -398,6 +398,8 @@ export type IncomingRow = {
   version: number;
   createdAt: string;
   acknowledgedAt: string | null;
+  /** P16.08 (ETR:92): the receiving operator who acknowledged the offer (null when acknowledged by a test hook). */
+  acknowledgedByStaffId: string | null;
   declinedAt: string | null;
   ready: boolean;
   assignments: AssignmentRow[];
@@ -583,6 +585,8 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
   const inHospital = <T extends { hospitalId: string }>(row: T | undefined, hospitalId: string): T | null => (row && row.hospitalId === hospitalId ? row : null);
   /** The acting staff member is a CURRENT member of the shift's crew ("the caller's active shift"). */
   const actorOnCrew = (s: ShiftRow) => !!actor.staffId && currentMembers(s.crewId).some((m) => m.staffId === actor.staffId);
+  /** P16.08: the acting staff member is the CURRENT clinician lead of the shift's crew ("udhëheqësi i turnit"). */
+  const actorLeadsShift = (s: ShiftRow) => !!actor.staffId && currentMembers(s.crewId).some((m) => m.staffId === actor.staffId && m.duty === 'CLINICIAN' && m.lead);
   /** A crew is visible to a manager, or to an operator who is or was a member of it. */
   const crewVisible = (c: CrewRow) => holds(c.hospitalId, 'ambulance.crew.manage') || (!!actor.staffId && [...memberships.values()].some((m) => m.crewId === c.crewId && m.staffId === actor.staffId));
 
@@ -709,6 +713,7 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
       if (!v) return notFound();
       if (b.version !== v.version) return stale();
       // Mock assumption: an active vehicle in service on a shift, not reserved or on a mission.
+      // P16.08 (FCM:36 "pa rikuperim"): never during RECOVERY_REQUIRED (not in the allowed list → 409).
       if (v.retiredAt || !v.currentShiftId || !['AVAILABLE', 'INSPECTION_REQUIRED', 'UNAVAILABLE'].includes(v.availability) || v.availability === b.state) return conflict();
       setAvailability(v, b.state);
       return created(v.vehicleId);
@@ -875,7 +880,10 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
     confirmAmbulanceReadiness: ({ b, p, hospitalId }) => {
       if (!onlyKeys(b, ['version']) || !isVersion(b.version)) return invalid();
       const s = inHospital(shifts.get(p.shiftId), hospitalId);
-      if (!s) return notFound();
+      if (!s || !actorOnCrew(s)) return notFound();
+      // P16.08 (FCM:44 "udhëheqës", FCM:57 "Udhëheqësi verifikon gatishmërinë"): only the clinician LEAD of the
+      // shift's crew; another crew member holding the code is refused 403 (FCM:59), outside the crew 404.
+      if (!actorLeadsShift(s)) return error(403, 'PERMISSION_DENIED');
       const v = vehicles.get(s.vehicleId)!;
       if (b.version !== v.version) return stale();
       // "Evaluate prerequisites for initial ambulance readiness": evidence recorded at the CURRENT
@@ -903,7 +911,9 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
     confirmAmbulanceRecovery: ({ b, p, hospitalId }) => {
       if (!onlyKeys(b, ['version']) || !isVersion(b.version)) return invalid();
       const s = inHospital(shifts.get(p.shiftId), hospitalId);
-      if (!s) return notFound();
+      if (!s || !actorOnCrew(s)) return notFound();
+      // P16.08 (ATH:44 "Udhëheqësi i turnit", ATH:100 AMB-TRANS-16 "E refuzon … nga shoferi"): shift lead only.
+      if (!actorLeadsShift(s)) return error(403, 'PERMISSION_DENIED');
       const v = vehicles.get(s.vehicleId)!;
       if (b.version !== v.version) return stale();
       // "Return a vehicle to service through the native readiness assessment."
@@ -957,6 +967,8 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
       g.version += 1;
       const c = cases.get(g.caseId);
       if (c && status === 'SUPERSEDED') caseEvent(c, 'emergency.sharing.superseded', g.grantId);
+      // P16.08 (ETR:137): the receiving allocation of an ended (not transferred) grant is released by the server.
+      if (status === 'SUPERSEDED' || status === 'REVOKED') releaseOnGrantEnd(g);
     },
     supersede(m: MissionRow) {
       for (const g of activeGrants(m.missionId)) sharingFlow.end(g, 'SUPERSEDED');
@@ -967,12 +979,20 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
   };
 
   // ---------------------------------------------------------------- P16.07-B: missions, transport, location, prehospital, sender handover
-  /** Mock rule: a position is stale once its MEASUREMENT is older than 2 minutes on the mock clock. */
-  const POSITION_STALE_MS = 120_000;
-  /** Mock rule: an ETA is stale once the ESTIMATE is older than 10 minutes on the mock clock. */
-  const ETA_STALE_MS = 600_000;
-  /** Mock rule: a trajectory window spans at most 24 hours. */
+  /** ATH:50 (P16.08): a position is stale once its MEASUREMENT is more than 60 seconds old on the server clock. */
+  const POSITION_STALE_MS = 60_000;
+  /** ATH:52 (P16.08): an effective ETA is at most five minutes old and its arrival is still in the future (or now). */
+  const ETA_STALE_MS = 300_000;
+  /** ATH:50: a trajectory window `[from, to)` spans at most 24 hours. */
   const MAX_WINDOW_MS = 86_400_000;
+  /** ATH:48: a measurement is stored from 24 hours before receipt up to two minutes after it. */
+  const MEASURED_BEFORE_RECEIPT_MS = 86_400_000;
+  const MEASURED_AFTER_RECEIPT_MS = 120_000;
+  /** ATH:48: the assignment window opens two minutes before the assignment instant. */
+  const ASSIGNMENT_WINDOW_LEAD_MS = 120_000;
+  /** ATH:50: DESCENDING by `measured_at`, then `received_at`, then the UUID. */
+  const trajectoryOrder = (a: ObservationRow, b: ObservationRow) =>
+    Date.parse(b.measuredAt) - Date.parse(a.measuredAt) || Date.parse(b.receivedAt) - Date.parse(a.receivedAt) || (a.observationId < b.observationId ? 1 : a.observationId > b.observationId ? -1 : 0);
   const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))$/;
   const isRequestInstant = (v: unknown): v is string => typeof v === 'string' && INSTANT.test(v) && !v.startsWith('0000-') && !v.endsWith('-00:00') && Number.isFinite(Date.parse(v));
   const iso = (v: string) => new Date(Date.parse(v)).toISOString();
@@ -998,7 +1018,9 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
     const m = missionIn(ctx.p.missionId, ctx.hospitalId);
     if (!m) return { reply: notFound() };
     const row = crewRowOf(m);
-    // Mock rule: crew acts need a current member; acceptance / decline the clinician LEAD; clinical acts a clinician.
+    // Mock rule: crew acts need a current member; clinical acts a clinician. The clinician LEAD: acceptance /
+    // decline (FCM:47) and, P16.08 (ATH:28, 30, 33, 38–42), pickup, destination, pre-arrival, handover
+    // prepare / submit / clarify, completion and no-transport.
     if (!row || (need === 'lead' && !(row.duty === 'CLINICIAN' && row.lead)) || (need === 'clinician' && row.duty !== 'CLINICIAN')) return { reply: forbidden() };
     if ('version' in ctx.b && ctx.b.version !== m.version) return { reply: stale() };
     return { m };
@@ -1032,7 +1054,9 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
     assignment: m.assignment ? { ...m.assignment } : null,
   });
   const openSupport = (m: MissionRow) => [...supportRequests.values()].filter((s) => s.missionId === m.missionId && s.withdrawnAt === null);
-  const etaStatus = (d: NonNullable<MissionRow['destination']>) => (!d.arrivalEstimate || !d.estimatedAt ? 'UNAVAILABLE' : clock - Date.parse(d.estimatedAt) > ETA_STALE_MS ? 'STALE' : 'CURRENT');
+  // ATH:52: older than five minutes, or an arrival already in the past of the read instant → no longer effective.
+  const etaStatus = (d: NonNullable<MissionRow['destination']>) =>
+    !d.arrivalEstimate || !d.estimatedAt ? 'UNAVAILABLE' : clock - Date.parse(d.estimatedAt) > ETA_STALE_MS || Date.parse(d.arrivalEstimate) < clock ? 'STALE' : 'CURRENT';
   const transportRow = (m: MissionRow) => ({
     missionId: m.missionId,
     status: m.status,
@@ -1055,9 +1079,9 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
         }
       : null,
   });
-  /** Effective position: the latest MEASUREMENT (not the latest receipt). */
+  /** Effective position: the latest MEASUREMENT (not the latest receipt) not after the read instant (ATH:50). */
   const effectivePosition = (m: MissionRow) => {
-    const latest = [...m.positions].sort((a, b) => (a.measuredAt < b.measuredAt ? 1 : a.measuredAt > b.measuredAt ? -1 : 0))[0];
+    const latest = m.positions.filter((o) => Date.parse(o.measuredAt) <= clock).sort(trajectoryOrder)[0];
     return latest ? { ...latest, stale: clock - Date.parse(latest.measuredAt) > POSITION_STALE_MS } : null;
   };
   /** Shift whose vehicle the server evaluated AVAILABLE ("eligible shift and vehicle"): readiness is never implied. */
@@ -1206,11 +1230,13 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
       if (ctx.b.reason !== 'DISPATCH_WITHDRAWN' && ctx.b.reason !== 'RESOURCE_UNAVAILABLE') return invalid();
       // "Cancel an eligible standalone mission" — mock assumption: before departure.
       if (r.m.origin !== 'STANDALONE' || (r.m.status !== 'ASSIGNED' && r.m.status !== 'ACCEPTED')) return conflict();
+      // P16.08 (FCM:50 → native `advance_mission('CANCELLED')`, which DSP:69 says protects unresolved support):
+      // refused 409 while a support request is open; nothing is resolved implicitly.
+      if (openSupport(r.m).length > 0) return conflict();
       closeMission(r.m, 'CANCELLED', ctx.b.reason);
       touch(r.m);
       vehicleFlow.freeReservation(vehicles.get(r.m.assignment!.vehicleId)!);
       historyEvent(r.m, 'ambulance.mission.cancelled');
-      // Open support requests are NOT resolved by the cancellation; they stay listed as open.
       return created(r.m.missionId);
     },
     departOnAmbulanceMission: (ctx) => {
@@ -1274,8 +1300,11 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
       if ('reply' in r) return r.reply;
       const b = ctx.b;
       if (!isNum(b.latitude, -90, 90) || !isNum(b.longitude, -180, 180) || !isAccuracy(b.accuracyMeters) || !isRequestInstant(b.measuredAt)) return invalid();
-      // Mock rule: a measurement is not from the future of the server clock.
-      if (Date.parse(b.measuredAt) > clock + 60_000) return invalid();
+      // ATH:48 (P16.08): stored from 24 hours before receipt up to two minutes after it, and after the opening of
+      // the assignment window (two minutes before the assignment instant).
+      const measured = Date.parse(b.measuredAt);
+      const windowOpens = Date.parse(r.m.assignment!.assignedAt) - ASSIGNMENT_WINDOW_LEAD_MS;
+      if (measured > clock + MEASURED_AFTER_RECEIPT_MS || measured < clock - MEASURED_BEFORE_RECEIPT_MS || measured <= windowOpens) return invalid();
       if (!DEPARTED.includes(r.m.status)) return conflict();
       const o: ObservationRow = {
         observationId: id('7b'),
@@ -1299,10 +1328,8 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
       if (t <= f || t - f > MAX_WINDOW_MS) return invalid();
       const m = missionIn(p.missionId, hospitalId);
       if (!m || m.closedAt) return notFound();
-      // Mock rule: the window includes both bounds; rows in ascending measurement time.
-      const rows = m.positions
-        .filter((o) => Date.parse(o.measuredAt) >= f && Date.parse(o.measuredAt) <= t)
-        .sort((a, b) => (a.measuredAt < b.measuredAt ? -1 : a.measuredAt > b.measuredAt ? 1 : a.receivedAt < b.receivedAt ? -1 : 1));
+      // ATH:50 (P16.08): half-open `[from, to)`, DESCENDING by measured_at, received_at and UUID.
+      const rows = m.positions.filter((o) => Date.parse(o.measuredAt) >= f && Date.parse(o.measuredAt) < t).sort(trajectoryOrder);
       return page(rows, req, op);
     },
 
@@ -1359,7 +1386,7 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
       return created(r.m.encounter.encounterId);
     },
     pickUpAmbulancePatient: (ctx) => {
-      const r = crewCommand(ctx, 'clinician', ['version']);
+      const r = crewCommand(ctx, 'lead', ['version']);
       if ('reply' in r) return r.reply;
       if (r.m.status !== 'PATIENT_ENCOUNTER' || r.m.custody !== 'ASSOCIATED') return conflict();
       // Crew custody. NOT clinical responsibility transfer (that is the receiving acceptance).
@@ -1378,7 +1405,7 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
     recordAmbulancePrehospitalAssessment: (ctx) => recordEvidence('ASSESSMENT', ctx),
     recordAmbulancePrehospitalIntervention: (ctx) => recordEvidence('INTERVENTION', ctx),
     endAmbulanceMissionWithoutTransport: (ctx) => {
-      const r = crewCommand(ctx, 'crew', ['version']);
+      const r = crewCommand(ctx, 'lead', ['version']);
       if ('reply' in r) return r.reply;
       // "the native no-patient outcome": at the scene, nobody associated.
       if (r.m.status !== 'AT_SCENE' || r.m.custody !== 'NONE') return conflict();
@@ -1404,7 +1431,7 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
       return created(r.m.missionId);
     },
     selectAmbulanceTransportDestination: (ctx) => {
-      const r = crewCommand(ctx, 'crew', ['version', 'receivingHospitalId']);
+      const r = crewCommand(ctx, 'lead', ['version', 'receivingHospitalId']);
       if ('reply' in r) return r.reply;
       if (!isUuid(ctx.b.receivingHospitalId)) return invalid();
       if (!['PATIENT_ENCOUNTER', 'PICKED_UP', 'TRANSPORTING'].includes(r.m.status) || r.m.destination?.arrived) return conflict();
@@ -1432,7 +1459,7 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
       return created(d.destinationSelectionId);
     },
     submitAmbulanceTransportPrearrival: (ctx) => {
-      const r = crewCommand(ctx, 'crew', ['version', 'destinationSelectionId', 'kind']);
+      const r = crewCommand(ctx, 'lead', ['version', 'destinationSelectionId', 'kind']);
       if ('reply' in r) return r.reply;
       if (!isUuid(ctx.b.destinationSelectionId) || (ctx.b.kind !== 'PRE_ARRIVAL' && ctx.b.kind !== 'NEARBY')) return invalid();
       const d = r.m.destination;
@@ -1481,7 +1508,7 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
       });
     },
     prepareAmbulanceTransportHandover: (ctx) => {
-      const r = crewCommand(ctx, 'clinician', ['version']);
+      const r = crewCommand(ctx, 'lead', ['version']);
       if ('reply' in r) return r.reply;
       // "for the confirmed arrival"; a prepared, unsubmitted record may be prepared again (it is superseded).
       if (r.m.status !== 'AT_HOSPITAL' || !r.m.destination?.arrived || r.m.handover?.submittedAt) return conflict();
@@ -1500,7 +1527,7 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
       return created(r.m.handover.handoverId);
     },
     submitAmbulanceTransportHandover: (ctx) => {
-      const r = crewCommand(ctx, 'clinician', ['version', 'handoverId']);
+      const r = crewCommand(ctx, 'lead', ['version', 'handoverId']);
       if ('reply' in r) return r.reply;
       if (!isUuid(ctx.b.handoverId)) return invalid();
       const h = r.m.handover;
@@ -1518,7 +1545,7 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
     clarifyAmbulanceTransportHandover: (ctx) => {
       if (!onlyKeys(ctx.b, ['handoverVersion', 'incomingVersion', 'answer']) || !isVersion(ctx.b.handoverVersion) || (ctx.b.handoverVersion as number) < 1 || !isVersion(ctx.b.incomingVersion)) return invalid();
       if (ctx.b.answer !== 'EVIDENCE_REVIEWED' && ctx.b.answer !== 'UNABLE_TO_CLARIFY') return invalid();
-      const r = crewCommand(ctx, 'clinician', ['handoverVersion', 'incomingVersion', 'answer']);
+      const r = crewCommand(ctx, 'lead', ['handoverVersion', 'incomingVersion', 'answer']);
       if ('reply' in r) return r.reply;
       const h = r.m.handover;
       if (!h || !h.submittedAt || h.transferredAt || !h.receivingRevision) return conflict();
@@ -1540,7 +1567,7 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
       return page(m.handover.revisions.map((x) => ({ handoverVersion: x.handoverVersion, answer: x.answer, recordedAt: x.recordedAt })), req, op);
     },
     completeAmbulanceTransport: (ctx) => {
-      const r = crewCommand(ctx, 'crew', ['version']);
+      const r = crewCommand(ctx, 'lead', ['version']);
       if ('reply' in r) return r.reply;
       // "after committed responsibility transfer and closed obligations"
       if (r.m.status !== 'HANDOVER_PENDING' || r.m.custody !== 'TRANSFERRED' || !r.m.transferredAt || openSupport(r.m).length > 0) return conflict();
@@ -1910,6 +1937,8 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
       if ('reply' in r) return r.reply;
       // "only while its native lifecycle permits cancellation": before departure (as P16.07-B).
       if (r.m.status !== 'ASSIGNED' && r.m.status !== 'ACCEPTED') return conflict();
+      // P16.08 (DSP:69, DSP:107): the native lifecycle protects unresolved support → 409 while any is open.
+      if (openSupport(r.m).length > 0) return conflict();
       closeMission(r.m, 'CANCELLED', ctx.b.reason as string);
       touch(r.m);
       vehicleFlow.freeReservation(vehicles.get(r.m.assignment!.vehicleId)!);
@@ -1917,7 +1946,6 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
       sharingFlow.supersede(r.m);
       touchCase(r.c);
       caseEvent(r.c, 'emergency.mission.cancelled', r.m.missionId);
-      // Open support requests are NOT resolved by the cancellation; they stay listed as open.
       return created(r.m.missionId);
     },
     reassignEmergencyDispatchMission: (ctx) => {
@@ -1983,9 +2011,8 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
       const r = linkedIn(ctx);
       if ('reply' in r) return r.reply;
       if (r.m.closedAt) return notFound();
-      const rows = r.m.positions
-        .filter((o) => Date.parse(o.measuredAt) >= f && Date.parse(o.measuredAt) <= t)
-        .sort((a, b) => (a.measuredAt < b.measuredAt ? -1 : a.measuredAt > b.measuredAt ? 1 : a.receivedAt < b.receivedAt ? -1 : 1));
+      // ATH:50 (P16.08): half-open `[from, to)`, DESCENDING by measured_at, received_at and UUID.
+      const rows = r.m.positions.filter((o) => Date.parse(o.measuredAt) >= f && Date.parse(o.measuredAt) < t).sort(trajectoryOrder);
       return page(rows, ctx.req, ctx.op);
     },
 
@@ -2120,9 +2147,12 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
    *    and ACKNOWLEDGED after the transfer);
    *  - a receiving professional is a synthetic staff row of the hospital; cases are
    *    visible to staff of the case department and to a specialist assigned on it;
-   *  - the queue lists only current offers (grant not ended); a case whose grant was
-   *    revoked or superseded stays readable so its held resources can be released and
-   *    its pending specialist requests cancelled; it publishes no mission context and accepts no other command;
+   *  - the queue lists only current offers (grant not ended). P16.08 (ETR:137 ETC-TEAM-15): when the
+   *    grant is superseded or revoked the server releases the team and room allocation (the released
+   *    rows are retained) and every read, command, release and replay naming that case answers 404;
+   *  - P16.08 (ETR:92): the linked mission context and the tracking read are published only to the
+   *    operator who acknowledged the offer or to an assigned member who confirmed the assignment;
+   *  - P16.08 (EHT:47): the active handover evidence read closes with the transfer (404);
    *  - every incoming-case command carries and advances the INCOMING version;
    *    specialist assignment / cancellation / response carry the REQUEST version;
    *  - team assignment takes the roster members with an active availability that are
@@ -2134,7 +2164,9 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
    *    clears it;
    *  - acceptance needs an effective REVIEWED review of the current handover
    *    version, no pending clarification, the latest arrival observation OBSERVED,
-   *    an emergency doctor as caller, and the mission HANDOVER_PENDING;
+   *    an emergency doctor as caller, and the mission HANDOVER_PENDING; P16.08 (EHT:59,
+   *    EHT:92): the caller is a current member of the current assignment (403 otherwise)
+   *    who confirmed it (409 otherwise), and the latest REVIEWED review is the caller's own (409);
    *  - the transfer receipt is readable by the accepting staff member only.
    */
   const RECEIVING_ROOM_TYPES = ['INPATIENT', 'EXAMINATION', 'EMERGENCY_TREATMENT', 'LABORATORY', 'RADIOLOGY', 'ADMINISTRATIVE', 'STORAGE', 'OTHER'];
@@ -2221,6 +2253,7 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
           version: 0,
           createdAt: g.createdAt,
           acknowledgedAt: g.acknowledgedAt ?? null,
+          acknowledgedByStaffId: null,
           declinedAt: null,
           ready: false,
           assignments: [],
@@ -2271,8 +2304,49 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
     syncIncoming();
     const i = isUuid(ctx.p.incomingId) ? inHospital(incoming.get(ctx.p.incomingId), ctx.hospitalId) : null;
     const s = staffOf(ctx.hospitalId);
-    if (!i || i.declinedAt || !s) return null;
+    // P16.08 (ETR:137 ETC-TEAM-15): reads, release and replay are denied for a superseded grant, reads after revocation.
+    if (!i || i.declinedAt || !s || grantEndedWithoutTransfer(i)) return null;
     return s.departmentId === i.departmentId || assignedSpecialist(i, s.staffId) ? i : null;
+  }
+  /** P16.08: the sender grant of this case was SUPERSEDED (diversion) or REVOKED. */
+  function grantEndedWithoutTransfer(i: IncomingRow): boolean {
+    const status = grantOf(i).status;
+    return status === 'SUPERSEDED' || status === 'REVOKED';
+  }
+  /**
+   * P16.08 (ETR:92): the linked mission context (and tracking) is published only to the operator who
+   * acknowledged the offer or to an assigned member who confirmed the assignment.
+   */
+  function missionContextVisible(i: IncomingRow): boolean {
+    const status = grantOf(i).status;
+    if ((status !== 'ACKNOWLEDGED' && status !== 'TRANSFERRED') || !actor.staffId) return false;
+    if (i.acknowledgedByStaffId === actor.staffId) return true;
+    return !!currentAssignment(i)?.members.some((x) => x.staffId === actor.staffId && x.releasedAt === null && x.acknowledgedAt !== null);
+  }
+  /**
+   * P16.08 (ETR:137 "E ruan rreshtat e alokimit të liruar"): when the sender grant is superseded or revoked
+   * the server releases the team and room allocation of the case; the released rows are retained.
+   */
+  function releaseOnGrantEnd(g: GrantRow): void {
+    const incomingId = incomingByGrant.get(g.grantId);
+    const i = incomingId ? incoming.get(incomingId) : undefined;
+    if (!i) return;
+    const a = currentAssignment(i);
+    const res = currentReservation(i);
+    if (!a && !res) return;
+    const at = tick();
+    if (a) {
+      a.releasedAt = at;
+      for (const x of a.members) x.releasedAt ??= at;
+    }
+    if (res) res.releasedAt = at;
+    i.ready = false;
+    receivingEvent(i, 'emergency.resources.released', i.incomingId);
+  }
+  /** P16.08: team operations naming a case whose grant was superseded or revoked answer 404, replays included. */
+  function endedIncomingPath(groups: Record<string, string>, hospitalId: string): boolean {
+    const i = isUuid(groups.incomingId) ? inHospital(incoming.get(groups.incomingId), hospitalId) : null;
+    return !!i && grantEndedWithoutTransfer(i);
   }
   /** Incoming-case command preamble: schema (400), visible (404), current offer (409), incoming version (409), acknowledged (409). */
   function caseCommand(
@@ -2298,8 +2372,9 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
   const incomingCase = (i: IncomingRow) => {
     const g = grantOf(i);
     const m = missions.get(g.missionId)!;
-    // The linked mission context is published only to an acknowledged, current (or transferred) receiver.
-    const authorized = g.status === 'ACKNOWLEDGED' || g.status === 'TRANSFERRED';
+    // The linked mission context is published only to an acknowledged, current (or transferred) receiver, and
+    // (P16.08, ETR:92) only to the acknowledging operator or an assigned, confirmed member.
+    const authorized = missionContextVisible(i);
     return {
       ...incomingRow(i),
       mission: authorized
@@ -2386,6 +2461,7 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
         if (r.g.status !== 'OFFERED') return conflict();
         sharingReceiving.acknowledge(r.g);
         r.i.acknowledgedAt = r.g.acknowledgedAt ?? null;
+        r.i.acknowledgedByStaffId = actor.staffId ?? null;
         touchIncoming(r.i, 'emergency.incoming.acknowledged', r.i.incomingId);
         return created(r.i.incomingId);
       }
@@ -2435,6 +2511,8 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
       const d = m.destination;
       if (!grantCurrent(g) || !d || d.destinationSelectionId !== g.destinationId) return notFound();
       if (g.status !== 'ACKNOWLEDGED') return conflict();
+      // P16.08 (ETR:92): GPS and ETA only for the acknowledging operator or an assigned, confirmed member.
+      if (!missionContextVisible(i)) return notFound();
       const p = effectivePosition(m);
       return resource({
         position: p ? { latitude: p.latitude, longitude: p.longitude, accuracyMeters: p.accuracyMeters, source: p.source, measuredAt: p.measuredAt, stale: p.stale } : null,
@@ -2618,7 +2696,8 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
       return created(r.i.incomingId);
     },
     releaseEmergencyReceivingResources: (ctx) => {
-      // Mock rule: held resources may also be released after the offer ended (revoked, superseded, transferred).
+      // Mock rule: held resources may also be released after the transfer; a superseded or revoked case is 404
+      // (P16.08, ETR:137: the server already released its allocation).
       const r = caseCommand(ctx, ['resource'], (b) => ['ROOM', 'TEAM', 'BOTH'].includes(b.resource as string), { current: false });
       if ('reply' in r) return r.reply;
       const what = ctx.b.resource as 'ROOM' | 'TEAM' | 'BOTH';
@@ -2662,7 +2741,8 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
       return created(r.r.requestId);
     },
     cancelEmergencyReceivingSpecialist: (ctx) => {
-      // Mock rule: like a release, a pending or active request may also be cancelled after the offer ended.
+      // Mock rule: like a release, a pending or active request may also be cancelled after the transfer
+      // (a superseded or revoked case is 404, P16.08 ETR:137).
       const r = specialistCommand(ctx, [], () => true, false);
       if ('reply' in r) return r.reply;
       if (!['REQUESTED', 'ASSIGNED', 'ACCEPTED'].includes(r.r.status)) return conflict();
@@ -2698,7 +2778,9 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
     getEmergencyReceivingHandoverEvidence: (ctx) => {
       const i = incomingIn(ctx);
       const ho = i ? handoverOf(i) : null;
-      if (!i || !ho || (!grantCurrent(ho.g) && ho.g.status !== 'TRANSFERRED')) return notFound();
+      // P16.08 (EHT:47 "Marrja e evidencës aktive mbyllet me transferimin"): no active evidence after the transfer;
+      // the accepting doctor keeps the stored history (reviews, revisions) and the transfer receipt.
+      if (!i || !ho || !grantCurrent(ho.g) || ho.h.transferredAt) return notFound();
       return resource({
         ...handoverIdentity(i, ho.g, ho.h),
         effectiveReview: effectiveReview(i, ho.h.receivingRevision!.handoverVersion),
@@ -2753,11 +2835,18 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
       if ('reply' in r) return r.reply;
       // Mock rule: the accepting caller is an emergency doctor of the receiving hospital.
       if (!staffOf(ctx.hospitalId)?.emergencyDoctor) return forbidden();
+      // P16.08 (EHT:59, EHT:92 ETC-HAND-09 "anëtar i konfirmuar"): a current member of the current team assignment
+      // (403 otherwise) who has confirmed that assignment (409 while unconfirmed).
+      const own = currentAssignment(r.i)?.members.find((x) => x.staffId === actor.staffId && x.releasedAt === null) ?? null;
+      if (!own) return forbidden();
+      if (own.acknowledgedAt === null) return conflict();
       const ho = handoverOf(r.i);
       if (!ho || ho.h.transferredAt) return conflict();
       // The EXACT current version; a superseded or corrected one is never accepted.
       if (ctx.b.handoverVersion !== ho.h.receivingRevision!.handoverVersion) return stale();
       const review = effectiveReview(r.i, ho.h.receivingRevision!.handoverVersion);
+      // P16.08 (EHT:59 "rishikimin më të fundit REVIEWED nga i njëjti mjek"): the latest review is REVIEWED by the caller.
+      if (review?.action === 'REVIEWED' && review.reviewerStaffId !== actor.staffId) return conflict();
       if (ho.h.clarificationRequired || review?.action !== 'REVIEWED' || r.i.arrivals[r.i.arrivals.length - 1]?.observation !== 'OBSERVED' || ho.m.status !== 'HANDOVER_PENDING') return conflict();
       // Atomic: responsibility, custody, the grant and the receiving encounter in ONE step.
       const transferredAt = receivingFlow.accept(ho.m);
@@ -2923,6 +3012,8 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
     const denied = authorize(op, hospitalId);
     if (denied) return denied;
     const groups = (match.m!.groups ?? {}) as Record<string, string>;
+    // P16.08 (ETR:137): a replay naming a case whose grant was superseded or revoked is denied like the call itself.
+    if (op in teamHandlers && hospitalId && endedIncomingPath(groups, hospitalId)) return notFound();
     if (OPERATIONS[op].idempotencyKey) {
       const key = req.headers['Idempotency-Key'];
       if (!key) return error(400, 'IDEMPOTENCY_KEY_REQUIRED');

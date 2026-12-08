@@ -274,7 +274,9 @@ describe('E — scene, position and trajectory (GPS never confirms arrival)', ()
     const anchor = ok(await driver.position(id)).position!.measuredAt;
     const window = trajectoryWindow(anchor, backend.now(), 15);
     const all = await collectAllPages(driver.trajectoryPage(id, window), { getKey: (o) => o.observationId, signal: signal() });
-    expect(all.items.map((o) => o.latitude)).toEqual([1, 2, 3]);
+    // P16.08 reconciliation replacement of `.toEqual([1, 2, 3])` (ascending): ATH:50 "rend zbritës sipas `measured_at`,
+    // `received_at` dhe UUID" — newest measurement first; the anchored client window includes the anchor itself.
+    expect(all.items.map((o) => o.latitude)).toEqual([3, 2, 1]);
     const sent = backend.calls.filter((c) => c.path.endsWith('/trajectory'));
     expect(sent.length).toBeGreaterThan(0);
     for (const c of sent) {
@@ -283,8 +285,16 @@ describe('E — scene, position and trajectory (GPS never confirms arrival)', ()
       expect([...c.query.keys()].sort()).toEqual(['from', 'limit', 'to']);
     }
     // A narrower window returns only what was measured inside it.
-    const narrow = await collectAllPages(driver.trajectoryPage(id, { from: t(15), to: anchor }), { getKey: (o) => o.observationId, signal: signal() });
+    // P16.08 reconciliation replacement of `{ from: t(15), to: anchor }` → `[3]`: ATH:50 "Trajektorja përdor `[from, to)`" —
+    // `to` is exclusive, so a window ending AT the anchor excludes it and one ending just after includes it.
+    const narrow = await collectAllPages(driver.trajectoryPage(id, { from: t(15), to: window.to }), { getKey: (o) => o.observationId, signal: signal() });
     expect(narrow.items.map((o) => o.latitude)).toEqual([3]);
+    const upToAnchor = await collectAllPages(driver.trajectoryPage(id, { from: t(15), to: anchor }), { getKey: (o) => o.observationId, signal: signal() });
+    expect(upToAnchor.items).toEqual([]);
+    // `from` is inclusive: a window starting exactly at the 20 s measurement includes it.
+    const second = all.items.find((o) => o.latitude === 2)!.measuredAt;
+    const fromInclusive = await collectAllPages(driver.trajectoryPage(id, { from: second, to: window.to }), { getKey: (o) => o.observationId, signal: signal() });
+    expect(fromInclusive.items.map((o) => o.latitude)).toEqual([3, 2]);
     // A reversed or unbounded window is refused by the server.
     expect(await driver.trajectoryPage(id, { from: anchor, to: t(60) })({ cursor: null, limit: 10 }).catch((e: ApiPageError) => e.failure.error.code)).toBe('REQUEST_VALIDATION_FAILED');
   });
@@ -315,9 +325,17 @@ describe('I — ETA, pre-arrival and nearby (partial: sender side)', () => {
     ok(await driver.run({ kind: 'setEstimate', missionId: id, version: tr.version, destinationSelectionId: sel, arrivalEstimate: eta, uncertaintySeconds: null }, flowKey()));
     tr = await transportOf(driver, id);
     expect(tr.destination).toMatchObject({ etaStatus: 'CURRENT', arrivalEstimate: eta, estimateSource: 'CREW_ESTIMATE', uncertaintySeconds: null });
+    // P16.08 reconciliation replacement of the DRIVER's successful pre-arrival / nearby declarations: ATH:33
+    // (POST …/prearrival) "Udhëheqësi, destinacioni aktual …" — the driver is refused (403) and not offered it;
+    // the crew LEAD declares. The driver keeps the ETA (above).
+    const lead = as(LEAD);
     for (const declaration of ['PRE_ARRIVAL', 'NEARBY'] as const) {
-      ok(await driver.run({ kind: 'prearrival', missionId: id, version: (await transportOf(driver, id)).version, destinationSelectionId: sel, declaration }, flowKey()));
+      expect(code(await driver.run({ kind: 'prearrival', missionId: id, version: (await transportOf(driver, id)).version, destinationSelectionId: sel, declaration }, flowKey()))).toBe('PERMISSION_DENIED');
+      ok(await lead.run({ kind: 'prearrival', missionId: id, version: (await transportOf(lead, id)).version, destinationSelectionId: sel, declaration }, flowKey()));
     }
+    const m = await missionOf(driver, id);
+    expect(transportCommands(perms(DRIVER), await transportOf(driver, id), await roleOf(backend, DRIVER, m))).not.toContain('prearrival');
+    expect(transportCommands(perms(LEAD), await transportOf(lead, id), await roleOf(backend, LEAD, m))).toContain('prearrival');
     tr = await transportOf(driver, id);
     expect(tr.status).toBe('TRANSPORTING');
     expect(tr.destination!.arrived).toBe(false);
@@ -454,17 +472,31 @@ describe('M — completion is not recovery (mission side)', () => {
 });
 
 describe('N — cancellation and no-transport keep unresolved items visible', () => {
-  it('a cancelled mission keeps its open support request listed as unresolved', async () => {
+  // P16.08 reconciliation replacement of "a cancelled mission keeps its open support request listed as unresolved"
+  // (cancellation SUCCEEDED with open support): DSP:69 "lifecycle-in native të Ambulance, i cili mbron … mbështetjen e
+  // pazgjidhur" and FCM:50 (standalone cancel → native `advance_mission('CANCELLED')`). The open request stays listed as
+  // the blocking obligation, the server refuses with 409, nothing changes, and only after it is withdrawn may the
+  // mission be cancelled (then nothing stays unresolved).
+  it('an open support request blocks the cancellation; it stays listed as unresolved until withdrawn', async () => {
     const { backend, shiftId, as } = await setup();
     const id = await driveMission(backend, shiftId, 'ACCEPTED');
     const lead = as(LEAD);
-    ok(await lead.run({ kind: 'requestSupport', missionId: id, version: (await missionOf(lead, id)).version, support: 'AMBULANCE' }, flowKey()));
+    const supportId = ok(await lead.run({ kind: 'requestSupport', missionId: id, version: (await missionOf(lead, id)).version, support: 'AMBULANCE' }, flowKey())).id;
     const d = as(DISPATCHER);
+    let tr = await transportOf(d, id);
+    expect(missionCommands(perms(DISPATCHER), await missionOf(d, id), tr, null)).not.toContain('cancel');
+    expect(unresolvedItems(tr)).toEqual(['openSupport', 'vehicleHeld']);
+    expect(code(await d.run({ kind: 'cancel', missionId: id, version: (await missionOf(d, id)).version, reason: 'DISPATCH_WITHDRAWN' }, flowKey()))).toBe('BUSINESS_STATE_CONFLICT');
+    tr = await transportOf(d, id);
+    expect(tr).toMatchObject({ status: 'ACCEPTED', openSupportRequests: 1 });
+    expect(vehicleAvailability(backend)).toBe('RESERVED');
+    ok(await lead.run({ kind: 'withdrawSupport', supportRequestId: supportId, version: tr.version }, flowKey()));
+    tr = await transportOf(d, id);
+    expect(missionCommands(perms(DISPATCHER), await missionOf(d, id), tr, null)).toContain('cancel');
     ok(await d.run({ kind: 'cancel', missionId: id, version: (await missionOf(d, id)).version, reason: 'DISPATCH_WITHDRAWN' }, flowKey()));
-    const tr = await transportOf(d, id);
-    expect(tr.status).toBe('CANCELLED');
-    expect(tr.openSupportRequests).toBe(1);
-    expect(unresolvedItems(tr)).toEqual(['openSupport']);
+    tr = await transportOf(d, id);
+    expect(tr).toMatchObject({ status: 'CANCELLED', openSupportRequests: 0 });
+    expect(unresolvedItems(tr)).toEqual([]);
     expect(vehicleAvailability(backend)).toBe('AVAILABLE');
   });
 
@@ -609,5 +641,141 @@ describe('Q — pagination beyond 100 missions; a stale answer for another missi
       await Promise.resolve();
     });
     expect(hook.result.current).toMatchObject({ status: 'ready', data: 'mission B' });
+  });
+});
+
+describe('P16.08 — lead-only crew acts and location rules (reconciled with the backend narrative)', () => {
+  /** CLN-02 as a NON-lead clinician of the SAME crew, with every crew code. */
+  const MEMBER: EmActor = { name: 'non-lead-clinician', codes: { [EM.h1]: EM_CODES.missionCrew }, staffId: EM.clinician2 };
+  /** DRV-01 holding every crew code (so the refusal is the lead rule, not a missing code). */
+  const DRIVER_ALL: EmActor = { name: 'driver-all-codes', codes: { [EM.h1]: EM_CODES.missionCrew }, staffId: EM.driver1 };
+
+  async function setupWithMember() {
+    const backend = createEmergencyBackend({ actor: DISPATCHER });
+    const { shiftId } = await readyMissionShift(backend, { clinicianId: EM.clinician2 });
+    return { backend, shiftId, as: (a: EmActor) => missionApiAs(backend, a) };
+  }
+
+  // ATH:28, 30, 33, 38–41: pickup, destination, pre-arrival, handover prepare / submit / clarify and completion — "Udhëheqësi".
+  it('a non-lead crew member is refused (403) and not offered the lead acts; start transport, ETA and arrival stay crew acts', async () => {
+    const { backend, shiftId, as } = await setupWithMember();
+    const id = await driveMission(backend, shiftId, 'PATIENT_ENCOUNTER');
+    const lead = as(LEAD);
+    const member = as(MEMBER);
+    const driver = as(DRIVER_ALL);
+    const v = async () => (await missionOf(lead, id)).version;
+    const m = await missionOf(lead, id);
+    const memberRole = await roleOf(backend, MEMBER, m);
+    expect(memberRole).toEqual({ duty: 'CLINICIAN', lead: false });
+    expect(clinicalCommands(perms(MEMBER), m.status, true, memberRole)).not.toContain('pickUp');
+    // Pickup.
+    for (const api of [member, driver]) expect(code(await api.run({ kind: 'pickUp', missionId: id, version: await v() }, flowKey()))).toBe('PERMISSION_DENIED');
+    ok(await lead.run({ kind: 'pickUp', missionId: id, version: await v() }, flowKey()));
+    // Destination.
+    expect(transportCommands(perms(MEMBER), await transportOf(member, id), memberRole)).not.toContain('selectDestination');
+    for (const api of [member, driver]) expect(code(await api.run({ kind: 'selectDestination', missionId: id, version: await v(), receivingHospitalId: EM.receiving }, flowKey()))).toBe('PERMISSION_DENIED');
+    ok(await lead.run({ kind: 'selectDestination', missionId: id, version: await v(), receivingHospitalId: EM.receiving }, flowKey()));
+    // Start transport and the ETA are NOT lead-only.
+    ok(await member.run({ kind: 'startTransport', missionId: id, version: await v() }, flowKey()));
+    const sel = (await transportOf(lead, id)).destination!.destinationSelectionId;
+    ok(await driver.run({ kind: 'setEstimate', missionId: id, version: await v(), destinationSelectionId: sel, arrivalEstimate: new Date(backend.now() + 600_000).toISOString(), uncertaintySeconds: 60 }, flowKey()));
+    // Pre-arrival.
+    for (const api of [member, driver]) expect(code(await api.run({ kind: 'prearrival', missionId: id, version: await v(), destinationSelectionId: sel, declaration: 'PRE_ARRIVAL' }, flowKey()))).toBe('PERMISSION_DENIED');
+    ok(await lead.run({ kind: 'prearrival', missionId: id, version: await v(), destinationSelectionId: sel, declaration: 'PRE_ARRIVAL' }, flowKey()));
+    // Arrival is NOT lead-only.
+    ok(await member.run({ kind: 'arriveDestination', missionId: id, version: await v(), destinationSelectionId: sel }, flowKey()));
+    // Handover prepare / submit.
+    const arrivedTr = await transportOf(member, id);
+    expect(handoverCommands(perms(MEMBER), arrivedTr, null, memberRole)).toEqual([]);
+    expect(handoverCommands(perms(LEAD), arrivedTr, null, await roleOf(backend, LEAD, m))).toEqual(['prepare']);
+    expect(code(await member.run({ kind: 'prepareHandover', missionId: id, version: await v() }, flowKey()))).toBe('PERMISSION_DENIED');
+    ok(await lead.run({ kind: 'prepareHandover', missionId: id, version: await v() }, flowKey()));
+    const handoverId = ok(await lead.handover(id)).handover!.handoverId;
+    expect(code(await member.run({ kind: 'submitHandover', missionId: id, version: await v(), handoverId }, flowKey()))).toBe('PERMISSION_DENIED');
+    ok(await lead.run({ kind: 'submitHandover', missionId: id, version: await v(), handoverId }, flowKey()));
+    // Clarification.
+    backend.receiving.requestClarification(id);
+    const rev = ok(await lead.handover(id)).handover!.receivingRevision!;
+    expect(code(await member.run({ kind: 'clarifyHandover', missionId: id, handoverVersion: rev.handoverVersion, incomingVersion: rev.incomingVersion, answer: 'EVIDENCE_REVIEWED' }, flowKey()))).toBe('PERMISSION_DENIED');
+    ok(await lead.run({ kind: 'clarifyHandover', missionId: id, handoverVersion: rev.handoverVersion, incomingVersion: rev.incomingVersion, answer: 'EVIDENCE_REVIEWED' }, flowKey()));
+    // Completion after the (MOCK) receiving acceptance.
+    backend.receiving.acceptHandover(id, ok(await lead.handover(id)).handover!.receivingRevision!.handoverVersion);
+    const transferred = await transportOf(member, id);
+    expect(missionCommands(perms(MEMBER), await missionOf(member, id), transferred, memberRole)).not.toContain('complete');
+    expect(code(await member.run({ kind: 'complete', missionId: id, version: await v() }, flowKey()))).toBe('PERMISSION_DENIED');
+    ok(await lead.run({ kind: 'complete', missionId: id, version: await v() }, flowKey()));
+    expect((await missionOf(lead, id)).status).toBe('COMPLETED');
+  });
+
+  // ATH:42 no-transport: "Udhëheqësi në vendngjarje, pa pacient të marrë".
+  it('no-transport is refused to a non-lead clinician and offered to the lead only', async () => {
+    const { backend, shiftId, as } = await setupWithMember();
+    const id = await driveMission(backend, shiftId, 'AT_SCENE');
+    const m = await missionOf(as(LEAD), id);
+    const tr = await transportOf(as(LEAD), id);
+    expect(missionCommands(perms(MEMBER), m, tr, await roleOf(backend, MEMBER, m))).not.toContain('noTransport');
+    expect(missionCommands(perms(LEAD), m, tr, await roleOf(backend, LEAD, m))).toContain('noTransport');
+    expect(code(await as(MEMBER).run({ kind: 'noTransport', missionId: id, version: m.version }, flowKey()))).toBe('PERMISSION_DENIED');
+    expect(code(await as(DRIVER_ALL).run({ kind: 'noTransport', missionId: id, version: m.version }, flowKey()))).toBe('PERMISSION_DENIED');
+    expect((await missionOf(as(LEAD), id)).status).toBe('AT_SCENE');
+    ok(await as(LEAD).run({ kind: 'noTransport', missionId: id, version: m.version }, flowKey()));
+  });
+
+  // ATH:50 "shënon si të vjetër një matje mbi 60 sekonda"; "Leximi efektiv përjashton matjet pas çastit të kontrollit".
+  it('a position is stale after 60 s; a measurement after the read instant is not the effective position', async () => {
+    const { backend, shiftId, as } = await setup();
+    const id = await driveMission(backend, shiftId, 'EN_ROUTE_TO_SCENE');
+    const driver = as(DRIVER);
+    const measuredAt = new Date(backend.now()).toISOString();
+    ok(await driver.run({ kind: 'publishPosition', missionId: id, latitude: 1, longitude: 1, accuracyMeters: 5, measuredAt }, flowKey()));
+    // The receipt itself ticked the mock clock by one second.
+    backend.advance(59_000);
+    expect(ok(await driver.position(id)).position).toMatchObject({ measuredAt, stale: false });
+    backend.advance(1_001);
+    expect(ok(await driver.position(id)).position).toMatchObject({ measuredAt, stale: true });
+    // A measurement up to two minutes after receipt is stored, but it is not effective before its instant.
+    const future = new Date(backend.now() + 90_000).toISOString();
+    ok(await driver.run({ kind: 'publishPosition', missionId: id, latitude: 9, longitude: 9, accuracyMeters: 5, measuredAt: future }, flowKey()));
+    expect(ok(await driver.position(id)).position!.latitude).toBe(1);
+    backend.advance(90_000);
+    expect(ok(await driver.position(id)).position!.latitude).toBe(9);
+  });
+
+  // ATH:48: stored from 24 h before receipt to 2 min after it, and after the assignment window opens (2 min before assignment).
+  it('measurement bounds: two minutes after receipt at most, after the assignment window opened', async () => {
+    const { backend, shiftId, as } = await setup();
+    const id = await driveMission(backend, shiftId, 'EN_ROUTE_TO_SCENE');
+    const driver = as(DRIVER);
+    const assignedAt = Date.parse((await missionOf(driver, id)).assignment!.assignedAt);
+    const publish = (ms: number) => driver.run({ kind: 'publishPosition', missionId: id, latitude: 1, longitude: 1, accuracyMeters: 5, measuredAt: new Date(ms).toISOString() }, flowKey());
+    expect(code(await publish(backend.now() + 121_000))).toBe('REQUEST_VALIDATION_FAILED');
+    ok(await publish(backend.now() + 119_000));
+    // Before the assignment window (assignment − 2 min) is refused; just after its opening is accepted.
+    expect(code(await publish(assignedAt - 120_000))).toBe('REQUEST_VALIDATION_FAILED');
+    expect(code(await publish(assignedAt - 125_000))).toBe('REQUEST_VALIDATION_FAILED');
+    ok(await publish(assignedAt - 119_000));
+  });
+
+  // ATH:52 "ETA efektive kërkon … moshë deri pesë minuta dhe një kohë mbërritjeje ende në të ardhmen ose në çastin e leximit".
+  it('the ETA is stale after five minutes, or as soon as its arrival time has passed', async () => {
+    const { backend, shiftId, as } = await setup();
+    const id = await driveMission(backend, shiftId, 'TRANSPORTING');
+    const driver = as(DRIVER);
+    const set = async (arrivalMs: number) => {
+      const tr = await transportOf(driver, id);
+      ok(await driver.run({ kind: 'setEstimate', missionId: id, version: tr.version, destinationSelectionId: tr.destination!.destinationSelectionId, arrivalEstimate: new Date(arrivalMs).toISOString(), uncertaintySeconds: null }, flowKey()));
+    };
+    await set(backend.now() + 60 * 60_000);
+    // Exactly five minutes after the estimate it is still effective; one millisecond later it is not.
+    const estimatedAt = Date.parse((await transportOf(driver, id)).destination!.estimatedAt!);
+    backend.advance(estimatedAt + 300_000 - backend.now());
+    expect((await transportOf(driver, id)).destination!.etaStatus).toBe('CURRENT');
+    backend.advance(1);
+    expect((await transportOf(driver, id)).destination!.etaStatus).toBe('STALE');
+    // A fresh estimate whose arrival time passes is no longer effective, even though it is younger than five minutes.
+    await set(backend.now() + 60_000);
+    expect((await transportOf(driver, id)).destination!.etaStatus).toBe('CURRENT');
+    backend.advance(61_000);
+    expect((await transportOf(driver, id)).destination!.etaStatus).toBe('STALE');
   });
 });

@@ -95,7 +95,7 @@ export async function driveMission(
  */
 export async function readyMissionShift(
   backend: EmergencyBackend,
-  options: { readonly vehicleId?: string; readonly driverId?: string; readonly leadId?: string; readonly crewCode?: string } = {},
+  options: { readonly vehicleId?: string; readonly driverId?: string; readonly leadId?: string; readonly crewCode?: string; readonly clinicianId?: string } = {},
 ): Promise<{ readonly shiftId: string; readonly crewId: string }> {
   const vehicleId = options.vehicleId ?? EM.vehicle1;
   const client = backend.client();
@@ -110,6 +110,8 @@ export async function readyMissionShift(
   const crewId = ok(await crews.run({ kind: 'registerCrew', code: options.crewCode ?? `CREW-${++seq}`, label: 'Synthetic crew' }, flowKey()), 'crew').id;
   ok(await crews.run({ kind: 'assignDriver', crewId, staffId: options.driverId ?? EM.driver1 }, flowKey()), 'driver');
   ok(await crews.run({ kind: 'assignClinician', crewId, staffId: options.leadId ?? EM.clinician1, lead: true }, flowKey()), 'lead');
+  // P16.08: an optional second, NON-lead clinician of the same crew (lead-only acts are refused to them).
+  if (options.clinicianId) ok(await crews.run({ kind: 'assignClinician', crewId, staffId: options.clinicianId, lead: false }, flowKey()), 'clinician');
   const shifts = asActor({ name: 'flow-shifts', codes: { [EM.h1]: EM_CODES.shiftManager } });
   const shiftId = ok(await shifts.run({ kind: 'activateShift', vehicleId, crewId, version: ok(await shifts.vehicle(vehicleId), 'vehicle').version }, flowKey()), 'shift').id;
   const lead = asActor({ name: 'flow-lead', codes: { [EM.h1]: EM_CODES.crewLead }, staffId: options.leadId ?? EM.clinician1 });

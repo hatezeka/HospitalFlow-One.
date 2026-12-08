@@ -31,8 +31,9 @@ import type { HospitalContextMetadataResponse } from '@/services/api/contracts';
 import { SessionController } from '@/session/session-controller';
 import { SessionProvider } from '@/session/SessionProvider';
 import { createEmergencyBackend, EM, EM_CODES, type EmActor, type EmergencyBackend } from '@/test-utils/emergency-backend';
+import { dispatchApiAs, DISPATCH_ACTORS } from '@/test-utils/emergency-dispatch-flow';
 import { flowKey, missionApiAs, MISSION_ACTORS, ok } from '@/test-utils/emergency-mission-flow';
-import { offeredIncoming, reviewCurrent, submitHandover, teamApiAs, teamStep, TEAM_ACTORS } from '@/test-utils/emergency-team-flow';
+import { confirmAssignment, offeredIncoming, reviewCurrent, submitHandover, teamApiAs, teamStep, TEAM_ACTORS } from '@/test-utils/emergency-team-flow';
 import { createMockAuth, createMockIdentity, okResult } from '@/test-utils/session-doubles';
 
 jest.mock('@/session/runtime-services', () => ({ createRuntimeServices: () => ({ ok: false, issues: [] }) }));
@@ -196,6 +197,42 @@ describe('acceptance is exact-version: a superseded version is refused on screen
     expect(await screen.findByTestId('team-accept-blocker-permission')).toBeTruthy();
     expect(screen.queryByTestId('team-handover-cmd-accept')).toBeNull();
     expect(acceptanceCalls(backend)).toEqual([]);
+  });
+});
+
+describe('P16.08 — acceptance rule and ended offers on screen (EHT:59, EHT:92, ETR:137)', () => {
+  it('the rule is stated; another doctor’s latest review makes the server refuse, and the screen re-reads at once', async () => {
+    const backend = createEmergencyBackend({ actor: DOCTOR });
+    const { incomingId, missionId } = await submitted(backend);
+    ok(await observeArrival(backend, incomingId));
+    await confirmAssignment(backend, incomingId);
+    ok(await reviewCurrent(backend, incomingId, DOCTOR2));
+    await openInApp({ actor: DOCTOR, url: `/emergency-team/cases/${incomingId}/handover`, backend });
+    expect(await screen.findByTestId('team-accept-own-review-rule')).toHaveTextContent(/confirmed member of the current team assignment/);
+    await fireEvent.press(await screen.findByTestId('team-handover-cmd-accept'));
+    await fireEvent.press(await screen.findByTestId('team-handover-actions-dialog-confirm'));
+    await waitFor(() => expect(acceptanceCalls(backend)).toHaveLength(1));
+    const sent = backend.calls.indexOf(acceptanceCalls(backend)[0]);
+    // The refusal re-reads the evidence (no resubmission); responsibility did not move.
+    await waitFor(() => expect(backend.calls.slice(sent + 1).some((c) => c.method === 'GET' && c.path.endsWith('/handover/evidence'))).toBe(true));
+    expect(acceptanceCalls(backend)).toHaveLength(1);
+    expect(ok(await missionApiAs(backend, LEAD).transport(missionId)).custody).toBe('IN_AMBULANCE_CUSTODY');
+  });
+
+  it('after a revocation the case and its tracking show the not-found state', async () => {
+    const backend = createEmergencyBackend({ actor: DOCTOR });
+    const { incomingId, caseId, missionId, grantId } = await offeredIncoming(backend, { acknowledge: true });
+    ok(await teamApiAs(backend, DOCTOR).case(incomingId));
+    const d = dispatchApiAs(backend, DISPATCH_ACTORS.dispatcher);
+    ok(await d.run({ kind: 'revoke', caseId, missionId, grantId, version: ok(await d.grant(caseId, missionId)).grant!.version }, flowKey()));
+    await openInApp({ actor: DOCTOR, url: `/emergency-team/cases/${incomingId}`, backend });
+    expect(await screen.findByTestId('team-case-not-found')).toBeTruthy();
+    expect(screen.queryByTestId('team-case-header')).toBeNull();
+    await act(async () => {
+      router.push(`/emergency-team/cases/${incomingId}/tracking` as Parameters<typeof router.push>[0]);
+    });
+    expect(await screen.findByTestId('team-tracking-not-active')).toBeTruthy();
+    expect(backend.calls.filter((c) => c.method !== 'GET')).toEqual([]);
   });
 });
 

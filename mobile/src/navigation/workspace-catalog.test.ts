@@ -51,7 +51,7 @@ describe('workspace catalog is derived from the published contract', () => {
     for (const area of DEFERRED_CONTRACT_AREAS) {
       expect(area.operations.length).toBeGreaterThan(0);
       const feature = FEATURE_REGISTRY.find((f) => f.id === area.feature)!;
-      expect(['P16.06', 'P16.07', 'P16.08']).toContain(feature.plannedPackage);
+      expect(['P16.06', 'P16.07', 'P16.08', 'P16.09']).toContain(feature.plannedPackage);
       for (const id of area.operations) expect(WORKSPACES.some((w) => w.operations.includes(id))).toBe(false);
     }
     // P16.07-B replacement of the P16.07-A assertions (29 in the workspace, 37 mission
@@ -64,7 +64,76 @@ describe('workspace catalog is derived from the published contract', () => {
     // P16.07-D replacement of ['emergencyTeam', 39] in the deferred list: the 39 Emergency
     // Team operations are now the 'emergencyTeam' workspace. Stronger: that workspace is
     // asserted below to equal EXACTLY the 39 published emergency-team paths.
-    expect(DEFERRED_CONTRACT_AREAS.map((a) => [a.feature, a.operations.length])).toEqual([['internalTransport', 29]]);
+    // P16.08-0 replacement of [['internalTransport', 29]]: the P15 contract (9e1367c) adds six
+    // published areas (229 operations). Until their screens exist they are deferred, never
+    // counted as covered; Communication (25, incl. the SSE stream) is planned for P16.09.
+    // P16.08-A replacement of ['internalTransport', 29] in the deferred list: the 29 Internal
+    // Transport operations are now the 'transport' workspace. Stronger: that workspace is
+    // asserted below to equal EXACTLY the 29 published internal-transport paths, and no
+    // deferred area holds an internal-transport operation.
+    // P16.08-B replacement of ['equipmentMaintenance', 39] in the deferred list: the 39 Equipment
+    // and Maintenance operations are now the 'equipment' workspace. Not weaker: the remaining five
+    // areas keep their exact counts, and the equipment workspace is asserted below to equal EXACTLY
+    // the 39 published /equipment/ paths, with no deferred area or other workspace holding one.
+    // P16.08-C replacement of ['laboratory', 37] in the deferred list: the 37 Laboratory
+    // operations are now the 'laboratory' workspace. Not weaker: the remaining four areas keep
+    // their exact counts, and the laboratory workspace is asserted below to equal EXACTLY the
+    // 37 published /laboratory/ paths, with no deferred area or other workspace holding one.
+    // P16.08-D replacement of ['radiology', 38] in the deferred list: the 38 Radiology
+    // operations are now the 'radiology' workspace. Not weaker: the remaining three areas keep
+    // their exact counts, and the radiology workspace is asserted below to equal EXACTLY the
+    // 38 published /radiology/ paths, with no deferred area or other workspace holding one.
+    // P16.08-E replacement of ['pharmacy', 45] in the deferred list: the 45 Pharmacy operations
+    // are now the 'pharmacy' workspace. Not weaker: the remaining two areas keep their exact
+    // counts, and the pharmacy workspace is asserted below to equal EXACTLY the 45 published
+    // /pharmacy/ paths, with no deferred area or other workspace holding one.
+    expect(DEFERRED_CONTRACT_AREAS.map((a) => [a.feature, a.operations.length])).toEqual([
+      ['nutrition', 45],
+      ['notifications', 25],
+    ]);
+    expect(FEATURE_REGISTRY.find((f) => f.id === 'notifications')!.plannedPackage).toBe('P16.09');
+    expect(DEFERRED_CONTRACT_AREAS.find((a) => a.feature === 'notifications')!.operations).toContain('streamNotificationInvalidations');
+    for (const area of DEFERRED_CONTRACT_AREAS) expect(isWorkspaceId(area.feature)).toBe(false);
+    const transportWorkspace = workspaceById('transport');
+    const transportPaths = (Object.keys(OPERATIONS) as (keyof typeof OPERATIONS)[]).filter((id) => OPERATIONS[id].path.startsWith('/api/v1/hospitals/internal-transport'));
+    expect(transportPaths).toHaveLength(29);
+    expect(transportWorkspace.operations).toHaveLength(29);
+    expect([...transportWorkspace.operations].sort()).toEqual([...transportPaths].sort());
+    expect(transportWorkspace).toMatchObject({ plannedPackage: 'P16.08', audience: 'professional' });
+    for (const area of DEFERRED_CONTRACT_AREAS) for (const id of area.operations) expect(OPERATIONS[id].path.startsWith('/api/v1/hospitals/internal-transport')).toBe(false);
+    for (const w of WORKSPACES) if (w.id !== 'transport') for (const id of w.operations) expect(transportPaths).not.toContain(id);
+    const equipmentWorkspace = workspaceById('equipment');
+    const equipmentPaths = (Object.keys(OPERATIONS) as (keyof typeof OPERATIONS)[]).filter((id) => OPERATIONS[id].path.startsWith('/api/v1/hospitals/equipment/'));
+    expect(equipmentPaths).toHaveLength(39);
+    expect(equipmentWorkspace.operations).toHaveLength(39);
+    expect([...equipmentWorkspace.operations].sort()).toEqual([...equipmentPaths].sort());
+    expect(equipmentWorkspace).toMatchObject({ plannedPackage: 'P16.08', audience: 'professional' });
+    for (const area of DEFERRED_CONTRACT_AREAS) for (const id of area.operations) expect(OPERATIONS[id].path.startsWith('/api/v1/hospitals/equipment/')).toBe(false);
+    for (const w of WORKSPACES) if (w.id !== 'equipment') for (const id of w.operations) expect(equipmentPaths).not.toContain(id);
+    const laboratoryWorkspace = workspaceById('laboratory');
+    const laboratoryPaths = (Object.keys(OPERATIONS) as (keyof typeof OPERATIONS)[]).filter((id) => OPERATIONS[id].path.startsWith('/api/v1/hospitals/laboratory/'));
+    expect(laboratoryPaths).toHaveLength(37);
+    expect(laboratoryWorkspace.operations).toHaveLength(37);
+    expect([...laboratoryWorkspace.operations].sort()).toEqual([...laboratoryPaths].sort());
+    expect(laboratoryWorkspace).toMatchObject({ plannedPackage: 'P16.08', audience: 'professional', titleKey: 'workspace.laboratory.title', descriptionKey: 'workspace.laboratory.description' });
+    for (const area of DEFERRED_CONTRACT_AREAS) for (const id of area.operations) expect(OPERATIONS[id].path.startsWith('/api/v1/hospitals/laboratory/')).toBe(false);
+    for (const w of WORKSPACES) if (w.id !== 'laboratory') for (const id of w.operations) expect(laboratoryPaths).not.toContain(id);
+    const radiologyWorkspace = workspaceById('radiology');
+    const radiologyPaths = (Object.keys(OPERATIONS) as (keyof typeof OPERATIONS)[]).filter((id) => OPERATIONS[id].path.startsWith('/api/v1/hospitals/radiology/'));
+    expect(radiologyPaths).toHaveLength(38);
+    expect(radiologyWorkspace.operations).toHaveLength(38);
+    expect([...radiologyWorkspace.operations].sort()).toEqual([...radiologyPaths].sort());
+    expect(radiologyWorkspace).toMatchObject({ plannedPackage: 'P16.08', audience: 'professional', titleKey: 'workspace.radiology.title', descriptionKey: 'workspace.radiology.description' });
+    for (const area of DEFERRED_CONTRACT_AREAS) for (const id of area.operations) expect(OPERATIONS[id].path.startsWith('/api/v1/hospitals/radiology/')).toBe(false);
+    for (const w of WORKSPACES) if (w.id !== 'radiology') for (const id of w.operations) expect(radiologyPaths).not.toContain(id);
+    const pharmacyWorkspace = workspaceById('pharmacy');
+    const pharmacyPaths = (Object.keys(OPERATIONS) as (keyof typeof OPERATIONS)[]).filter((id) => OPERATIONS[id].path.startsWith('/api/v1/hospitals/pharmacy/'));
+    expect(pharmacyPaths).toHaveLength(45);
+    expect(pharmacyWorkspace.operations).toHaveLength(45);
+    expect([...pharmacyWorkspace.operations].sort()).toEqual([...pharmacyPaths].sort());
+    expect(pharmacyWorkspace).toMatchObject({ plannedPackage: 'P16.08', audience: 'professional', titleKey: 'workspace.pharmacy.title', descriptionKey: 'workspace.pharmacy.description' });
+    for (const area of DEFERRED_CONTRACT_AREAS) for (const id of area.operations) expect(OPERATIONS[id].path.startsWith('/api/v1/hospitals/pharmacy/')).toBe(false);
+    for (const w of WORKSPACES) if (w.id !== 'pharmacy') for (const id of w.operations) expect(pharmacyPaths).not.toContain(id);
     const dispatchWorkspace = workspaceById('dispatch').operations;
     const dispatchPaths = (Object.keys(OPERATIONS) as (keyof typeof OPERATIONS)[]).filter((id) => OPERATIONS[id].path.startsWith('/api/v1/hospitals/emergency-dispatch'));
     expect(dispatchWorkspace).toHaveLength(25);
@@ -95,9 +164,49 @@ describe('workspace catalog is derived from the published contract', () => {
     expect(deferredFeatures(missionOnly).map((f) => f.id)).not.toContain('ambulance');
     // Holding every code of a still-deferred area offers it only as "planned", never as a workspace.
     // P16.07-D replacement: the still-deferred area is now Internal Transport (Emergency Team left).
-    const transportArea = DEFERRED_CONTRACT_AREAS.find((a) => a.feature === 'internalTransport')!.operations;
-    const transportCodes = perms(...new Set(transportArea.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
-    expect(deferredFeatures(transportCodes).map((f) => f.id)).toContain('internalTransport');
+    // P16.08-A replacement of the Internal Transport area here: Internal Transport left the deferred
+    // list, so the same guarantee is asserted for the still-deferred Equipment and Maintenance area;
+    // stronger for Internal Transport: all its codes open the 'transport' workspace and never list it as "planned".
+    // P16.08-B replacement of the Equipment and Maintenance area here: Equipment left the deferred list,
+    // so the same "planned only" guarantee is asserted for the still-deferred Laboratory area (same two
+    // expectations, another area). Stronger for Equipment: all its codes open the 'equipment' workspace,
+    // never list it as "planned", and all 39 operations are presentable.
+    // P16.08-C replacement of the Laboratory area here: Laboratory left the deferred list, so the
+    // same "planned only" guarantee is asserted for the still-deferred Radiology area (same two
+    // expectations, another area). Stronger for Laboratory: all its codes open the 'laboratory'
+    // workspace, never list it as "planned", and all 37 operations are presentable.
+    // P16.08-D replacement of the Radiology area here: Radiology left the deferred list, so the
+    // same "planned only" guarantee is asserted for the still-deferred Pharmacy area (same two
+    // expectations, another area). Stronger for Radiology: all its codes open the 'radiology'
+    // workspace, never list it as "planned", and all 38 operations are presentable.
+    // P16.08-E replacement of the Pharmacy area here: Pharmacy left the deferred list, so the
+    // same "planned only" guarantee is asserted for the still-deferred Nutrition area (same two
+    // expectations, another area). Stronger for Pharmacy: all its codes open the 'pharmacy'
+    // workspace, never list it as "planned", and all 45 operations are presentable.
+    const nutritionArea = DEFERRED_CONTRACT_AREAS.find((a) => a.feature === 'nutrition')!.operations;
+    const nutritionCodes = perms(...new Set(nutritionArea.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
+    expect(deferredFeatures(nutritionCodes).map((f) => f.id)).toContain('nutrition');
+    expect(ids(visibleWorkspaces(nutritionCodes))).not.toContain('nutrition');
+    const pharmacyCodes = perms(...new Set(pharmacyWorkspace.operations.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
+    expect(ids(visibleWorkspaces(pharmacyCodes))).toContain('pharmacy');
+    expect(deferredFeatures(pharmacyCodes).map((f) => f.id)).not.toContain('pharmacy');
+    expect(presentableOperations(pharmacyCodes, pharmacyWorkspace)).toHaveLength(45);
+    const radiologyCodes = perms(...new Set(radiologyWorkspace.operations.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
+    expect(ids(visibleWorkspaces(radiologyCodes))).toContain('radiology');
+    expect(deferredFeatures(radiologyCodes).map((f) => f.id)).not.toContain('radiology');
+    expect(presentableOperations(radiologyCodes, radiologyWorkspace)).toHaveLength(38);
+    const laboratoryCodes = perms(...new Set(laboratoryWorkspace.operations.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
+    expect(ids(visibleWorkspaces(laboratoryCodes))).toContain('laboratory');
+    expect(deferredFeatures(laboratoryCodes).map((f) => f.id)).not.toContain('laboratory');
+    expect(presentableOperations(laboratoryCodes, laboratoryWorkspace)).toHaveLength(37);
+    const equipmentCodes = perms(...new Set(equipmentWorkspace.operations.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
+    expect(ids(visibleWorkspaces(equipmentCodes))).toContain('equipment');
+    expect(deferredFeatures(equipmentCodes).map((f) => f.id)).not.toContain('equipmentMaintenance');
+    expect(presentableOperations(equipmentCodes, equipmentWorkspace)).toHaveLength(39);
+    const transportCodes = perms(...new Set(transportWorkspace.operations.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
+    expect(ids(visibleWorkspaces(transportCodes))).toContain('transport');
+    expect(deferredFeatures(transportCodes).map((f) => f.id)).not.toContain('internalTransport');
+    expect(presentableOperations(transportCodes, transportWorkspace)).toHaveLength(29);
     // Stronger, for the area that left the list: every Emergency Team code opens the
     // 'emergencyTeam' workspace and Emergency Team is then never listed as "planned".
     const teamCodes = perms(...new Set(team.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
@@ -231,8 +340,28 @@ describe('presentation authorization', () => {
     // workspace; the guarantee is kept with a code of the still-deferred Internal Transport area.
     expect(deferredFeatures(perms('emergency.team.acknowledge', 'encounter.read.assigned'))).toEqual([]);
     expect(visibleWorkspaces(perms('emergency.team.acknowledge', 'encounter.read.assigned')).map((w) => w.id)).toContain('emergencyTeam');
-    const deferred = deferredFeatures(perms('transport.equipment.read', 'encounter.read.assigned'));
-    expect(deferred.map((f) => f.id)).toEqual(['internalTransport']);
+    // P16.08-A replacement of 'transport.equipment.read' -> ['internalTransport']: Internal Transport
+    // is a workspace now, so that code lists nothing as planned and opens the 'transport' workspace;
+    // the guarantee is kept with a code of the still-deferred Laboratory area.
+    expect(deferredFeatures(perms('transport.equipment.read', 'encounter.read.assigned'))).toEqual([]);
+    expect(visibleWorkspaces(perms('transport.equipment.read', 'encounter.read.assigned')).map((w) => w.id)).toContain('transport');
+    // P16.08-C replacement of 'laboratory.catalog.read' -> ['laboratory']: Laboratory is a workspace
+    // now, so that code lists nothing as planned and opens the 'laboratory' workspace; the guarantee
+    // is kept with the corresponding code of the still-deferred Radiology area.
+    expect(deferredFeatures(perms('laboratory.catalog.read', 'encounter.read.assigned'))).toEqual([]);
+    expect(visibleWorkspaces(perms('laboratory.catalog.read', 'encounter.read.assigned')).map((w) => w.id)).toContain('laboratory');
+    // P16.08-D replacement of 'radiology.catalog.read' -> ['radiology']: Radiology is a workspace
+    // now, so that code lists nothing as planned and opens the 'radiology' workspace; the guarantee
+    // is kept with the corresponding code of the still-deferred Pharmacy area (same exact equality).
+    expect(deferredFeatures(perms('radiology.catalog.read', 'encounter.read.assigned'))).toEqual([]);
+    expect(visibleWorkspaces(perms('radiology.catalog.read', 'encounter.read.assigned')).map((w) => w.id)).toContain('radiology');
+    // P16.08-E replacement of 'pharmacy.catalog.read' -> ['pharmacy']: Pharmacy is a workspace
+    // now, so that code lists nothing as planned and opens the 'pharmacy' workspace; the guarantee
+    // is kept with the corresponding code of the still-deferred Nutrition area (same exact equality).
+    expect(deferredFeatures(perms('pharmacy.catalog.read', 'encounter.read.assigned'))).toEqual([]);
+    expect(visibleWorkspaces(perms('pharmacy.catalog.read', 'encounter.read.assigned')).map((w) => w.id)).toContain('pharmacy');
+    const deferred = deferredFeatures(perms('nutrition.catalog.read', 'encounter.read.assigned'));
+    expect(deferred.map((f) => f.id)).toEqual(['nutrition']);
     expect(deferred.every((f) => !isWorkspaceId(f.id))).toBe(true);
     expect(deferredFeatures(perms('nursing.response.acknowledge')).map((f) => f.id)).not.toContain('nurse');
   });
@@ -260,6 +389,111 @@ describe('route targets', () => {
     expect(isResumablePath('/workspace/../../etc')).toBe(false);
     expect(isResumablePath('https://evil.example/workspace/x')).toBe(false);
     expect(isResumablePath('/dev/design-system')).toBe(false);
+  });
+
+  it('resumes only the fixed Internal Transport screens (P16.08-A), never request screens or query strings', () => {
+    for (const p of ['/transport', '/transport/requests', '/transport/inbox', '/transport/create', '/transport/equipment', '/transport/modes']) expect(isResumablePath(p)).toBe(true);
+    const id = '5e710000-0000-4000-8000-0000000000a1';
+    for (const p of [
+      `/transport/requests/${id}`,
+      `/transport/requests/${id}/assignment`,
+      `/transport/requests/${id}/destination`,
+      '/transport?view=ASSIGNED',
+      '/transport/requests?cursor=x',
+      '/transport/',
+      '/transport/unknown',
+      '/transportx',
+    ])
+      expect(isResumablePath(p)).toBe(false);
+  });
+
+  it('resumes only the fixed Equipment and Maintenance screens (P16.08-B), never asset or request screens or query strings', () => {
+    for (const p of ['/equipment', '/equipment/assets', '/equipment/register', '/equipment/catalog', '/equipment/maintenance']) expect(isResumablePath(p)).toBe(true);
+    const id = '5e720000-0000-4000-8000-0000000ab001';
+    for (const p of [
+      `/equipment/assets/${id}`,
+      `/equipment/assets/${id}/reservations`,
+      `/equipment/assets/${id}/history`,
+      `/equipment/assets/${id}/inspection`,
+      `/equipment/assets/${id}/schedule`,
+      `/equipment/assets/${id}/new-maintenance`,
+      `/equipment/maintenance/${id}`,
+      `/equipment/maintenance/${id}/assignment`,
+      `/equipment/maintenance/${id}/plans`,
+      `/equipment/maintenance/${id}/history`,
+      '/equipment?category=WHEELCHAIR',
+      '/equipment/assets?cursor=x',
+      '/equipment/',
+      '/equipment/unknown',
+      '/equipmentx',
+    ])
+      expect(isResumablePath(p)).toBe(false);
+  });
+
+  it('resumes only the fixed Laboratory screens (P16.08-C), never order, item or specimen screens or query strings', () => {
+    for (const p of ['/laboratory', '/laboratory/catalog', '/laboratory/create']) expect(isResumablePath(p)).toBe(true);
+    const id = '5e730000-0000-4000-8000-0000000c0a01';
+    for (const p of [
+      `/laboratory/orders/${id}`,
+      `/laboratory/orders/${id}/history`,
+      `/laboratory/orders/${id}/releases`,
+      `/laboratory/orders/${id}/register-specimen`,
+      `/laboratory/orders/${id}/specimens/${id}`,
+      `/laboratory/orders/${id}/items/${id}`,
+      `/laboratory/orders/${id}/items/${id}/processing`,
+      `/laboratory/orders/${id}/items/${id}/results`,
+      '/laboratory/orders',
+      '/laboratory?department=x',
+      '/laboratory/catalog?cursor=x',
+      '/laboratory/',
+      '/laboratory/unknown',
+      '/laboratoryx',
+    ])
+      expect(isResumablePath(p)).toBe(false);
+  });
+
+  it('resumes only the fixed Radiology screens (P16.08-D), never order, item, schedule, report or revision screens or query strings', () => {
+    for (const p of ['/radiology', '/radiology/catalog', '/radiology/create', '/radiology/catalog-admin']) expect(isResumablePath(p)).toBe(true);
+    const id = '5e740000-0000-4000-8000-0000000c0a01';
+    for (const p of [
+      `/radiology/orders/${id}`,
+      `/radiology/orders/${id}/history`,
+      `/radiology/orders/${id}/releases`,
+      `/radiology/orders/${id}/items/${id}`,
+      `/radiology/orders/${id}/items/${id}/schedule`,
+      `/radiology/orders/${id}/items/${id}/report`,
+      `/radiology/orders/${id}/items/${id}/schedules/${id}`,
+      `/radiology/revisions/${id}`,
+      '/radiology/orders',
+      '/radiology?department=x',
+      '/radiology/catalog?cursor=x',
+      '/radiology/',
+      '/radiology/unknown',
+      '/radiologyx',
+    ])
+      expect(isResumablePath(p)).toBe(false);
+  });
+
+  it('resumes only the fixed Pharmacy screens (P16.08-E), never request, item, preparation, handover, location, lot or revision screens or query strings', () => {
+    for (const p of ['/pharmacy', '/pharmacy/catalog', '/pharmacy/catalog-admin', '/pharmacy/create', '/pharmacy/stock']) expect(isResumablePath(p)).toBe(true);
+    const id = '5e740000-0000-4000-8000-0000000c0a01';
+    for (const p of [
+      `/pharmacy/requests/${id}`,
+      `/pharmacy/requests/${id}/history`,
+      `/pharmacy/requests/${id}/items/${id}`,
+      `/pharmacy/requests/${id}/items/${id}/preparation`,
+      `/pharmacy/requests/${id}/handovers/${id}`,
+      `/pharmacy/locations/${id}`,
+      `/pharmacy/locations/${id}/lots/${id}`,
+      `/pharmacy/revisions/${id}`,
+      '/pharmacy/requests',
+      '/pharmacy?department=x',
+      '/pharmacy/catalog?cursor=x',
+      '/pharmacy/',
+      '/pharmacy/unknown',
+      '/pharmacyx',
+    ])
+      expect(isResumablePath(p)).toBe(false);
   });
 });
 

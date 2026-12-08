@@ -17,6 +17,7 @@ import type { PresentedStatus } from '@/design-system/components/display/Display
 import type { TranslationKey, Translator } from '@/localization/translator';
 
 import { canOp, type Perms } from '../ops/ops-access';
+import type { CrewRole } from './ambulance-access';
 import type { InspectionEvidence } from './ambulance-api';
 import {
   isAmbulanceCode,
@@ -62,7 +63,9 @@ export type VehicleCommand = 'enterMaintenance' | 'leaveMaintenance' | 'restrict
  *    leave vehicle maintenance while off duty";
  *  - operational restriction for an ACTIVE (not retired) vehicle, to a state
  *    it is not already in: "Restrict an active vehicle or require a fresh
- *    inspection" (whether a shift is needed is the server's decision);
+ *    inspection" (whether a shift is needed is the server's decision); never
+ *    during post-mission recovery (P16.08, FCM:36 "pa rikuperim"): renewed
+ *    availability comes only from the recovery confirmation;
  *  - retirement only while OFF_DUTY: "Retire an off-duty ambulance while
  *    retaining its history".
  */
@@ -73,7 +76,7 @@ export function vehicleCommands(p: Perms, v: AmbulanceVehicle): VehicleCommand[]
     if (v.availability === 'OFF_DUTY') out.push('enterMaintenance');
     if (v.availability === 'MAINTENANCE') out.push('leaveMaintenance');
   }
-  if (canOp(p, 'setAmbulanceOperationalRestriction') && v.availability !== 'OFF_DUTY' && v.availability !== 'MAINTENANCE') {
+  if (canOp(p, 'setAmbulanceOperationalRestriction') && v.availability !== 'OFF_DUTY' && v.availability !== 'MAINTENANCE' && v.availability !== 'RECOVERY_REQUIRED') {
     if (v.availability !== 'UNAVAILABLE') out.push('restrictUnavailable');
     if (v.availability !== 'INSPECTION_REQUIRED') out.push('requireInspection');
   }
@@ -86,29 +89,53 @@ export function vehicleCommands(p: Perms, v: AmbulanceVehicle): VehicleCommand[]
 export type ShiftCommand = 'recordInspection' | 'confirmReadiness' | 'complete';
 
 /**
+ * P16.08 (FCM:44, FCM:57, ATH:44, ATH:100): readiness and recovery
+ * confirmation belong to the clinician LEAD of the shift's crew. What the
+ * caller's server context says about that:
+ *  - `lead`     own personnel record + CURRENT membership rows: the caller leads the crew;
+ *  - `notLead`  the same server context says the caller does not lead it (not offered);
+ *  - `unknown`  the context cannot be read by this caller: offered by code, with a
+ *               notice that the server accepts it from the shift lead only;
+ *  - `loading`  the context is being read: not offered yet, no notice.
+ */
+export type ShiftLeadContext = 'lead' | 'notLead' | 'unknown' | 'loading';
+
+const leadMayConfirm = (lead: ShiftLeadContext) => lead === 'lead' || lead === 'unknown';
+/** A localized lead-only notice accompanies the confirmation (withheld, or offered with the server deciding). */
+export const shiftLeadNotice = (lead: ShiftLeadContext): boolean => lead === 'notLead' || lead === 'unknown';
+
+/**
  * Shift commands for an OPEN shift. Readiness confirmation asks the server
  * to evaluate its prerequisites; the UI offers it while the vehicle the
  * server returned is waiting for inspection (or when the vehicle cannot be
- * read by this caller) and never decides the result.
+ * read by this caller), only to the shift lead (see `ShiftLeadContext`), and
+ * never decides the result.
  */
-export function shiftCommands(p: Perms, shift: AmbulanceShift, vehicle: AmbulanceVehicle | null): ShiftCommand[] {
+export function shiftCommands(p: Perms, shift: AmbulanceShift, vehicle: AmbulanceVehicle | null, lead: ShiftLeadContext): ShiftCommand[] {
   if (shift.closedAt) return [];
   const out: ShiftCommand[] = [];
   const waiting = vehicle === null || vehicle.availability === 'INSPECTION_REQUIRED';
   if (canOp(p, 'recordAmbulanceInspection') && canOp(p, 'listAmbulanceReadinessChecklist') && waiting) out.push('recordInspection');
-  if (canOp(p, 'confirmAmbulanceReadiness') && waiting) out.push('confirmReadiness');
+  if (canOp(p, 'confirmAmbulanceReadiness') && waiting && leadMayConfirm(lead)) out.push('confirmReadiness');
   if (canOp(p, 'completeAmbulanceShift')) out.push('complete');
   return out;
 }
 
 export type RecoveryCommand = 'recordRecoveryInspection' | 'confirmRecovery';
 
-/** Recovery commands exactly from the server's `recoveryRequired` / `readyForConfirmation`. */
-export function recoveryCommands(p: Perms, r: AmbulanceRecovery): RecoveryCommand[] {
+/** Recovery commands exactly from the server's `recoveryRequired` / `readyForConfirmation`; confirmation for the shift lead only. */
+export function recoveryCommands(p: Perms, r: AmbulanceRecovery, lead: ShiftLeadContext): RecoveryCommand[] {
   const out: RecoveryCommand[] = [];
   if (r.recoveryRequired && canOp(p, 'recordAmbulanceRecoveryInspection') && canOp(p, 'listAmbulanceReadinessChecklist')) out.push('recordRecoveryInspection');
-  if (r.recoveryRequired && r.readyForConfirmation && canOp(p, 'confirmAmbulanceRecovery')) out.push('confirmRecovery');
+  if (r.recoveryRequired && r.readyForConfirmation && canOp(p, 'confirmAmbulanceRecovery') && leadMayConfirm(lead)) out.push('confirmRecovery');
   return out;
+}
+
+/** The shift-lead context from the server role on the shift's crew (`useMissionCrewRole` result). */
+export function shiftLeadContext(crew: { readonly role: CrewRole | null; readonly status: 'loading' | 'ready' | 'unavailable' }): ShiftLeadContext {
+  if (crew.status === 'loading') return 'loading';
+  if (crew.status === 'unavailable') return 'unknown';
+  return crew.role?.duty === 'CLINICIAN' && crew.role.lead ? 'lead' : 'notLead';
 }
 
 // ---------------------------------------------------------------- inspection drafts

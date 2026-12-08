@@ -50,8 +50,21 @@ import {
   type InspectionItem,
   type ShiftState,
 } from '../ambulance-contracts';
-import { availabilityStatus, checkResultStatus, EMPTY_DRAFT, inspectionEvidence, recoveryCommands, shiftCommands, shiftStatus, type InspectionDraft } from '../ambulance-presentation';
+import {
+  availabilityStatus,
+  checkResultStatus,
+  EMPTY_DRAFT,
+  inspectionEvidence,
+  recoveryCommands,
+  shiftCommands,
+  shiftLeadContext,
+  shiftLeadNotice,
+  shiftStatus,
+  type InspectionDraft,
+  type ShiftLeadContext,
+} from '../ambulance-presentation';
 import { AmbulanceScreen, lookupCode, ShiftRow, useCrewLookup, useVehicleLookup, type AmbulanceNav } from './AmbulanceShared';
+import { useMissionCrewRole } from './MissionShared';
 
 type Choice = CommandChoice<AmbulanceAction>;
 
@@ -198,6 +211,9 @@ function ShiftDetail({ nav, shiftId }: { readonly nav: AmbulanceNav; readonly sh
   const [token, setToken] = useState(0);
   const canShift = canOp(p, 'getAmbulanceShift');
   const view = useApiResource(canShift ? `amb-shift|${shiftId}` : null, () => api.shift(shiftId));
+  // P16.08 (FCM:44, ATH:44): the shift lead from the server context (own record + CURRENT crew rows).
+  const crew = useMissionCrewRole(p, view.status === 'ready' ? view.data.crewId : null);
+  const lead: ShiftLeadContext = canShift && view.status === 'loading' ? 'loading' : shiftLeadContext(crew);
   const refresh = () => {
     if (canShift) view.reload();
     setToken((x) => x + 1);
@@ -206,18 +222,18 @@ function ShiftDetail({ nav, shiftId }: { readonly nav: AmbulanceNav; readonly sh
     <View style={{ gap: 16 }}>
       {canShift ? (
         <ResourceStates view={view} testID="ambulance-shift" notFound={<NotificationBanner tone="info" title={t('ops.notFound.title')} message={t('em.shift.notFound')} testID="ambulance-shift-not-found" />}>
-          {(shift) => <ShiftBody nav={nav} shift={shift} token={token} onRefresh={refresh} />}
+          {(shift) => <ShiftBody nav={nav} shift={shift} token={token} lead={lead} onRefresh={refresh} />}
         </ResourceStates>
       ) : (
         <InlineMessage tone="info" message={t('em.shift.noShiftRead')} testID="ambulance-shift-no-read" />
       )}
       {canOp(p, 'listAmbulanceInspections') ? <Inspections key={`i|${token}`} shiftId={shiftId} /> : null}
-      {canOp(p, 'getAmbulanceRecovery') ? <Recovery key={`r|${shiftId}`} shiftId={shiftId} token={token} onChanged={refresh} /> : null}
+      {canOp(p, 'getAmbulanceRecovery') ? <Recovery key={`r|${shiftId}`} shiftId={shiftId} token={token} lead={lead} onChanged={refresh} /> : null}
     </View>
   );
 }
 
-function ShiftBody({ nav, shift, token, onRefresh }: { readonly nav: AmbulanceNav; readonly shift: AmbulanceShift; readonly token: number; readonly onRefresh: () => void }) {
+function ShiftBody({ nav, shift, token, lead, onRefresh }: { readonly nav: AmbulanceNav; readonly shift: AmbulanceShift; readonly token: number; readonly lead: ShiftLeadContext; readonly onRefresh: () => void }) {
   const { t } = useI18n();
   const api = useAmbulanceApi();
   const { permissions: p } = useEmReady();
@@ -228,7 +244,9 @@ function ShiftBody({ nav, shift, token, onRefresh }: { readonly nav: AmbulanceNa
   const vehicleView = useApiResource(canVehicle ? `amb-shift-vehicle|${shift.vehicleId}|${token}` : null, () => api.vehicle(shift.vehicleId));
   const vehicle = vehicleView.status === 'ready' ? vehicleView.data : null;
   const [evaluated, setEvaluated] = useState(false);
-  const commands = canVehicle && vehicleView.status !== 'ready' ? [] : shiftCommands(p, shift, vehicle);
+  const commands = canVehicle && vehicleView.status !== 'ready' ? [] : shiftCommands(p, shift, vehicle, lead);
+  // The readiness step the caller would otherwise see (code + waiting vehicle), for the lead-only notice.
+  const readinessStep = !shift.closedAt && canOp(p, 'confirmAmbulanceReadiness') && (vehicle === null || vehicle.availability === 'INSPECTION_REQUIRED') && !(canVehicle && vehicleView.status !== 'ready');
   return (
     <View style={{ gap: 16 }}>
       <InfoCard title={t('em.shift.cardTitle', { ref: emRef(shift.shiftId) })} status={shiftStatus(t, shift)} icon="clock" testID="ambulance-shift-card">
@@ -271,6 +289,7 @@ function ShiftBody({ nav, shift, token, onRefresh }: { readonly nav: AmbulanceNa
       {commands.includes('recordInspection') ? (
         <InspectionForm key={`insp|${shift.vehicleVersion}|${token}`} shiftId={shift.shiftId} version={shift.vehicleVersion} kind="recordInspection" onChanged={onRefresh} />
       ) : null}
+      {readinessStep && shiftLeadNotice(lead) ? <InlineMessage tone="info" message={t('em.shift.leadOnlyReadiness')} testID="ambulance-shift-lead-only" /> : null}
       <ShiftCommands
         shift={shift}
         commands={commands.filter((c) => c !== 'recordInspection')}
@@ -454,7 +473,7 @@ function InspectionItems({ shiftId, inspectionId }: { readonly shiftId: string; 
 
 // ---------------------------------------------------------------- recovery
 
-function Recovery({ shiftId, token, onChanged }: { readonly shiftId: string; readonly token: number; readonly onChanged: () => void }) {
+function Recovery({ shiftId, token, lead, onChanged }: { readonly shiftId: string; readonly token: number; readonly lead: ShiftLeadContext; readonly onChanged: () => void }) {
   const { t } = useI18n();
   const api = useAmbulanceApi();
   const view = useApiResource(`amb-recovery|${shiftId}|${token}`, () => api.recovery(shiftId));
@@ -462,18 +481,19 @@ function Recovery({ shiftId, token, onChanged }: { readonly shiftId: string; rea
     <View style={{ gap: 8 }} testID="ambulance-recovery-section">
       <SectionHeader title={t('em.recovery.title')} description={t('em.recovery.description')} />
       <ResourceStates view={view} testID="ambulance-recovery" notFound={<InlineMessage tone="info" message={t('em.recovery.none')} testID="ambulance-recovery-none" />}>
-        {(r) => <RecoveryBody recovery={r} onChanged={onChanged} />}
+        {(r) => <RecoveryBody recovery={r} lead={lead} onChanged={onChanged} />}
       </ResourceStates>
     </View>
   );
 }
 
-function RecoveryBody({ recovery: r, onChanged }: { readonly recovery: AmbulanceRecovery; readonly onChanged: () => void }) {
+function RecoveryBody({ recovery: r, lead, onChanged }: { readonly recovery: AmbulanceRecovery; readonly lead: ShiftLeadContext; readonly onChanged: () => void }) {
   const { t } = useI18n();
   const api = useAmbulanceApi();
   const { permissions: p } = useEmReady();
   const exact = useExactTimeText();
-  const commands = recoveryCommands(p, r);
+  const commands = recoveryCommands(p, r, lead);
+  const confirmStep = r.recoveryRequired && r.readyForConfirmation && canOp(p, 'confirmAmbulanceRecovery');
   return (
     <View style={{ gap: 12 }}>
       <InfoCard
@@ -510,6 +530,7 @@ function RecoveryBody({ recovery: r, onChanged }: { readonly recovery: Ambulance
         <InspectionForm key={`rec|${r.version}|${r.inspection?.inspectionId ?? '-'}`} shiftId={r.shiftId} version={r.version} kind="recordRecoveryInspection" onChanged={onChanged} />
       ) : null}
       {r.recoveryRequired && !r.readyForConfirmation ? <InlineMessage tone="info" message={t('em.recovery.notYet')} testID="ambulance-recovery-not-ready" /> : null}
+      {confirmStep && shiftLeadNotice(lead) ? <InlineMessage tone="info" message={t('em.recovery.leadOnly')} testID="ambulance-recovery-lead-only" /> : null}
       {commands.includes('confirmRecovery') ? (
         <EmActionRunner<AmbulanceAction, AmbulanceActionResult>
           key={`recovery|${r.shiftId}|${r.version}`}

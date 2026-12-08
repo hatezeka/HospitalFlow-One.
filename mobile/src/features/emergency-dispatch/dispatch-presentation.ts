@@ -108,15 +108,26 @@ export function classificationState(p: Perms, c: DispatchCase): 'notPermitted' |
 
 export type DispatchMissionCommand = 'reassign' | 'cancel' | 'support';
 
-/** Mission commands while the mission is open (the native lifecycle decides; a refusal is shown). */
+/**
+ * Mission commands while the mission is open (the native lifecycle decides; a refusal is shown).
+ * P16.08 (DSP:69 "mbron … mbështetjen e pazgjidhur", DSP:107): cancellation is not offered while
+ * the server read shows an open support request; that request is shown as the blocking obligation.
+ */
 export function dispatchMissionCommands(p: Perms, c: DispatchCase, m: AmbulanceTransport): DispatchMissionCommand[] {
   if (!isOpenCase(c) || !isVersion(c.version) || isClosedMission(m.status) || m.closedAt !== null) return [];
   const out: DispatchMissionCommand[] = [];
   if (canOp(p, 'reassignEmergencyDispatchMission') && canOp(p, 'listEmergencyDispatchAmbulances')) out.push('reassign');
-  if (canOp(p, 'cancelEmergencyDispatchMission')) out.push('cancel');
+  if (canOp(p, 'cancelEmergencyDispatchMission') && !dispatchCancelBlocked(m)) out.push('cancel');
   if (canOp(p, 'coordinateEmergencyDispatchSupport')) out.push('support');
   return out;
 }
+
+/** P16.08 (DSP:69): unresolved support on the open mission blocks the native cancellation. */
+export const dispatchCancelBlocked = (m: AmbulanceTransport): boolean => m.closedAt === null && m.openSupportRequests > 0;
+
+/** P16.08: the cancellation the caller could otherwise ask for is withheld because of open support (shown as the blocker). */
+export const dispatchCancelBlockedNotice = (p: Perms, c: DispatchCase, m: AmbulanceTransport): boolean =>
+  isOpenCase(c) && isVersion(c.version) && !isClosedMission(m.status) && canOp(p, 'cancelEmergencyDispatchMission') && dispatchCancelBlocked(m);
 
 export type SharingCommand = 'offer' | 'revoke';
 

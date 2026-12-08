@@ -135,6 +135,18 @@ export async function makeReady(backend: EmergencyBackend, incomingId: string): 
   ok(await teamStep(backend, coordinator, incomingId, (version) => ({ kind: 'confirmReadiness', incomingId, version })), 'readiness');
 }
 
+/**
+ * P16.08 (EHT:59, EHT:92 "anëtar i konfirmuar"): the accepting doctor must be a CONFIRMED member of the
+ * current team assignment. Availability for the TEAM-A roster, the coordinator assigns TEAM-A and the
+ * given members acknowledge their own assignment (default: the doctor). Readiness is not implied.
+ */
+export async function confirmAssignment(backend: EmergencyBackend, incomingId: string, members: readonly EmActor[] = [TEAM_ACTORS.doctor]): Promise<void> {
+  const { coordinator, doctor, nurse } = TEAM_ACTORS;
+  await declareAvailable(backend, [doctor, nurse, coordinator]);
+  ok(await teamStep(backend, coordinator, incomingId, (version) => ({ kind: 'assignTeam', incomingId, version, teamId: EM.teamA, replacing: null })), 'team');
+  for (const a of members) ok(await teamStep(backend, a, incomingId, (version) => ({ kind: 'acknowledgeAssignment', incomingId, version })), `ack ${a.name}`);
+}
+
 /** Reviews the CURRENT handover version as REVIEWED (doctor), with fresh versions. */
 export async function reviewCurrent(backend: EmergencyBackend, incomingId: string, actor: EmActor = TEAM_ACTORS.doctor) {
   const api = teamApiAs(backend, actor);

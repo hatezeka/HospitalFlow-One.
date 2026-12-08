@@ -73,10 +73,16 @@ export const utcInstant = (ms: number): string => new Date(ms).toISOString();
  * anchor (the latest effective measurement, or the given clock when there
  * is none) and spans the chosen bounded number of minutes. The window is
  * built from instants only; the device zone plays no part.
+ *
+ * P16.08 (ATH:50): the server window is half-open `[from, to)`, so an
+ * anchored window ends one millisecond AFTER the anchor (instants carry at
+ * most three fractional digits) to include the anchor measurement itself.
+ * Rows arrive newest first (descending measurement time).
  */
 export function trajectoryWindow(anchor: Instant | null, nowMs: number, span: TrajectorySpan): { readonly from: string; readonly to: string } {
   const parsed = anchor ? Date.parse(anchor) : Number.NaN;
-  const end = Number.isFinite(parsed) ? parsed : Math.floor(nowMs / 60000) * 60000;
+  if (Number.isFinite(parsed)) return { from: utcInstant(parsed + 1 - span * 60000), to: utcInstant(parsed + 1) };
+  const end = Math.floor(nowMs / 60000) * 60000;
   return { from: utcInstant(end - span * 60000), to: utcInstant(end) };
 }
 

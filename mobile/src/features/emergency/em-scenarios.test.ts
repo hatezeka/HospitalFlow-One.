@@ -24,9 +24,10 @@ import { collectAllPages } from '@/services/pagination/collect-pages';
 import { createEmergencyBackend, EM, EM_CODES, type EmActor, type EmergencyBackend, type SyntheticRequest } from '@/test-utils/emergency-backend';
 import { driveMission, flowKey, missionApiAs, MISSION_ACTORS, ok } from '@/test-utils/emergency-mission-flow';
 
+import { missionCrewRole } from '../ambulance/ambulance-access';
 import { createAmbulanceApi, type AmbulanceAction, type AmbulanceApi } from '../ambulance/ambulance-api';
 import { AMBULANCE_A_OPERATIONS, type AmbulanceVehicle } from '../ambulance/ambulance-contracts';
-import { recoveryCommands, shiftCommands, vehicleCommands } from '../ambulance/ambulance-presentation';
+import { recoveryCommands, shiftCommands, shiftLeadContext, vehicleCommands, type ShiftLeadContext } from '../ambulance/ambulance-presentation';
 import { ApiPageError, type HospitalCall } from '../care/api-helpers';
 
 let keySeq = 0;
@@ -279,19 +280,19 @@ describe('B — crew readiness (partial)', () => {
     data(await inspect(as, shiftId, { cleaned: true, restocked: true, checks: { ...PASS_ALL, [EM.reqOxygen]: 'FAILED' } }));
     let shift = data(await lead.shift(shiftId));
     const vehicle = await vehicleOf(lead, EM.vehicle1);
-    expect(shiftCommands(perms(ACTORS.lead), shift, vehicle)).toEqual(['recordInspection', 'confirmReadiness']);
+    expect(shiftCommands(perms(ACTORS.lead), shift, vehicle, 'lead')).toEqual(['recordInspection', 'confirmReadiness']);
     expect(code(await lead.run({ kind: 'confirmReadiness', shiftId, version: shift.vehicleVersion }, key()))).toBe('BUSINESS_STATE_CONFLICT');
     expect((await vehicleOf(lead, EM.vehicle1)).availability).toBe('INSPECTION_REQUIRED');
     // Cleaning attestation missing: still not ready (attestations are evidence, not availability).
     data(await inspect(as, shiftId, { cleaned: false, restocked: true, checks: PASS_ALL }));
     expect(code(await lead.run({ kind: 'confirmReadiness', shiftId, version: shift.vehicleVersion }, key()))).toBe('BUSINESS_STATE_CONFLICT');
     // A driver without readiness.confirm may inspect but is never offered the evaluation.
-    expect(shiftCommands(perms(ACTORS.driver), shift, vehicle)).toEqual(['recordInspection']);
+    expect(shiftCommands(perms(ACTORS.driver), shift, vehicle, 'notLead')).toEqual(['recordInspection']);
     data(await inspect(as, shiftId, { cleaned: true, restocked: true, checks: { ...PASS_ALL, [EM.reqSplint]: 'MISSING' } }));
     data(await lead.run({ kind: 'confirmReadiness', shiftId, version: shift.vehicleVersion }, key()));
     expect((await vehicleOf(lead, EM.vehicle1)).availability).toBe('AVAILABLE');
     shift = data(await lead.shift(shiftId));
-    expect(shiftCommands(perms(ACTORS.lead), shift, await vehicleOf(lead, EM.vehicle1))).toEqual([]);
+    expect(shiftCommands(perms(ACTORS.lead), shift, await vehicleOf(lead, EM.vehicle1), 'lead')).toEqual([]);
     const inspections = await all(lead.inspectionsPage(shiftId), (i) => i.inspectionId);
     expect(inspections.items.map((i) => [i.cleaned, i.restocked])).toEqual([
       [true, true],
@@ -356,7 +357,7 @@ describe('M — recovery inspection and confirmation before renewed availability
     expect(v).toMatchObject({ availability: 'RECOVERY_REQUIRED', currentMissionId: null, currentShiftId: shiftId });
     let r = data(await lead.recovery(shiftId));
     expect(r).toMatchObject({ recoveryRequired: true, readyForConfirmation: false, inspection: null, previousRecovery: { missionId, disposition: 'COMPLETED' } });
-    expect(recoveryCommands(perms(ACTORS.lead), r)).toEqual(['recordRecoveryInspection']);
+    expect(recoveryCommands(perms(ACTORS.lead), r, 'lead')).toEqual(['recordRecoveryInspection']);
     // Mission completion is not renewed availability: no confirmation, no shift completion.
     expect(code(await lead.run({ kind: 'confirmRecovery', shiftId, version: r.version }, key()))).toBe('BUSINESS_STATE_CONFLICT');
     const shifts = as(ACTORS.shifts);
@@ -365,13 +366,13 @@ describe('M — recovery inspection and confirmation before renewed availability
     data(await lead.run({ kind: 'recordRecoveryInspection', shiftId, version: r.version, cleaned: true, restocked: false, checks: PASS_ALL }, key()));
     r = data(await lead.recovery(shiftId));
     expect(r).toMatchObject({ recoveryRequired: true, readyForConfirmation: false, inspection: { cleaned: true, restocked: false } });
-    expect(recoveryCommands(perms(ACTORS.lead), r)).toEqual(['recordRecoveryInspection']);
+    expect(recoveryCommands(perms(ACTORS.lead), r, 'lead')).toEqual(['recordRecoveryInspection']);
     data(await lead.run({ kind: 'recordRecoveryInspection', shiftId, version: r.version, cleaned: true, restocked: true, checks: PASS_ALL }, key()));
     r = data(await lead.recovery(shiftId));
     expect(r).toMatchObject({ recoveryRequired: true, readyForConfirmation: true });
-    expect(recoveryCommands(perms(ACTORS.lead), r)).toEqual(['recordRecoveryInspection', 'confirmRecovery']);
+    expect(recoveryCommands(perms(ACTORS.lead), r, 'lead')).toEqual(['recordRecoveryInspection', 'confirmRecovery']);
     // A crew member without readiness.confirm records evidence but never confirms.
-    expect(recoveryCommands(perms(ACTORS.driver), r)).toEqual(['recordRecoveryInspection']);
+    expect(recoveryCommands(perms(ACTORS.driver), r, 'notLead')).toEqual(['recordRecoveryInspection']);
     data(await lead.run({ kind: 'confirmRecovery', shiftId, version: r.version }, key()));
     v = await vehicleOf(lead, EM.vehicle1);
     expect(v.availability).toBe('AVAILABLE');
@@ -519,5 +520,62 @@ describe('Q — pagination beyond 100 rows (partial)', () => {
     expect(await otherActor.vehiclesPage({ state: 'ACTIVE', availability: null, typeId: null })({ cursor: first.nextCursor, limit: 100 }).catch((e: ApiPageError) => e.failure.error.code)).toBe('CURSOR_INVALID');
     // The cursor is echoed unchanged.
     expect(backend.calls.filter((c) => c.query.get('cursor')).every((c) => c.query.get('cursor')!.startsWith('e1.'))).toBe(true);
+  });
+});
+
+describe('P16.08 — readiness / recovery confirmation by the shift lead; no restriction during recovery', () => {
+  /** DRV-01 holding the readiness code (so the refusal is the lead rule, not a missing code). */
+  const DRIVER_WITH_CODE: EmActor = { name: 'driver-with-readiness-code', codes: { [EM.h1]: EM_CODES.crewLead }, staffId: EM.driver1 };
+
+  /** The shift-lead context exactly as the shift screen derives it: own personnel + CURRENT rows of the shift's crew. */
+  async function leadContextOf(api: AmbulanceApi, crewId: string): Promise<ShiftLeadContext> {
+    const own = data(await api.ownPersonnel());
+    const members = await all(api.crewMembersPage(crewId, 'CURRENT'), (m) => m.membershipId);
+    return shiftLeadContext({ role: missionCrewRole(own, members.items, crewId), status: 'ready' });
+  }
+
+  // FCM:44 / FCM:57 readiness "udhëheqës"; FCM:59 403 for the missing authority, 404 outside the context.
+  it('readiness: only the lead is offered it and accepted; a crew member with the code is refused 403, another crew 404', async () => {
+    const { as } = setup();
+    const { shiftId, crewId } = await activeShift(as);
+    data(await inspect(as, shiftId, { cleaned: true, restocked: true, checks: PASS_ALL }));
+    const shift = data(await as(ACTORS.lead).shift(shiftId));
+    const vehicle = await vehicleOf(as(ACTORS.lead), EM.vehicle1);
+    const driverContext = await leadContextOf(as(DRIVER_WITH_CODE), crewId);
+    expect(driverContext).toBe('notLead');
+    expect(await leadContextOf(as(ACTORS.lead), crewId)).toBe('lead');
+    expect(shiftCommands(perms(DRIVER_WITH_CODE), shift, vehicle, driverContext)).toEqual(['recordInspection']);
+    expect(code(await as(DRIVER_WITH_CODE).run({ kind: 'confirmReadiness', shiftId, version: shift.vehicleVersion }, key()))).toBe('PERMISSION_DENIED');
+    expect(code(await as(ACTORS.outsider).run({ kind: 'confirmReadiness', shiftId, version: shift.vehicleVersion }, key()))).toBe('RESOURCE_NOT_FOUND');
+    expect(vehicle.availability).toBe('INSPECTION_REQUIRED');
+    expect((await vehicleOf(as(ACTORS.lead), EM.vehicle1)).availability).toBe('INSPECTION_REQUIRED');
+    data(await as(ACTORS.lead).run({ kind: 'confirmReadiness', shiftId, version: shift.vehicleVersion }, key()));
+    expect((await vehicleOf(as(ACTORS.lead), EM.vehicle1)).availability).toBe('AVAILABLE');
+  });
+
+  // ATH:44 recovery confirm "Udhëheqësi i turnit"; ATH:100 AMB-TRANS-16 "E refuzon … nga shoferi"; FCM:36 restriction "pa rikuperim".
+  it('recovery: the driver is refused 403 and not offered it; no restriction is offered or accepted while RECOVERY_REQUIRED', async () => {
+    const { backend, as } = setup();
+    const { shiftId, crewId } = await readyShift(as);
+    await driveMission(backend, shiftId, 'COMPLETED');
+    const availability = as(ACTORS.availability);
+    const v = await vehicleOf(availability, EM.vehicle1);
+    expect(v.availability).toBe('RECOVERY_REQUIRED');
+    expect(vehicleCommands(perms(ACTORS.availability), v)).toEqual([]);
+    expect(code(await availability.run({ kind: 'restriction', vehicleId: EM.vehicle1, version: v.version, state: 'UNAVAILABLE' }, key()))).toBe('BUSINESS_STATE_CONFLICT');
+    expect(code(await availability.run({ kind: 'restriction', vehicleId: EM.vehicle1, version: v.version, state: 'INSPECTION_REQUIRED' }, key()))).toBe('BUSINESS_STATE_CONFLICT');
+    const lead = as(ACTORS.lead);
+    let r = data(await lead.recovery(shiftId));
+    data(await lead.run({ kind: 'recordRecoveryInspection', shiftId, version: r.version, cleaned: true, restocked: true, checks: PASS_ALL }, key()));
+    r = data(await lead.recovery(shiftId));
+    expect(r.readyForConfirmation).toBe(true);
+    const driverContext = await leadContextOf(as(DRIVER_WITH_CODE), crewId);
+    expect(recoveryCommands(perms(DRIVER_WITH_CODE), r, driverContext)).toEqual(['recordRecoveryInspection']);
+    expect(recoveryCommands(perms(ACTORS.lead), r, await leadContextOf(lead, crewId))).toEqual(['recordRecoveryInspection', 'confirmRecovery']);
+    expect(code(await as(DRIVER_WITH_CODE).run({ kind: 'confirmRecovery', shiftId, version: r.version }, key()))).toBe('PERMISSION_DENIED');
+    expect(code(await as(ACTORS.outsider).run({ kind: 'confirmRecovery', shiftId, version: r.version }, key()))).toBe('RESOURCE_NOT_FOUND');
+    expect((await vehicleOf(lead, EM.vehicle1)).availability).toBe('RECOVERY_REQUIRED');
+    data(await lead.run({ kind: 'confirmRecovery', shiftId, version: r.version }, key()));
+    expect((await vehicleOf(lead, EM.vehicle1)).availability).toBe('AVAILABLE');
   });
 });

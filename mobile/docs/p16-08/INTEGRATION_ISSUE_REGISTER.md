@@ -1,0 +1,140 @@
+# Integration issue register (P16.08 → P17)
+
+This continues `docs/p16-07/INTEGRATION_ISSUE_REGISTER.md` (INT-01 … INT-20); that file stays as published at the checkpoint. The P16.07 rules still apply:
+
+- An item closes only with **executed** evidence against the named authority.
+- Synthetic MOCK tests never close a backend question.
+- A narrative document can *answer* a question, but more documentation alone never closes an item.
+
+## Reconciliation of INT-01 … INT-20 against the P15 narrative documents (P16.08-0)
+
+**Method**
+
+- Each open question of the P16.07 lifecycle documents was checked against the P15 narrative documents and the pinned OpenAPI.
+- Each classification carries the document, the line and a verbatim (Albanian) quote. The quotes were re-read against the files before they were recorded.
+- Abbreviations (all under `docs/architecture/` in the verified P15 extraction):
+  - FCM: `ambulance-fleet-crew-mission-api.md`
+  - ATH: `ambulance-transport-handover-api.md`
+  - DSP: `emergency-dispatch-api.md`
+  - ETR: `emergency-team-resource-readiness-api.md`
+  - EHT: `emergency-handover-responsibility-transfer-api.md`
+  - EQM: `equipment-and-maintenance.md`
+  - EQA: `equipment-maintenance-management-api.md`
+  - P17: `p17-integration-readiness.md`
+  - FH: `FRONTEND_HANDOFF.md`
+  - OA: the pinned OpenAPI
+
+**Classifications**
+
+| Classification | Meaning |
+|---|---|
+| RESOLVED-DOC | resolved by documentation |
+| FRONTEND-DEFECT | the documents state a rule the client or its MOCK contradicted |
+| CONTRACT-GAP | backend contract gap |
+| P17 | requires P17 |
+| INSTITUTIONAL | requires institutional or physical validation |
+
+### A. Environment items: unchanged
+
+| ID | Class | Evidence | Status |
+|---|---|---|---|
+| INT-01 real backend | P17 | P17:13 "Mocks shërbejnë si evidencë e rrjedhës së frontend-it. Pranimi i lidhjes kërkon prova nga klienti real drejt NestJS." | BLOCKED |
+| INT-02 production authorization | P17 | P17:29 "Provo qasjen e mohuar ndërspitalore … revokimin e anëtarësisë gjatë stream-it." | BLOCKED |
+| INT-03 devices, VoiceOver and TalkBack | INSTITUTIONAL | P17:21 "Pajisjet fizike dhe topologjia e tyre kërkojnë provën e vet." | BLOCKED |
+| INT-04 real GPS | INSTITUTIONAL | ATH:87 "Pa verifikim të pajisjes ose pozicionit fizik." | BLOCKED |
+| INT-05 concurrency | P17 | DSP:101 "Provë konkurrence në PostgreSQL 18 të izoluar." (the backend's own proof; the mobile client cannot repeat it) | BLOCKED |
+
+### B. Contract and backend questions
+
+| ID | Sub-question | Class | Evidence | Status after P16.08-0 |
+|---|---|---|---|---|
+| INT-06 | MOCK assumptions vs documents | FRONTEND-DEFECT | the contradictions are listed under INT-09, 12, 14 and 20 and under D-1 … D-7 below | fixes: see § D |
+| INT-07 / MOB-EM-12 | an equipment reservation for the Emergency Team | CONTRACT-GAP | OA: the only reservation operations under `/emergency-team` are `reserveEmergencyReceivingRoom` and `listEmergencyReceivingReservations`; `releaseEmergencyReceivingResources` takes `resource` ROOM / TEAM / BOTH. ETR:44 "Inventari fizik, rezervimi i asetit dhe verifikimi i mirëmbajtjes mbeten në Equipment." EQM:357 (row "Emergency Team Connect — kontratë e ardhshme") | OPEN. **MOB-EM-12 stays PARTIAL** |
+| INT-07 | is the new `/equipment` reservation usable for receiving preparation? | CONTRACT-GAP | `reserveEquipmentAsset` takes `purpose` OPERATIONS / INSPECTION with no case reference; `x-authorization` is `equipment.reservation.manage` / `equipment.inspection.record` (no emergency code). EQA:89 "Rezervimet e API-së Equipment kanë qëllim `OPERATIONS` ose `INSPECTION`." | not wired into the Emergency Team: it would be an unlinked asset hold, not case preparation |
+| INT-08 | which version each command expects | RESOLVED-DOC (partly) | FCM:36 and FCM:44 "version mjeti"; ATH:30 and ATH:37 "version misioni"; ATH:40 "version i ofertës dhe i dorëzimit" | the client sends what the documents state. **Open:** whether the transport read and the mission share a counter (P17) |
+| INT-09 | restriction (OQ 2) | FRONTEND-DEFECT | FCM:36 "administrator ose udhëheqës në turn, pa rikuperim" | D-3 |
+| INT-09 | readiness and recovery confirmation (OQ 3) | FRONTEND-DEFECT | FCM:44 "udhëheqës, kontroll i të gjitha parakushteve dhe pa rikuperim"; ATH:44 "Udhëheqësi i turnit"; ATH:100 "E refuzon kthimin … nga shoferi" | D-2 |
+| INT-09 | crew eligibility (OQ 4) | CONTRACT-GAP | FCM:125 refers to rules "të miratuara në P02.08", which are not in the package | OPEN; the server's `eligible` value stays authoritative |
+| INT-09 | lead-only acts (OQ 9) | FRONTEND-DEFECT | ATH:28, 30, 33, 38–42 "Udhëheqësi …" | D-1 |
+| INT-09 | cancellation window (OQ 10) | RESOLVED-DOC | FCM:50 "dispatcher krijues dhe mision autonom në fazë të lejueshme"; DSP:69 (native lifecycle protects "pacientin, mbështetjen e pazgjidhur dhe statusin e misionit") | answered; MOCK consistent except for support (D-4) |
+| INT-10 | catalogues not listed (fleet-type requirements, support requests, receiving hospitals, classifiers, specialists, configuration reads) | CONTRACT-GAP | FCM:11 (reads inventory); ETR:45 "Katalogu profesional administrohet në Care."; ETR:68–77 (configuration POST only); DSP:96 (rule only, no list) | OPEN; the client keeps the identifier entry and write-only configuration |
+| INT-11 | unverified identity in the encounter read | CONTRACT-GAP | OA encounter `{encounterId, patientId, recordedAt}`; ATH:91 "Verifikimi dhe pajtimi i identitetit janë procese të veçanta." | OPEN |
+| INT-12 | 201 vs 200 (OQ 11) | RESOLVED-DOC | DSP:60 "`POST /cases` dhe `POST /cases/{caseId}/missions` kthejnë `201` … Komandat e tjera kthejnë `200`" | answered; the client is correct |
+| INT-12 | grant supersession on diversion (OQ 10) | RESOLVED-DOC | DSP:70 "Devijimi shënon grantin e vjetër SUPERSEDED dhe revokimi shënon REVOKED." | answered; MOCK correct |
+| INT-12 | link visibility (OQ 7) | RESOLVED-DOC (partly) | DSP:99 (owner of case and mission, with both assignment codes) | whether the mission must be open: OPEN |
+| INT-12 | mission cancellation with open support (OQ 5) | FRONTEND-DEFECT (MOCK) | DSP:69 (above); DSP:107 "Mbështetja e pazgjidhur bllokon anulimin." | D-4 |
+| INT-12 | case transitions (1), message version (2), reassignment window (5), identity derivation (8), grant TRANSFERRED on acceptance (10) | P17 | DSP is silent or says only "mbetet i kufizuar nga lifecycle-i native" (DSP:102) | OPEN |
+| INT-12 | attestation author (3), capabilities list (6), crew reach to case (9) | CONTRACT-GAP | OA classification `{revision, attestation, recordedAt}`; no capabilities list; no `caseId` on mission reads | OPEN |
+| INT-13 | tracking `receivedAt`, `estimatedAt`, ETA status | CONTRACT-GAP | OA tracking has `stale` but no `receivedAt`; ETA `{estimatedArrival, source, uncertaintySeconds}` | OPEN; shown as "not published" |
+| INT-14 | standalone missions (OQ 8) | RESOLVED-DOC | ATH:109 "`offer_incoming` kërkon rastin e lidhur" | answered: no receiving path without a dispatch link. The MOCK-only standalone hook is removed or labelled (D-6) |
+| INT-14 | who may accept (OQ 10) | FRONTEND-DEFECT | EHT:59 "… caktim të konfirmuar dhe të vlefshëm … rishikimin më të fundit `REVIEWED` nga i njëjti mjek"; EHT:92 refuses "mjekun me rishikim të bërë nga një autor tjetër" | D-5 |
+| INT-14 | crew → receiving message (OQ 1) | CONTRACT-GAP | ETR:46 (the crew UI and channel "mbeten të ndara"); OA `context` DISPATCH / CREW | OPEN |
+| INT-14 | decline effect (OQ 9), mission phase after transfer (OQ 5) | P17 | EHT:71 "Misioni mbetet i hapur pas transferimit derisa ekuipazhi ta përfundojë." (no phase value) | OPEN |
+| INT-15 | preparation discovery only through `emergency.team.assign` | CONTRACT-GAP | ETR:61 "`GET /cases/{incomingId}/resources` \| `list_receiving_resources` \| `emergency.team.assign`" | OPEN (confirmed by documentation, still a gap) |
+| INT-20 | MOCK staleness thresholds | FRONTEND-DEFECT (MOCK) | ATH:50 "shënon si të vjetër një matje mbi 60 sekonda"; trajectory "`[from, to)` me interval deri 24 orë"; ATH:52 (ETA freshness) | D-7. The UI uses the server's `stale` flag |
+
+### C. Known client limitations
+
+| ID | Class | Evidence | Status |
+|---|---|---|---|
+| INT-16 own-member context | CONTRACT-GAP | no own flag in OA case or member rows; the documents are silent | KNOWN LIMITATION |
+| INT-17 dispatcher sees the Emergency Team workspace | RESOLVED-DOC (scoping is the server's) | ETR:92 "SQL kërkon rolin efektiv emergjent, caktimin aktiv në departament dhe burimin e saktë"; FH:22 "Prano rezultatin e autorizimit të serverit si autoritativ edhe kur prezantimi lokal e shfaq një veprim." | KNOWN LIMITATION: the presentation remains code-based; server 404 handling is correct; no perspective rule is published |
+| INT-18 `expo-web-browser` alignment | INSTITUTIONAL (maintainer decision) | the P15 documents are silent | KNOWN LIMITATION |
+| INT-19 no CI | INSTITUTIONAL (maintainer decision) | silent | KNOWN LIMITATION |
+
+### D. Frontend defects found by the reconciliation
+
+| ID | Defect | Evidence | Fix |
+|---|---|---|---|
+| D-1 | Lead-only crew acts (pickup, destination, pre-arrival, handover prepare, submit and clarify, complete, no-transport) were offered to any crew member | ATH:28–42 | **FIXED (client + MOCK)**: lead-only offers in `mission-presentation.ts` (`isCrewLead`, `leadOnlyWithheld`, `transportLeadOnlyWithheld`) with on-screen notices; MOCK 403 for non-leads. Tests: `em-mission-scenarios` "P16.08 — lead-only crew acts …", `em-mission-units`, `em-mission-ui`. Start transport, ETA, position and arrival stay crew acts (not lead-only in ATH) |
+| D-2 | Readiness and recovery confirmation were offered by code alone; the MOCK had no lead check | FCM:44, FCM:57, ATH:44, ATH:100 | **FIXED**: `ShiftLeadContext` from the server-read crew; a non-lead gets no confirmation; if the role cannot be read the act is offered with a lead-only notice and the server decides; MOCK 403 (non-lead) / 404 (not on crew). Tests: `em-units`, `em-scenarios`, `em-ui` |
+| D-3 | Restriction was offered during recovery | FCM:36 | **FIXED**: no restriction offered in RECOVERY_REQUIRED, notice shown; MOCK already refused (409). Tests: `em-units`, `em-scenarios` |
+| D-4 | The MOCK cancelled a dispatch mission with unresolved support | DSP:69, DSP:107 | **FIXED**: MOCK 409 for dispatch and standalone ambulance cancellation while support is unresolved; the UI withholds cancel and lists the unresolved support as the blocking obligation. Tests: `em-dispatch-scenarios` N, `em-mission-scenarios` N (documented replacements), `em-dispatch-ui`, `em-mission-ui` |
+| D-5 | Receiving acceptance: the MOCK did not require the same reviewing doctor and a confirmed assignment; the UI did not state the rule | EHT:59, EHT:92 | **FIXED**: MOCK 403 for a non-member, 409 for an unconfirmed member or another doctor's latest REVIEWED review; the UI states the rule (no own-member context, INT-16) and re-reads on refusal. Tests: `em-team-scenarios` "P16.08 — acceptance by the confirmed member …" (4), `em-team-ui` |
+| D-6 | Receiving visibility (MOCK): mission context for all department staff; superseded or revoked grants still readable or releasable; evidence readable after transfer; standalone receiving hook | ETR:92, ETR:137, EHT:47, ATH:109 | **FIXED (MOCK)**: mission context and tracking only for the acknowledger or a confirmed member; SUPERSEDED or REVOKED grants answer 404 on every team path including replays, and release team, members and room; evidence 404 after transfer. The client's existing not-found states were verified by a new `em-team-ui` test |
+| D-7 | MOCK location constants: staleness 120 s (doc: 60 s), ETA staleness, inclusive trajectory bounds | ATH:48–52 | **FIXED (MOCK)**: position stale after 60 s; ETA effective only at age ≤ 5 min with an arrival time not in the past; half-open `[from, to)` trajectory, newest first; measurement accepted from 24 h before to 2 min after receipt and after the window opened 2 min before assignment. The UI trajectory window was aligned to `[from, to)`; staleness still comes from the server flag |
+
+Evidence for D-1 … D-7: after the fixes, `npx jest --ci` on the four emergency areas gave 16 / 16 suites and 333 / 333 tests; the full suite gave 68 / 68 suites and 1249 / 1249 tests (including P16.08-A work in progress); `tsc` gave exit 0. The final numbers are in `TEST_EVIDENCE.md`. All of it is synthetic: the MOCK now enforces the documented rule; the real backend's enforcement is INT-01 / INT-02.
+
+## New items (P16.08)
+
+| ID | Issue | Status | Needs |
+|---|---|---|---|
+| INT-21 | **Repository label in the P15 manifest.** It reads `hatezeka/HospitalFlow-One`; the repository is `hatezeka/HospitalFlow-One.`. Provenance does not depend on it: archive hash, internal checksums, commit and tree are verified (`CONTRACT_SOURCE.md`) | OPEN | backend owner: correct the manifest generator in a future package; the mobile pin copies the label as published |
+| INT-22 | **Reviews and evidence reads by non-members (MOCK).** EHT:45, 53 and 85 require an assigned, confirmed member for handover review and evidence reads. The MOCK still lets a non-member doctor review (existing tests J and K). Not changed in P16.08-0 because it is outside the acceptance rule of D-5 | OPEN (MOCK follow-up) | align the MOCK and tests in a later package; the real backend enforces it per EHT |
+| INT-23 | **Open specialist requests when a grant ends.** The documents are silent on whether they are cancelled; after the grant ends they are unreachable (404) | OPEN | backend owner |
+| INT-24 | **Receiving messages and alerts visibility.** These were not restricted to the acknowledger or a confirmed member in the MOCK; ETR:92 speaks of the link and the mission context only | OPEN | backend owner / P17 |
+| INT-25 | **Receiving-side ETA freshness.** The ATH:52 effective-ETA rule (age ≤ 5 min) was applied to the ambulance transport read; whether the Emergency Team tracking read applies the same rule is not stated | OPEN | backend owner |
+| INT-26 | **Equipment: reporter without asset read.** `reportEquipmentDefect` needs the asset `version`, which only `equipment.asset.read` returns; a reporter-only member cannot obtain it. The home screen says so (`EQUIPMENT_LIFECYCLE.md` § 7.1) | OPEN | backend owner: publish the version to reporters or drop the version from the report |
+| INT-27 | **Equipment: reservation rows carry no request or holder identity.** The plans screen relies on one open work item per asset; the inspection screen relies on `heldByCaller` (`EQUIPMENT_LIFECYCLE.md` § 7.2) | OPEN | backend owner |
+| INT-28 | **Equipment: when a submission is `VOIDED`.** The value is published, but no act is described that produces it. The MOCK never produces it (`EQUIPMENT_LIFECYCLE.md` § 7.3) | OPEN | backend owner |
+| INT-29 | **Equipment: planning during an immediate hold.** [EQ] allows planning an open request during a reservation and also says an immediate hold conflicts with every unresolved plan. The MOCK refuses planning while an immediate hold exists (MOCK assumption) (`EQUIPMENT_LIFECYCLE.md` § 7.4) | OPEN | backend owner |
+| INT-30 | **Equipment: holder of `equipment.maintenance.schedule`.** Not in the P02.10.05 role matrix; the MOCK gives it to both administrator perspectives (`EQUIPMENT_LIFECYCLE.md` § 7.5) | OPEN | backend owner |
+| INT-31 | **Equipment: no open-defect list.** A CORRECTIVE request takes its defect from the asset history (`kind=defect`), which needs `maintenance.history.read` (`EQUIPMENT_LIFECYCLE.md` § 7.6) | OPEN | backend owner |
+| INT-32 | **Equipment: meaning of `checklistRevisionId`.** Current category revision or the revision of the last release; not stated (`EQUIPMENT_LIFECYCLE.md` § 7.7) | OPEN | backend owner |
+| INT-33 | **Equipment: `operationalEnabled` vs lifecycle.** No command sets `operationalEnabled` alone; the MOCK sets it on activation (`EQUIPMENT_LIFECYCLE.md` § 7.8) | OPEN | backend owner |
+| INT-34 | **Equipment: no staff, department or location directory.** Steward, department and location are entered as identifiers; the worker list gives staff codes only (`EQUIPMENT_LIFECYCLE.md` § 7.9) | OPEN | backend owner / later package |
+| INT-35 | **Equipment: version of `createEquipmentMaintenanceRequest`.** The published `version` does not name its row; the asset version is assumed (`EQUIPMENT_LIFECYCLE.md` § 7.10) | OPEN | backend owner |
+| INT-36 | **Equipment: no schedule list.** A preventive schedule is reached per asset only (`EQUIPMENT_LIFECYCLE.md` § 7.11) | OPEN | backend owner |
+| INT-37 | **Equipment: reservation `ANY` vs purpose split.** The contract accepts any of the reservation codes; the narrative gives OPERATIONS to administrators and INSPECTION to technicians. The client narrows what it offers; the server decides (`EQUIPMENT_LIFECYCLE.md` § 7.12) | OPEN | backend owner |
+| INT-38 | **Laboratory: order and task status are free strings.** Only the Workflow values are labelled; anything else is shown raw and offers nothing (`LABORATORY_LIFECYCLE.md` § 7.1) | OPEN | backend owner: publish the enumerations |
+| INT-39 | **Laboratory: `acknowledgementSatisfied` when acknowledgement is not required.** Not defined by the narrative (MOCK assumption 20) (`LABORATORY_LIFECYCLE.md` § 7.2) | OPEN | backend owner |
+| INT-40 | **Laboratory: release `number` vs result version `number`.** The relation is not stated (MOCK assumption 19) (`LABORATORY_LIFECYCLE.md` § 7.3) | OPEN | backend owner |
+| INT-41 | **Laboratory: nothing follows an interruption.** No published command follows `INTERRUPTED`; the screen says so (`LABORATORY_LIFECYCLE.md` § 7.4) | OPEN | backend owner |
+| INT-42 | **Laboratory: no eligible-analyzer list.** The analyzer is entered as an identifier (`LABORATORY_LIFECYCLE.md` § 7.5) | OPEN | backend owner |
+| INT-43 | **Laboratory: no laboratory department discovery.** The department is entered as an identifier (catalog, creation, list filter) (`LABORATORY_LIFECYCLE.md` § 7.6) | OPEN | backend owner |
+| INT-44 | **Laboratory: `acknowledgedAt` per actor.** That it is the reader's own is a MOCK assumption (`LABORATORY_LIFECYCLE.md` § 7.7) | OPEN | backend owner |
+| INT-45 | **Laboratory: corrections after the order closes.** Not stated whether possible; the client offers nothing on a closed order (`LABORATORY_LIFECYCLE.md` § 7.8) | OPEN | backend owner |
+| INT-46 | **Laboratory: no single-specimen read.** The client scans at most 10 pages of 100; a scan stopped at that limit is stated as such, never as "not found" (`LABORATORY_LIFECYCLE.md` § 7.9) | OPEN | backend owner: a single-specimen read would remove the bound |
+| INT-47 | **Laboratory: no escalation or priority operation.** None is published for laboratory orders (`LABORATORY_LIFECYCLE.md` § 7.10) | OPEN | backend owner / later package |
+| INT-48 | **Laboratory vs Communication acknowledgement.** The P16.09 notification acknowledgement is a different act; nothing links it to the laboratory acknowledgement (`P16_09_HANDOFF.md` § 3) (`LABORATORY_LIFECYCLE.md` § 7.11) | OPEN | P16.09 |
+| INT-49 | **Shared runner: every 409 presented alike (FRONTEND).** `CommandRunner` shows `BUSINESS_STATE_CONFLICT`, `EXPECTED_VERSION_CONFLICT` and `IDEMPOTENCY_CONFLICT` with one text ("someone else updated it, or it is no longer in this state; nothing was overwritten; refresh"). The text is not misleading, but a business refusal such as a laboratory completion while required acknowledgements are pending does not state its reason. The runner is shared by P16.05–P16.08, so changing it is a cross-cutting change. MOB-LAB-23 and MOB-RAD-27 stay PARTIAL (Radiology: `RADIOLOGY_LIFECYCLE.md` § 7.9) (`LABORATORY_LIFECYCLE.md` § 7.12) | OPEN | frontend follow-up: distinguish business-state conflicts in the shared runner, with regression tests across all areas |
+| INT-50 | **Radiology: no read returns the operator assignment identifier.** `respondAssignmentRadiology` needs it in its path. The client shows the identifier returned to the assigner and keeps it across the refresh after the offer; the offered operator must enter it. Nothing is guessed. An operator on another device cannot discover their own offer (`RADIOLOGY_LIFECYCLE.md` § 7.1) | OPEN | backend owner: publish the assignment on an item or task read |
+| INT-51 | **Radiology: no single-schedule read.** Bounded scan (10 × 100); a scan stopped at the limit is shown as such (`rad-schedule-scan-limit`), never as "not found" (`RADIOLOGY_LIFECYCLE.md` § 7.2) | OPEN | backend owner |
+| INT-52 | **Radiology: no read of an inactive or unpublished type version.** A new type is assumed to be at version 0 (MOCK assumption 10) (`RADIOLOGY_LIFECYCLE.md` § 7.3) | OPEN | backend owner |
+| INT-53 | **Radiology: no radiology department discovery.** The department is entered as an identifier (`RADIOLOGY_LIFECYCLE.md` § 7.4) | OPEN | backend owner |
+| INT-54 | **Radiology: room ownership.** Not stated whether the scheduled room must belong to the order's radiology department; the MOCK does not filter (`RADIOLOGY_LIFECYCLE.md` § 7.5) | OPEN | backend owner |
+| INT-55 | **Radiology: release `number` vs report version `number`.** Not stated (MOCK assumption 29) (`RADIOLOGY_LIFECYCLE.md` § 7.6) | OPEN | backend owner |
+| INT-56 | **Radiology: acknowledgement after closure.** Accepted by the MOCK (assumption 30); not stated (`RADIOLOGY_LIFECYCLE.md` § 7.7) | OPEN | backend owner |
+| INT-57 | **Radiology: nothing follows an interrupted execution.** No published command follows `INTERRUPTED`; the screen says so (`RADIOLOGY_LIFECYCLE.md` § 7.8) | OPEN | backend owner |
+| INT-58 | **Radiology vs Communication acknowledgement.** The P16.09 notification acknowledgement is a different act (`RADIOLOGY_LIFECYCLE.md` § 7.10) | OPEN | P16.09 |

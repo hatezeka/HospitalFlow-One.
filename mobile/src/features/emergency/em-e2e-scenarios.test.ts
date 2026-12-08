@@ -13,8 +13,9 @@
  *   M  completion is not renewed availability: the vehicle needs recovery
  *      before a new dispatch assignment
  *   N  an offer ending with unresolved responsibilities across domains: the
- *      receiving resources and requests stay listed until released, the
- *      mission keeps custody, and the dispatch case cannot close
+ *      revoked receiving case answers 404 and the server releases its team
+ *      and room allocation (P16.08, ETR:137), the mission keeps custody, and
+ *      the dispatch case cannot close
  *
  * Synthetic actors and identifiers only. No real dispatch, ambulance or
  * receiving infrastructure is claimed.
@@ -27,7 +28,7 @@ import { collectAllPages } from '@/services/pagination/collect-pages';
 import { createEmergencyBackend, EM, EM_CODES, type EmActor, type EmergencyBackend } from '@/test-utils/emergency-backend';
 import { assignMission, bothVersions, caseVersion, dispatchApiAs, DISPATCH_ACTORS, registerCase } from '@/test-utils/emergency-dispatch-flow';
 import { flowKey, missionApiAs, MISSION_ACTORS, ok, readyMissionShift } from '@/test-utils/emergency-mission-flow';
-import { acceptCurrent, crewStep, declareAvailable, makeReady, reviewCurrent, teamApiAs, teamStep, TEAM_ACTORS } from '@/test-utils/emergency-team-flow';
+import { acceptCurrent, confirmAssignment, crewStep, declareAvailable, makeReady, reviewCurrent, teamApiAs, teamStep, TEAM_ACTORS } from '@/test-utils/emergency-team-flow';
 
 import { caseObligations, closureOffered } from '../emergency-dispatch/dispatch-presentation';
 import { acceptanceBlockers } from '../emergency-team/team-presentation';
@@ -150,6 +151,8 @@ describe('M — vehicle recovery before renewed availability', () => {
     const handoverId = ok(await missionApiAs(backend, LEAD).handover(missionId)).handover!.handoverId;
     await crewStep(backend, missionId, (v) => ({ kind: 'submitHandover', missionId, version: v, handoverId }));
     ok(await teamStep(backend, DOCTOR, incomingId, (version) => ({ kind: 'observeArrival', incomingId, version, observation: 'OBSERVED' })));
+    // P16.08 (EHT:59, EHT:92): the accepting doctor is a confirmed member of the current team assignment.
+    await confirmAssignment(backend, incomingId);
     ok(await reviewCurrent(backend, incomingId));
     ok(await acceptCurrent(backend, incomingId));
     await crewStep(backend, missionId, (v) => ({ kind: 'complete', missionId, version: v }));
@@ -170,7 +173,7 @@ describe('M — vehicle recovery before renewed availability', () => {
 });
 
 describe('N — an offer ending with unresolved responsibilities across domains', () => {
-  it('receiving resources and requests stay listed until released; the mission keeps custody; the case cannot close', async () => {
+  it('the revoked receiving case answers 404 and its allocation is released by the server; the mission keeps custody; the case cannot close', async () => {
     const backend = createEmergencyBackend({ actor: DISPATCHER });
     const { shiftId } = await readyMissionShift(backend);
     const { caseId, missionId, grantId, incomingId } = await dispatchedTransport(backend, shiftId);
@@ -183,16 +186,28 @@ describe('N — an offer ending with unresolved responsibilities across domains'
     const d = dispatchApiAs(backend, DISPATCHER);
     ok(await d.run({ kind: 'revoke', caseId, missionId, grantId, version: ok(await d.grant(caseId, missionId)).grant!.version }, flowKey()));
     const coord = teamApiAs(backend, COORD);
-    // Receiving side: the case left the queue but its held resources and the open request stay listed.
+    // Receiving side: the case left the queue.
     expect((await collectAllPages(coord.casesPage, { getKey: (r) => r.incomingId, signal: signal() })).items).toEqual([]);
-    let c = ok(await coord.case(incomingId));
-    expect(c.teamAssignmentId).not.toBeNull();
-    expect(c.roomReservationId).not.toBeNull();
-    const open = (await collectAllPages(coord.resourcesPage(incomingId, 'SPECIALIST_REQUEST'), { getKey: (r) => r.resourceId, signal: signal() })).items;
-    expect(open.map((x) => [x.resourceId, x.status])).toEqual([[requestId, 'REQUESTED']]);
+    // P16.08 reconciliation replacement of the still-readable case with held team/room, the listed open specialist
+    // request, the 409 readiness refusal and the later explicit cancelSpecialist + release BOTH: ETR:137 ("E ruan
+    // rreshtat e alokimit të liruar" / "E mohon lexim, lirim dhe replay për grantin e vjetër dhe lexim pas revokimit
+    // eksplicit"), ETR:112 (grant denial masked as 404). The server released the allocation; nothing is accepted.
+    expect(code(await coord.case(incomingId))).toBe('RESOURCE_NOT_FOUND');
+    await expect(collectAllPages(coord.resourcesPage(incomingId, 'SPECIALIST_REQUEST'), { getKey: (r) => r.resourceId, signal: signal() })).rejects.toThrow();
+    const row = backend.state.incoming.get(incomingId)!;
+    expect(row.assignments.map((a) => a.releasedAt !== null)).toEqual([true]);
+    expect(row.reservations.map((r) => r.releasedAt !== null)).toEqual([true]);
+    expect(row.ready).toBe(false);
     expect(backend.state.rooms.get(EM.room1)!.occupied).toBe(false);
-    // Nothing else is accepted on an ended offer.
-    expect(code(await teamStep(backend, COORD, incomingId, (version) => ({ kind: 'confirmReadiness', incomingId, version })))).toBe('BUSINESS_STATE_CONFLICT');
+    backend.calls.length = 0;
+    for (const action of [
+      { kind: 'confirmReadiness', incomingId, version: row.version },
+      { kind: 'release', incomingId, version: row.version, resource: 'BOTH' },
+      { kind: 'cancelSpecialist', incomingId, requestId, version: 1 },
+    ] as const) {
+      expect(code(await coord.run(action, flowKey()))).toBe('RESOURCE_NOT_FOUND');
+    }
+    expect(backend.calls.filter((x) => x.method !== 'GET')).toEqual([]);
     // Ambulance side: custody and the clinical responsibility stay with the crew.
     expect(ok(await missionApiAs(backend, LEAD).transport(missionId))).toMatchObject({ status: 'TRANSPORTING', custody: 'IN_AMBULANCE_CUSTODY' });
     // Dispatch side: the open mission is an obligation; closure is refused.
@@ -200,11 +215,5 @@ describe('N — an offer ending with unresolved responsibilities across domains'
     const rows = (await collectAllPages(supervisor.missionsPage(caseId), { getKey: (x) => x.missionId, signal: signal() })).items;
     expect(caseObligations(rows)).toEqual([{ missionId, items: ['missionOpen', 'allocationHeld'] }]);
     expect(code(await supervisor.run({ kind: 'close', caseId, version: await caseVersion(backend, caseId), outcome: 'COORDINATION_FINISHED' }, flowKey()))).toBe('BUSINESS_STATE_CONFLICT');
-    // The receiving side resolves its own obligations explicitly.
-    ok(await coord.run({ kind: 'cancelSpecialist', incomingId, requestId, version: open[0].version }, flowKey()));
-    ok(await teamStep(backend, COORD, incomingId, (version) => ({ kind: 'release', incomingId, version, resource: 'BOTH' })));
-    c = ok(await coord.case(incomingId));
-    expect(c).toMatchObject({ teamAssignmentId: null, roomReservationId: null, ready: false });
-    expect((await collectAllPages(coord.resourcesPage(incomingId, 'ROOM'), { getKey: (r) => r.resourceId, signal: signal() })).items.every((r) => !r.reserved)).toBe(true);
   });
 });

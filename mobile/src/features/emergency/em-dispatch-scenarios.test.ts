@@ -34,14 +34,14 @@ import { collectAllPages } from '@/services/pagination/collect-pages';
 import { createEmergencyBackend, EM, EM_CODES, type EmActor, type EmergencyBackend, type SyntheticRequest } from '@/test-utils/emergency-backend';
 import { assignMission, bothVersions, caseVersion, dispatchApiAs, DISPATCH_ACTORS, linkMission, registerCase } from '@/test-utils/emergency-dispatch-flow';
 import { driveMission, flowKey, missionApiAs, MISSION_ACTORS, ok, readyMissionShift } from '@/test-utils/emergency-mission-flow';
-import { acceptCurrent, reviewCurrent, teamApiAs, teamStep, TEAM_ACTORS } from '@/test-utils/emergency-team-flow';
+import { acceptCurrent, confirmAssignment, reviewCurrent, teamApiAs, teamStep, TEAM_ACTORS } from '@/test-utils/emergency-team-flow';
 
 import type { MissionApi, MissionAction } from '../ambulance/mission-api';
 import { ApiPageError } from '../care/api-helpers';
 import { messageContexts } from '../emergency-dispatch/dispatch-access';
 import type { DispatchApi } from '../emergency-dispatch/dispatch-api';
 import { DISPATCH_OPERATIONS } from '../emergency-dispatch/dispatch-contracts';
-import { canAcknowledge, caseCommands, caseObligations, classificationState, closureOffered, dispatchMissionCommands, sharingCommands } from '../emergency-dispatch/dispatch-presentation';
+import { canAcknowledge, caseCommands, caseObligations, classificationState, closureOffered, dispatchCancelBlockedNotice, dispatchMissionCommands, sharingCommands } from '../emergency-dispatch/dispatch-presentation';
 
 const { dispatcher: DISPATCHER, supervisor: SUPERVISOR, doctor: DOCTOR, doctor2: DOCTOR2, crewComms: CREW, otherCrew: OTHER_CREW } = DISPATCH_ACTORS;
 const { lead: LEAD } = MISSION_ACTORS;
@@ -373,6 +373,8 @@ describe('G — destination sharing and diversion', () => {
     ok(await teamStep(backend, TEAM_ACTORS.doctor, incomingId, (version) => ({ kind: 'respondToOffer', incomingId, version, decision: 'ACKNOWLEDGE' })));
     ok(await teamStep(backend, TEAM_ACTORS.nurse, incomingId, (version) => ({ kind: 'observeArrival', incomingId, version, observation: 'OBSERVED' })));
     ok(await reviewCurrent(backend, incomingId));
+    // P16.08 (EHT:59, EHT:92): the accepting doctor is a confirmed member of the current team assignment.
+    await confirmAssignment(backend, incomingId);
     ok(await acceptCurrent(backend, incomingId));
     expect(ok(await d.grant(caseId, missionId)).grant).toMatchObject({ grantId, status: 'TRANSFERRED' });
     expect(ok(await d.mission(caseId, missionId))).toMatchObject({ custody: 'TRANSFERRED' });
@@ -437,15 +439,25 @@ describe('N — closure obligations; transport completion is not case closure (p
     expect(caseObligations(rows)).toEqual([{ missionId, items: ['missionOpen', 'supportOpen', 'allocationHeld'] }]);
     expect(closureOffered(perms(SUPERVISOR), await caseOf(supervisor, id), { complete: true, rows })).toBe(false);
     expect(code(await supervisor.run({ kind: 'close', caseId: id, version: await caseVersion(backend, id), outcome: 'REPORT_WITHDRAWN' }, flowKey()))).toBe('BUSINESS_STATE_CONFLICT');
-    // The dispatcher cancels the mission: the open support stays listed as an obligation.
-    ok(await d.run({ kind: 'cancel', ...(await bothVersions(backend, id, missionId)), reason: 'DISPATCH_WITHDRAWN' }, flowKey()));
+    // P16.08 reconciliation replacement of "the dispatcher cancels the mission: the open support stays listed as an
+    // obligation" (the cancellation SUCCEEDED with open support): DSP:69 "`cancel_dispatch_mission` … delegon anulimin në
+    // lifecycle-in native të Ambulance, i cili mbron … mbështetjen e pazgjidhur" and DSP:107 ("Detyrimet dhe gjendjet e
+    // misionit u nënshtrohen kushteve native"). Cancellation is not offered, the open support is shown as the blocker,
+    // the server refuses 409 and changes nothing; the case stays unclosable; after the support is resolved the
+    // cancellation succeeds and no obligation remains.
+    const tr = ok(await d.mission(id, missionId));
+    expect(dispatchMissionCommands(perms(DISPATCHER), await caseOf(d, id), tr)).not.toContain('cancel');
+    expect(dispatchCancelBlockedNotice(perms(DISPATCHER), await caseOf(d, id), tr)).toBe(true);
+    expect(code(await d.run({ kind: 'cancel', ...(await bothVersions(backend, id, missionId)), reason: 'DISPATCH_WITHDRAWN' }, flowKey()))).toBe('BUSINESS_STATE_CONFLICT');
+    expect(ok(await d.mission(id, missionId))).toMatchObject({ status: 'ASSIGNED', openSupportRequests: 1 });
     rows = await linkedOf(supervisor, id);
-    expect(caseObligations(rows)).toEqual([{ missionId, items: ['supportOpen'] }]);
+    expect(caseObligations(rows)).toEqual([{ missionId, items: ['missionOpen', 'supportOpen', 'allocationHeld'] }]);
     expect(code(await supervisor.run({ kind: 'close', caseId: id, version: await caseVersion(backend, id), outcome: 'REPORT_WITHDRAWN' }, flowKey()))).toBe('BUSINESS_STATE_CONFLICT');
-    // The cancelled mission no longer offers dispatch support: the remaining request is withdrawn by the crew (P16.07-B).
-    const supportRequestId = [...backend.state.supportRequests.values()].find((x) => x.missionId === missionId)!.supportRequestId;
-    const lead = missionApiAs(backend, LEAD);
-    ok(await lead.run({ kind: 'withdrawSupport', supportRequestId, version: ok(await lead.mission(missionId)).version }, flowKey()));
+    ok(await d.run({ kind: 'support', ...(await bothVersions(backend, id, missionId)), support: 'CLINICAL_PERSONNEL', resolve: true }, flowKey()));
+    const resolved = ok(await d.mission(id, missionId));
+    expect(dispatchMissionCommands(perms(DISPATCHER), await caseOf(d, id), resolved)).toContain('cancel');
+    expect(dispatchCancelBlockedNotice(perms(DISPATCHER), await caseOf(d, id), resolved)).toBe(false);
+    ok(await d.run({ kind: 'cancel', ...(await bothVersions(backend, id, missionId)), reason: 'DISPATCH_WITHDRAWN' }, flowKey()));
     rows = await linkedOf(supervisor, id);
     expect(caseObligations(rows)).toEqual([]);
     // Incomplete read: never offered.

@@ -46,7 +46,7 @@ import { ResourceStates } from '../../patient/screens/PatientShared';
 import { dispatchScreens, messageContexts } from '../dispatch-access';
 import { sameDispatchAction, useDispatchApi, type DispatchAction, type DispatchActionResult } from '../dispatch-api';
 import { DISPATCH_CANCEL_REASONS, MESSAGE_KINDS, type DispatchCancelReason, type DispatchCase, type DispatchMessage, type MessageContext, type MessageKind, type SharingRead } from '../dispatch-contracts';
-import { canAcknowledge, dispatchMissionCommands, grantStatus, sharingCommands } from '../dispatch-presentation';
+import { canAcknowledge, dispatchCancelBlockedNotice, dispatchMissionCommands, grantStatus, sharingCommands } from '../dispatch-presentation';
 import { AmbulanceSnapshotList } from './DispatchHomeScreens';
 import { CaseHeader, DispatchMissionFrame, useDispatchCase, type DispatchNav } from './DispatchShared';
 
@@ -245,6 +245,13 @@ function MissionCommands({ c, tr, onChanged }: { readonly c: DispatchCase; reado
         <View style={{ gap: 8 }} testID="dispatch-cancel">
           <RadioGroup<DispatchCancelReason> label={t('em.mission.cancelReason')} layout="chips" options={DISPATCH_CANCEL_REASONS.map((r) => ({ value: r, label: t(`em.mission.reason.${r}` as TranslationKey) }))} value={reason} onChange={setReason} testID="dispatch-cancel-reason" />
           <Caption testID="dispatch-cancel-native">{t('em.dispatch.cancel.native')}</Caption>
+          <UnresolvedList transport={tr} testID="dispatch-cancel-unresolved" />
+        </View>
+      ) : null}
+      {/* P16.08 (DSP:69): open support is the blocking obligation of the native cancellation. */}
+      {dispatchCancelBlockedNotice(p, c, tr) ? (
+        <View style={{ gap: 8 }} testID="dispatch-cancel-blocked">
+          <InlineMessage tone="warning" message={t('em.dispatch.cancel.blockedSupport', { count: tr.openSupportRequests })} testID="dispatch-cancel-blocked-support" />
           <UnresolvedList transport={tr} testID="dispatch-cancel-unresolved" />
         </View>
       ) : null}

@@ -18,7 +18,8 @@
  *  - `Operations`: per operationId the path/query parameters, request body and
  *    every declared response body, typed from the JSON Schemas.
  *  - `OPERATIONS`: runtime metadata (method, path template, header
- *    requirements, success statuses, `x-authorization`).
+ *    requirements, success statuses, success media kind — `json`, `none`,
+ *    `text` or `event-stream` — and `x-authorization`).
  *
  * Only operations present in the document are generated. Exact decimal and
  * timestamp values stay `string` (their text is the contract). JSON-Schema
@@ -168,13 +169,12 @@ for (const { path, method, op } of ops) {
       ? 'Record<string, never>'
       : `{\n${list.map((p) => `${'  '.repeat(depth + 1)}readonly ${safeKey(p.name)}${p.required ? '' : '?'}: ${p.in === 'path' ? 'string' : ts(p.schema, depth + 1)};`).join('\n')}\n${'  '.repeat(depth)}}`;
   const headers = byIn('header').map((p) => p.name);
-  const unknownHeaders = headers.filter((h) => !['X-Request-Id', 'X-Hospital-Id', 'Idempotency-Key'].includes(h));
-  if (unknownHeaders.length) throw new Error(`Unsupported header parameters on ${op.operationId}: ${unknownHeaders}`);
 
   const rb = op.requestBody ? (op.requestBody.$ref ? resolveRef(op.requestBody.$ref) : op.requestBody) : null;
   const rbSchema = rb?.content?.['application/json']?.schema;
   const responses = [];
   const success = [];
+  const successMedia = new Set();
   for (const code of Object.keys(op.responses).sort()) {
     const r = op.responses[code].$ref ? resolveRef(op.responses[code].$ref) : op.responses[code];
     const content = r.content ?? {};
@@ -182,8 +182,30 @@ for (const { path, method, op } of ops) {
     if (content['application/json']) type = ts(content['application/json'].schema, 4);
     else if (Object.keys(content).length) type = 'string';
     responses.push(`      readonly ${code}: ${type};`);
-    if (/^2\d\d$/.test(code)) success.push(Number(code));
+    if (/^2\d\d$/.test(code)) {
+      success.push(Number(code));
+      for (const media of Object.keys(content)) successMedia.add(media);
+    }
   }
+  // P16.08-0: how the success body must be consumed. 'event-stream' (SSE,
+  // P15 Communication) must never go through the JSON request/response path.
+  const media = [...successMedia];
+  if (media.length > 1) throw new Error(`Mixed success media types on ${op.operationId}: ${media}`);
+  const responseMedia =
+    media.length === 0
+      ? 'none'
+      : media[0] === 'application/json'
+        ? 'json'
+        : media[0] === 'text/event-stream'
+          ? 'event-stream'
+          : /^text\/[a-z.+-]+$/.test(media[0])
+            ? 'text'
+            : null;
+  if (responseMedia === null) throw new Error(`Unsupported success media type on ${op.operationId}: ${media[0]}`);
+  // Last-Event-ID is the SSE resume header; it is accepted only on event-stream operations.
+  const allowedHeaders = ['X-Request-Id', 'X-Hospital-Id', 'Idempotency-Key', ...(responseMedia === 'event-stream' ? ['Last-Event-ID'] : [])];
+  const unknownHeaders = headers.filter((h) => !allowedHeaders.includes(h));
+  if (unknownHeaders.length) throw new Error(`Unsupported header parameters on ${op.operationId}: ${unknownHeaders}`);
   out.push(`  readonly ${op.operationId}: {`);
   out.push(`    readonly method: ${lit(method.toUpperCase())};`);
   out.push(`    readonly path: ${lit(path)};`);
@@ -206,6 +228,7 @@ for (const { path, method, op } of ops) {
       `    authenticated: ${Array.isArray(op.security) ? op.security.length > 0 : Array.isArray(doc.security) && doc.security.length > 0},\n` +
       `    hasRequestBody: ${Boolean(rbSchema)},\n` +
       `    successStatuses: ${lit(success)},\n` +
+      `    responseMedia: ${lit(responseMedia)},\n` +
       `    declaredStatuses: ${lit(Object.keys(op.responses).sort().map(Number))},\n` +
       `    authorization: ${lit(op['x-authorization'] ?? null)},\n` +
       '  },',

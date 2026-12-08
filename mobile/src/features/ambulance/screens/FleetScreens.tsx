@@ -152,6 +152,10 @@ function VehicleBody({ nav, vehicle: v, token, refreshing, onRefresh }: { readon
         />
       </InfoCard>
       <Caption testID="ambulance-vehicle-states-note">{t('em.vehicle.statesNote')}</Caption>
+      {/* P16.08 (FCM:36 "pa rikuperim"): no operational restriction during post-mission recovery. */}
+      {!v.retiredAt && v.availability === 'RECOVERY_REQUIRED' && canOp(p, 'setAmbulanceOperationalRestriction') ? (
+        <InlineMessage tone="info" message={t('em.vehicle.restrictionRecovery')} testID="ambulance-vehicle-restriction-recovery" />
+      ) : null}
       {v.currentShiftId && ambulanceScreens(p).shift ? (
         <SecondaryButton label={t('em.vehicle.openShift')} icon="chevronRight" onPress={() => nav.shift(v.currentShiftId!)} testID="ambulance-vehicle-open-shift" />
       ) : null}

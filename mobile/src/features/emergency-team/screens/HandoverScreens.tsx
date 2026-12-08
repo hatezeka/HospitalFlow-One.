@@ -184,10 +184,15 @@ function Decisions({ c, e, transferred, onChanged }: { readonly c: IncomingCase;
               ))}
             </View>
           )}
+          {/* P16.08 (EHT:59, EHT:92): the server also requires the caller's OWN latest review and a confirmed
+              assignment; there is no own-member read, so the rule is stated and the refusal re-reads the case. */}
+          <InlineMessage tone="info" message={t('em.team.accept.ownReviewRule')} testID="team-accept-own-review-rule" />
           <Caption testID="team-accept-atomic">{t('em.team.accept.atomic')}</Caption>
         </View>
       ) : null}
-      {choices.length > 0 ? <TeamRunner runnerKey={`${e.version}|${e.handoverVersion}|${action ?? ''}|${reason ?? ''}`} choices={choices} onChanged={onChanged} testID="team-handover-actions" /> : null}
+      {choices.length > 0 ? (
+        <TeamRunner runnerKey={`${e.version}|${e.handoverVersion}|${action ?? ''}|${reason ?? ''}`} choices={choices} onChanged={onChanged} rereadOnRefusal={['accept']} testID="team-handover-actions" />
+      ) : null}
     </View>
   );
 }
