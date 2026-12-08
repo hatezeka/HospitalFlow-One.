@@ -189,3 +189,65 @@ Perspectives come from operation codes and from returned context: the Care team,
 | `readRadiologyReleases` | Releases `…/releases` (narrative exactly as returned; `includeHistory` only when chosen) | ALL `radiology.report.read.released` | — | S A, F; UI releases, superseded |
 | `acknowledgeReportRadiology` | Releases (effective release the reader has not acknowledged) | ALL `radiology.report.acknowledge` | confirmation dialog | S A, F, R (lost response); UI acknowledgement, stale version |
 | `readRadiologyHistory` | History `…/history` | ALL `radiology.history.read` | — | S A; UI history |
+
+## E Pharmacy (45)
+
+Route prefix `/pharmacy`. The fixed screens are `/pharmacy` (home chooser and requests), `/pharmacy/catalog`, `/pharmacy/catalog-admin`, `/pharmacy/create`, `/pharmacy/stock` and `/pharmacy/revisions/[revisionId]`. Stock routes are `/pharmacy/locations/[locationId]` and `…/lots/[batchId]`. Request routes live under `/pharmacy/requests/[requestId]` (`…/history`, `…/handovers/[handoverId]`); item routes under `…/items/[itemId]` (`…/preparation` is the preparation, verification and issue screen).
+
+Test evidence for this section:
+
+- **S** `src/features/pharmacy/pharmacy-scenarios.test.ts` (REAL typed client + MOCK services backend). § Z: each of the 45 operations answered 2xx. § L: 403 for every missing code — 43 single `ALL` codes, one `ALL` pair (`correctItemPharmacy`) and one `ANY` pair (`readPharmacyLocations`).
+- **U** `pharmacy-units.test.ts` (this section is checked by its last case).
+- **UI** `pharmacy-ui.test.tsx` and **R** `pharmacy-render.test.tsx`.
+
+Execution status (2026-12-08 cloud session): **S** and **U** were executed with a scratch esbuild runner and a Jest-compatible shim, not with Jest (npm registry unreachable; see `IMPLEMENTATION_LEDGER.md` § P16.08-E). **UI** and **R** need `@testing-library/react-native` and expo-router and are **NOT TESTED** until the local gate runs them.
+
+Perspectives come from operation codes and from returned context: the Care team of the encounter, the pharmacy department, the offered pharmacist, the named receiver, and the preparer, counter or restriction recorder of this session. Role names are never used (`PHARMACY_LIFECYCLE.md` § 5). Request and item commands carry the REQUEST `version` as last read; stock commands carry the lot's `balanceVersion` or `safetyGeneration`; catalog commands carry the product version.
+
+| operationId | Screen / route | Codes | Mutation UI | Evidence |
+|---|---|---|---|---|
+| `readPharmacyUnits` | Catalog `/pharmacy/catalog`; Catalog administration; unit choice on Create, Receive, Transfer and Disposal | ALL `pharmacy.catalog.read` | — | S C, I; U screens |
+| `configureUnitPharmacy` | Catalog administration `/pharmacy/catalog-admin` (unit form) | ALL `pharmacy.catalog.manage` | form + PhRunner | S C, L |
+| `readPharmacyCatalog` | Catalog `/pharmacy/catalog`; Create (product choice) | ALL `pharmacy.catalog.read` | — | S C, M |
+| `configureProductPharmacy` | Catalog administration (product form; typed code and version, INT-65) | ALL `pharmacy.catalog.manage` | form + PhRunner | S C, L |
+| `publishProductPharmacy` | Catalog administration (revision form) | ALL `pharmacy.catalog.manage` | form + PhRunner | S C |
+| `readPharmacyRevision` | Revision `/pharmacy/revisions/[revisionId]`; Catalog (row detail) | ALL `pharmacy.catalog.read` | — | S C, I |
+| `readPharmacyConversions` | Revision (conversions); Create (units of the chosen revision) | ALL `pharmacy.catalog.read` | — | S C, X |
+| `readPharmacyLocations` | Stock `/pharmacy/stock` (typed department, INT-64); Item (reservation location); Handover (return location) | ANY `pharmacy.inventory.read`, `pharmacy.stock.location.manage` | — | S C, S, L (ANY pair) |
+| `configureLocationPharmacy` | Stock (location form) | ALL `pharmacy.stock.location.manage` | form + PhRunner | S C |
+| `registerBatchPharmacy` | Stock (lot registration form) | ALL `pharmacy.batch.register` | form + PhRunner | S S, Q |
+| `readPharmacyAvailability` | Location `/pharmacy/locations/[locationId]` (server classification and quantities as returned); Lot (bounded `lotLookup`, 10 × 99) | ALL `pharmacy.inventory.read` | — | S S, Q, I, M (scan limit vs not found); U lot scan |
+| `receiveStockPharmacy` | Location (receive form) | ALL `pharmacy.inventory.receive` | form + PhRunner | S S, X |
+| `transferStockPharmacy` | Lot `…/lots/[batchId]` (transfer; typed destination, INT-68) | ALL `pharmacy.inventory.transfer` | form + confirmation | S S |
+| `recordDisposalPharmacy` | Lot (disposal) | ALL `pharmacy.inventory.dispose` | form + confirmation | S S |
+| `readPharmacyLedger` | Location (ledger); Lot (ledger of the lot) | ALL `pharmacy.inventory.read` | — | S A, S, H, R, I (immutable entries) |
+| `readPharmacyReconciliation` | Location (reconciliation; consistency as returned) | ALL `pharmacy.inventory.read` | — | S S |
+| `readPharmacyCounts` | Location (counts); Lot (counts of the lot) | ALL `pharmacy.inventory.read` | — | S S |
+| `recordCountPharmacy` | Lot (count form) | ALL `pharmacy.inventory.reconcile` | form + PhRunner | S S |
+| `approveCountPharmacy` | Lot counts (approval of a count NOT recorded in this session) | ALL `pharmacy.inventory.adjust` | confirmation dialog | S S (recorder refused 403); U approveOffered |
+| `readPharmacyRestrictions` | Lot (restrictions, active and cleared) | ALL `pharmacy.inventory.read` | — | S S |
+| `restrictBatchPharmacy` | Lot (quarantine, recall and other restriction reasons; current `safetyGeneration`) | ALL `pharmacy.batch.restrict` | form + confirmation | S S, Q, M |
+| `clearRestrictionPharmacy` | Lot restrictions (clearance of a restriction NOT recorded in this session) | ALL `pharmacy.batch.restriction.clear` | form + confirmation | S S (stale generation refused locally; recorder 403; cleared 409); U clearOffered |
+| `readPharmacyRequests` | Home `/pharmacy` (requests; department and encounter filters, sent only when valid) | ALL `pharmacy.request.read` | — | S R, I, M (pages of 99) |
+| `readPharmacyRequest` | Request `/pharmacy/requests/[requestId]` (header of every request screen; re-read before consequential acts) | ALL `pharmacy.request.read` | — | S all; S I (404 outside the Care and Pharmacy contexts) |
+| `createRequestPharmacy` | Create `/pharmacy/create` (catalog product, unit of the revision, exact quantity text) | ALL `pharmacy.request.create` | form + PhRunner | S C, R, I |
+| `readPharmacyItems` | Request (items); Item, Preparation (the item of the path) | ALL `pharmacy.request.read` | — | S A, H, R, I |
+| `readPharmacyHistory` | History `…/history`; Request (recent events) | ALL `pharmacy.history.read` | — | S I |
+| `closeRequestPharmacy` | Request (closure only when every item is cancelled or issued with a recorded receipt) | ALL `pharmacy.request.complete` | confirmation dialog | S A, H, I; U closeOffered |
+| `reviewItemPharmacy` | Item `…/items/[itemId]` (review decision and reason) | ALL `pharmacy.request.review` | form + confirmation | S A, R |
+| `correctItemPharmacy` | Item (correction: replacement line) | ALL `pharmacy.request.create`, `pharmacy.request.cancel` | form + confirmation | S A, L (ALL pair) |
+| `cancelItemPharmacy` | Item (cancellation with reason) | ALL `pharmacy.request.cancel` | confirmation dialog | S A, H |
+| `addDependencyPharmacy` | Item (dependency on another item of the request) | ALL `pharmacy.request.review` | form + PhRunner | S A |
+| `assignItemPharmacy` | Item (assignment to a pharmacist) | ALL `pharmacy.request.assign` | form + PhRunner | S A, R |
+| `respondAssignmentPharmacy` | Item (accept or decline the offer of this session; assignment id as offered, INT-60) | ALL `pharmacy.request.accept` | PhRunner; decline confirmed | S A |
+| `reserveStockPharmacy` | Item (ask the server to reserve at a location; server FEFO; `allowPartial` explicit) | ALL `pharmacy.stock.reserve` | PhRunner | S A, Q |
+| `releaseStockPharmacy` | Item (release of the active reservations) | ALL `pharmacy.stock.release` | confirmation dialog | S A, Q, V |
+| `readPharmacyAllocations` | Item (allocations as returned; bounded `allAllocations`, 10 × 99; truncated → preparation withheld, `ph-prepare-scan-limit`) | ALL `pharmacy.request.read` | — | S A, Q, M; U allocation scan |
+| `prepareItemPharmacy` | Preparation `…/items/[itemId]/preparation` (names the returned ACTIVE reservations only) | ALL `pharmacy.preparation.record` | form + confirmation | S A, Q, V; U reservationsToPrepare |
+| `readPharmacyPreparations` | Preparation (preparations as returned) | ALL `pharmacy.history.read` | — | S A, V |
+| `verifyPreparationPharmacy` | Preparation (independent verification; never offered for a preparation of this session) | ALL `pharmacy.preparation.verify` | form + confirmation | S A, V (preparer refused 403), R; U verifyOffered |
+| `issueItemPharmacy` | Preparation (issue of the verified preparation to a named receiver) | ALL `pharmacy.handover.issue` | form + confirmation | S A, Q, V, H, R |
+| `readPharmacyHandover` | Handover `…/handovers/[handoverId]`; Request, Item and Preparation (links) | ALL `pharmacy.history.read` | — | S A, H, I |
+| `readPharmacyHandoverLines` | Handover (issued lines and returned quantities as returned) | ALL `pharmacy.history.read` | — | S A, H |
+| `confirmHandoverPharmacy` | Handover (receipt by the named receiver only; accepted or discrepancy; receipt ≠ administration) | ALL `pharmacy.handover.receive` | form + confirmation | S A, H; U confirmOffered |
+| `recordReturnPharmacy` | Handover lines (return to a quarantine location only) | ALL `pharmacy.return.record` | form + confirmation | S A, H; U returnOffered |

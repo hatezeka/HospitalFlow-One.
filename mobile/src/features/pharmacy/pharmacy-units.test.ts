@@ -56,8 +56,10 @@ import {
   toHandoverLine,
   toItems,
   toLedgerEntry,
+  toPreparation,
   toReconciliation,
   toRequest,
+  toRestriction,
   toRevision,
   toStockRow,
   toUnit,
@@ -313,7 +315,9 @@ describe('presentation keeps the boundaries', () => {
   });
 
   it('independent verification: never offered for a preparation of this session; issue ≠ receipt; return compares exact text', () => {
-    const x = { ...PREPARATION };
+    // Built through the fail-closed projection (branded Instant), not a cast: the fixture itself must pass the contract guard.
+    const x = toPreparation(PREPARATION)!;
+    expect(x).not.toBeNull();
     expect(verifyOffered(PHARMACIST, request(), x, new Set())).toBe(true);
     expect(verifyOffered(PHARMACIST, request(), x, new Set([U('31')]))).toBe(false);
     expect(verifyOffered(PHARMACIST, request(), { ...x, approved: true }, new Set())).toBe(false);
@@ -345,7 +349,8 @@ describe('presentation keeps the boundaries', () => {
     expect(approveOffered(PHARMACIST, count, new Set())).toBe(true);
     expect(approveOffered(PHARMACIST, count, new Set([U('81')]))).toBe(false);
     expect(approveOffered(PHARMACIST, { ...count, disposition: 'ADJUSTED' }, new Set())).toBe(false);
-    const restriction = { restrictionId: U('91'), reason: 'QUALITY', recordedAt: AT, clearedAt: null };
+    const restriction = toRestriction({ restrictionId: U('91'), reason: 'QUALITY', recordedAt: AT, clearedAt: null })!;
+    expect(restriction).not.toBeNull();
     expect(clearOffered(PHARMACIST, restriction, new Set())).toBe(true);
     expect(clearOffered(PHARMACIST, restriction, new Set([U('91')]))).toBe(false);
     expect(clearOffered(NURSE, restriction, new Set())).toBe(false);
@@ -368,7 +373,9 @@ describe('the API sends only the published fields', () => {
       if (pages && op.startsWith('readPharmacy')) return { ok: true, status: 200, data: pages(op, o.query ?? {}), requestId: 'r' };
       return { ok: true, status: 200, data: { data: RESULT }, requestId: 'r' };
     }) as unknown as HospitalCall;
-  const page = (data: unknown[], hasMore: boolean, limit = 99) => ({ data, meta: { requestId: 'r', pagination: { limit, hasMore, nextCursor: hasMore ? `c${sent.length}` : null } } });
+  // meta.requestId is a backend UUID (the shared validator refuses anything else). The earlier fixture used 'r', so every page was
+  // refused for the wrong reason and the two "refused" assertions below passed vacuously; with a valid id each assertion tests its bound.
+  const page = (data: unknown[], hasMore: boolean, limit = 99) => ({ data, meta: { requestId: U('fe'), pagination: { limit, hasMore, nextCursor: hasMore ? `c${sent.length}` : null } } });
   beforeEach(() => {
     sent.length = 0;
   });

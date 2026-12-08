@@ -508,6 +508,102 @@ The implementation agent was stopped at a safe point at the maintainer's request
   - the lifecycle documents, `CONTRACT_SOURCE.md` and `IMPLEMENTATION_GUIDE.md` now point to the narrative copy;
   - `P16_09_HANDOFF.md` no longer attributes "P16.10" to `FRONTEND_HANDOFF.md`, which does not name it.
 
+## P16.08-E — Pharmacy (cloud continuation, 2026-12-08)
+
+Continues the WIP above on `feature/hospitalflow-one-frontend-cloud` at `a957fb7` (tree `14d67c9`). The completed Pharmacy source (feature, 13 routes, MOCK, flow driver, localization) was kept; nothing was reimplemented.
+
+### Environment (Linux cloud session)
+
+- Node.js **22.23.5**, npm **10.9.9** (validated locally: 24.22.1 / 11.19.1).
+- The six dependency-free contract checks exit 0: narrative (52 + 2 files verified, 3 excluded, 57 listed), snapshots (340 codes, 48 error codes), API client (542 operations, SHA-256 `bfab6ca6…`), compatibility (313 / 313 identical, 229 added), services digest (233), emergency digest (130).
+- **`npm ci` is blocked:** `npm ping` → network error; `curl -sSI https://registry.npmjs.org/expo` → `Could not resolve host: registry.npmjs.org`. `registry.npmjs.org` is in `NO_PROXY`, and package installs are disabled for this account. Nothing was bypassed: no mirror, no TLS change, no proxy override.
+- Consequently **NOT TESTED** under the project toolchain: `typecheck`, `lint:full`, `expo lint`, `test:ci` (Jest), `expo install --check`, `npm audit`, `expo export` (android, ios, web), and the browser harness.
+
+### Substitute evidence (session-only tools, NOT committed, NOT Jest)
+
+- **Partial typecheck.** TypeScript **6.0.3** (preinstalled outside the repository) over `src/`, `scripts/` and `tools/` with the project's strict options and loose `any` stubs for the absent packages (React types, React Native, Expo, Jest globals). The run on the untouched commit reproduced **exactly the documented 10 Pharmacy errors** (1 × TS1308, 9 × TS2345) among stub-induced noise; after the fixes those 10 are gone and no new error appeared outside stub-induced classes. This does not replace `npm run typecheck`.
+- **Scratch Jest-compatible runner.** esbuild bundles each non-UI `*.test.ts`, a plugin rewrites `__dirname` per source file, absent native packages are inert stand-ins, and a small shim implements the matchers these suites use. **Calibration:** it reproduced the accepted counts exactly (Transport units 28 / scenarios 60, Equipment 16 / 75, Laboratory 21 / 74, decimal 44, Radiology 23 / 84, workspace catalog 27) and the two documented `pharmacy-units` failures. Suites that need fake timers, `jest.mock` or React Native behaviour do not run correctly under the shim; they are compared before / after only.
+
+### Done
+
+1. **The 10 `tsc` errors.**
+   - `pharmacy-scenarios.test.ts` (§ H, "closure is refused while an issued item awaits its receipt"): the item id is read before `attempt(...)`; the action builder stays synchronous.
+   - `pharmacy-units.test.ts`: the preparation and restriction fixtures are built through `toPreparation(...)` / `toRestriction(...)` (branded `Instant`) and each is asserted non-null. Not weaker: the fixtures now also have to pass the fail-closed guards.
+2. **First run of `pharmacy-scenarios.test.ts`: 87 cases, 85 passed, 2 failed.** Both were investigated against the narrative:
+   - § S "a restriction … is cleared by ANOTHER pharmacist …": the "already cleared" probe was sent by the recorder (`PHARM_A`), for whom both the separation refusal (403, asserted two lines earlier) and the state refusal apply; the narrative (`[PC]` `cleared_by_staff_id <> recorded_by_staff_id`) does not order them. The probe is now sent by `PHARM_B`, so the asserted 409 is attributable to the cleared restriction. **Not weaker:** the 403 for the recorder is still asserted, and the 409 now has a single cause.
+   - § I "a request is visible in its Care or its Pharmacy context only …": **the MOCK was wrong.** Its request-command guard answered 403 to a pharmacist of another department, contradicting its own MOCK assumption 4 (an invisible request is the published 404). `command()` in `services-backend/pharmacy.ts` now applies visibility (404) before the version, the acting context (403) and the state (409). No expected value was changed. Registered as INT-70.
+3. **`pharmacy-units.test.ts`, two failures.**
+   - "pages … a page above 99 rows is refused": the `page()` fixture used `meta.requestId: 'r'`, which the shared validator refuses (a backend UUID is required), so **every** page was refused and the two "refused" assertions passed vacuously. The fixture now uses a synthetic UUID; each of the three assertions now tests its own bound. **Stronger, not weaker.**
+   - "SCREEN_OPERATION_MAPPING § E …": `SCREEN_OPERATION_MAPPING.md` § E written (45 rows, derived from `pharmacy-access.ts`, the screens' call sites and the generated `x-authorization`).
+4. **Docs.** `PHARMACY_LIFECYCLE.md` (new: states, transitions, boundaries, versions, perspectives, MOCK assumptions 1–31, open questions); `SCREEN_OPERATION_MAPPING.md` § E; `ACCEPTANCE_CRITERIA.md` § E (MOB-PH-01…25 with PASS\* / PARTIAL / NOT TESTED); `INTEGRATION_ISSUE_REGISTER.md` INT-59…70.
+5. **`pharmacy-ui.test.tsx`** (new, 13 + 12 denial cases and 11 scenario cases, modelled on `radiology-ui.test.tsx`). **Written, NOT TESTED** (needs `@testing-library/react-native` and expo-router).
+
+### Files
+
+| File | Change |
+|---|---|
+| `src/features/pharmacy/pharmacy-units.test.ts` | fixtures through the projections; page fixture with a valid request id (comments in the test) |
+| `src/features/pharmacy/pharmacy-scenarios.test.ts` | `await` fix (§ H); "already cleared" probe by the independent pharmacist (§ S, comment in the test) |
+| `src/test-utils/services-backend/pharmacy.ts` | request-command guard: visibility (MOCK assumption 4) first |
+| `src/features/pharmacy/pharmacy-ui.test.tsx` | new (not executed) |
+| `docs/p16-08/PHARMACY_LIFECYCLE.md` | new |
+| `docs/p16-08/{SCREEN_OPERATION_MAPPING,ACCEPTANCE_CRITERIA,INTEGRATION_ISSUE_REGISTER,IMPLEMENTATION_LEDGER}.md` | § E, INT-59…70, this section |
+
+### Test replacements
+
+- The two replacements made in the WIP (`workspace-catalog.test.ts`: deferred list and planned-only check; `transport-units.test.ts`: `HS_PREFIXES` + `ph.`, `workspace.pharmacy.`) are confirmed; their "why not weaker" comments are in the tests. Both files ran under the scratch runner: 27 / 27 and 28 / 28.
+- No assertion was deleted. The § S probe change and the page fixture change are documented above and in the tests.
+
+### Evidence (scratch runner, 2026-12-08; synthetic MOCK; no device, no real backend; NOT Jest)
+
+| Run | Files | Tests | Passed | Failed |
+|---|---|---|---|---|
+| All 45 non-UI `*.test.ts` on the untouched commit | 45 (6 do not load under the shim, incl. `pharmacy-scenarios`, which does not parse) | 997 | 968 | 29 |
+| Same files after the changes | 45 (4 do not load under the shim) | 1095 | 1068 | 27 |
+| Per-test comparison | — | 98 added (87 Pharmacy scenarios that now parse; 11 in `lifecycle-values.test.ts`, which needs the repository-root `docs/` that the baseline export lacked) | **0 regressions** | 2 fixed (the documented `pharmacy-units` failures) |
+| `pharmacy-units` + `pharmacy-scenarios` | 2 | 110 | **110** | 0 |
+
+The remaining 27 failures and 4 load failures are shim-environment limits (fake timers, `jest.mock`, `__DEV__`, React Native modules) in suites that passed under Jest at gateD; they are identical before and after. The 41 `*.test.tsx` suites were not run.
+
+### Remaining for P16.08-E
+
+- `pharmacy-render.test.tsx` (rendered flows of every form and command screen) — not written in this session.
+- The full gate under Jest (`GATE=gateE bash tools/validation/gate.sh`), the inventory comparison against gateD (1805) and checkpoint CPE — need the local environment.
+
+## P16.08-F — Nutrition (cloud session, 2026-12-08): CORE ONLY, not accepted
+
+### Done
+
+- **Contracts** (`src/features/nutrition/nutrition-contracts.ts`): the 45 operations (14 reads, 31 commands) as `NUTRITION_OPERATIONS`; the published request enums; strict fail-closed projections of every read (all response fields required, nullable where published). There is no consumption field. An absent allergen is `null`, never omitted.
+- **API** (`nutrition-api.ts`): one logical action per command, with the version each contract publishes (request version, context version, catalog row version). Optional nullable fields are omitted, never sent as null. Path identifiers never leak into bodies. Pages are bounded at 99. Consequential acts re-read first; issue and delivery also require the server's `verificationCurrent`.
+- **Access** (`nutrition-access.ts`): 32 perspectives from codes, plus screen predicates.
+- **Presentation** (`nutrition-presentation.ts`): eligibility text keys (six distinct), the allergy section (`nothingRecorded`, never "no known allergies"), provenance, and command offers from codes and returned state.
+- **MOCK** (`src/test-utils/services-backend/nutrition.ts`, prefix `5e76…`, installed after Pharmacy in `index.ts`): all 45 operations, server-side eligibility, capacity, patient context version, evidence currency, destination checks and receipt as custody. MOCK assumptions 1–19 are in `NUTRITION_LIFECYCLE.md` § 6. Flow driver: `src/test-utils/nutrition-flow.ts`.
+- **Shared MOCK core** (`core.ts`): path parameters are now validated against their published schema. UUID parameters keep the identical `isUuid` check; the contract's single non-identifier path parameter (`readNutritionCatalog` `serviceDate`, a date) uses its own schema. Before this, the MOCK answered 400 to every valid catalog date. Regression: 0 (below).
+- **Tests:** `nutrition-units.test.ts` (13) and `nutrition-scenarios.test.ts` (90: sections A, B, C, E, V, S, D, H, X, R, I, L, M, Z). The first run gave 82 / 90 (the core date parameter, and one wrong expectation of mine about the patient's work screen, corrected with a comment); the final run is 90 / 90. Every `afterEach` asserts zero OpenAPI response-schema violations of the MOCK.
+- **Docs:** `NUTRITION_LIFECYCLE.md`, `ACCEPTANCE_CRITERIA.md` § F, `INTEGRATION_ISSUE_REGISTER.md` INT-71…80.
+
+### Remaining for P16.08-F (not started in this session)
+
+- Screens (`src/features/nutrition/screens/`), `use-nutrition-nav.ts`, routes under `src/app/(app)/nutrition/`, and `nu.*` / `workspace.nutrition.*` keys in `hs.sq.ts` / `hs.en.ts`.
+- Workspace entry: move `nutrition` from `DEFERRED_CONTRACT_AREAS` to `COVERED_FEATURES`, the chooser, `[area]` and `isResumablePath`, with the documented catalog-test replacements and `HS_PREFIXES` (`nu.`, `workspace.nutrition.`). This was deliberately not done without screens, so no navigation points to a missing route.
+- `SCREEN_OPERATION_MAPPING.md` § F (45 rows), `nutrition-ui.test.tsx`, `nutrition-render.test.tsx`.
+
+## P16.08-G — Consolidation (cloud session, 2026-12-08): NOT completed
+
+- **Done:** the full non-UI regression with a per-test comparison against the untouched start commit (below); the six contract checks; `git diff --check`; INT-22 and INT-49 reviewed against the narrative and the code (register § "Part G status").
+- **Not done:** the 233-row mapping (needs § F); the aggregated 233-operation test; the cross-domain scenarios; the consolidated acceptance matrix; the Jest gate and coverage comparison; browser harness W53+; bundle correspondence of the exports; `ENGINEERING_REPORT.md` / `TEST_EVIDENCE.md`. They need Nutrition screens and / or the local toolchain (npm registry). Google Chrome exists in the cloud image, but the harness also needs `playwright-core` and `esbuild` from an external tools folder plus a web export, which needs `npm ci`.
+
+### Evidence (scratch runner, final tree, 2026-12-08; NOT Jest)
+
+| Run | Files | Tests | Passed | Failed |
+|---|---|---|---|---|
+| All non-UI `*.test.ts`, untouched start commit | 45 (6 do not load under the shim) | 997 | 968 | 29 |
+| All non-UI `*.test.ts`, final tree | 47 (4 do not load under the shim) | 1198 | 1171 | 27 |
+| Per-test comparison (whitespace-normalised titles) | — | 201 added (87 Pharmacy scenarios, 90 + 13 Nutrition, 11 `lifecycle-values` the baseline export could not load), **0 removed** | **0 regressions** | 2 fixed |
+
+Contract checks on the final tree: all six exit 0. `git diff --check` exits 0. There are 0 changes outside `mobile/`. The 41 `*.test.tsx` suites (all UI and render tests, including the new `pharmacy-ui.test.tsx`) were **not run**.
+
 ## Checkpoints
 
 Each archive holds the changed and untracked files under `mobile/` relative to base commit `f07507e`, plus a manifest with per-file SHA-256. Each one was verified by extracting it into a temporary directory and comparing every file hash and the manifest. Location: `%USERPROFILE%DocumentsHospitalFlow-One-BackupsFrontend`.
@@ -520,3 +616,7 @@ Each archive holds the changed and untracked files under `mobile/` relative to b
 | CPC (after P16.08-C) | `HospitalFlow-One-P1608-CPC-f07507e.tar.gz` | 1 045 315 | `0746683de418f96fabe42b5da2f8e06797fed6c5f887628f93c0c9da9286ad79` | 155 / 155, manifest equal | 0 |
 | CPD (after P16.08-D) | `HospitalFlow-One-P1608-CPD-f07507e.tar.gz` | 1 171 811 | `e2b921ffc2dd5809c95525c713561ae695675893b7e7874886c74c9a78ea95b5` | 186 / 186, manifest equal | 0 |
 | P1608-CLOUD-PRE (before the cloud checkpoint commit; includes the Pharmacy WIP) | `HospitalFlow-One-P1608-CLOUD-PRE-f07507e.tar.gz` | 1 819 235 | `f2ffc6ab0dc0fd79a12cd31b671b799e73a3200bd01be147e064951590ec2c81` | 271 / 271, manifest equal | 0 |
+| P1608-CLOUD-E (cloud; Pharmacy completion, relative to `a957fb7`) | `HospitalFlow-One-P1608-CLOUD-E-a957fb7.tar.gz` | 99 512 | `994ed6157d1776952835aa1b48a7a4c071cd39ce99685e6394a371cbdc8a742c` | 9 / 9, manifest equal | 0 |
+| P1608-CLOUD-F-CORE (cloud; + Nutrition core, relative to `a957fb7`) | `HospitalFlow-One-P1608-CLOUD-F-CORE-a957fb7.tar.gz` | 160364 | `8f52de985f3f27806c874fd570fab7613f4c1ddea35334e11a276f6727bbbf68` | 19 / 19, manifest equal | 0 |
+
+Cloud checkpoints are created with `tools/validation/checkpoint.mjs` (`HF1_BACKUP_DIR` in the session workspace), verified by extraction, and delivered to the maintainer as files, because the cloud workspace is not durable. Nothing was committed or pushed. A final cloud checkpoint taken after this ledger entry is identified in the session report (its hash cannot be recorded inside the archive it covers).

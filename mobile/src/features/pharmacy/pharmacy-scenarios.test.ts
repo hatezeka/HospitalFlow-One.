@@ -506,7 +506,10 @@ describe('S — stock: availability, receipt, transfer, disposal, counts, restri
     const list = (await collectAllPages(api(b, PHARM_A).restrictionsPage(lot), { getKey: (x) => x.restrictionId, signal: signal(), limit: 99 })).items;
     expect(list).toHaveLength(1);
     expect(list[0].clearedAt).not.toBeNull();
-    expect(code(await api(b, PHARM_A).send({ kind: 'clearRestriction', batchId: lot, locationId: PH.locSecond, restrictionId, clearanceReference: 'SYN-CLEARANCE-2', safetyGeneration: 2 }, phKey()))).toBe('BUSINESS_STATE_CONFLICT');
+    // "Already cleared" is probed by the independent pharmacist: for the recorder (PHARM_A) the separation refusal (403, asserted
+    // above) and the state refusal both apply, and the narrative (pharmacy-coordination.md, cleared_by_staff_id <> recorded_by_staff_id)
+    // does not order them. With PHARM_B only the state refusal applies, so the 409 is attributable to the cleared restriction.
+    expect(code(await api(b, PHARM_B).send({ kind: 'clearRestriction', batchId: lot, locationId: PH.locSecond, restrictionId, clearanceReference: 'SYN-CLEARANCE-2', safetyGeneration: 2 }, phKey()))).toBe('BUSINESS_STATE_CONFLICT');
   });
 });
 
@@ -702,7 +705,9 @@ describe('H — issue is not receipt, and neither is administration', () => {
     const b = setup();
     const { requestId } = await phRequestTo(b, 'ISSUED');
     expect(code(await attempt(b, PHARM_A, requestId, (version) => ({ kind: 'closeRequest', requestId, version })))).toBe('BUSINESS_STATE_CONFLICT');
-    expect(code(await attempt(b, DOCTOR, requestId, (version) => ({ kind: 'cancelItem', requestId, version, itemId: ok(await api(b, DOCTOR).items(requestId))[0].itemId, reason: 'ORDERING_REVIEW' })))).toBe('BUSINESS_STATE_CONFLICT');
+    // The item id is read before the attempt: the action builder is synchronous.
+    const itemId = ok(await api(b, DOCTOR).items(requestId))[0].itemId;
+    expect(code(await attempt(b, DOCTOR, requestId, (version) => ({ kind: 'cancelItem', requestId, version, itemId, reason: 'ORDERING_REVIEW' })))).toBe('BUSINESS_STATE_CONFLICT');
   });
 });
 

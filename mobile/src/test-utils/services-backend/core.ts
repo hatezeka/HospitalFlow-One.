@@ -372,11 +372,23 @@ export function createServicesCore(options: { readonly actor: ServiceActor; read
     return null;
   }
 
+  /**
+   * A path value against its published parameter schema. Every identifier parameter is a UUID (unchanged check); P16.08-F adds the one
+   * non-identifier path parameter of the contract (`readNutritionCatalog` `serviceDate`, a calendar date), validated by its own schema.
+   */
+  function pathValueOk(op: OperationId, name: string, value: string): boolean {
+    const doc = operationDoc(op) as OpenApiOperation & { readonly parameters?: readonly Schema[] };
+    const param = (doc.parameters ?? []).map(resolve).find((x) => isPlainObject(x) && x.in === 'path' && x.name === name) as { readonly schema?: Schema } | undefined;
+    const schema = param?.schema === undefined ? undefined : resolve(param.schema);
+    if (!isPlainObject(schema) || schema.format === 'uuid') return isUuid(value);
+    return schemaViolation(schema, value) === null;
+  }
+
   function handle(op: OperationId, req: SyntheticRequest, groups: Record<string, string>, hospitalId: string): Reply {
     const p: Record<string, string> = {};
     for (const [k, value] of Object.entries(groups)) {
       const decoded = decodeURIComponent(value);
-      if (!isUuid(decoded)) return error(400, 'REQUEST_PATH_INVALID');
+      if (!pathValueOk(op, k, decoded)) return error(400, 'REQUEST_PATH_INVALID');
       p[k] = decoded;
     }
     const rejected = validateRequest(op, req);
