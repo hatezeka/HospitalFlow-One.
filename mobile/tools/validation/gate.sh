@@ -45,7 +45,8 @@ run test-ci npm run test:ci -- --json --outputFile="$G/jest.json"
 EXPO_OFFLINE=1 run expo-check npx expo install --check
 run audit npm audit --json
 run audit-prod npm audit --omit=dev --json
-export EXPO_PUBLIC_SUPABASE_URL=https://synthetic-project.supabase.co
+export EXPO_PUBLIC_HF1_ENVIRONMENT=synthetic
+export EXPO_PUBLIC_SUPABASE_URL=https://synthetic-project.hf1.synthetic
 export EXPO_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_synthetic0000000000000000
 export EXPO_PUBLIC_HF1_API_BASE_URL=https://api.hf1.synthetic
 for p in android ios web; do

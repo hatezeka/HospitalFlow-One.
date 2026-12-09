@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 
 export const API = 'https://api.hf1.synthetic';
-export const AUTH = 'https://synthetic-project.supabase.co';
+export const AUTH = 'https://synthetic-project.hf1.synthetic';
 export const PASSWORD = 'synthetic-password';
 
 export function loadTools(config) {

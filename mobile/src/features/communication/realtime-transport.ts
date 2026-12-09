@@ -68,7 +68,12 @@ export function createInboxTransport(
       ({ ok: false, status, error: toPresentableError(error), retryAfterMs });
     if (!isBackendUuid(hospitalId) || (cursor !== null && !isResumeId(cursor))) return fail(null, { code: 'CURSOR_INVALID' });
     try {
-      const token = await getToken();
+      if (signal.aborted) return fail(null, null);
+      let cancelToken!: () => void;
+      const cancelled = new Promise<null>((resolve) => { cancelToken = () => resolve(null); });
+      signal.addEventListener('abort', cancelToken, { once: true });
+      const token = await Promise.race([Promise.resolve().then(getToken), cancelled])
+        .finally(() => signal.removeEventListener('abort', cancelToken));
       if (signal.aborted) return fail(null, null);
       if (!token) return fail(401, { code: 'AUTH_CREDENTIALS_MISSING' });
       const url = baseUrl + OPERATIONS[INBOX_STREAM].path;

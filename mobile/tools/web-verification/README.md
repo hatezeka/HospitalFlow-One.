@@ -55,7 +55,8 @@ Run this from `mobile/`, in Git Bash:
 
 ```bash
 CI=1 \
-EXPO_PUBLIC_SUPABASE_URL=https://synthetic-project.supabase.co \
+EXPO_PUBLIC_HF1_ENVIRONMENT=synthetic \
+EXPO_PUBLIC_SUPABASE_URL=https://synthetic-project.hf1.synthetic \
 EXPO_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_synthetic0000000000000000 \
 EXPO_PUBLIC_HF1_API_BASE_URL=https://api.hf1.synthetic \
 npx expo export --platform web --output-dir <export-dir>

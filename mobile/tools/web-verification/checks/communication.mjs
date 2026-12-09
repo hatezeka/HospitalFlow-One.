@@ -278,6 +278,36 @@ export async function runCommunication(session) {
     }
   }, 'W72');
 
+  await check('HTTP binding refuses redirects and presents a recoverable error', async () => {
+    const c = await owner('w73-redirect');
+    const source = '**/api/v1/hospitals/communication/notifications/preferences';
+    const target = '**/p1610-unexpected-target';
+    let redirects = 0;
+    let followed = 0;
+    try {
+      await hub(c.page);
+      await c.page.route(target, (route) => { followed += 1; return route.abort(); });
+      await c.page.route(source, (route) => {
+        if (route.request().method() !== 'GET') return route.fallback();
+        redirects += 1;
+        return route.fulfill({
+          status: 302,
+          headers: { location: '/p1610-unexpected-target', 'access-control-allow-origin': new URL(c.page.url()).origin },
+        });
+      });
+      await panel(c.page, 'preferences');
+      await visible(c.page, 'comm-preferences-error');
+      assert(redirects === 1 && followed === 0, 'Unexpected redirect or automatic retry');
+      await c.page.unroute(source);
+      await panel(c.page, 'inbox');
+      await panel(c.page, 'preferences');
+      await visible(c.page, 'comm-preferences');
+      return { detail: 'Released Fetch reported redirect as an error, sent zero requests to the redirect target, and recovered on explicit re-entry.' };
+    } finally {
+      await c.context.close();
+    }
+  }, 'W73');
+
   async function textAfter(page, id) {
     await visible(page, id);
     return text(page, id);

@@ -7,6 +7,7 @@
  */
 import { createInboxTransport } from '@/features/communication/realtime-transport';
 import { streamFetch } from '@/features/communication/stream-fetch';
+import { validateIntegrationProfile, type IntegrationIssue } from '@/config/integration-profile';
 import { readApiConfig, type ApiConfigIssue } from '@/config/api-config';
 import type { SupabaseConfigIssue } from '@/config/supabase-config';
 import { createApiClient } from '@/services/api/client/api-client';
@@ -20,7 +21,7 @@ import { createSupabaseAuthGateway } from './supabase-auth-gateway';
 
 export type RuntimeServicesResult =
   | { readonly ok: true; readonly services: SessionServices }
-  | { readonly ok: false; readonly issues: readonly (ApiConfigIssue | SupabaseConfigIssue)[] };
+  | { readonly ok: false; readonly issues: readonly (ApiConfigIssue | SupabaseConfigIssue | IntegrationIssue)[] };
 
 export function createRuntimeServices(): RuntimeServicesResult {
   const auth = readSupabaseConfig();
@@ -28,8 +29,14 @@ export function createRuntimeServices(): RuntimeServicesResult {
   const issues = [...(auth.ok ? [] : auth.issues), ...(api.ok ? [] : api.issues)];
   if (!auth.ok || !api.ok) return { ok: false, issues };
 
+  const profile = validateIntegrationProfile(process.env.EXPO_PUBLIC_HF1_ENVIRONMENT, api.config.baseUrl, auth.config.url);
+  if (!profile.ok) return { ok: false, issues: [profile.issue] };
+
   const gateway = createSupabaseAuthGateway(getSupabase());
-  const client = createApiClient({ baseUrl: api.config.baseUrl, getAccessToken: () => gateway.getAccessToken() });
+  const client = createApiClient({
+    baseUrl: api.config.baseUrl, getAccessToken: () => gateway.getAccessToken(),
+    timeoutMs: profile.timeoutMs, fetch: streamFetch,
+  });
   return {
     ok: true,
     services: {

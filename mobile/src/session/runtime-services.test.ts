@@ -24,9 +24,12 @@ jest.mock('./secure-session-storage', () => {
 });
 
 const saved = process.env.EXPO_PUBLIC_HF1_API_BASE_URL;
+const savedEnvironment = process.env.EXPO_PUBLIC_HF1_ENVIRONMENT;
 afterEach(() => {
   if (saved === undefined) delete process.env.EXPO_PUBLIC_HF1_API_BASE_URL;
   else process.env.EXPO_PUBLIC_HF1_API_BASE_URL = saved;
+  if (savedEnvironment === undefined) delete process.env.EXPO_PUBLIC_HF1_ENVIRONMENT;
+  else process.env.EXPO_PUBLIC_HF1_ENVIRONMENT = savedEnvironment;
   mockGetSupabase.mockClear();
 });
 
@@ -47,14 +50,15 @@ describe('createRuntimeServices', () => {
 
   it('fails closed when only the API base URL is invalid', () => {
     process.env.EXPO_PUBLIC_HF1_API_BASE_URL = 'http://api.hf1.synthetic';
-    mockReadSupabaseConfig.mockReturnValueOnce({ ok: true, config: { url: 'https://synthetic.supabase.co', anonKey: 'k' } });
+    mockReadSupabaseConfig.mockReturnValueOnce({ ok: true, config: { url: 'https://synthetic-project.hf1.synthetic', anonKey: 'k' } });
     expect(createRuntimeServices()).toMatchObject({ ok: false, issues: [{ code: 'insecure-protocol' }] });
     expect(mockGetSupabase).not.toHaveBeenCalled();
   });
 
   it('wires the real API gateways (never a synthetic one) from valid configuration', async () => {
+    process.env.EXPO_PUBLIC_HF1_ENVIRONMENT = 'synthetic';
     process.env.EXPO_PUBLIC_HF1_API_BASE_URL = 'https://api.hf1.synthetic';
-    mockReadSupabaseConfig.mockReturnValueOnce({ ok: true, config: { url: 'https://synthetic.supabase.co', anonKey: 'k' } });
+    mockReadSupabaseConfig.mockReturnValueOnce({ ok: true, config: { url: 'https://synthetic-project.hf1.synthetic', anonKey: 'k' } });
     const result = createRuntimeServices();
     expect(result.ok).toBe(true);
     if (!result.ok) return;

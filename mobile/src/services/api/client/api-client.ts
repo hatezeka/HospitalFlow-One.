@@ -95,7 +95,7 @@ export type ApiClientOptions = {
   readonly baseUrl: string;
   /** Current access token, or null when signed out. Never cached by the client. */
   readonly getAccessToken: () => Promise<string | null>;
-  readonly fetch?: typeof fetch;
+  readonly fetch?: (url: string, init: RequestInit) => Promise<Pick<Response, 'status' | 'headers' | 'text'>>;
   readonly timeoutMs?: number;
   readonly createRequestId?: () => string | null;
 };
@@ -164,7 +164,7 @@ function buildUrl(baseUrl: string, path: string, pathParams: Record<string, stri
   for (const name of path.match(/\{([^}]+)\}/g) ?? []) {
     const key = name.slice(1, -1);
     const value = pathParams[key];
-    if (typeof value !== 'string' || value.length === 0) return null;
+    if (typeof value !== 'string' || value.length === 0 || value === '.' || value === '..') return null;
     resolved = resolved.replace(name, encodeURIComponent(value));
   }
   const search = Object.keys(query)
@@ -175,7 +175,7 @@ function buildUrl(baseUrl: string, path: string, pathParams: Record<string, stri
   return `${baseUrl}${resolved}${search ? `?${search}` : ''}`;
 }
 
-async function readJson(response: Response): Promise<{ ok: true; value: unknown } | { ok: false }> {
+async function readJson(response: Pick<Response, 'status' | 'text'>): Promise<{ ok: true; value: unknown } | { ok: false }> {
   if (response.status === 204) return { ok: true, value: null };
   try {
     const text = await response.text();
@@ -214,49 +214,46 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       if (opts.body === undefined) return localFailure('invalidRequest', { code: 'REQUEST_BODY_INVALID' });
       headers['Content-Type'] = 'application/json';
     }
-    if (meta.authenticated) {
-      let token: string | null;
-      try {
-        token = await options.getAccessToken();
-      } catch {
-        token = null;
-      }
-      if (!token) return localFailure('unauthenticated', { code: 'AUTH_CREDENTIALS_MISSING' });
-      headers.Authorization = `Bearer ${token}`;
-    }
-    const hint = newRequestId();
-    if (hint && isBackendUuid(hint)) headers['X-Request-Id'] = hint;
-
     if (opts.signal?.aborted) return localFailure('aborted', null);
     const controller = new AbortController();
     let timedOut = false;
+    let sent = false;
     const timer = setTimeout(() => {
       timedOut = true;
       controller.abort();
     }, timeoutMs);
     const onAbort = () => controller.abort();
     opts.signal?.addEventListener('abort', onAbort);
+    let rejectCancellation!: () => void;
+    const cancellation = new Promise<never>((_resolve, reject) => {
+      rejectCancellation = () => reject(new Error('Request cancelled'));
+    });
+    controller.signal.addEventListener('abort', rejectCancellation, { once: true });
 
     try {
-      let response: Response;
-      try {
-        response = await doFetch(url, {
-          method: meta.method,
-          headers,
-          body: meta.hasRequestBody ? JSON.stringify(opts.body) : undefined,
-          signal: controller.signal,
-          credentials: 'omit',
-          cache: 'no-store',
-        });
-      } catch {
-        if (timedOut) return localFailure('timeout', { code: 'HTTP_SERVICE_FAILURE' }, write);
-        if (opts.signal?.aborted) return localFailure('aborted', null, write);
-        return localFailure('network', { code: 'HTTP_SERVICE_FAILURE' }, write);
+      if (meta.authenticated) {
+        const token = await Promise.race([Promise.resolve().then(options.getAccessToken).catch(() => null), cancellation]);
+        if (controller.signal.aborted) return localFailure(timedOut ? 'timeout' : 'aborted', timedOut ? { code: 'HTTP_SERVICE_FAILURE' } : null);
+        if (!token) return localFailure('unauthenticated', { code: 'AUTH_CREDENTIALS_MISSING' });
+        headers.Authorization = `Bearer ${token}`;
       }
+      const hint = newRequestId();
+      if (hint && isBackendUuid(hint)) headers['X-Request-Id'] = hint;
+      const body = meta.hasRequestBody ? JSON.stringify(opts.body) : undefined;
+      sent = true;
+      const response = await Promise.race([doFetch(url, {
+        method: meta.method,
+        headers,
+        body,
+        signal: controller.signal,
+        credentials: 'omit',
+        redirect: 'error',
+        cache: 'no-store',
+      }), cancellation]);
       const headerId = response.headers.get('X-Request-Id');
       const requestId = isBackendUuid(headerId) ? headerId.toLowerCase() : null;
-      const parsed = await readJson(response);
-      if (opts.signal?.aborted) return localFailure('aborted', null, false, response.status, requestId);
+      const parsed = await Promise.race([readJson(response), cancellation]);
+      if (opts.signal?.aborted) return localFailure('aborted', null, write, response.status, requestId);
       if (timedOut) return localFailure('timeout', { code: 'HTTP_SERVICE_FAILURE' }, write, response.status, requestId);
 
       if ((meta.successStatuses as readonly number[]).includes(response.status)) {
@@ -273,7 +270,12 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       if (unexplained) return localFailure('http', null, true, response.status, requestId);
       const outcomeUnknown = error.category === 'outcomeUnknown';
       return { ok: false, kind: 'http', status: response.status, error, outcomeUnknown, requestId };
+    } catch {
+      if (timedOut) return localFailure('timeout', { code: 'HTTP_SERVICE_FAILURE' }, sent && write);
+      if (opts.signal?.aborted) return localFailure('aborted', null, sent && write);
+      return localFailure('network', { code: 'HTTP_SERVICE_FAILURE' }, sent && write);
     } finally {
+      controller.signal.removeEventListener('abort', rejectCancellation);
       clearTimeout(timer);
       opts.signal?.removeEventListener('abort', onAbort);
     }
