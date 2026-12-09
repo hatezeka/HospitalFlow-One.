@@ -22,6 +22,8 @@
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
+import { AuthorizedConversationEntry } from '@/features/communication/ThreadScreen';
+
 import { AppText } from '@/design-system/components/AppText';
 import { SecondaryButton } from '@/design-system/components/Button';
 import { CollectionList, ListRow } from '@/design-system/components/collections/Collections';
@@ -229,6 +231,7 @@ function ReviewView({ nav, review, reload, refreshing }: { readonly nav: DoctorN
           ]}
         />
       </InfoCard>
+      <AuthorizedConversationEntry requestId={review.requestId} />
       <NotificationBanner tone={s.tone} title={t(s.key)} testID={`doctor-stage-${stage}`} />
       {last ? <NotificationBanner tone="success" title={t(`doctor.done.${last}` as TranslationKey)} message={t('doctor.done.body')} testID="doctor-review-last" /> : null}
 

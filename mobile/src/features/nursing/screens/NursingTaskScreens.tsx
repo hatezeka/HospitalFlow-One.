@@ -14,6 +14,8 @@
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
+import { AuthorizedConversationEntry } from '@/features/communication/ThreadScreen';
+
 import { AppText } from '@/design-system/components/AppText';
 import { PrimaryButton, SecondaryButton } from '@/design-system/components/Button';
 import { CollectionList, FilterChips, ListRow } from '@/design-system/components/collections/Collections';
@@ -246,6 +248,7 @@ function TaskView({ nav, task, reload, refreshing }: { readonly nav: NursingNav;
       ) : null}
       {task.status === 'PENDING_VERIFICATION' ? <InlineMessage tone="info" message={t('nursing.task.awaitingVerification')} testID="nursing-task-awaiting-verification" /> : null}
 
+      {row ? <AuthorizedConversationEntry requestId={row.requestId} /> : null}
       {withContext ? (
         <AssistanceContext nav={nav} view={ctx} row={row} />
       ) : null}

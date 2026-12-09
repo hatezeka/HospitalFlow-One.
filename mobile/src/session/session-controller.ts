@@ -99,6 +99,7 @@ export type ActivityStore = {
 };
 
 export type SessionServices = {
+  readonly notificationStream?: import('@/features/communication/realtime-transport').OpenInboxStream;
   readonly auth: AuthGateway;
   readonly identity: IdentityApi;
   /** Typed client for protected feature requests (wrapped by `useHospitalApi`). */
@@ -476,7 +477,8 @@ export class SessionController {
       if (isAuthFailure(hospitals)) return this.signOut('expired');
       return; // transient: keep the context, the backend still checks each request
     }
-    const still = hospitals.data.hospitals.some((h) => h.hospitalId.toLowerCase() === s.hospitalId);
+    const still = hospitals.data.hospitals.some((h) => h.hospitalId.toLowerCase() === s.hospitalId &&
+      h.membershipId.toLowerCase() === s.membershipId);
     if (!still) {
       const { signal } = this.advance();
       this.lastHospitalId = null;

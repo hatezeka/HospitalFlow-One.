@@ -86,6 +86,7 @@ export function isResumablePath(path: string): boolean {
     // Nutrition workspace (P16.08-F): fixed screens only. Request, work,
     // history and meal screens are reached inside the app and never resumed;
     // query strings never are.
-    /^\/nutrition(\/(catalog|catalog-admin|create|context|menu))?$/.test(path)
+    /^\/nutrition(\/(catalog|catalog-admin|create|context|menu))?$/.test(path) ||
+    path === '/communication'
   );
 }

@@ -87,11 +87,13 @@ describe('workspace catalog is derived from the published contract', () => {
     // are now the 'pharmacy' workspace. Not weaker: the remaining two areas keep their exact
     // counts, and the pharmacy workspace is asserted below to equal EXACTLY the 45 published
     // /pharmacy/ paths, with no deferred area or other workspace holding one.
-    expect(DEFERRED_CONTRACT_AREAS.map((a) => [a.feature, a.operations.length])).toEqual([
-      ['notifications', 25],
-    ]);
+    expect(DEFERRED_CONTRACT_AREAS).toEqual([]);
     expect(FEATURE_REGISTRY.find((f) => f.id === 'notifications')!.plannedPackage).toBe('P16.09');
-    expect(DEFERRED_CONTRACT_AREAS.find((a) => a.feature === 'notifications')!.operations).toContain('streamNotificationInvalidations');
+    const communication = workspaceById('notifications').operations;
+    const communicationPaths = (Object.keys(OPERATIONS) as (keyof typeof OPERATIONS)[]).filter((id) => OPERATIONS[id].path.startsWith('/api/v1/hospitals/communication/'));
+    expect(communication).toHaveLength(25);
+    expect([...communication].sort()).toEqual(communicationPaths.sort());
+    expect(communication).toContain('streamNotificationInvalidations');
     for (const area of DEFERRED_CONTRACT_AREAS) expect(isWorkspaceId(area.feature)).toBe(false);
     const transportWorkspace = workspaceById('transport');
     const transportPaths = (Object.keys(OPERATIONS) as (keyof typeof OPERATIONS)[]).filter((id) => OPERATIONS[id].path.startsWith('/api/v1/hospitals/internal-transport'));
@@ -195,10 +197,11 @@ describe('workspace catalog is derived from the published contract', () => {
     // same "planned only" guarantee is asserted for the still-deferred Notifications area (same two
     // expectations, another area). Stronger for Nutrition: all its codes open the 'nutrition'
     // workspace, never list it as "planned", and all 45 operations are presentable.
-    const notificationsArea = DEFERRED_CONTRACT_AREAS.find((a) => a.feature === 'notifications')!.operations;
+    const notificationsArea = workspaceById('notifications').operations;
     const notificationsCodes = perms(...new Set(notificationsArea.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
-    expect(deferredFeatures(notificationsCodes).map((f) => f.id)).toContain('notifications');
-    expect(ids(visibleWorkspaces(notificationsCodes))).not.toContain('notifications');
+    expect(deferredFeatures(notificationsCodes).map((f) => f.id)).not.toContain('notifications');
+    expect(ids(visibleWorkspaces(notificationsCodes))).toContain('notifications');
+    expect(presentableOperations(notificationsCodes, workspaceById('notifications'))).toHaveLength(25);
     const nutritionWs = workspaceById('nutrition');
     const nutritionCodes = perms(...new Set(nutritionWs.operations.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
     expect(ids(visibleWorkspaces(nutritionCodes))).toContain('nutrition');
@@ -381,7 +384,9 @@ describe('presentation authorization', () => {
     expect(visibleWorkspaces(perms('nutrition.catalog.read', 'encounter.read.assigned')).map((w) => w.id)).toContain('nutrition');
     expect(visibleWorkspaces(perms('encounter.read.assigned')).map((w) => w.id)).not.toContain('nutrition');
     const deferred = deferredFeatures(perms('notification.inbox.read', 'encounter.read.assigned'));
-    expect(deferred.map((f) => f.id)).toEqual(['notifications']);
+    expect(deferred).toEqual([]);
+    expect(ids(visibleWorkspaces(perms('notification.inbox.read')))).toContain('notifications');
+    expect(ids(visibleWorkspaces(perms('encounter.read.assigned')))).not.toContain('notifications');
     expect(deferred.every((f) => !isWorkspaceId(f.id))).toBe(true);
     expect(deferredFeatures(perms('nursing.response.acknowledge')).map((f) => f.id)).not.toContain('nurse');
   });

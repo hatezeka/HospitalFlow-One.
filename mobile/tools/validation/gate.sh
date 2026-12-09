@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # HospitalFlow One — official local validation gate (P16.08), portable.
 #
-# Runs the 18 gate commands from mobile/, records each exit code and keeps
+# Runs the official gate commands from mobile/, records each exit code and keeps
 # every log. Works on Linux, macOS and Git Bash on Windows.
 #
 #   GATE=<name> bash tools/validation/gate.sh
@@ -36,6 +36,7 @@ run api-check npm run api:check
 run contracts-compat npm run contracts:compat
 run services-digest npm run contracts:services-digest
 run digest-check node scripts/emergency-contract-digest.mjs --check
+run communication-digest node scripts/communication-contract-digest.mjs --check
 run narrative-check npm run contracts:narrative
 run typecheck npm run typecheck
 run lint-full npm run lint:full

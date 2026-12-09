@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { InboxShortcut } from '@/features/communication/InboxShortcut';
 import { AppText } from '@/design-system/components/AppText';
 import { PrimaryButton, SecondaryButton } from '@/design-system/components/Button';
 import { ListRow } from '@/design-system/components/collections/Collections';
@@ -71,6 +72,7 @@ export function AuthorizedScreen({ children, onOpenAccount, testID }: { readonly
   return (
     <Screen testID={testID}>
       <WorkspaceHeader onOpenAccount={onOpenAccount} />
+      <InboxShortcut />
       {children}
     </Screen>
   );

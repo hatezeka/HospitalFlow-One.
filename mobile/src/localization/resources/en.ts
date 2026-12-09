@@ -1,3 +1,4 @@
+import { communicationEN } from './communication.en';
 import { emEn } from './em.en';
 import { hsEn } from './hs.en';
 import { opsEn } from './ops.en';
@@ -5,6 +6,7 @@ import type { TranslationKey } from './sq';
 
 /** English (en). Must define every key of the Albanian base resource. */
 export const en: Record<TranslationKey, string> = {
+  ...communicationEN,
   'common.appName': 'HospitalFlow One',
   'common.retry': 'Try again',
   'common.cancel': 'Cancel',

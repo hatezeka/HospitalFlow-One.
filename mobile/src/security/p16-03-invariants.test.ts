@@ -31,7 +31,7 @@ const p1603 = production.filter((f) => /^src\/(session|navigation|services|app)\
 
 describe('legacy Supabase data access is not expanded', () => {
   it('direct table / RPC access exists only in the two legacy MVP files', () => {
-    const users = production.filter((f) => /\.from\(\s*['"`]|\.rpc\(|kerkesat_pastrimit|user_roles|service_requests/.test(code(f)));
+    const users = production.filter((f) => /\.from\(\s*['"`]|\.rpc\(|kerkesat_pastrimit|user_roles|\bservice_requests\b(?!\.created\b)/.test(code(f)));
     expect(users.sort()).toEqual(['src/components/NewRequestScreen.tsx', 'src/legacy/LegacyCleaningRequestsScreen.tsx']);
   });
 

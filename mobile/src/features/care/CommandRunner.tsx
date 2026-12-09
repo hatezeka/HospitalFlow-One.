@@ -79,6 +79,7 @@ export function CommandRunner<A extends { readonly kind: string }, R>({
   onRefresh,
   refreshing,
   allowNextDraft = false,
+  allowReplay,
   testID,
 }: {
   /** Sends ONE logical action with its Idempotency-Key (never retried here). */
@@ -92,6 +93,8 @@ export function CommandRunner<A extends { readonly kind: string }, R>({
   readonly refreshing: boolean;
   /** A standalone form can start a different draft after a known success. */
   readonly allowNextDraft?: boolean;
+  /** Explicit replay is available only when the operation has a safe recovery contract. */
+  readonly allowReplay?: (action: A) => boolean;
   readonly testID: string;
 }) {
   const { t } = useI18n();
@@ -145,9 +148,11 @@ export function CommandRunner<A extends { readonly kind: string }, R>({
       {state.status === 'outcomeUnknown' ? (
         <>
           <NotificationBanner tone="warning" title={t(k('action.unknownTitle'))} message={t(k('action.unknownBody'))} testID={`${testID}-unknown`} />
-          <PrimaryButton label={t(k('action.resendSame'))} icon="refresh" onPress={() => {
-            resendSame();
-          }} testID={`${testID}-resend`} />
+          {(!allowReplay || (state.pending && allowReplay(state.pending.payload))) ? (
+            <PrimaryButton label={t(k('action.resendSame'))} icon="refresh" onPress={() => {
+              resendSame();
+            }} testID={`${testID}-resend`} />
+          ) : null}
         </>
       ) : null}
       {conflictKind && conflict ? (

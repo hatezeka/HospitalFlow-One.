@@ -1,0 +1,567 @@
+{
+  "openApiSha256": "bfab6ca6c54f1a5c60c6171fc7968eda516f77eed522e4043e641fe5ee229fc4",
+  "jsonOperations": 24,
+  "streamOperations": 1,
+  "inventorySha256": "f5bbe08ea2a51bd96214e032a23e34a15c7108bc130ce53513e82dc3048d90a6",
+  "operations": [
+    {
+      "id": "acknowledgeNotification",
+      "method": "POST",
+      "path": "/api/v1/hospitals/communication/notifications/inbox/{recipientId}/acknowledge",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "notification.acknowledge"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id"
+      ],
+      "idempotencyKey": false,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "136c8e18afbdeedbc840664a04de888afdf36dd7d3f1b9511aa4bfd7e617658c"
+    },
+    {
+      "id": "addContextualCommunicationParticipant",
+      "method": "POST",
+      "path": "/api/v1/hospitals/communication/threads/{threadId}/participants",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "communication.participant.manage"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id",
+        "Idempotency-Key"
+      ],
+      "idempotencyKey": true,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "76403af07a65a7b30fdc7f351ec822786adedb8e35dccc22af3ddec349723129"
+    },
+    {
+      "id": "archiveNotification",
+      "method": "POST",
+      "path": "/api/v1/hospitals/communication/notifications/inbox/{recipientId}/archive",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "notification.inbox.update"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id"
+      ],
+      "idempotencyKey": false,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "136c8e18afbdeedbc840664a04de888afdf36dd7d3f1b9511aa4bfd7e617658c"
+    },
+    {
+      "id": "confirmContextualMessageReceipt",
+      "method": "POST",
+      "path": "/api/v1/hospitals/communication/threads/{threadId}/messages/{messageId}/receipt",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "communication.message.acknowledge"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id"
+      ],
+      "idempotencyKey": false,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "c78b95ba7454657026fd4921bef55345f4a54cd0e0ed4e30771903154317c385"
+    },
+    {
+      "id": "countUnreadNotifications",
+      "method": "GET",
+      "path": "/api/v1/hospitals/communication/notifications/unread",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "notification.inbox.read"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id"
+      ],
+      "idempotencyKey": false,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "6b58b4ad23fd263860300d048701e26bb557bed1c7750f6321b00ada9e45bfa4"
+    },
+    {
+      "id": "createContextualCommunicationThread",
+      "method": "POST",
+      "path": "/api/v1/hospitals/communication/threads",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "communication.thread.create"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id",
+        "Idempotency-Key"
+      ],
+      "idempotencyKey": true,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "c9acb3c5dc1e947d338a6165b9fcbd84c44c0506f48efd5a473d5dc089637fd6"
+    },
+    {
+      "id": "listContextualCommunicationMessages",
+      "method": "GET",
+      "path": "/api/v1/hospitals/communication/threads/{threadId}/messages",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "communication.message.read"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id"
+      ],
+      "idempotencyKey": false,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "37e0a72de1ad5735a3910a40891f3fc1c3203a0e2052a678bdd63d68f33ea88c"
+    },
+    {
+      "id": "listMyNotificationEndpoints",
+      "method": "GET",
+      "path": "/api/v1/hospitals/communication/notifications/endpoints",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "notification.channel.manage"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id"
+      ],
+      "idempotencyKey": false,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "eb4479763bc180502b3dc5d7998753a78b22f0c28936153b337d332a228cfbe7"
+    },
+    {
+      "id": "listNotificationCategories",
+      "method": "GET",
+      "path": "/api/v1/hospitals/communication/notifications/categories",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "notification.inbox.read"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id"
+      ],
+      "idempotencyKey": false,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "62d79482992fae0f75119b0a605c7996035be35f85deba12af88716f64d9d3db"
+    },
+    {
+      "id": "listNotificationHistory",
+      "method": "GET",
+      "path": "/api/v1/hospitals/communication/notifications/history",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "notification.inbox.read"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id"
+      ],
+      "idempotencyKey": false,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "c473e432a8bd11f13daaf0d1de06e444de6a2e0e7853b0665c1e050e42c9e823"
+    },
+    {
+      "id": "listNotificationInbox",
+      "method": "GET",
+      "path": "/api/v1/hospitals/communication/notifications/inbox",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "notification.inbox.read"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id"
+      ],
+      "idempotencyKey": false,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "3f2718ed311eb86e020cdd91dab7a902312176e6be4eb0543799867a45cc3de8"
+    },
+    {
+      "id": "listNotificationPreferences",
+      "method": "GET",
+      "path": "/api/v1/hospitals/communication/notifications/preferences",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "notification.preference.manage"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id"
+      ],
+      "idempotencyKey": false,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "4535bbbb69efdedcfdc3e6d3ed3541bff5ebbd5a54e52187dc4fbde0eb7a4565"
+    },
+    {
+      "id": "markNotificationRead",
+      "method": "POST",
+      "path": "/api/v1/hospitals/communication/notifications/inbox/{recipientId}/read",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "notification.inbox.update"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id"
+      ],
+      "idempotencyKey": false,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "136c8e18afbdeedbc840664a04de888afdf36dd7d3f1b9511aa4bfd7e617658c"
+    },
+    {
+      "id": "readCommunicationOperationalAudit",
+      "method": "GET",
+      "path": "/api/v1/hospitals/communication/audit/requests/{requestId}",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "audit.history.read"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id"
+      ],
+      "idempotencyKey": false,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "b1d6bec0d563ed03a098b0c1471bfc4c319f015c929362987f2d61bc48ec4227"
+    },
+    {
+      "id": "readContextualCommunicationThread",
+      "method": "GET",
+      "path": "/api/v1/hospitals/communication/threads/{threadId}",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "communication.thread.read"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id"
+      ],
+      "idempotencyKey": false,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "771cfc8f10faf1dd9d75e940ece7285f96624ef236c022c2aded9011f4edc1c8"
+    },
+    {
+      "id": "readMyNotificationEndpoint",
+      "method": "GET",
+      "path": "/api/v1/hospitals/communication/notifications/endpoints/{endpointId}",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "notification.channel.manage"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id"
+      ],
+      "idempotencyKey": false,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "775e0975bcbd6520e88549dc9bb8ca321e65e2c1184a4c8bc6cc29759405dd11"
+    },
+    {
+      "id": "readNotificationRealtimeMetrics",
+      "method": "GET",
+      "path": "/api/v1/hospitals/communication/notifications/realtime/metrics",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "notification.worker.manage"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id"
+      ],
+      "idempotencyKey": false,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "4141ff0d5b1ecde1a86082565eea5be2c2670458aa8563e2ddff5a45038ae85a"
+    },
+    {
+      "id": "readPersonalNotification",
+      "method": "GET",
+      "path": "/api/v1/hospitals/communication/notifications/inbox/{recipientId}",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "notification.inbox.read"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id"
+      ],
+      "idempotencyKey": false,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "4c3b7d10c5a6753edecfa132acdbbb02084045b1b529d073e40e5e5503a668ba"
+    },
+    {
+      "id": "registerNotificationEndpoint",
+      "method": "POST",
+      "path": "/api/v1/hospitals/communication/notifications/endpoints",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "notification.channel.manage"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id",
+        "Idempotency-Key"
+      ],
+      "idempotencyKey": true,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "5201c04e9c3c6b88769955db98c2ef4917c65dcee5090c80532dfdd80e222d16"
+    },
+    {
+      "id": "removeContextualCommunicationParticipant",
+      "method": "POST",
+      "path": "/api/v1/hospitals/communication/threads/{threadId}/participants/{participantId}/remove",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "communication.participant.manage"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id",
+        "Idempotency-Key"
+      ],
+      "idempotencyKey": true,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "c72db1338bb2b75ab6e3d8f1d44ebde6a228f2424731e2cd8ea1f1a0ddfa68f7"
+    },
+    {
+      "id": "revokeNotificationEndpoint",
+      "method": "POST",
+      "path": "/api/v1/hospitals/communication/notifications/endpoints/{endpointId}/revoke",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "notification.channel.manage"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id",
+        "Idempotency-Key"
+      ],
+      "idempotencyKey": true,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "220f12ce8f5df4f2f66556eec0a6c59d45bae2fbb14c7d4498ce9c330c188710"
+    },
+    {
+      "id": "sendContextualCommunicationMessage",
+      "method": "POST",
+      "path": "/api/v1/hospitals/communication/threads/{threadId}/messages",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "communication.message.send"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id",
+        "Idempotency-Key"
+      ],
+      "idempotencyKey": true,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "f6925e70e267e12f121098bbf3f29f1ad830db8b64af78e77d4edc292775aa47"
+    },
+    {
+      "id": "setNotificationPreference",
+      "method": "POST",
+      "path": "/api/v1/hospitals/communication/notifications/preferences",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "notification.preference.manage"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id",
+        "Idempotency-Key"
+      ],
+      "idempotencyKey": true,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "1d5b62eb5dc13b94263cbb2e41ed94a8f9fa90e061397d54e4664caf876df087"
+    },
+    {
+      "id": "streamNotificationInvalidations",
+      "method": "GET",
+      "path": "/api/v1/hospitals/communication/notifications/realtime",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "notification.inbox.read"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id",
+        "Last-Event-ID"
+      ],
+      "idempotencyKey": false,
+      "media": [
+        "text/event-stream"
+      ],
+      "schemaSha256": "230d49be98bd5c35f7aedc7a07b116576f75f6702474327b054e4b4ad7f6635d"
+    },
+    {
+      "id": "traceOwnCommunicationNotification",
+      "method": "GET",
+      "path": "/api/v1/hospitals/communication/notifications/inbox/{recipientId}/trace",
+      "authorization": [
+        {
+          "mode": "ALL",
+          "codes": [
+            "notification.inbox.read",
+            "audit.trace.read"
+          ]
+        }
+      ],
+      "headerNames": [
+        "X-Request-Id",
+        "X-Hospital-Id"
+      ],
+      "idempotencyKey": false,
+      "media": [
+        "application/json"
+      ],
+      "schemaSha256": "f9fae951b990c66241aae5ba579f34f6645be6b86355fbcc64d028083ec7fe62"
+    }
+  ]
+}

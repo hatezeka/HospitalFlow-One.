@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 
+import { CommunicationProvider } from '@/features/communication/CommunicationProvider';
 import { useAppTheme } from '@/design-system/theme/ThemeProvider';
 import { useSession } from '@/session/SessionProvider';
 
@@ -14,9 +15,8 @@ export default function AppLayout() {
   const theme = useAppTheme();
   if (state.status !== 'ready') return null;
   return (
-    <Stack
-      key={state.contextKey}
-      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background.canvas } }}
-    />
+    <CommunicationProvider key={state.contextKey}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background.canvas } }} />
+    </CommunicationProvider>
   );
 }

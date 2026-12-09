@@ -44,17 +44,69 @@ function resolveFile(root, urlPath) {
 }
 const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf', '.json': 'application/json', '.ico': 'image/x-icon', '.svg': 'image/svg+xml' };
 
-export function startServer(exportDir) {
+export function startServer(exportDir, world) {
   const root = path.resolve(exportDir);
   if (!fs.existsSync(path.join(root, 'index.html'))) throw new Error(`No web export at ${root} (index.html missing).`);
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
+      if (req.url.split('?')[0] === STREAM_PATH) return serveInboxStream(req, res, world);
       const f = resolveFile(root, req.url) ?? path.join(root, '+not-found.html');
       res.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream' });
       fs.createReadStream(f).pipe(res);
     });
     server.listen(0, '127.0.0.1', () => resolve({ server, origin: `http://127.0.0.1:${server.address().port}` }));
   });
+}
+
+const STREAM_PATH = '/api/v1/hospitals/communication/notifications/realtime';
+
+function serveInboxStream(req, res, world) {
+  const url = new URL(req.url, 'http://127.0.0.1');
+  const actor = world.tokens.get((req.headers.authorization ?? '').replace(/^Bearer /, ''));
+  const hospital = req.headers['x-hospital-id'];
+  if (!actor || url.search || req.method !== 'GET' || req.headers.accept !== 'text/event-stream') {
+    res.writeHead(actor ? 400 : 401).end();
+    return;
+  }
+  let cursor = req.headers['last-event-id'];
+  const fresh = () => world.harness.handle(actor, 'GET', STREAM_PATH, url.searchParams, {
+    Authorization: req.headers.authorization,
+    'X-Hospital-Id': hospital,
+    'X-Request-Id': req.headers['x-request-id'],
+    ...(cursor ? { 'last-event-id': cursor } : {}),
+  }, undefined);
+  const initial = fresh();
+  if (!initial.stream) {
+    res.writeHead(initial.status, { 'content-type': 'application/json' }).end(JSON.stringify(initial.body));
+    return;
+  }
+  const entry = {
+    actor: actor.name, hospital, cursor, authenticated: true, accept: req.headers.accept,
+    query: url.search, requestId: req.headers['x-request-id'], closed: false, lastEventId: undefined,
+    end: () => res.end(),
+    publish: () => write(fresh().stream),
+  };
+  world.httpStreams.push(entry);
+  res.once('close', () => { entry.closed = true; });
+  res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store, no-transform' });
+  res.flushHeaders();
+
+  function write(frame) {
+    if (!frame || res.destroyed || res.writableEnded) return;
+    const id = /^id: (.+)$/m.exec(frame)?.[1];
+    if (id) {
+      cursor = id;
+      entry.lastEventId = id;
+    }
+    const bytes = Buffer.from(frame.replace(': heartbeat', ': p\u00ebrsh\u00ebndetje'));
+    const firstMultibyte = bytes.findIndex((byte) => byte > 127);
+    const split = firstMultibyte + 1;
+    res.write(bytes.subarray(0, split));
+    setTimeout(() => {
+      if (!res.destroyed && !res.writableEnded) res.write(bytes.subarray(split));
+    }, 20);
+  }
+  write(initial.stream);
 }
 
 // ---------------------------------------------------------------- synthetic world
@@ -73,7 +125,7 @@ export function createWorld(harnessModule, slotStarts) {
     tokens.set(tok, actor);
     return tok;
   }
-  return { harness, actors, tokens, log, violations, tokenFor };
+  return { harness, actors, tokens, log, violations, tokenFor, httpStreams: [] };
 }
 
 function cors(req) {
@@ -83,7 +135,7 @@ function cors(req) {
     'access-control-allow-credentials': 'true',
     'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
     'access-control-allow-headers': h['access-control-request-headers'] ?? '*',
-    'access-control-expose-headers': 'X-Request-Id',
+    'access-control-expose-headers': 'X-Request-Id, Retry-After',
     vary: 'Origin',
   };
 }
@@ -115,6 +167,7 @@ async function handleApi(route, req, url, world, label) {
   for (const [k, v] of Object.entries(req.headers())) headers[CANON[k] ?? k] = v;
   const actor = world.tokens.get((headers.Authorization ?? '').replace(/^Bearer /, ''));
   const entry = { label, host: 'api', method: req.method(), path: url.pathname, query: url.search, auth: /^Bearer .+/.test(headers.Authorization ?? ''), hospital: headers['X-Hospital-Id'] ?? null, requestId: headers['X-Request-Id'] ?? null, idem: headers['Idempotency-Key'] ?? null, actor: actor?.name ?? null, body: req.postData() ? JSON.parse(req.postData()) : undefined };
+  if (url.pathname.startsWith('/api/v1/hospitals/communication/')) entry.resumePresent = Boolean(headers['last-event-id']);
   world.log.push(entry);
   if (!actor) {
     entry.status = 401;
@@ -126,7 +179,12 @@ async function handleApi(route, req, url, world, label) {
   entry.status = r.status;
   entry.op = r.op;
   const rid = headers['X-Request-Id'] ?? '5e000000-0000-4000-8000-00000000beef';
-  return route.fulfill({ status: r.status, headers: { ...cors(req), 'content-type': 'application/json', 'X-Request-Id': rid }, body: r.body === undefined ? '' : JSON.stringify(r.body) });
+  return route.fulfill({
+    status: r.status,
+    headers: { ...cors(req), 'content-type': r.stream === undefined ? 'application/json' : 'text/event-stream; charset=utf-8',
+      'X-Request-Id': rid, ...(r.retryAfter ? { 'Retry-After': r.retryAfter } : {}) },
+    body: r.stream ?? (r.body === undefined ? '' : JSON.stringify(r.body)),
+  });
 }
 
 export async function attach(context, world, label) {
@@ -142,7 +200,7 @@ export async function attach(context, world, label) {
   });
 }
 
-export async function newContext(browser, world, { width = 390, locale = 'sq', scheme = 'light', timezoneId = 'Europe/Tirane', label }) {
+export async function newContext(browser, world, { width = 390, locale = 'sq', scheme = 'light', timezoneId = 'Europe/Tirane', label, streamOverHttp = false }) {
   const context = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2, timezoneId, colorScheme: scheme, locale: locale === 'sq' ? 'sq-AL' : 'en-US' });
   await context.addInitScript((l) => {
     try {
@@ -151,6 +209,18 @@ export async function newContext(browser, world, { width = 390, locale = 'sq', s
       /* storage unavailable: the app falls back to its default locale */
     }
   }, locale);
+  if (streamOverHttp) {
+    await context.addInitScript(({ path, api }) => {
+      const fetchOriginal = globalThis.fetch.bind(globalThis);
+      globalThis.fetch = (input, init) => {
+        if (typeof input === 'string' && new URL(input, location.href).origin === api &&
+            new URL(input).pathname === path) {
+          return fetchOriginal(location.origin + path + new URL(input).search, init);
+        }
+        return fetchOriginal(input, init);
+      };
+    }, { path: STREAM_PATH, api: API });
+  }
   await attach(context, world, label);
   const page = await context.newPage();
   const errors = [];

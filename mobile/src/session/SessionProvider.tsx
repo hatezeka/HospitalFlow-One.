@@ -122,11 +122,29 @@ export function useHospitalApi() {
       // function's signature; the forward uses the non-generic form because
       // the generic one exceeds TypeScript's union limit (P16.08-0, TS2590).
       const untyped = api.call as unknown as UntypedCall;
-      const result = (await untyped(operationId, {
-        ...(options as unknown as UntypedCallOptions),
-        hospitalId: state.hospitalId,
-        signal: controller.getContextSignal(),
-      })) as ApiResult<T>;
+      const parts = options as unknown as UntypedCallOptions;
+      const context = controller.getContextSignal();
+      const feature = parts.signal;
+      const combined = feature ? new AbortController() : null;
+      const cancel = () => combined?.abort();
+      if (combined) {
+        if (feature?.aborted || context.aborted) cancel();
+        context.addEventListener('abort', cancel, { once: true });
+        feature?.addEventListener('abort', cancel, { once: true });
+      }
+      let result: ApiResult<T>;
+      try {
+        result = (await untyped(operationId, {
+          ...parts,
+          hospitalId: state.hospitalId,
+          signal: combined?.signal ?? context,
+        })) as ApiResult<T>;
+      } finally {
+        if (combined) {
+          context.removeEventListener('abort', cancel);
+          feature?.removeEventListener('abort', cancel);
+        }
+      }
       if (generation !== controller.getGeneration()) {
         // The context changed while waiting: the data belongs to the previous
         // hospital and is never returned. A write sent before the switch may

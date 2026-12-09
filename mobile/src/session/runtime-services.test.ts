@@ -59,9 +59,14 @@ describe('createRuntimeServices', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(mockGetSupabase).toHaveBeenCalledTimes(1);
-    expect(Object.keys(result.services).sort()).toEqual(['activity', 'api', 'auth', 'identity']);
+    expect(Object.keys(result.services).sort()).toEqual(['activity', 'api', 'auth', 'identity', 'notificationStream']);
     // No session: the client refuses to send an authenticated request.
     expect(await result.services.identity.getProfile()).toMatchObject({ ok: false, kind: 'unauthenticated' });
+    expect(await result.services.notificationStream?.({
+      hospitalId: '5e770000-0000-4000-8000-000000000001',
+      cursor: null,
+      signal: new AbortController().signal,
+    })).toMatchObject({ ok: false, status: 401 });
     await result.services.activity!.write(42);
     expect(await result.services.activity!.read()).toBe(42);
   });

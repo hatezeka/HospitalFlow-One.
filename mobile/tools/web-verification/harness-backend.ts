@@ -17,6 +17,7 @@
  * and answers the identity operations with synthetic data. The P16.06 / P16.05
  * identifiers use the reserved synthetic `5e000000-` prefix.
  */
+import { COM, COM_ACTORS, createCommunicationBackend, type CommActor } from '@/test-utils/communication-backend';
 import { createEmergencyBackend, EM, EM_CODES, type EmActor } from '@/test-utils/emergency-backend';
 import { bothVersions, dispatchApiAs, DISPATCH_ACTORS, linkMission, registerCase, assignMission, caseVersion } from '@/test-utils/emergency-dispatch-flow';
 import { driveMission, flowKey, missionApiAs, MISSION_ACTORS, ok, readyMissionShift } from '@/test-utils/emergency-mission-flow';
@@ -40,7 +41,7 @@ const H = '/api/v1/hospitals';
 export type EmMembership = { readonly hospitalId: string; readonly membershipId: string; readonly actor: EmActor };
 /** P16.08: a hospital-services actor signs in to the services hospital and is answered by the services backend. */
 export type SvcMembership = { readonly hospitalId: string; readonly membershipId: string; readonly actor: ServiceActor };
-export type HarnessActor = Actor & { readonly userId: string; readonly email: string; readonly displayName: string; readonly em?: EmMembership; readonly svc?: SvcMembership; readonly secondSvc?: SvcMembership };
+export type HarnessActor = Actor & { readonly userId: string; readonly email: string; readonly displayName: string; readonly em?: EmMembership; readonly svc?: SvcMembership; readonly secondSvc?: SvcMembership; readonly communication?: readonly CommActor[] };
 
 const PATIENT_CODES = ['patient.contact.manage.self', 'encounter.history.read.self', 'workflow.request.read.self', 'workflow.request.create', ...OPS_CODES.patient];
 
@@ -132,6 +133,13 @@ export const SVC_ACTORS: Record<string, HarnessActor> = {
   svcOutsider: svcActor('svcOutsider', '9205', 'Synthetic Cleaner Two', { name: 'web-svc-outsider', codes: { [IT.h1]: ['cleaning.task.read.assigned', 'cleaning.task.accept'] } }),
 };
 Object.assign(ACTORS, SVC_ACTORS);
+for (const [name, memberships, suffix] of [
+  ['commOwner', [COM_ACTORS.owner, COM_ACTORS.second], '9301'],
+  ['commNurse', [COM_ACTORS.nurse], '9302'],
+  ['commOutsider', [COM_ACTORS.outsider], '9303'],
+] as const) {
+  ACTORS[name] = { name, email: name.toLowerCase() + '@hf1.invalid', displayName: 'Synthetic Communication Member', userId: uid(suffix), codes: {}, communication: memberships };
+}
 /** The P16.08 hospital-services path prefixes (Internal Transport, Equipment, Laboratory, Radiology, Pharmacy, Nutrition). */
 const SVC_PATH = /^\/api\/v1\/hospitals\/(internal-transport|equipment|laboratory|radiology|pharmacy|nutrition)(\/|$)/;
 
@@ -142,13 +150,14 @@ const ALL = (Object.keys(OPERATIONS) as OperationId[]).map(matcher);
 /** Paths answered by the P16.05 / P07 synthetic backend. */
 const NURSING_PREFIXES = [`${H}/doctors/`, `${H}/nursing/`, `${H}/workflow/`];
 
-export type HarnessReply = { status: number; body?: unknown; op: string | null };
+export type HarnessReply = { status: number; body?: unknown; op: string | null; stream?: string; retryAfter?: string };
 
 export function createHarness(slotStarts: string[]) {
   const backend = createOpsBackend({ actor: ACTORS.patient });
   backend.state.slotStarts[OPS.doctor1] = [...slotStarts];
   backend.state.slotStarts[OPS.doctor2] = [...slotStarts];
   const nursing = createNursingBackend();
+  const communication = createCommunicationBackend();
   const meta = () => ({ requestId: uid('0000b' + Math.floor(Math.random() * 1e6)) });
   let fixtureKey = 0;
 
@@ -423,7 +432,27 @@ export function createHarness(slotStarts: string[]) {
     return nutritionOk(result, 'browser allergy evidence');
   }
 
+  function handleCommunication(actor: HarnessActor, memberships: readonly CommActor[], method: string, pathname: string, query: URLSearchParams, headers: Record<string, string>, body: unknown): HarnessReply {
+    const op = ALL.find((candidate) => candidate.method === method && candidate.re.test(pathname))?.op ?? null;
+    const active = memberships.find((membership) => membership.hospitalId === headers['X-Hospital-Id']);
+    const refuse = (status: number, code: string): HarnessReply => ({ status, body: { error: { code, message: 'Synthetic communication refusal' }, meta: meta() }, op });
+    if (op === 'getOwnIdentity') return { status: 200, body: { user: { id: actor.userId, email: actor.email } }, op };
+    if (op === 'getOwnProfile') return { status: 200, body: { profile: { id: actor.userId, displayName: actor.displayName, status: 'ACTIVE' } }, op };
+    if (op === 'listOwnHospitalMemberships') {
+      return { status: 200, body: { hospitals: memberships.map(({ hospitalId, membershipId }) => ({ hospitalId, membershipId })) }, op };
+    }
+    if (!active) return refuse(403, 'HOSPITAL_ACCESS_DENIED');
+    if (op === 'getHospitalContext') return { status: 200, body: { context: { hospitalId: active.hospitalId, membershipId: active.membershipId } }, op };
+    if (op === 'listOwnEffectivePermissions') return { status: 200, body: { permissions: active.codes }, op };
+    if (op === 'getHospitalContextMetadata') {
+      return { status: 200, body: { hospital: { hospitalId: active.hospitalId, name: active.hospitalId === COM.hospital ? 'Synthetic Communication Hospital' : 'Synthetic Communication Second Hospital', timeZone: 'Europe/Berlin' } }, op };
+    }
+    const response = communication.handle(active, method, pathname, query, new Headers(headers), body);
+    return response === 'lost' ? refuse(503, 'TRANSACTION_OUTCOME_UNKNOWN') : { ...response, op };
+  }
+
   function handle(actor: HarnessActor, method: string, pathname: string, query: URLSearchParams, headers: Record<string, string>, body: unknown): HarnessReply {
+    if (actor.communication) return handleCommunication(actor, actor.communication, method, pathname, query, headers, body);
     if (actor.em) return handleEm(actor, actor.em, method, pathname, query, headers, body);
     if (actor.svc) {
       const second = actor.secondSvc;
@@ -472,6 +501,6 @@ export function createHarness(slotStarts: string[]) {
     return { status: reply.status, body: reply.body, op: opOf };
   }
 
-  return { backend, nursing, handle, seedDoctorReview, OPS, NUR, em, emUnrouted, emFaultOnce, seedEmergency, emPreparations, emArriveAndPrepare, EM, svc, svcUnrouted, seedServices, failNextSvcRead, pauseNextSvcRead, pausedSvcRead, reportSvcAllergy, PH, NU, IT };
+  return { backend, nursing, communication, COM, COM_ACTORS, handle, seedDoctorReview, OPS, NUR, em, emUnrouted, emFaultOnce, seedEmergency, emPreparations, emArriveAndPrepare, EM, svc, svcUnrouted, seedServices, failNextSvcRead, pauseNextSvcRead, pausedSvcRead, reportSvcAllergy, PH, NU, IT };
 }
 export { OPERATIONS };

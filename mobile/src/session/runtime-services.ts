@@ -5,6 +5,8 @@
  * "configuration unavailable" and no sign-in is possible (fail closed).
  * No synthetic or fixture gateway can be selected here.
  */
+import { createInboxTransport } from '@/features/communication/realtime-transport';
+import { streamFetch } from '@/features/communication/stream-fetch';
 import { readApiConfig, type ApiConfigIssue } from '@/config/api-config';
 import type { SupabaseConfigIssue } from '@/config/supabase-config';
 import { createApiClient } from '@/services/api/client/api-client';
@@ -34,6 +36,7 @@ export function createRuntimeServices(): RuntimeServicesResult {
       auth: gateway,
       identity: createIdentityApi(client),
       api: client,
+      notificationStream: createInboxTransport(api.config.baseUrl, () => gateway.getAccessToken(), streamFetch),
       activity: createActivityStore(createSessionStorage()),
     },
   };

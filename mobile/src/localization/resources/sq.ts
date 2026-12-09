@@ -6,11 +6,13 @@
  * error identifiers) are never translated here: they are mapped to these
  * display keys by explicit tables in code.
  */
+import { communicationSQ } from './communication.sq';
 import { emSq } from './em.sq';
 import { hsSq } from './hs.sq';
 import { opsSq } from './ops.sq';
 
 export const sq = {
+  ...communicationSQ,
   'common.appName': 'HospitalFlow One',
   'common.retry': 'Provo përsëri',
   'common.cancel': 'Anulo',

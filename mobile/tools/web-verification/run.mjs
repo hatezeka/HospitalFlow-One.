@@ -6,6 +6,7 @@ import path from 'node:path';
 import process from 'node:process';
 
 import { buildBackend } from './build-backend.mjs';
+import { runCommunication } from './checks/communication.mjs';
 import { runDoctor } from './checks/doctor.mjs';
 import { runEmergency } from './checks/emergency.mjs';
 import { runOps } from './checks/ops.mjs';
@@ -26,8 +27,8 @@ const slots = [];
 const now = new Date();
 for (let d = 1; d <= 6; d++) for (const h of [8, 9, 13]) slots.push(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + d, h, 0)).toISOString());
 
-const { server, origin } = await startServer(config.exportDir);
 const world = createWorld(harnessModule, slots);
+const { server, origin } = await startServer(config.exportDir, world);
 const browser = await chromium.launch({ executablePath: config.chrome, headless: true });
 const chromeVersion = browser.version();
 const s = createSession({ browser, world, origin, shotsDir });
@@ -44,6 +45,7 @@ try {
   if (wants('emergency')) await runEmergency(s, { OPERATIONS: harnessModule.OPERATIONS });
   // P16.08 (W53–W61): Internal Transport, Equipment, Laboratory and Radiology; Pharmacy and Nutrition NOT TESTED here.
   if (wants('services')) await runServices(s);
+  if (wants('communication')) await runCommunication(s);
 } finally {
   for (const c of s.contexts) await c.context.close().catch(() => {});
   await browser.close();

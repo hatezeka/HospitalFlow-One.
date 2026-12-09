@@ -46,6 +46,8 @@ export type RequestParts<Id extends OperationId> = Maybe<'pathParams', Op<Id>['p
 export type HospitalCallOptions<Id extends OperationId, T = SuccessBody<Id>> = RequestParts<Id> & {
   /** Required for operations whose contract requires `Idempotency-Key`. */
   readonly idempotencyKey?: string;
+  /** Optional cancellation of a feature request within the current hospital context. */
+  readonly signal?: AbortSignal;
   /**
    * Runtime shape check of the success body. Invalid bodies are never
    * returned. `T` defaults to the contract type; a caller may validate a

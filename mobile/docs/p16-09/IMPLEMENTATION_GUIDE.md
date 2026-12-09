@@ -1,0 +1,11 @@
+# P16.09-A implementation guide
+
+The authorized frontend base is commit **9d8dccee6c69a2798c467fdd641f3a8c77c3ddca** on the Cloud frontend branch. P15 **9e1367c354eef3c311c0309e201d75d068f2e3c6** supplies the pinned OpenAPI, permission catalog and narrative.
+
+Open Communication from the authenticated workspace list or from the inbox shortcut. The shortcut presents the server's unread count. The workspace tabs group Inbox, History, Preferences, Delivery Endpoints and Operational Oversight by the operations the active membership may use. The app reads a selected notification only after it has obtained a reference from an authorized inbox or history page. Entering a screen does not issue a read, acknowledgement, archive or receipt command.
+
+Doctor Review and Nursing Task offer contextual conversation entry only for a returned request reference. Notification details can offer the same entry when their authorized projection contains a request reference. An authorized clinician can create the conversation once or enter a known existing conversation reference. The client reads the referenced thread on explicit submission and checks that it belongs to the selected request before opening it. P15 publishes no thread lookup by request and no participant directory. The interface takes references from the authorized care context and the server verifies current Care membership and participation.
+
+The feature-specific JSON wrapper verifies the generated permission predicates and response envelopes and calls the canonical hospital client. Consequential commands retain the original draft and key until resolved through the shared command runner. Choosing a new draft never generates a replacement key for an unknown outcome. Versions come from the last authoritative response. The protected app stack owns one notification coordinator for the current session generation. See [Realtime architecture](REALTIME_ARCHITECTURE.md) and [operation inventory](OPERATION_INVENTORY.json).
+
+Testing uses the labelled synthetic Communication backend and the existing Web verification harness. The complete gate is run from `mobile/` with a unique identifier, followed by Chrome on that gate's Web export. See [test evidence](TEST_EVIDENCE.md) for the executed commands and results.

@@ -28,6 +28,7 @@ export default function WorkspaceAreaRoute() {
   if (area === 'pharmacy') return <Redirect href="/pharmacy" />;
   // The Nutrition workspace is implemented (P16.08-F); its screens re-check access per perspective.
   if (area === 'nutrition') return <Redirect href="/nutrition" />;
+  if (area === 'notifications') return <Redirect href={'/communication' as never} />;
   return (
     <WorkspaceAreaScreen
       area={area}

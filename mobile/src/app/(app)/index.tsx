@@ -12,7 +12,8 @@ export default function WorkspaceHomeRoute() {
   // for every patient-only identity, so the dashboard lives at one path,
   // `/patient`, and is never mounted twice in the stack.
   const workspaces = visibleWorkspaces(ready.permissions);
-  if (workspaces.length === 1 && workspaces[0].id === 'patient') return <Redirect href="/patient" />;
+  const clinicalWorkspaces = workspaces.filter((workspace) => workspace.id !== 'notifications');
+  if (clinicalWorkspaces.length === 1 && clinicalWorkspaces[0].id === 'patient') return <Redirect href="/patient" />;
   return (
     <WorkspaceHomeScreen
       onOpenWorkspace={(id) => {
@@ -30,6 +31,7 @@ export default function WorkspaceHomeRoute() {
         else if (id === 'radiology') router.push('/radiology');
         else if (id === 'pharmacy') router.push('/pharmacy');
         else if (id === 'nutrition') router.push('/nutrition');
+        else if (id === 'notifications') router.push('/communication' as never);
         else router.push({ pathname: '/workspace/[area]', params: { area: id } });
       }}
       onOpenAccount={() => router.push('/account')}

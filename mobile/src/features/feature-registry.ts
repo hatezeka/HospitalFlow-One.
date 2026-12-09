@@ -90,5 +90,5 @@ export const FEATURE_REGISTRY: readonly FeatureDescriptor[] = [
   feature('pharmacy', 'professional', 'P16.08', hospitalScoped('pharmacy')),
   feature('nutrition', 'shared', 'P16.08', hospitalScoped('nutrition')),
   // P16.08-0: Communication (25 operations incl. the SSE stream) is P16.09 scope.
-  feature('notifications', 'professional', 'P16.09', ['notification.inbox.read']),
+  feature('notifications', 'shared', 'P16.09', hospitalScoped('communication', 'notification')),
 ];
