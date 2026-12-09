@@ -226,6 +226,58 @@ export async function runCommunication(session) {
     }
   }, 'W70');
 
+  await check('Communication pauses hidden streams, then reconciles the inbox after foreground revalidation', async () => {
+    const c = await owner('w71-foreground', { streamOverHttp: true });
+    const visibility = (state) => c.page.evaluate((value) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => value });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+    try {
+      await hub(c.page);
+      await expectText(c.page, 'comm-realtime-status', 'Connected');
+      const connection = world.httpStreams.at(-1);
+      await visibility('hidden');
+      await expectText(c.page, 'comm-realtime-status', 'Connection paused in background');
+      assert(connection.closed, 'Background left an HTTP stream open');
+      const opened = world.httpStreams.length;
+      const notice = communication.publishNotice(world.harness.COM_ACTORS.owner, 'Synthetic notice while paused');
+      assert(!(await testIds(c.page)).includes('comm-notification-' + notice), 'Background unexpectedly updated inbox');
+      assert(world.httpStreams.length === opened, 'Background reopened an HTTP connection');
+      await visibility('visible');
+      await expectText(c.page, 'comm-realtime-status', 'Connected');
+      await visible(c.page, 'comm-notification-' + notice);
+      assert(world.httpStreams.length === opened + 1 && !world.httpStreams.at(-1).cursor, 'Resume did not start one fresh HTTP stream');
+      const statusRegion = tid(c.page, 'comm-realtime-summary');
+      assert(await statusRegion.getAttribute('aria-live') === 'polite', 'Connection state is missing its live-region semantics');
+      return { detail: 'Native-style visibility events closed real HTTP SSE, resumed one authorized stream, and refreshed unread state. Web live region is polite.' };
+    } finally {
+      await c.context.close();
+    }
+  }, 'W71');
+
+  await check('A keyboard can reach and activate the inbox refresh at 320 px', async () => {
+    const c = await owner('w72-keyboard', { width: 320, scheme: 'dark' });
+    try {
+      await hub(c.page);
+      await visible(c.page, 'comm-inbox-refresh');
+      let focused = '';
+      for (let i = 0; i < 24 && focused !== 'comm-inbox-refresh'; i += 1) {
+        await c.page.keyboard.press('Tab');
+        focused = await c.page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
+      }
+      assert(focused === 'comm-inbox-refresh', 'Refresh was unreachable with Tab');
+      const request = c.page.waitForRequest((entry) =>
+        new URL(entry.url()).pathname === '/api/v1/hospitals/communication/notifications/inbox');
+      await c.page.keyboard.press('Enter');
+      await request;
+      const layout = await layoutChecks(c.page);
+      assert(layout.overflow <= 1 && layout.small.length === 0, 'Keyboard activation altered narrow layout or touch targets');
+      return { detail: 'Tab reached refresh; Enter issued an authorized inbox read at 320 px in dark mode.' };
+    } finally {
+      await c.context.close();
+    }
+  }, 'W72');
+
   async function textAfter(page, id) {
     await visible(page, id);
     return text(page, id);

@@ -37,6 +37,11 @@ describe('P15 realtime transport framing and reconciliation', () => {
     expect(() => createInboxParser().push(encoder.encode(input))).toThrow('Invalid notification stream.');
   });
 
+  it('rejects an oversized batch of otherwise valid heartbeat frames', () => {
+    const parser = createInboxParser();
+    expect(() => parser.push(encoder.encode(': heartbeat\n\n'.repeat(129)))).toThrow('Invalid notification stream.');
+  });
+
   it('bounds reconnect delay and honors Retry-After seconds or HTTP dates', () => {
     expect(reconnectDelay(0, DEFAULT_RETRY_MS, null)).toBe(3000);
     expect(reconnectDelay(20, DEFAULT_RETRY_MS, null)).toBe(30000);

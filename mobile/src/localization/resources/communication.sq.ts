@@ -84,6 +84,7 @@ export const communicationSQ = {
   "comm.activeConnections": "Lidhje aktive në këtë instancë: {count}",
   "comm.requestContext": "Hap kërkesën e lidhur",
   "comm.relatedUnavailable": "Hapeni burimin e autorizuar në hapësirën e vet për veprimet e domenit.",
+  "comm.rt.paused": "Lidhja është pezulluar në sfond",
   "comm.rt.off": "Lidhja në kohë reale nuk disponohet",
   "comm.rt.connecting": "Duke u lidhur",
   "comm.rt.synchronizing": "Duke rifreskuar njoftimet",

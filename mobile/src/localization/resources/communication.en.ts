@@ -84,6 +84,7 @@ export const communicationEN = {
   "comm.activeConnections": "Active connections on this instance: {count}",
   "comm.requestContext": "Open related request",
   "comm.relatedUnavailable": "Open the authorized resource in its workspace to perform domain actions.",
+  "comm.rt.paused": "Connection paused in background",
   "comm.rt.off": "Live connection unavailable",
   "comm.rt.connecting": "Connecting",
   "comm.rt.synchronizing": "Refreshing notifications",

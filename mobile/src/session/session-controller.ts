@@ -126,6 +126,7 @@ export class SessionController {
   private lastHospitalId: string | null = null;
   private unsubscribeProvider: (() => void) | null = null;
   private lastActivityWrite = 0;
+  private revalidation: { readonly generation: number; readonly work: Promise<void> } | null = null;
 
   constructor(private readonly services: SessionServices | null) {
     this.state = services ? { status: 'restoring' } : { status: 'configUnavailable' };
@@ -462,12 +463,23 @@ export class SessionController {
    * Revalidate after the app returns to the foreground: the provider session
    * must still exist, the membership must still exist, permissions are re-read.
    */
-  async revalidate(): Promise<void> {
+  revalidate(): Promise<void> {
+    const generation = this.generation;
+    if (this.revalidation?.generation === generation) return this.revalidation.work;
+    const work = this.revalidateContext(generation).finally(() => {
+      if (this.revalidation?.work === work) this.revalidation = null;
+    });
+    this.revalidation = { generation, work };
+    return work;
+  }
+
+  private async revalidateContext(gen: number): Promise<void> {
     const services = this.services;
     const s = this.state;
     if (!services || s.status !== 'ready') return;
-    if (await this.inactivityExpired()) return this.signOut('inactivity');
-    const gen = this.generation;
+    const expired = await this.inactivityExpired();
+    if (!this.current(gen)) return;
+    if (expired) return this.signOut('inactivity');
     const session = await services.auth.restoreSession();
     if (!this.current(gen)) return;
     if (!session) return this.signOut('expired');

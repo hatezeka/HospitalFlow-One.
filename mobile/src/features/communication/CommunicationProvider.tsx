@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 
 import { canOp } from '@/features/ops/ops-access';
 import type { ApiFailure } from '@/services/api/client/api-client';
@@ -7,6 +8,7 @@ import { useSession, useSessionController } from '@/session/SessionProvider';
 
 import { communicationPage, communicationPageQuery, useCommunicationApi } from './communication-api';
 import { type CommunicationData, INBOX_STREAM } from './communication-contract';
+import { bindInboxForeground } from './realtime-foreground';
 import { startInboxRealtime, type RealtimeStatus } from './realtime-coordinator';
 
 export type InboxRow = CommunicationData<'listNotificationInbox'>[number];
@@ -131,25 +133,35 @@ export function CommunicationProvider({ children }: { readonly children: ReactNo
       void refresh();
       return;
     }
-    return startInboxRealtime({
-      hospitalId,
-      contextSignal: controller.getContextSignal(),
-      open,
-      reconcile,
+    return bindInboxForeground({
+      initial: AppState.currentState,
+      subscribe: (next) => {
+        const subscription = AppState.addEventListener('change', next);
+        return () => subscription?.remove();
+      },
+      current: currentInbox,
+      revalidate: () => controller.revalidate(),
       status: setStatus,
-      revalidate: async () => {
-        await controller.revalidate();
-        return currentInbox();
-      },
-      onDenied: async ({ error, status: httpStatus }) => {
-        setInbox(EMPTY);
-        targets.current.notification.clear();
-        const generation = controller.getGeneration();
-        await controller.handleApiFailure({
-          ok: false, kind: 'http', status: httpStatus, error, outcomeUnknown: false, requestId: null,
-        }, generation);
-        if (httpStatus === 403 && currentInbox()) await controller.revalidate();
-      },
+      start: () => startInboxRealtime({
+        hospitalId,
+        contextSignal: controller.getContextSignal(),
+        open,
+        reconcile,
+        status: setStatus,
+        revalidate: async () => {
+          await controller.revalidate();
+          return currentInbox();
+        },
+        onDenied: async ({ error, status: httpStatus }) => {
+          setInbox(EMPTY);
+          targets.current.notification.clear();
+          const generation = controller.getGeneration();
+          await controller.handleApiFailure({
+            ok: false, kind: 'http', status: httpStatus, error, outcomeUnknown: false, requestId: null,
+          }, generation);
+          if (httpStatus === 403 && currentInbox()) await controller.revalidate();
+        },
+      }),
     });
   }, [controller, currentInbox, hospitalId, permitted, reconcile, refresh]);
 

@@ -19,7 +19,7 @@ export function RealtimeIndicator() {
   const context = useCommunication();
   const { t } = useI18n();
   return (
-    <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
+    <View aria-live="polite" accessibilityLiveRegion="polite" testID="comm-realtime-summary" style={{ gap: 4 }}>
       <AppText testID="comm-realtime-status" tone="secondary">{t('comm.rt.' + (context?.status ?? 'off') as TranslationKey)}</AppText>
       <AppText testID="comm-unread-count">
         {context?.inbox.unread == null ? t('comm.unreadUnavailable') : t('comm.unread', { count: context.inbox.unread })}

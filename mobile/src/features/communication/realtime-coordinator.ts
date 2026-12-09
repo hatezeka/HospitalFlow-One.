@@ -7,7 +7,7 @@ const INACTIVITY_MS = 25_000;
 const MAX_CONNECTION_MS = 65_000;
 const APPLIED_HISTORY = 64;
 
-export type RealtimeStatus = 'off' | 'connecting' | 'synchronizing' | 'live' | 'stale' | 'denied';
+export type RealtimeStatus = 'off' | 'paused' | 'connecting' | 'synchronizing' | 'live' | 'stale' | 'denied';
 type Failure = Extract<StreamResult, { ok: false }>;
 type Options = {
   readonly hospitalId: string;

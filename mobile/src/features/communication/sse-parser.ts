@@ -4,6 +4,7 @@
  */
 const MAX_LINE_LENGTH = 4_096;
 const MAX_FRAME_LENGTH = 8_192;
+const MAX_BATCH_FRAMES = 128;
 
 export type InboxFrame =
   | { readonly kind: 'invalidate'; readonly id: string }
@@ -94,6 +95,7 @@ export function createInboxParser() {
       afterCR = character === '\r';
       if (character === '\r' || character === '\n') {
         field(line, out);
+        if (out.length > MAX_BATCH_FRAMES) throw new InvalidInboxStream();
         line = '';
       } else {
         line += character;
