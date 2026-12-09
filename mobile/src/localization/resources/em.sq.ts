@@ -1183,6 +1183,7 @@ export const emSq = {
   'em.team.transfer.patient': 'Pacienti',
   'em.team.transfer.encounter': 'Takimi pritës',
   'em.team.transfer.backend': 'Krijuar nga sistemi bashkë me transferimin; aplikacioni vetëm e shfaq.',
+  'em.team.handover.evidenceClosed': 'Evidenca aktive e dorëzimit u mbyll me transferimin. Shqyrtimet dhe rishikimet e dërguesit më poshtë mbeten si histori.',
   'em.team.history.title': 'Kronologjia',
   'em.team.history.subtitle': 'Ngjarjet e minimizuara të rastit.',
   'em.team.history.scope': 'Siç i kthen sistemi.',

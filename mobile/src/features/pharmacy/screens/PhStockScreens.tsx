@@ -177,7 +177,7 @@ function LocationForm({ departmentId, location, onChanged, testID }: { readonly 
       <Checkbox label={t('ph.form.active')} checked={active} onChange={setActive} testID={`${testID}-active`} />
       <TextField label={t('ph.form.roomId')} value={room} onChangeText={setRoom} optional maxLength={36} errorText={uuidError(t, room)} testID={`${testID}-room`} />
       <Rules keys={['ph.rule.locationKindWithStock']} testID={`${testID}-rules`} />
-      {choices.length > 0 ? <PhRunner runnerKey={`${location?.version ?? 0}|${code}|${label}|${kind ?? ''}|${active}|${room}`} choices={choices} onChanged={onChanged} testID={`${testID}-actions`} /> : null}
+      <PhRunner choices={choices} onChanged={onChanged} testID={`${testID}-actions`} />
     </View>
   );
 }
@@ -213,7 +213,7 @@ function RegisterBatchForm({ departmentId }: { readonly departmentId: string }) 
       <TextField label={t('ph.form.provenanceReference')} value={provenance} onChangeText={setProvenance} optional maxLength={80} errorText={referenceError(t, provenance)} testID="ph-batch-provenance" />
       <Rules keys={['ph.rule.noExpiryQuarantine', 'ph.rule.syntheticLot']} testID="ph-batch-rules" />
       {created ? <InlineMessage tone="success" message={t('ph.batch.created', { ref: phRef(created), id: created })} testID="ph-batch-created" /> : null}
-      {choices.length > 0 ? <PhRunner runnerKey={`${revision}|${lot}|${expiry}|${provenance}`} choices={choices} onChanged={() => undefined} onConfirmed={(_a, r) => setCreated(r.id)} testID="ph-batch-actions" /> : null}
+      <PhRunner choices={choices} onChanged={() => undefined} onConfirmed={(_a, r) => setCreated(r.id)} testID="ph-batch-actions" />
     </View>
   );
 }
@@ -297,7 +297,7 @@ function ReceiveForm({ locationId, onChanged }: { readonly locationId: string; r
       <QuantityField label={t('ph.form.quantity')} value={quantity} onChange={setQuantity} testID="ph-receive-quantity" />
       <TextField label={t('ph.form.reference')} value={reference} onChangeText={setReference} optional maxLength={80} errorText={referenceError(t, reference)} testID="ph-receive-reference" />
       <Rules keys={['ph.rule.unitConversion', 'ph.rule.noExpiryQuarantine']} testID="ph-receive-rules" />
-      {choices.length > 0 ? <PhRunner runnerKey={`${batch}|${unit ?? ''}|${quantity}|${reference}`} choices={choices} onChanged={onChanged} testID="ph-receive-actions" /> : null}
+      <PhRunner choices={choices} onChanged={onChanged} testID="ph-receive-actions" />
     </View>
   );
 }
@@ -400,7 +400,7 @@ function CountList({
             />
             {lot && c.batchId === lot.batchId && approveOffered(p, c, own) ? (
               <PhRunner
-                runnerKey={`${c.countId}|${lot.balanceVersion}`}
+                revision={String(lot.balanceVersion)}
                 choices={[{ action: { kind: 'approveCount', countId: c.countId, batchId: lot.batchId, locationId, balanceVersion: lot.balanceVersion }, labelKey: 'ph.cmd.approveCount', primary: true, confirm: confirmOf('approveCount'), testID: `ph-cmd-approve-${c.countId}` }]}
                 onChanged={onChanged}
                 testID={`ph-count-actions-${c.countId}`}
@@ -550,18 +550,16 @@ function LotCommands({ row, locationId, onChanged, remember }: { readonly row: S
       ) : null}
       <Rules keys={['ph.rule.unreservedOnly', 'ph.rule.quarantineOneWay', 'ph.rule.countApproval', 'ph.rule.restrictionGeneration']} testID="ph-lot-rules" />
       {choices.length === 0 ? <Caption testID="ph-lot-incomplete">{t('ph.lot.incomplete')}</Caption> : null}
-      {choices.length > 0 ? (
-        <PhRunner
-          runnerKey={`${row.balanceVersion}|${row.safetyGeneration}|${unit ?? ''}|${quantity}|${destination}|${reference}|${countReason ?? ''}|${replaces}|${restriction ?? ''}`}
-          choices={choices}
-          onChanged={onChanged}
-          onConfirmed={(a, r) => {
-            if (a.kind === 'recordCount' || a.kind === 'restrictBatch') remember(r.id);
-            onChanged();
-          }}
-          testID="ph-lot-actions"
-        />
-      ) : null}
+      <PhRunner
+        revision={`${row.balanceVersion}|${row.safetyGeneration}`}
+        choices={choices}
+        onChanged={onChanged}
+        onConfirmed={(a, r) => {
+          if (a.kind === 'recordCount' || a.kind === 'restrictBatch') remember(r.id);
+          onChanged();
+        }}
+        testID="ph-lot-actions"
+      />
     </View>
   );
 }
@@ -592,22 +590,20 @@ function RestrictionList({ row, locationId, token, own, onChanged }: { readonly 
               icon="filter"
               testID={`ph-restriction-${x.restrictionId}`}
             />
-            {clearOffered(p, x, own) && ref ? (
-              <PhRunner
-                runnerKey={`${x.restrictionId}|${row.safetyGeneration}|${clearance}`}
-                choices={[
-                  {
-                    action: { kind: 'clearRestriction', restrictionId: x.restrictionId, batchId: row.batchId, locationId, clearanceReference: ref, safetyGeneration: row.safetyGeneration },
-                    labelKey: 'ph.cmd.clearRestriction',
-                    primary: true,
-                    confirm: confirmOf('clearRestriction'),
-                    testID: `ph-cmd-clear-${x.restrictionId}`,
-                  },
-                ]}
-                onChanged={onChanged}
-                testID={`ph-restriction-actions-${x.restrictionId}`}
-              />
-            ) : null}
+            <PhRunner
+              revision={String(row.safetyGeneration)}
+              choices={clearOffered(p, x, own) && ref ? [
+                {
+                  action: { kind: 'clearRestriction', restrictionId: x.restrictionId, batchId: row.batchId, locationId, clearanceReference: ref, safetyGeneration: row.safetyGeneration },
+                  labelKey: 'ph.cmd.clearRestriction',
+                  primary: true,
+                  confirm: confirmOf('clearRestriction'),
+                  testID: `ph-cmd-clear-${x.restrictionId}`,
+                },
+              ] : []}
+              onChanged={onChanged}
+              testID={`ph-restriction-actions-${x.restrictionId}`}
+            />
             {own.has(x.restrictionId) && x.clearedAt === null ? <Caption testID={`ph-restriction-own-${x.restrictionId}`}>{t('ph.rule.otherClearer')}</Caption> : null}
           </View>
         )}

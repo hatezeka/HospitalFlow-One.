@@ -80,7 +80,7 @@ export function useIdempotentCommand<P, R>(run: (payload: P, key: string) => Pro
   /** Submit a payload. Ignored while sending, while an unknown outcome is unresolved, or after confirmation. */
   const submit = useCallback(
     (payload: P): boolean => {
-      if (inFlight.current || state.status === 'outcomeUnknown' || state.status === 'confirmed') return false;
+      if (inFlight.current || state.status === 'outcomeUnknown' || state.status === 'confirmed' || state.status === 'conflict') return false;
       const key = state.pending && same(state.pending.payload, payload) ? state.pending.key : createKey();
       if (!key) {
         setState({

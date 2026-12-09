@@ -40,7 +40,7 @@ P16.08 implements the six additional hospital-service areas of the P15 contract:
 ## 3. Shared infrastructure (reuse; never duplicate)
 
 - **Commands:** `CommandRunner` / `useIdempotentCommand`.
-  - The same key is reused for the same unresolved action.
+  - Keep the same original payload and key while a submission is pending or unresolved. Keep the runner mounted while draft input changes, including invalid input, and bind remounts to a new authoritative resource version or context.
   - An unknown outcome is reconciled by reading.
   - A mutation is **never retried automatically**.
   - Consequential acts need a confirmation.

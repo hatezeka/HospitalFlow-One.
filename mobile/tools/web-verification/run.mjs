@@ -9,6 +9,7 @@ import { buildBackend } from './build-backend.mjs';
 import { runDoctor } from './checks/doctor.mjs';
 import { runEmergency } from './checks/emergency.mjs';
 import { runOps } from './checks/ops.mjs';
+import { runServices } from './checks/services.mjs';
 import { loadConfig } from './config.mjs';
 import { createWorld, loadTools, startServer } from './lib.mjs';
 import { createSession } from './session.mjs';
@@ -41,6 +42,8 @@ try {
   }
   // P16.07 (W43–W52): Ambulance, Emergency Dispatch and Emergency Team.
   if (wants('emergency')) await runEmergency(s, { OPERATIONS: harnessModule.OPERATIONS });
+  // P16.08 (W53–W61): Internal Transport, Equipment, Laboratory and Radiology; Pharmacy and Nutrition NOT TESTED here.
+  if (wants('services')) await runServices(s);
 } finally {
   for (const c of s.contexts) await c.context.close().catch(() => {});
   await browser.close();
@@ -65,7 +68,7 @@ fs.writeFileSync(
         export: 'expo export --platform web, synthetic EXPO_PUBLIC_* values',
         deviceZone: 'Europe/Tirane (+ Asia/Tokyo leak check)',
         hospitalZone: 'Europe/Berlin',
-        data: 'synthetic only (labelled ops-backend, nursing-backend and emergency-backend mocks)',
+        data: 'synthetic only (labelled ops-backend, nursing-backend, emergency-backend and services-backend mocks)',
       },
       summary,
       layoutIssues,

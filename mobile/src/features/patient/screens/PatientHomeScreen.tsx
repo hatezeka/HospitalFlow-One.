@@ -180,8 +180,8 @@ function OpenRequests({ nav }: { readonly nav: PatientNav }) {
 }
 
 /**
- * Extension points: implemented workspaces (P16.06 Appointments, Cleaning)
- * are navigable when the member may enter them; the rest stay "planned".
+ * Implemented patient services use the same workspace admission check as
+ * their direct routes.
  */
 function PlannedForPatient({ nav }: { readonly nav: PatientNav }) {
   const { t } = useI18n();
@@ -190,7 +190,7 @@ function PlannedForPatient({ nav }: { readonly nav: PatientNav }) {
   const points = patientExtensionPoints(permissions);
   const open = nav.workspace;
   const available = points.filter((p) => p.workspace && open && canEnterWorkspace(permissions, p.workspace));
-  const planned = points.filter((p) => !available.includes(p));
+  const planned = points.filter((p) => !p.workspace);
   return (
     <>
       {available.length > 0 ? (

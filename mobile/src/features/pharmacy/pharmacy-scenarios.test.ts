@@ -506,7 +506,10 @@ describe('S — stock: availability, receipt, transfer, disposal, counts, restri
     const list = (await collectAllPages(api(b, PHARM_A).restrictionsPage(lot), { getKey: (x) => x.restrictionId, signal: signal(), limit: 99 })).items;
     expect(list).toHaveLength(1);
     expect(list[0].clearedAt).not.toBeNull();
-    expect(code(await api(b, PHARM_A).send({ kind: 'clearRestriction', batchId: lot, locationId: PH.locSecond, restrictionId, clearanceReference: 'SYN-CLEARANCE-2', safetyGeneration: 2 }, phKey()))).toBe('BUSINESS_STATE_CONFLICT');
+    // "Already cleared" is probed by the independent pharmacist: for the recorder (PHARM_A) the separation refusal (403, asserted
+    // above) and the state refusal both apply, and the narrative (pharmacy-coordination.md, cleared_by_staff_id <> recorded_by_staff_id)
+    // does not order them. With PHARM_B only the state refusal applies, so the 409 is attributable to the cleared restriction.
+    expect(code(await api(b, PHARM_B).send({ kind: 'clearRestriction', batchId: lot, locationId: PH.locSecond, restrictionId, clearanceReference: 'SYN-CLEARANCE-2', safetyGeneration: 2 }, phKey()))).toBe('BUSINESS_STATE_CONFLICT');
   });
 });
 
@@ -702,7 +705,9 @@ describe('H — issue is not receipt, and neither is administration', () => {
     const b = setup();
     const { requestId } = await phRequestTo(b, 'ISSUED');
     expect(code(await attempt(b, PHARM_A, requestId, (version) => ({ kind: 'closeRequest', requestId, version })))).toBe('BUSINESS_STATE_CONFLICT');
-    expect(code(await attempt(b, DOCTOR, requestId, (version) => ({ kind: 'cancelItem', requestId, version, itemId: ok(await api(b, DOCTOR).items(requestId))[0].itemId, reason: 'ORDERING_REVIEW' })))).toBe('BUSINESS_STATE_CONFLICT');
+    // The item id is read before the attempt: the action builder is synchronous.
+    const itemId = ok(await api(b, DOCTOR).items(requestId))[0].itemId;
+    expect(code(await attempt(b, DOCTOR, requestId, (version) => ({ kind: 'cancelItem', requestId, version, itemId, reason: 'ORDERING_REVIEW' })))).toBe('BUSINESS_STATE_CONFLICT');
   });
 });
 
@@ -823,6 +828,13 @@ describe('I — hospital isolation and context visibility', () => {
     expect(code(await api(b, DOCTOR_OFF).send({ kind: 'createRequest', draft: { patientId: PH.patient1, encounterId: PH.encounter1, sourceDepartmentId: PH.wardA, departmentId: PH.pharmDept, priority: 'NORMAL', items: [lineA()] } }, phKey()))).toBe('PERMISSION_DENIED');
     // A patient / encounter mismatch is refused.
     expect(code(await api(b, DOCTOR).send({ kind: 'createRequest', draft: { patientId: PH.patient2, encounterId: PH.encounter1, sourceDepartmentId: PH.wardA, departmentId: PH.pharmDept, priority: 'NORMAL', items: [lineA()] } }, phKey()))).toBe('BUSINESS_STATE_CONFLICT');
+    // The native transfer checks authorization in both stock departments before changing the ledger.
+    const stockMove = { kind: 'transferStock', batchId: PH.batchEarly, sourceLocationId: PH.locMain, destinationLocationId: PH.locDept2, unitId: PH.unitBase, quantity: '1', reference: null } as const;
+    const ledger = b.pharmacy.ledger().length;
+    for (const actor of [PHARM_A, PHARM_OTHER]) {
+      expect(code(await api(b, actor).send(stockMove, phKey()))).toBe('PERMISSION_DENIED');
+    }
+    expect(b.pharmacy.ledger()).toHaveLength(ledger);
     // A pharmacist of another department does not act on the request.
     expect(code(await attempt(b, PHARM_OTHER, flow.requestId, (version) => ({ kind: 'closeRequest', requestId: flow.requestId, version }), PHARM_A))).toBe('RESOURCE_NOT_FOUND');
   });

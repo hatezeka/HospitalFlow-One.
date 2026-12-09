@@ -271,7 +271,7 @@ function UnitForm() {
         testID="ph-unit-places"
       />
       {created ? <InlineMessage tone="success" message={t('ph.admin.unitCreated', { ref: phRef(created) })} testID="ph-unit-created" /> : null}
-      {choices.length > 0 ? <PhRunner runnerKey={`${code}|${label}|${places ?? ''}`} choices={choices} onChanged={() => undefined} onConfirmed={(_a, r) => setCreated(r.id)} testID="ph-unit-actions" /> : null}
+      <PhRunner choices={choices} onChanged={() => undefined} onConfirmed={(_a, r) => setCreated(r.id)} testID="ph-unit-actions" />
     </View>
   );
 }
@@ -297,7 +297,7 @@ function ProductForm() {
       <TextField label={t('ph.form.productVersion')} value={version} onChangeText={setVersion} keyboardType="number-pad" maxLength={9} helperText={t('ph.admin.productVersionHint')} testID="ph-product-version" />
       <Rules keys={['ph.rule.productVersion', 'ph.rule.baseUnitFixed']} testID="ph-product-rules" />
       {done ? <InlineMessage tone="success" message={t('ph.admin.productSaved', { ref: phRef(done) })} testID="ph-product-saved" /> : null}
-      {choices.length > 0 ? <PhRunner runnerKey={`${code}|${unit ?? ''}|${active}|${version}`} choices={choices} onChanged={() => undefined} onConfirmed={(_a, r) => setDone(r.id)} testID="ph-product-actions" /> : null}
+      <PhRunner choices={choices} onChanged={() => undefined} onConfirmed={(_a, r) => setDone(r.id)} testID="ph-product-actions" />
     </View>
   );
 }
@@ -371,7 +371,7 @@ function PublishForm({
       {field('strengthLabel', 'ph.form.strengthLabel')}
       {field('sourceCode', 'ph.form.sourceCode')}
       <TextField label={t('ph.form.specializationId')} value={f.specializationId} onChangeText={(x) => setF({ ...f, specializationId: x })} maxLength={36} errorText={uuidError(t, f.specializationId)} testID={`${testID}-specializationId`} />
-      <Caption testID={`${testID}-synthetic`}>{t('ph.admin.syntheticOnly')}</Caption>
+      <Caption testID={`${testID}-source-record`}>{t('ph.admin.sourceRecord')}</Caption>
       {conversions.map((c, n) => (
         <View key={n} style={{ gap: 6 }} testID={`${testID}-conversion-${n}`}>
           <UnitChoice value={c.unitId} onChange={(x) => update(n, { unitId: x })} testID={`${testID}-conversion-${n}-unit`} />
@@ -391,15 +391,12 @@ function PublishForm({
         <Button label={t('ph.form.addConversion')} variant="secondary" onPress={() => setConversions((cur) => [...cur, { unitId: null, kind: null, factor: '' }])} testID={`${testID}-add-conversion`} />
       ) : null}
       <Rules keys={['ph.rule.revisionImmutable', 'ph.rule.exactFactor']} testID={`${testID}-rules`} />
-      {choices.length > 0 ? (
-        <PhRunner
-          runnerKey={`${version}|${JSON.stringify(f)}|${JSON.stringify(conversions)}`}
-          choices={choices}
-          onChanged={onChanged}
-          onConfirmed={(_a, r) => (onPublished ? onPublished(r.id) : onChanged())}
-          testID={`${testID}-actions`}
-        />
-      ) : null}
+      <PhRunner
+        choices={choices}
+        onChanged={onChanged}
+        onConfirmed={(_a, r) => (onPublished ? onPublished(r.id) : onChanged())}
+        testID={`${testID}-actions`}
+      />
     </View>
   );
 }
@@ -430,13 +427,21 @@ function CreateBody({ nav }: Props) {
   const [unit, setUnit] = useState<string | null>(null);
   const [quantity, setQuantity] = useState('');
   const ids = { patientId: trimmedUuid(f.patientId), encounterId: trimmedUuid(f.encounterId), sourceDepartmentId: trimmedUuid(f.sourceDepartmentId), departmentId: trimmedUuid(f.departmentId) };
-  const conversions = useApiResource(product ? `ph-create-conversions|${product.revisionId}` : null, () => api.conversions(product!.revisionId));
+  // Closures below never read a property of a value that may be null: the React Compiler of the release
+  // build turns such reads into memo dependencies evaluated on EVERY render (P16.08 browser check: a
+  // `product!.revisionId` in the loader crashed this screen before any product was chosen).
+  const revisionId = product === null ? null : product.revisionId;
+  const conversions = useApiResource(revisionId ? `ph-create-conversions|${revisionId}` : null, () => api.conversions(revisionId!));
   const unitIds = product && conversions.status === 'ready' ? [product.baseUnitId, ...conversions.data.map((c) => c.inputUnitId)] : null;
   const canonical = canonicalQuantityInput(quantity);
-  const lineReady = product !== null && unit !== null && unitIds !== null && unitIds.includes(unit) && canonical !== null && lines.length < ITEMS_MAX;
+  const pendingLine: Line | null =
+    product !== null && unit !== null && unitIds !== null && unitIds.includes(unit) && canonical !== null && lines.length < ITEMS_MAX
+      ? { productId: product.productId, unitId: unit, quantity: canonical, label: product.displayName }
+      : null;
+  const lineReady = pendingLine !== null;
   const addLine = () => {
-    if (!lineReady) return;
-    setLines((cur) => [...cur, { productId: product!.productId, unitId: unit!, quantity: canonical!, label: product!.displayName }]);
+    if (pendingLine === null) return;
+    setLines((cur) => [...cur, pendingLine]);
     setProduct(null);
     setUnit(null);
     setQuantity('');
@@ -503,7 +508,7 @@ function CreateBody({ nav }: Props) {
         <InlineMessage tone="warning" message={t('ph.create.tooMany', { max: String(ITEMS_MAX) })} testID="ph-create-too-many" />
       )}
       {choices.length === 0 ? <Caption testID="ph-create-incomplete">{t('ph.create.incomplete')}</Caption> : null}
-      {choices.length > 0 ? <PhRunner runnerKey={JSON.stringify([ids, priority, lines])} choices={choices} onChanged={() => undefined} onConfirmed={(_a, r) => nav.request(r.id)} testID="ph-create-actions" /> : null}
+      <PhRunner choices={choices} onChanged={() => undefined} onConfirmed={(_a, r) => nav.request(r.id)} testID="ph-create-actions" />
     </View>
   );
 }

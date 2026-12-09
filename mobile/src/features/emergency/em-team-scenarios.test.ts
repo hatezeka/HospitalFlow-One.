@@ -81,11 +81,12 @@ const caseOf = async (backend: EmergencyBackend, incomingId: string, a: EmActor 
 /**
  * Arrival at the destination, handover submitted, arrival observed by the nurse: ready for review. P16.08
  * (EHT:59, EHT:92): TEAM-A is assigned and the DOCTOR confirmed it (`confirmed: false` leaves it unconfirmed).
+ * P16.08 INT-22 (EHT:53): a second reviewing doctor must be a confirmed member too (`members`).
  */
-async function atHandover(backend: EmergencyBackend, inc: Incoming, options: { readonly confirmed?: boolean } = {}) {
+async function atHandover(backend: EmergencyBackend, inc: Incoming, options: { readonly confirmed?: boolean; readonly members?: readonly EmActor[] } = {}) {
   await submitHandover(backend, inc);
   ok(await teamStep(backend, NURSE, inc.incomingId, (version) => ({ kind: 'observeArrival', incomingId: inc.incomingId, version, observation: 'OBSERVED' })), 'arrival');
-  await confirmAssignment(backend, inc.incomingId, options.confirmed === false ? [] : [DOCTOR]);
+  await confirmAssignment(backend, inc.incomingId, options.confirmed === false ? [] : (options.members ?? [DOCTOR]));
 }
 
 describe('H — readiness, reservation vs availability, specialists', () => {
@@ -289,6 +290,8 @@ describe('J — handover from B, review and the clarification round trip', () =>
     // Before submission there is no handover evidence.
     expect(code(await teamApiAs(backend, DOCTOR).evidence(incomingId))).toBe('RESOURCE_NOT_FOUND');
     const handoverId = await submitHandover(backend, s);
+    // P16.08 INT-22 (EHT:53): both reviewing doctors are assigned, confirmed members of the case.
+    await confirmAssignment(backend, incomingId, [DOCTOR, DOCTOR2]);
     const doctor = teamApiAs(backend, DOCTOR);
     let e = ok(await doctor.evidence(incomingId));
     expect(e).toMatchObject({ handoverId, missionId, handoverVersion: 1, clarificationRequired: false, effectiveReview: null, senderHospitalId: EM.h1 });
@@ -337,7 +340,7 @@ describe('K — exact-version acceptance', () => {
   it('needs the CURRENT reviewed version; a superseded version is refused locally (re-read) and by the server', async () => {
     const s = await setup();
     const { backend, incomingId, missionId } = s;
-    await atHandover(backend, s);
+    await atHandover(backend, s, { members: [DOCTOR, DOCTOR2] });
     const doctor = teamApiAs(backend, DOCTOR);
     let e = ok(await doctor.evidence(incomingId));
     let c = await caseOf(backend, incomingId);
@@ -411,18 +414,27 @@ describe('K — exact-version acceptance', () => {
 });
 
 describe('P16.08 — acceptance by the confirmed member who authored the latest REVIEWED review (EHT:59, EHT:92)', () => {
-  const acceptRaw = async (backend: EmergencyBackend, a: EmActor, incomingId: string) => {
-    const e = ok(await teamApiAs(backend, DOCTOR).evidence(incomingId));
-    return code(await raw(backend, a, 'acceptEmergencyReceivingHandover', { pathParams: { incomingId }, body: { version: e.version, handoverVersion: e.handoverVersion } }));
-  };
+  /**
+   * Current versions WITHOUT the receiving evidence read (P16.08 INT-22: an unconfirmed member or a
+   * non-member cannot read it): the incoming version from the case (department-visible) and the
+   * handover version from the sender's own handover read.
+   */
+  const currentVersions = async (backend: EmergencyBackend, s: Incoming) => ({
+    version: (await caseOf(backend, s.incomingId)).version,
+    handoverVersion: ok(await missionApiAs(backend, LEAD).handover(s.missionId)).handover!.receivingRevision!.handoverVersion,
+  });
+  const acceptRaw = async (backend: EmergencyBackend, a: EmActor, s: Incoming) =>
+    code(await raw(backend, a, 'acceptEmergencyReceivingHandover', { pathParams: { incomingId: s.incomingId }, body: await currentVersions(backend, s) }));
+  const reviewRaw = async (backend: EmergencyBackend, a: EmActor, s: Incoming) =>
+    code(await raw(backend, a, 'reviewEmergencyReceivingHandover', { pathParams: { incomingId: s.incomingId }, body: { ...(await currentVersions(backend, s)), action: 'REVIEWED' } }));
 
   it('another doctor’s REVIEWED review does not authorize the acceptance (409) until the caller records their own', async () => {
     const s = await setup();
     const { backend, incomingId, missionId } = s;
-    await atHandover(backend, s);
+    await atHandover(backend, s, { members: [DOCTOR, DOCTOR2] });
     ok(await reviewCurrent(backend, incomingId, DOCTOR2));
     expect(ok(await teamApiAs(backend, DOCTOR).evidence(incomingId)).effectiveReview).toMatchObject({ action: 'REVIEWED', reviewerStaffId: EM.rdoctor2 });
-    expect(await acceptRaw(backend, DOCTOR, incomingId)).toBe('BUSINESS_STATE_CONFLICT');
+    expect(await acceptRaw(backend, DOCTOR, s)).toBe('BUSINESS_STATE_CONFLICT');
     // Through the app path too (the current version is acceptable locally; the server decides).
     expect(code(await acceptCurrent(backend, incomingId))).toBe('BUSINESS_STATE_CONFLICT');
     expect(ok(await missionApiAs(backend, LEAD).transport(missionId)).custody).toBe('IN_AMBULANCE_CUSTODY');
@@ -435,10 +447,14 @@ describe('P16.08 — acceptance by the confirmed member who authored the latest 
     const s = await setup();
     const { backend, incomingId } = s;
     await atHandover(backend, s, { confirmed: false });
-    ok(await reviewCurrent(backend, incomingId));
-    expect(await acceptRaw(backend, DOCTOR, incomingId)).toBe('BUSINESS_STATE_CONFLICT');
+    // P16.08 INT-22 (EHT:53, ETC-HAND-04): the unconfirmed member can neither read the evidence (403) nor review (409).
+    expect(code(await teamApiAs(backend, DOCTOR).evidence(incomingId))).toBe('PERMISSION_DENIED');
+    expect(await reviewRaw(backend, DOCTOR, s)).toBe('BUSINESS_STATE_CONFLICT');
+    expect(await acceptRaw(backend, DOCTOR, s)).toBe('BUSINESS_STATE_CONFLICT');
     expect(backend.state.grants.get(s.grantId)!.status).toBe('ACKNOWLEDGED');
+    expect([...backend.state.incoming.values()].find((i) => i.incomingId === incomingId)!.reviews).toEqual([]);
     ok(await teamStep(backend, DOCTOR, incomingId, (version) => ({ kind: 'acknowledgeAssignment', incomingId, version })));
+    ok(await reviewCurrent(backend, incomingId));
     ok(await acceptCurrent(backend, incomingId));
     expect(backend.state.grants.get(s.grantId)!.status).toBe('TRANSFERRED');
   });
@@ -446,15 +462,27 @@ describe('P16.08 — acceptance by the confirmed member who authored the latest 
   it('a doctor with both codes who is not a member of the current assignment is refused (403), also without any assignment', async () => {
     const s = await setup();
     const { backend, incomingId } = s;
-    // No team assigned at all: even the acknowledging doctor with his own review is not a member.
+    // No team assigned at all: the acknowledging doctor is not a member. P16.08 INT-22 (EHT:53): he can no longer
+    // author a review either (403), and the acceptance is refused (403).
     await submitHandover(backend, s);
     ok(await teamStep(backend, NURSE, incomingId, (version) => ({ kind: 'observeArrival', incomingId, version, observation: 'OBSERVED' })));
-    ok(await reviewCurrent(backend, incomingId));
-    expect(await acceptRaw(backend, DOCTOR, incomingId)).toBe('PERMISSION_DENIED');
-    // TEAM-A (DOCTOR confirmed): DOCTOR2 holds both codes and his own latest review, but is not on the team.
-    await confirmAssignment(backend, incomingId);
+    expect(await reviewRaw(backend, DOCTOR, s)).toBe('PERMISSION_DENIED');
+    expect(await acceptRaw(backend, DOCTOR, s)).toBe('PERMISSION_DENIED');
+    // TEAM-B: DOCTOR2 confirms and records his own REVIEWED review as a member…
+    await declareAvailable(backend, [DOCTOR2, TEAM_ACTORS.nurse2]);
+    ok(await teamStep(backend, COORD, incomingId, (version) => ({ kind: 'assignTeam', incomingId, version, teamId: EM.teamB, replacing: null })));
+    ok(await teamStep(backend, DOCTOR2, incomingId, (version) => ({ kind: 'acknowledgeAssignment', incomingId, version })));
     ok(await reviewCurrent(backend, incomingId, DOCTOR2));
-    expect(await acceptRaw(backend, DOCTOR2, incomingId)).toBe('PERMISSION_DENIED');
+    // …then withdraws his availability and TEAM-A replaces TEAM-B (DOCTOR confirmed): DOCTOR2 holds both codes and
+    // his own latest review, but is no longer on the team.
+    ok(await teamApiAs(backend, DOCTOR2).run({ kind: 'declareAvailability', availableUntil: null }, flowKey()));
+    await declareAvailable(backend, [DOCTOR, NURSE, COORD]);
+    const replacing = (await caseOf(backend, incomingId)).teamAssignmentId;
+    ok(await teamStep(backend, COORD, incomingId, (version) => ({ kind: 'assignTeam', incomingId, version, teamId: EM.teamA, replacing })));
+    ok(await teamStep(backend, DOCTOR, incomingId, (version) => ({ kind: 'acknowledgeAssignment', incomingId, version })));
+    expect(ok(await teamApiAs(backend, DOCTOR).evidence(incomingId)).effectiveReview).toMatchObject({ action: 'REVIEWED', reviewerStaffId: EM.rdoctor2 });
+    expect(await acceptRaw(backend, DOCTOR2, s)).toBe('PERMISSION_DENIED');
+    expect(await reviewRaw(backend, DOCTOR2, s)).toBe('PERMISSION_DENIED');
     expect(backend.state.grants.get(s.grantId)!.status).toBe('ACKNOWLEDGED');
     expect([...backend.state.incoming.values()].filter((i) => i.transfer)).toEqual([]);
   });
@@ -472,6 +500,68 @@ describe('P16.08 — acceptance by the confirmed member who authored the latest 
     const revisions = (await collectAllPages(doctor.revisionsPage(incomingId), { getKey: (r) => r.revisionId, signal: signal() })).items;
     expect(revisions.length).toBeGreaterThanOrEqual(1);
     ok(await doctor.transfer(incomingId));
+  });
+});
+
+describe('P16.08 INT-22 — handover review and evidence belong to an assigned, confirmed member (EHT:45, EHT:49, EHT:53, ETC-HAND-02/04/16)', () => {
+  const first = { cursor: null, limit: 20 };
+  const queue = async (backend: EmergencyBackend, a: EmActor) => (await collectAllPages(teamApiAs(backend, a).handoversPage, { getKey: (h) => h.incomingId, signal: signal() })).items.map((h) => h.incomingId);
+  const review = async (backend: EmergencyBackend, a: EmActor, incomingId: string) => {
+    const c = await caseOf(backend, incomingId);
+    return code(await raw(backend, a, 'reviewEmergencyReceivingHandover', { pathParams: { incomingId }, body: { version: c.version, handoverVersion: 1, action: 'REVIEWED' } }));
+  };
+  /** The page loaders throw `ApiPageError` on a refusal: [revisions, reviews] as 'OK' or the error code. */
+  const historyCodes = async (backend: EmergencyBackend, a: EmActor, incomingId: string) => {
+    const api = teamApiAs(backend, a);
+    const codeOf = (p: Promise<unknown>) => p.then(() => 'OK', (e: ApiPageError) => e.failure.error.code);
+    return [await codeOf(api.revisionsPage(incomingId)(first)), await codeOf(api.reviewsPage(incomingId)(first))];
+  };
+
+  it('a department doctor who is not on the team: not in the queue, no evidence or history (403), no review (403); nothing is recorded', async () => {
+    const s = await setup();
+    const { backend, incomingId } = s;
+    await atHandover(backend, s);
+    // DOCTOR2: same department, both doctor codes, not a member of TEAM-A (no availability declared).
+    expect(await queue(backend, DOCTOR2)).toEqual([]);
+    expect(code(await teamApiAs(backend, DOCTOR2).evidence(incomingId))).toBe('PERMISSION_DENIED');
+    expect(await historyCodes(backend, DOCTOR2, incomingId)).toEqual(['PERMISSION_DENIED', 'PERMISSION_DENIED']);
+    expect(await review(backend, DOCTOR2, incomingId)).toBe('PERMISSION_DENIED');
+    expect([...backend.state.incoming.values()].find((i) => i.incomingId === incomingId)!.reviews).toEqual([]);
+    // The confirmed member (positive control) lists, reads and reviews.
+    expect(await queue(backend, DOCTOR)).toEqual([incomingId]);
+    ok(await teamApiAs(backend, DOCTOR).evidence(incomingId));
+    expect(await historyCodes(backend, DOCTOR, incomingId)).toEqual(['OK', 'OK']);
+    expect(await review(backend, DOCTOR, incomingId)).toBe('OK');
+  });
+
+  it('an assigned member who has not confirmed: not in the queue, no evidence (403), review refused (409); after confirming, all of it', async () => {
+    const s = await setup();
+    const { backend, incomingId } = s;
+    await atHandover(backend, s, { confirmed: false });
+    expect(await queue(backend, DOCTOR)).toEqual([]);
+    expect(code(await teamApiAs(backend, DOCTOR).evidence(incomingId))).toBe('PERMISSION_DENIED');
+    expect(await historyCodes(backend, DOCTOR, incomingId)).toEqual(['PERMISSION_DENIED', 'PERMISSION_DENIED']);
+    expect(await review(backend, DOCTOR, incomingId)).toBe('BUSINESS_STATE_CONFLICT');
+    ok(await teamStep(backend, DOCTOR, incomingId, (version) => ({ kind: 'acknowledgeAssignment', incomingId, version })));
+    expect(await queue(backend, DOCTOR)).toEqual([incomingId]);
+    ok(await teamApiAs(backend, DOCTOR).evidence(incomingId));
+    expect(await review(backend, DOCTOR, incomingId)).toBe('OK');
+  });
+
+  it('after the transfer the stored history is the accepting doctor’s own archive; a member who reviewed before is refused (403)', async () => {
+    const s = await setup();
+    const { backend, incomingId } = s;
+    await atHandover(backend, s, { members: [DOCTOR, DOCTOR2] });
+    // DOCTOR2, a confirmed member, records a deferral first: he has a review on record and reads the history.
+    const e = ok(await teamApiAs(backend, DOCTOR2).evidence(incomingId));
+    ok(await teamApiAs(backend, DOCTOR2).run({ kind: 'review', incomingId, version: e.version, handoverVersion: e.handoverVersion, decision: { action: 'DEFERRED', reason: 'RECIPIENT_UNAVAILABLE' } }, flowKey()));
+    expect(await historyCodes(backend, DOCTOR2, incomingId)).toEqual(['OK', 'OK']);
+    ok(await reviewCurrent(backend, incomingId));
+    ok(await acceptCurrent(backend, incomingId));
+    // The accepting doctor keeps his own archive; the other member is refused; the active evidence is closed for both.
+    expect(await historyCodes(backend, DOCTOR, incomingId)).toEqual(['OK', 'OK']);
+    expect(await historyCodes(backend, DOCTOR2, incomingId)).toEqual(['PERMISSION_DENIED', 'PERMISSION_DENIED']);
+    for (const a of [DOCTOR, DOCTOR2]) expect(code(await teamApiAs(backend, a).evidence(incomingId))).toBe('RESOURCE_NOT_FOUND');
   });
 });
 

@@ -6,10 +6,10 @@
  *
  * Every protected read lives in a child rendered after the frame's check, so
  * a denied or malformed deep link starts zero requests. Reads are keyed by
- * the identifier and a refresh token: an answer for a previously shown
+ * the identifier. An answer for a previously shown
  * request is never shown (`useApiResource` derives the view from its key).
  */
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { DetailList, InfoCard } from '@/design-system/components/display/Display';
@@ -90,12 +90,11 @@ export function PhNotFound({ testID }: { readonly testID: string }) {
 
 export type RequestView = { readonly request: PharmacyRequest; readonly items: readonly RequestItem[] };
 
-/** The authoritative request and its items (one view; the items are read after the request) with a refresh token. */
+/** The authoritative request and its items (the items are read after the request). */
 export function WithRequest({ requestId, testID, children }: { readonly requestId: string; readonly testID: string; readonly children: (v: RequestView, refresh: () => void) => ReactNode }) {
   const { t } = useI18n();
   const api = usePharmacyApi();
-  const [token, setToken] = useState(0);
-  const view = useApiResource<RequestView>(`ph-request|${requestId}|${token}`, async (): Promise<ApiResult<RequestView>> => {
+  const view = useApiResource<RequestView>(`ph-request|${requestId}`, async (): Promise<ApiResult<RequestView>> => {
     const r = await api.request(requestId);
     if (!r.ok) return r;
     const i = await api.items(requestId);
@@ -103,7 +102,7 @@ export function WithRequest({ requestId, testID, children }: { readonly requestI
   });
   return (
     <ResourceStates view={view} testID={testID} notFound={<NotificationBanner tone="info" title={t('ops.notFound.title')} message={t('ph.request.notFound')} testID={`${testID}-not-found`} />}>
-      {(v) => children(v, () => setToken((x) => x + 1))}
+      {(v) => <Fragment key={`${v.request.requestId}|${v.request.version}`}>{children(v, view.reload)}</Fragment>}
     </ResourceStates>
   );
 }
@@ -140,19 +139,20 @@ export function PhRunner({
   choices,
   onChanged,
   onConfirmed,
-  runnerKey,
+  revision,
   testID,
 }: {
   readonly choices: CommandChoice<PharmacyAction>[];
   readonly onChanged: () => void;
   readonly onConfirmed?: (a: PharmacyAction, r: PharmacyActionResult) => void;
-  readonly runnerKey: string;
+  readonly revision?: string;
   readonly testID: string;
 }) {
   const api = usePharmacyApi();
   return (
     <EmActionRunner<PharmacyAction, PharmacyActionResult>
-      key={runnerKey}
+      key={revision}
+      allowNextDraft={revision === undefined}
       run={api.run}
       same={samePharmacyAction}
       choices={choices}

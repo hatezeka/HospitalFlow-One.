@@ -159,6 +159,8 @@ describe('acceptance is exact-version: a superseded version is refused on screen
     const backend = createEmergencyBackend({ actor: DOCTOR });
     const { incomingId, missionId } = await submitted(backend);
     ok(await observeArrival(backend, incomingId));
+    // P16.08 INT-22 (EHT:53): the reviewing and accepting doctors are assigned, confirmed members.
+    await confirmAssignment(backend, incomingId, [DOCTOR, DOCTOR2]);
     ok(await reviewCurrent(backend, incomingId));
     await openInApp({ actor: DOCTOR, url: `/emergency-team/cases/${incomingId}/handover`, backend });
     expect(await screen.findByTestId('team-accept-exact-version')).toHaveTextContent(/Version 1 will be accepted/);
@@ -192,6 +194,8 @@ describe('acceptance is exact-version: a superseded version is refused on screen
     const backend = createEmergencyBackend({ actor: DOCTOR });
     const { incomingId } = await submitted(backend);
     ok(await observeArrival(backend, incomingId));
+    // P16.08 INT-22 (EHT:53): the reviewing and accepting doctors are assigned, confirmed members.
+    await confirmAssignment(backend, incomingId);
     ok(await reviewCurrent(backend, incomingId));
     await openInApp({ actor: TEAM_ACTORS.reviewOnly, url: `/emergency-team/cases/${incomingId}/handover`, backend });
     expect(await screen.findByTestId('team-accept-blocker-permission')).toBeTruthy();
@@ -205,7 +209,8 @@ describe('P16.08 — acceptance rule and ended offers on screen (EHT:59, EHT:92,
     const backend = createEmergencyBackend({ actor: DOCTOR });
     const { incomingId, missionId } = await submitted(backend);
     ok(await observeArrival(backend, incomingId));
-    await confirmAssignment(backend, incomingId);
+    // P16.08 INT-22 (EHT:53): DOCTOR2 authors a review only as a confirmed member of the same team.
+    await confirmAssignment(backend, incomingId, [DOCTOR, DOCTOR2]);
     ok(await reviewCurrent(backend, incomingId, DOCTOR2));
     await openInApp({ actor: DOCTOR, url: `/emergency-team/cases/${incomingId}/handover`, backend });
     expect(await screen.findByTestId('team-accept-own-review-rule')).toHaveTextContent(/confirmed member of the current team assignment/);
@@ -217,6 +222,31 @@ describe('P16.08 — acceptance rule and ended offers on screen (EHT:59, EHT:92,
     await waitFor(() => expect(backend.calls.slice(sent + 1).some((c) => c.method === 'GET' && c.path.endsWith('/handover/evidence'))).toBe(true));
     expect(acceptanceCalls(backend)).toHaveLength(1);
     expect(ok(await missionApiAs(backend, LEAD).transport(missionId)).custody).toBe('IN_AMBULANCE_CUSTODY');
+  });
+
+  it('after the accepted transfer the receipt and the history are shown, not "not submitted" (EHT:47; browser W50d)', async () => {
+    const backend = createEmergencyBackend({ actor: DOCTOR });
+    const { incomingId, missionId } = await submitted(backend);
+    ok(await observeArrival(backend, incomingId));
+    await confirmAssignment(backend, incomingId, [DOCTOR]);
+    ok(await reviewCurrent(backend, incomingId, DOCTOR));
+    await openInApp({ actor: DOCTOR, url: `/emergency-team/cases/${incomingId}/handover`, backend });
+    await fireEvent.press(await screen.findByTestId('team-handover-cmd-accept'));
+    await fireEvent.press(await screen.findByTestId('team-handover-actions-dialog-confirm'));
+    // The server establishes the transfer; the active evidence read then answers 404 (EHT:47).
+    expect(await screen.findByTestId('team-transfer-card')).toHaveTextContent(/Transferred/);
+    expect(acceptanceCalls(backend)).toHaveLength(1);
+    expect(ok(await missionApiAs(backend, LEAD).transport(missionId)).custody).toBe('TRANSFERRED');
+    expect(screen.getByTestId('team-evidence-closed')).toHaveTextContent(/closed with the transfer/);
+    expect(screen.queryByTestId('team-evidence-not-found')).toBeNull();
+    expect(screen.queryByTestId('team-evidence-card')).toBeNull();
+    // Nothing more to decide: no review form and no command after the transfer.
+    expect(screen.queryByTestId('team-review-form')).toBeNull();
+    expect(screen.queryByTestId('team-handover-cmd-accept')).toBeNull();
+    expect(screen.queryByTestId('team-handover-cmd-review')).toBeNull();
+    // The accepting doctor's own history stays readable (INT-22 archive rule).
+    await waitFor(() => expect(backend.calls.some((c) => c.method === 'GET' && c.path.endsWith('/handover/reviews'))).toBe(true));
+    expect(backend.calls.filter((c) => c.method === 'GET' && /\/handover\/(reviews|revisions)$/.test(c.path) && backend.calls.indexOf(c) > backend.calls.indexOf(acceptanceCalls(backend)[0])).length).toBeGreaterThan(0);
   });
 
   it('after a revocation the case and its tracking show the not-found state', async () => {
@@ -263,6 +293,8 @@ describe('arrival observation is a human statement, not acceptance', () => {
     const backend = createEmergencyBackend({ actor: DOCTOR });
     const { incomingId } = await submitted(backend);
     ok(await observeArrival(backend, incomingId));
+    // P16.08 INT-22 (EHT:53): the reviewing and accepting doctors are assigned, confirmed members.
+    await confirmAssignment(backend, incomingId);
     await openInApp({ actor: DOCTOR, url: `/emergency-team/cases/${incomingId}/handover`, backend });
     expect(await screen.findByTestId('team-accept-blocker-notReviewed')).toBeTruthy();
     expect(screen.queryByTestId('team-handover-cmd-accept')).toBeNull();
@@ -274,6 +306,8 @@ describe('no autonomous clinical decision: nothing is pre-selected or suggested'
     const backend = createEmergencyBackend({ actor: DOCTOR });
     const { incomingId } = await submitted(backend);
     ok(await observeArrival(backend, incomingId));
+    // P16.08 INT-22 (EHT:53): the reviewing and accepting doctors are assigned, confirmed members.
+    await confirmAssignment(backend, incomingId);
     await openInApp({ actor: DOCTOR, url: `/emergency-team/cases/${incomingId}/handover`, backend });
     expect(await screen.findByTestId('team-review-form')).toBeTruthy();
     for (const a of ['REVIEWED', 'CLARIFICATION_REQUIRED', 'DEFERRED']) expect(checked(`team-review-action-${a}`)).toBe(false);
@@ -290,6 +324,23 @@ describe('no autonomous clinical decision: nothing is pre-selected or suggested'
     await waitFor(() => expect(backend.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/handover/reviews'))).toHaveLength(1));
     expect(backend.calls.find((c) => c.method === 'POST' && c.path.endsWith('/handover/reviews'))!.body).toEqual({ version: expect.any(Number), handoverVersion: 1, action: 'REVIEWED' });
     expect(acceptanceCalls(backend)).toEqual([]);
+  });
+});
+
+describe('P16.08 INT-22 — a department doctor who is not a confirmed member sees no handover evidence', () => {
+  it('the evidence read is refused: the error state, no review form, no command and nothing sent', async () => {
+    const backend = createEmergencyBackend({ actor: DOCTOR });
+    const { incomingId } = await submitted(backend);
+    ok(await observeArrival(backend, incomingId));
+    await confirmAssignment(backend, incomingId);
+    // DOCTOR2: same department and both doctor codes, but not on the assigned team.
+    await openInApp({ actor: DOCTOR2, url: `/emergency-team/cases/${incomingId}/handover`, backend });
+    expect(await screen.findByTestId('team-evidence-error')).toBeTruthy();
+    expect(screen.queryByTestId('team-evidence-card')).toBeNull();
+    expect(screen.queryByTestId('team-review-form')).toBeNull();
+    expect(screen.queryByTestId('team-handover-cmd-review')).toBeNull();
+    expect(screen.queryByTestId('team-handover-cmd-accept')).toBeNull();
+    expect(backend.calls.filter((c) => c.method !== 'GET')).toEqual([]);
   });
 });
 

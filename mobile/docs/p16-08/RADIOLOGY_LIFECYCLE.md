@@ -106,7 +106,7 @@ Consequential acts (`CONSEQUENTIAL_RADIOLOGY_ACTIONS`) ask for confirmation and 
 
 Some other choices also ask first but are not re-read before sending. They are: the review rejection, the decline of an operator offer, the arrival, and the publication and deactivation of a catalog type. The server's expected-version check still applies to them.
 
-For the re-read acts, a changed version is refused locally (nothing is sent), and the runner shows the conflict with a refresh. A server 409 is shown the same way (open question 9).
+For the re-read acts, a changed version is refused locally (nothing is sent), and the runner shows the conflict with a refresh. A server 409 is shown the same way (open question 9). **Resolved in the local recovery (2026-12-08, INT-49):** a business-state 409 now reads "Not allowed in the current state", a version conflict "Changed by someone else".
 
 Catalog commands carry the type version. The type has no single read, so they are not revalidated; the server's expected-version check stays.
 
@@ -181,5 +181,5 @@ Identifiers use the synthetic prefix `5e740000-`, and install-time seeding uses 
 6. **Release `number` vs report version `number`** — the relation is not stated (MOCK assumption 29).
 7. **Acknowledgement after closure** — that a closed order still accepts it is a MOCK assumption (30).
 8. **No disposition after an interruption.** No published command follows `INTERRUPTED` for the execution; the screen says so (`rad.rule.interruptedBlocks`).
-9. **Business-state 409 presentation.** The shared runner presents every 409 as a version conflict with refresh. The server's business-state reason (`BUSINESS_STATE_CONFLICT`) is not shown separately, as in Laboratory (`LABORATORY_LIFECYCLE.md` § 7 question 12).
+9. **Business-state 409 presentation.** The shared runner presents every 409 as a version conflict with refresh. The server's business-state reason (`BUSINESS_STATE_CONFLICT`) is not shown separately, as in Laboratory (`LABORATORY_LIFECYCLE.md` § 7 question 12). **Resolved (INT-49, local recovery 2026-12-08):** shown separately now; the contract gives no finer reason than the state.
 10. **The Communication acknowledgement** (P16.09) is a different act; nothing links it to the radiology acknowledgement.

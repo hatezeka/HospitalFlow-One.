@@ -2167,7 +2167,14 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
    *    an emergency doctor as caller, and the mission HANDOVER_PENDING; P16.08 (EHT:59,
    *    EHT:92): the caller is a current member of the current assignment (403 otherwise)
    *    who confirmed it (409 otherwise), and the latest REVIEWED review is the caller's own (409);
-   *  - the transfer receipt is readable by the accepting staff member only.
+   *  - the transfer receipt is readable by the accepting staff member only;
+   *  - P16.08 INT-22 (EHT:45, EHT:53, ETC-HAND-02/03/04/16): the handover queue, the active evidence, the
+   *    stored revisions and reviews, and the review command belong to an ASSIGNED, CONFIRMED member of the
+   *    current team assignment (queue: other cases are not listed; reads: 403; review: 403 for a non-member,
+   *    409 while the member has not confirmed, as for the acceptance). After the transfer the stored history
+   *    is the accepting doctor's own archive only (EHT:49 "mjeku që pranoi mund të lexojë historikun e vet",
+   *    ETC-HAND-16); every other professional, members included, is refused (403). Which of 403 / 404 the
+   *    server uses for these reads is not published (both are documented responses): a MOCK assumption.
    */
   const RECEIVING_ROOM_TYPES = ['INPATIENT', 'EXAMINATION', 'EMERGENCY_TREATMENT', 'LABORATORY', 'RADIOLOGY', 'ADMINISTRATIVE', 'STORAGE', 'OTHER'];
   const DUTIES = ['COORDINATOR', 'PHYSICIAN', 'NURSE'];
@@ -2205,6 +2212,9 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
       [EM.rdoctor, { duty: 'PHYSICIAN', required: true }],
       [EM.rnurse, { duty: 'NURSE', required: true }],
       [EM.rcoord, { duty: 'COORDINATOR', required: false }],
+      // P16.08 INT-22: an OPTIONAL second physician (joins only with a declared availability), so that two
+      // doctors can be assigned, confirmed members of one case (EHT:53 "Autori del nga stafi i caktuar dhe i konfirmuar").
+      [EM.rdoctor2, { duty: 'PHYSICIAN', required: false }],
     ]),
     roster(EM.teamB, 'TEAM-B', [
       [EM.rdoctor2, { duty: 'PHYSICIAN', required: true }],
@@ -2322,6 +2332,24 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
     if ((status !== 'ACKNOWLEDGED' && status !== 'TRANSFERRED') || !actor.staffId) return false;
     if (i.acknowledgedByStaffId === actor.staffId) return true;
     return !!currentAssignment(i)?.members.some((x) => x.staffId === actor.staffId && x.releasedAt === null && x.acknowledgedAt !== null);
+  }
+  /** The caller's current (not released) membership in the current team assignment, or null. */
+  function ownMembership(i: IncomingRow): CaseMemberRow | null {
+    if (!actor.staffId) return null;
+    return currentAssignment(i)?.members.find((x) => x.staffId === actor.staffId && x.releasedAt === null) ?? null;
+  }
+  /** P16.08 INT-22 (EHT:45, EHT:53): an assigned member who confirmed the current assignment. */
+  function confirmedMember(i: IncomingRow): boolean {
+    const own = ownMembership(i);
+    return !!own && own.acknowledgedAt !== null;
+  }
+  /**
+   * P16.08 INT-22 (EHT:49, ETC-HAND-16): who reads the stored handover history (revisions, reviews).
+   * Before the transfer: a confirmed member while the grant is current. After it: the accepting doctor only.
+   */
+  function handoverHistoryReader(i: IncomingRow): boolean {
+    if (i.transfer) return i.transfer.acceptedByStaffId === actor.staffId;
+    return grantCurrent(grantOf(i)) && confirmedMember(i);
   }
   /**
    * P16.08 (ETR:137 "E ruan rreshtat e alokimit të liruar"): when the sender grant is superseded or revoked
@@ -2767,9 +2795,9 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
     // ---- handover review and acceptance
     listEmergencyReceivingHandovers: ({ req, op, hospitalId }) => {
       syncIncoming();
-      const mine = (i: IncomingRow) => !!actor.staffId && !!currentAssignment(i)?.members.some((x) => x.staffId === actor.staffId && x.releasedAt === null);
+      // P16.08 INT-22 (EHT:45 "anëtar të caktuar, të konfirmuar"): only cases where the caller CONFIRMED the assignment.
       const rows = [...incoming.values()]
-        .filter((i) => i.hospitalId === hospitalId && !i.declinedAt && grantCurrent(grantOf(i)) && mine(i))
+        .filter((i) => i.hospitalId === hospitalId && !i.declinedAt && grantCurrent(grantOf(i)) && confirmedMember(i))
         .map((i) => ({ i, ho: handoverOf(i) }))
         .filter((x) => x.ho && !x.ho.h.transferredAt)
         .map((x) => handoverIdentity(x.i, x.ho!.g, x.ho!.h));
@@ -2781,6 +2809,8 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
       // P16.08 (EHT:47 "Marrja e evidencës aktive mbyllet me transferimin"): no active evidence after the transfer;
       // the accepting doctor keeps the stored history (reviews, revisions) and the transfer receipt.
       if (!i || !ho || !grantCurrent(ho.g) || ho.h.transferredAt) return notFound();
+      // P16.08 INT-22 (ETC-HAND-02/03 "staf i caktuar dhe i konfirmuar"): department staff alone do not read it.
+      if (!confirmedMember(i)) return forbidden();
       return resource({
         ...handoverIdentity(i, ho.g, ho.h),
         effectiveReview: effectiveReview(i, ho.h.receivingRevision!.handoverVersion),
@@ -2795,12 +2825,18 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
     },
     listEmergencyReceivingHandoverReviews: (ctx) => {
       const i = incomingIn(ctx);
-      return i ? page(i.reviews.map((x) => ({ ...x })), ctx.req, ctx.op) : notFound();
+      if (!i) return notFound();
+      // P16.08 INT-22 (ETC-HAND-05/16): confirmed members; after the transfer the accepting doctor's own archive.
+      if (!handoverHistoryReader(i)) return forbidden();
+      return page(i.reviews.map((x) => ({ ...x })), ctx.req, ctx.op);
     },
     listEmergencyReceivingHandoverRevisions: (ctx) => {
       const i = incomingIn(ctx);
       const ho = i ? handoverOf(i) : null;
-      return ho ? page(ho.h.revisions.map((x) => ({ handoverVersion: x.handoverVersion, answer: x.answer, recordedAt: x.recordedAt, revisionId: x.revisionId, senderStaffId: x.senderStaffId })), ctx.req, ctx.op) : notFound();
+      if (!i || !ho) return notFound();
+      // P16.08 INT-22 (ETC-HAND-05/16): confirmed members; after the transfer the accepting doctor's own archive.
+      if (!handoverHistoryReader(i)) return forbidden();
+      return page(ho.h.revisions.map((x) => ({ handoverVersion: x.handoverVersion, answer: x.answer, recordedAt: x.recordedAt, revisionId: x.revisionId, senderStaffId: x.senderStaffId })), ctx.req, ctx.op);
     },
     reviewEmergencyReceivingHandover: (ctx) => {
       const b = ctx.b;
@@ -2810,6 +2846,11 @@ export function createEmergencyBackend(options: { readonly actor: EmActor; reado
         (x.action === 'REVIEWED' ? x.reason === undefined || x.reason === null : (x.action === 'CLARIFICATION_REQUIRED' || x.action === 'DEFERRED') && REASONS.includes(x.reason as string));
       const r = caseCommand(ctx, ['handoverVersion', 'action'], valid, { optional: ['reason'], acknowledged: true });
       if ('reply' in r) return r.reply;
+      // P16.08 INT-22 (EHT:53 "Autori del nga stafi i caktuar dhe i konfirmuar", ETC-HAND-04 "Anëtar i konfirmuar"):
+      // a non-member is refused (403), an assigned member who has not confirmed the assignment too (409).
+      const own = ownMembership(r.i);
+      if (!own) return forbidden();
+      if (own.acknowledgedAt === null) return conflict();
       const ho = handoverOf(r.i);
       if (!ho || ho.h.transferredAt) return conflict();
       // "for the effective handover version" only.

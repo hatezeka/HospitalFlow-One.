@@ -4,6 +4,15 @@ P16.09 **has not been started**. Starting it requires the maintainer's separate 
 
 ## 1. State left by P16.08
 
+- **P16.08 (final reconciliation, local, 2026-12-08, not committed).**
+  - The six P16.08 workspaces (Transport 29, Equipment 39, Laboratory 37, Radiology 38, Pharmacy 45 and Nutrition 45; 233 operations) are implemented and mapped.
+  - Final gate `gateFinal` on 2026-12-09: 19 / 19 commands exit 0, 94 suites and 2182 tests pass.
+  - Chrome on the exact gate export: 61 / 61 checks and 67 / 67 sub-checks pass.
+  - Pharmacy and Nutrition keep unresolved mutation payloads and keys while the user edits the form. Carry that behaviour into any new command UI.
+  - Details: `TEST_EVIDENCE.md` and `IMPLEMENTATION_LEDGER.md` § "P16.08 final reconciliation".
+  - `notifications` (Communication) is now the **only** deferred area.
+  - Before starting, the maintainer must decide how this uncommitted work is preserved (commit authorization). The verified checkpoint archives are listed in the ledger.
+- **Release-build rule for new screens (D-9).** In a closure (a resource loader, a callback), do not read a property through a non-null assertion (`x!.prop`): the React Compiler of the exported bundle evaluates such reads on every render, and Jest cannot see this. Compute a guarded value at render instead. Run the browser harness on the gate's web export and keep W61's "0 page errors".
 - **Contract.** The P15 contract (`9e1367c`, `CONTRACT_SOURCE.md`) is already pinned. P16.09 needs **no new import** unless a newer package supersedes it.
 - **Catalog.** The 25 operations under `/api/v1/hospitals/communication` are in `DEFERRED_CONTRACT_AREAS` under the registry feature `notifications`, planned for `P16.09`. They are shown only as "planned, not available" and are never navigable. The partition test asserts exactly 25 and that the SSE operation is among them.
 - **Client.** Generated and typed, but no screen calls them.
@@ -76,8 +85,18 @@ Sources: `FRONTEND_HANDOFF.md`, `docs/architecture/realtime-integration-contract
 
 `SessionController` and `useHospitalApi` (context and abort), the session generation guard, `CommandRunner`, `useCursorPagination` / `useAllPages`, `StateViews`, `HospitalZoneGate`, the catalog partition test and `isResumablePath` (fixed screens only).
 
-## 5. Outside P16.09
+## 5. Testing and Accessibility
+
+Retain the original testing and accessibility scope alongside all 25 Communication and Realtime operations. Carry forward the Jest identities, authorized and denied navigation, browser controls, responsive layouts and Albanian / English language coverage. Validate focus, labels, keyboard access, screen reader announcements and touch targets for the Communication flows. Record physical-device and assistive-technology work separately against the applicable acceptance requirements.
+
+## 6. Outside P16.09
 
 - Real delivery providers and device push configuration.
 - Proxy and CORS validation, multi-instance load and physical devices (P17 scenarios O–Q).
 - HTTP adapter binding to a real backend. `p17-integration-readiness.md` lists the HTTP/SSE integration adapters as a prerequisite of a frontend acceptable for P17; the P15 documents assign it no package number (the maintainer names it P16.10).
+
+## 7. Mandatory roadmap after P16.09
+
+- **P16.10 — Complete API Integration.** Bind the frontend to the backend through the approved API contracts.
+- **P17 — Complete System Integration.** Validate the integrated frontend and backend using the P17 prerequisites above.
+- **P18 — Final Independent System Validation.** After P17, this mandatory phase validates the integrated system independently against the approved original requirements and acceptance criteria.

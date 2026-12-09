@@ -12,37 +12,37 @@ Route prefix (§ A) `/transport`. Detail routes live under `/transport/requests/
 
 ## A Internal Transport (29)
 
-| operationId | Screen / route | Codes | Mutation UI | Evidence |
-|---|---|---|---|---|
-| `listInternalTransportModes` | Modes `/transport/modes`; mode choice on Create and on the Return section | ANY `transport.mode.manage`, `transport.request.read` | — | S A; U screens; R |
-| `listInternalTransportEquipment` | Equipment `/transport/equipment`; request Equipment `…/equipment` | ALL `transport.equipment.read` | — | S D; R |
-| `listInternalTransportRequests` | Requests `/transport/requests` (`view=ALL`); My tasks `/transport/inbox` (`view=ASSIGNED`) | ALL `transport.request.read` | — | S M (230 rows, 3 pages), assignment; UI list, empty |
-| `getInternalTransportRequest` | Request `/transport/requests/[requestId]` (header of every request screen; re-read before consequential acts) | ALL `transport.request.read` | — | S all; UI loading, error + retry; R |
-| `createInternalTransportRequest` | Create `/transport/create` | ALL `transport.request.create` | form + CommandRunner | S A; UI denied for the worker; R |
-| `rescheduleInternalTransport` | Destination `…/destination` (reschedule form) | ALL `transport.request.reschedule` | form + confirmation | S C; R |
-| `createInternalTransportReturn` | Request (Return section, shown when `awaitingReturn`) | ALL `transport.return.create` | form + CommandRunner | S B; R |
-| `listInternalTransportWorkers` | Assignment `…/assignment` (worker picker) | ALL `transport.task.assign` | — | S assignment; UI denied for the worker; R |
-| `listInternalTransportAssignments` | Assignment (history) | ALL `transport.history.read` | — | S assignment, H; R |
-| `assignInternalTransportWorker` | Assignment (`replace` follows the effective assignment as returned) | ALL `transport.task.assign` | confirmation dialog | S assignment; R |
-| `respondToInternalTransportAssignment` | Request (accept / decline of the current offer) | ALL `transport.task.accept` | CommandRunner; decline confirmed | S assignment; U commands; R |
-| `reserveInternalTransportEquipment` | Request Equipment (select a canonical asset of the mode's kind) | ALL `transport.equipment.reserve` | CommandRunner | S D; R |
-| `releaseInternalTransportEquipment` | Request Equipment | ALL `transport.equipment.reserve` | confirmation dialog | S D; R |
-| `getInternalTransportDestination` | Destination (facts card) | ALL `transport.request.read` | — | S C, E; R |
-| `evaluateInternalTransportDestination` | Destination | ALL `transport.readiness.evaluate` | CommandRunner | S E, K; R |
-| `getInternalTransportDestinationReservation` | Destination (bed reservation card) | ALL `transport.request.read` | — | S C, B, H; R |
-| `reserveInternalTransportDestination` | Destination (PERMANENT plan with a bed, REQUESTED) | ALL `transport.request.reschedule` | confirmation dialog | S C (exclusive, 409); R |
-| `confirmInternalTransportPickup` | Request | ALL `transport.patient.pickup` | confirmation dialog | S E, C, N; R |
-| `startInternalTransportMovement` | Request | ALL `transport.task.execute` | CommandRunner | S J; R |
-| `confirmInternalTransportArrival` | Request (effective plan and destination room as last read) | ALL `transport.destination.arrive` | CommandRunner | S F; R |
-| `submitInternalTransportHandover` | Request (receiver identifier input) | ALL `transport.handover.submit` | form + CommandRunner | S F; R |
-| `confirmInternalTransportHandover` | Request (nominee; exact submission) | ALL `transport.handover.confirm` | confirmation dialog | S F; R |
-| `applyInternalTransportCareLocationTransfer` | Request (PERMANENT, HANDED_OVER, not applied) | ALL `transport.care.transfer` | confirmation dialog | S B/G; U boundaries; R |
-| `completeInternalTransportRequest` | Request (blockers shown as reported) | ALL `transport.task.complete` | confirmation dialog | S B, I; UI confirm flow, blockers |
-| `cancelInternalTransportRequest` | Request (REQUESTED only; after pickup a notice) | ALL `transport.request.cancel` | confirmation dialog | S H; UI no cancel after pickup; R |
-| `escalateInternalTransportRequest` | Request (reason chosen explicitly) | ANY `transport.escalation.manage`, `transport.escalation.report` | CommandRunner | S I; R |
-| `resolveInternalTransportEscalation` | History `…/history` (select an escalation event) | ALL `transport.escalation.manage` | confirmation dialog | S I; R |
-| `listInternalTransportEvents` | History (events) | ALL `transport.history.read` | — | S A, C, I; R |
-| `listInternalTransportPlans` | History (plans) | ALL `transport.history.read` | — | S A, C; R |
+| operationId | Method | Exact API path | Screen / route | Codes | Mutation UI | Evidence |
+|---|---|---|---|---|---|---|
+| `listInternalTransportModes` | `GET` | `/api/v1/hospitals/internal-transport/modes` | Modes `/transport/modes`; mode choice on Create and on the Return section | ANY `transport.mode.manage`, `transport.request.read` | — | S A; U screens; R |
+| `listInternalTransportEquipment` | `GET` | `/api/v1/hospitals/internal-transport/equipment` | Equipment `/transport/equipment`; request Equipment `…/equipment` | ALL `transport.equipment.read` | — | S D; R |
+| `listInternalTransportRequests` | `GET` | `/api/v1/hospitals/internal-transport/requests` | Requests `/transport/requests` (`view=ALL`); My tasks `/transport/inbox` (`view=ASSIGNED`) | ALL `transport.request.read` | — | S M (230 rows, 3 pages), assignment; UI list, empty |
+| `getInternalTransportRequest` | `GET` | `/api/v1/hospitals/internal-transport/requests/{requestId}` | Request `/transport/requests/[requestId]` (header of every request screen; re-read before consequential acts) | ALL `transport.request.read` | — | S all; UI loading, error + retry; R |
+| `createInternalTransportRequest` | `POST` | `/api/v1/hospitals/internal-transport/requests` | Create `/transport/create` | ALL `transport.request.create` | form + CommandRunner | S A; UI denied for the worker; R |
+| `rescheduleInternalTransport` | `POST` | `/api/v1/hospitals/internal-transport/requests/{requestId}/reschedule` | Destination `…/destination` (reschedule form) | ALL `transport.request.reschedule` | form + confirmation | S C; R |
+| `createInternalTransportReturn` | `POST` | `/api/v1/hospitals/internal-transport/requests/{requestId}/return` | Request (Return section, shown when `awaitingReturn`) | ALL `transport.return.create` | form + CommandRunner | S B; R |
+| `listInternalTransportWorkers` | `GET` | `/api/v1/hospitals/internal-transport/requests/{requestId}/workers` | Assignment `…/assignment` (worker picker) | ALL `transport.task.assign` | — | S assignment; UI denied for the worker; R |
+| `listInternalTransportAssignments` | `GET` | `/api/v1/hospitals/internal-transport/requests/{requestId}/assignments` | Assignment (history) | ALL `transport.history.read` | — | S assignment, H; R |
+| `assignInternalTransportWorker` | `POST` | `/api/v1/hospitals/internal-transport/requests/{requestId}/assignments` | Assignment (`replace` follows the effective assignment as returned) | ALL `transport.task.assign` | confirmation dialog | S assignment; R |
+| `respondToInternalTransportAssignment` | `POST` | `/api/v1/hospitals/internal-transport/requests/{requestId}/assignments/{assignmentId}/response` | Request (accept / decline of the current offer) | ALL `transport.task.accept` | CommandRunner; decline confirmed | S assignment; U commands; R |
+| `reserveInternalTransportEquipment` | `POST` | `/api/v1/hospitals/internal-transport/requests/{requestId}/equipment-reservations` | Request Equipment (select a canonical asset of the mode's kind) | ALL `transport.equipment.reserve` | CommandRunner | S D; R |
+| `releaseInternalTransportEquipment` | `POST` | `/api/v1/hospitals/internal-transport/requests/{requestId}/equipment-releases` | Request Equipment | ALL `transport.equipment.reserve` | confirmation dialog | S D; R |
+| `getInternalTransportDestination` | `GET` | `/api/v1/hospitals/internal-transport/requests/{requestId}/destination` | Destination (facts card) | ALL `transport.request.read` | — | S C, E; R |
+| `evaluateInternalTransportDestination` | `POST` | `/api/v1/hospitals/internal-transport/requests/{requestId}/destination/evaluations` | Destination | ALL `transport.readiness.evaluate` | CommandRunner | S E, K; R |
+| `getInternalTransportDestinationReservation` | `GET` | `/api/v1/hospitals/internal-transport/requests/{requestId}/destination/reservation` | Destination (bed reservation card) | ALL `transport.request.read` | — | S C, B, H; R |
+| `reserveInternalTransportDestination` | `POST` | `/api/v1/hospitals/internal-transport/requests/{requestId}/destination/reservation` | Destination (PERMANENT plan with a bed, REQUESTED) | ALL `transport.request.reschedule` | confirmation dialog | S C (exclusive, 409); R |
+| `confirmInternalTransportPickup` | `POST` | `/api/v1/hospitals/internal-transport/requests/{requestId}/pickup` | Request | ALL `transport.patient.pickup` | confirmation dialog | S E, C, N; R |
+| `startInternalTransportMovement` | `POST` | `/api/v1/hospitals/internal-transport/requests/{requestId}/start` | Request | ALL `transport.task.execute` | CommandRunner | S J; R |
+| `confirmInternalTransportArrival` | `POST` | `/api/v1/hospitals/internal-transport/requests/{requestId}/arrival` | Request (effective plan and destination room as last read) | ALL `transport.destination.arrive` | CommandRunner | S F; R |
+| `submitInternalTransportHandover` | `POST` | `/api/v1/hospitals/internal-transport/requests/{requestId}/handover/submission` | Request (receiver identifier input) | ALL `transport.handover.submit` | form + CommandRunner | S F; R |
+| `confirmInternalTransportHandover` | `POST` | `/api/v1/hospitals/internal-transport/requests/{requestId}/handover/confirmation` | Request (nominee; exact submission) | ALL `transport.handover.confirm` | confirmation dialog | S F; R |
+| `applyInternalTransportCareLocationTransfer` | `POST` | `/api/v1/hospitals/internal-transport/requests/{requestId}/care-transfer` | Request (PERMANENT, HANDED_OVER, not applied) | ALL `transport.care.transfer` | confirmation dialog | S B/G; U boundaries; R |
+| `completeInternalTransportRequest` | `POST` | `/api/v1/hospitals/internal-transport/requests/{requestId}/complete` | Request (blockers shown as reported) | ALL `transport.task.complete` | confirmation dialog | S B, I; UI confirm flow, blockers |
+| `cancelInternalTransportRequest` | `POST` | `/api/v1/hospitals/internal-transport/requests/{requestId}/cancel` | Request (REQUESTED only; after pickup a notice) | ALL `transport.request.cancel` | confirmation dialog | S H; UI no cancel after pickup; R |
+| `escalateInternalTransportRequest` | `POST` | `/api/v1/hospitals/internal-transport/requests/{requestId}/escalations` | Request (reason chosen explicitly) | ANY `transport.escalation.manage`, `transport.escalation.report` | CommandRunner | S I; R |
+| `resolveInternalTransportEscalation` | `POST` | `/api/v1/hospitals/internal-transport/requests/{requestId}/escalations/{escalationId}/resolution` | History `…/history` (select an escalation event) | ALL `transport.escalation.manage` | confirmation dialog | S I; R |
+| `listInternalTransportEvents` | `GET` | `/api/v1/hospitals/internal-transport/requests/{requestId}/history` | History (events) | ALL `transport.history.read` | — | S A, C, I; R |
+| `listInternalTransportPlans` | `GET` | `/api/v1/hospitals/internal-transport/requests/{requestId}/plans` | History (plans) | ALL `transport.history.read` | — | S A, C; R |
 
 Two published codes, `transport.equipment.manage` and `transport.readiness.manage`, are required by no Internal Transport operation, so no screen offers anything for them.
 
@@ -50,91 +50,91 @@ Two published codes, `transport.equipment.manage` and `transport.readiness.manag
 
 Route prefix `/equipment`. Asset routes live under `/equipment/assets/[assetId]`; maintenance routes under `/equipment/maintenance/[requestId]`. Test evidence for this section: **S** `src/features/equipment/equipment-scenarios.test.ts` (§ Z: each of the 39 operations answered 2xx; § L: 403 for every missing code), **U** `equipment-units.test.ts`, **UI** `equipment-ui.test.tsx`, **R** `equipment-render.test.tsx`. Perspectives come from operation codes and from returned context (`heldByCaller`, `assignedToCaller`, the steward department); role names are never used (`EQUIPMENT_LIFECYCLE.md` § 5).
 
-| operationId | Screen / route | Codes | Mutation UI | Evidence |
-|---|---|---|---|---|
-| `listEquipmentCategories` | Catalog `/equipment/catalog`; Register (category choice) | ALL `equipment.asset.read` | — | S F, G; R registration, catalog |
-| `configureEquipmentCategory` | Catalog (configure section; `version` 0 for an absent category) | ALL `equipment.catalog.manage` | form + CommandRunner | S G; R catalog |
-| `getEquipmentChecklist` | Catalog (selected category); Inspection (checklist of the asset's category) | ALL `equipment.asset.read` | — | S F, G; R catalog, inspection |
-| `publishEquipmentChecklist` | Catalog (new immutable revision) | ALL `equipment.catalog.manage` | form + confirmation dialog | S F (revision invalidates releases); R catalog |
-| `listEquipmentAssets` | Registry `/equipment/assets` (category, department, only-available filters) | ALL `equipment.asset.read` | — | S M (232 rows, 3 pages), S R (idempotent replay); UI registry |
-| `getEquipmentAsset` | Asset `/equipment/assets/[assetId]` (header of every asset screen; re-read before consequential acts) | ALL `equipment.asset.read` | — | S all; UI loading, error + retry, not found |
-| `registerEquipmentAsset` | Register `/equipment/register` | ALL `equipment.asset.register` | form + CommandRunner | S A (registered ≠ serviceable), S R (replay, key conflict); R registration |
-| `assignEquipmentSteward` | Asset (steward department input) | ALL `equipment.asset.manage` | confirmation dialog | S H |
-| `relocateEquipmentAsset` | Asset (location parts; close location) | ALL `equipment.location.manage` | confirmation dialog | S H |
-| `setEquipmentActivation` | Asset (activate / deactivate; not while reserved) | ALL `equipment.asset.manage` | confirmation dialog | S H |
-| `retireEquipmentAsset` | Asset (terminal) | ALL `equipment.asset.retire` | confirmation dialog | S H; UI stale version refused locally |
-| `listEquipmentReservations` | Reservations `…/reservations`; Inspection (holds); Plans (interval rows) | ALL `equipment.asset.read` | — | S B, C, D, J; R reservations, inspection, plans |
-| `reserveEquipmentAsset` | Reservations (OPERATIONS for the administrator perspective, INSPECTION for the technician) | ANY `equipment.reservation.manage`, `equipment.inspection.record` | CommandRunner | S A, B; R reservations |
-| `releaseEquipmentReservation` | Reservations (the caller's own OPERATIONS / INSPECTION hold) | ANY `equipment.reservation.manage`, `equipment.inspection.record` | confirmation dialog | S B, C (Transport row never released); R reservations |
-| `reportEquipmentDefect` | Asset (explicit severity and description) | ALL `equipment.defect.report` | form + CommandRunner | S C (transport coordinator, reporter), S R (stale version); R defect |
-| `restrictEquipmentAsset` | Asset (explicit reason; no override exists) | ALL `equipment.restriction.manage` | confirmation dialog | S C (attentionRequired while IN USE by Transport); UI restriction |
-| `recordEquipmentInspection` | Inspection `…/inspection` (hold, current revision, explicit outcome per item) | ALL `equipment.inspection.record` | form + CommandRunner | S A, D, E, F; R inspection |
-| `restoreEquipmentService` | History `…/history` (inspections; passed entry) | ALL `equipment.service.restore` | confirmation dialog | S A, D, F; R restoration |
-| `listEquipmentAssetHistory` | History (events / defects / inspections); New maintenance (open defects) | ALL `maintenance.history.read` | — | S A, C, D; R restoration, new maintenance |
-| `listEquipmentMaintenanceRequests` | Maintenance `/equipment/maintenance`; Asset (maintenance section) | ALL `maintenance.history.read` | — | S K; UI empty list |
-| `getEquipmentMaintenanceRequest` | Request `/equipment/maintenance/[requestId]` (header of every request screen; re-read before consequential acts) | ALL `maintenance.history.read` | — | S D, E, J, K; UI completed work; R lifecycle |
-| `createEquipmentMaintenanceRequest` | New maintenance `…/new-maintenance` (explicit kind; CORRECTIVE names an open defect) | ALL `maintenance.request.create` | form + CommandRunner | S D, H, K; R new maintenance |
-| `listEquipmentMaintenanceWorkers` | Assignment `…/assignment` (technicians of the department) | ALL `maintenance.task.assign` | — | S K; R assignment |
-| `assignEquipmentMaintenanceWorker` | Assignment (`replaceActive` follows the returned assignment) | ALL `maintenance.task.assign` | confirmation dialog | S K; R assignment |
-| `respondToEquipmentMaintenanceAssignment` | Request (accept / decline of the caller's own offer) | ALL `maintenance.task.accept` | CommandRunner; decline confirmed | S K; R accept |
-| `setEquipmentMaintenancePriority` | Request (explicit priority) | ALL `maintenance.priority.manage` | CommandRunner | S K; R priority |
-| `startEquipmentMaintenance` | Request (accepted technician) | ALL `maintenance.task.execute` | confirmation dialog | S D, J; R start |
-| `recordEquipmentMaintenanceWork` | Request (work description) | ALL `maintenance.work.record` | form + CommandRunner | S D, E; R work |
-| `submitEquipmentMaintenance` | Request (inspection of the hold, work of the attempt) | ALL `maintenance.task.submit` | confirmation dialog | S D, E; R submit |
-| `verifyEquipmentMaintenance` | Request (another technician; APPROVE, or REJECT with an explicit reason) | ALL `maintenance.task.verify` | confirmation dialog | S D, E; R verification |
-| `finishEquipmentMaintenance` | Request (complete after verification; cancel before the start) | ALL `maintenance.request.close` | confirmation dialog | S D, J, K; R completion, cancellation |
-| `planEquipmentMaintenance` | Plans `…/plans` (window in the hospital zone) | ALL `equipment.maintenance.schedule` | form + CommandRunner | S J; R plans |
-| `decideEquipmentMaintenancePlan` | Plans (CONFIRM / CANCEL / MISSED by returned phase) | ALL `equipment.maintenance.schedule` | CommandRunner; CANCEL and MISSED confirmed | S J; R plans |
-| `listEquipmentMaintenanceHistory` | Request history `…/history` (work / verification) | ALL `maintenance.history.read` | — | S D, E; R completion |
-| `getEquipmentPreventiveSchedule` | Schedule `…/schedule` | ALL `maintenance.schedule.manage` | — | S I; R schedule |
-| `configureEquipmentPreventiveSchedule` | Schedule (create / revise; `version` 0 when none exists) | ALL `maintenance.schedule.manage` | form + confirmation dialog | S I; R schedule |
-| `listEquipmentPreventiveScheduleRevisions` | Schedule (revisions) | ALL `maintenance.schedule.manage` | — | S I |
-| `listEquipmentPreventiveOccurrences` | Schedule (occurrences) | ALL `maintenance.schedule.manage` | — | S I; R schedule |
-| `generateEquipmentPreventiveOccurrence` | Schedule (explicit due date) | ALL `maintenance.schedule.manage` | form + CommandRunner | S I (idempotent by date); R schedule |
+| operationId | Method | Exact API path | Screen / route | Codes | Mutation UI | Evidence |
+|---|---|---|---|---|---|---|
+| `listEquipmentCategories` | `GET` | `/api/v1/hospitals/equipment/categories` | Catalog `/equipment/catalog`; Register (category choice) | ALL `equipment.asset.read` | — | S F, G; R registration, catalog |
+| `configureEquipmentCategory` | `POST` | `/api/v1/hospitals/equipment/categories` | Catalog (configure section; `version` 0 for an absent category) | ALL `equipment.catalog.manage` | form + CommandRunner | S G; R catalog |
+| `getEquipmentChecklist` | `GET` | `/api/v1/hospitals/equipment/categories/{categoryId}/checklist` | Catalog (selected category); Inspection (checklist of the asset's category) | ALL `equipment.asset.read` | — | S F, G; R catalog, inspection |
+| `publishEquipmentChecklist` | `POST` | `/api/v1/hospitals/equipment/categories/{categoryId}/checklist-revisions` | Catalog (new immutable revision) | ALL `equipment.catalog.manage` | form + confirmation dialog | S F (revision invalidates releases); R catalog |
+| `listEquipmentAssets` | `GET` | `/api/v1/hospitals/equipment/assets` | Registry `/equipment/assets` (category, department, only-available filters) | ALL `equipment.asset.read` | — | S M (232 rows, 3 pages), S R (idempotent replay); UI registry |
+| `getEquipmentAsset` | `GET` | `/api/v1/hospitals/equipment/assets/{assetId}` | Asset `/equipment/assets/[assetId]` (header of every asset screen; re-read before consequential acts) | ALL `equipment.asset.read` | — | S all; UI loading, error + retry, not found |
+| `registerEquipmentAsset` | `POST` | `/api/v1/hospitals/equipment/assets` | Register `/equipment/register` | ALL `equipment.asset.register` | form + CommandRunner | S A (registered ≠ serviceable), S R (replay, key conflict); R registration |
+| `assignEquipmentSteward` | `POST` | `/api/v1/hospitals/equipment/assets/{assetId}/steward` | Asset (steward department input) | ALL `equipment.asset.manage` | confirmation dialog | S H |
+| `relocateEquipmentAsset` | `POST` | `/api/v1/hospitals/equipment/assets/{assetId}/location` | Asset (location parts; close location) | ALL `equipment.location.manage` | confirmation dialog | S H |
+| `setEquipmentActivation` | `POST` | `/api/v1/hospitals/equipment/assets/{assetId}/activation` | Asset (activate / deactivate; not while reserved) | ALL `equipment.asset.manage` | confirmation dialog | S H |
+| `retireEquipmentAsset` | `POST` | `/api/v1/hospitals/equipment/assets/{assetId}/retire` | Asset (terminal) | ALL `equipment.asset.retire` | confirmation dialog | S H; UI stale version refused locally |
+| `listEquipmentReservations` | `GET` | `/api/v1/hospitals/equipment/assets/{assetId}/reservations` | Reservations `…/reservations`; Inspection (holds); Plans (interval rows) | ALL `equipment.asset.read` | — | S B, C, D, J; R reservations, inspection, plans |
+| `reserveEquipmentAsset` | `POST` | `/api/v1/hospitals/equipment/assets/{assetId}/reservations` | Reservations (OPERATIONS for the administrator perspective, INSPECTION for the technician) | ANY `equipment.reservation.manage`, `equipment.inspection.record` | CommandRunner | S A, B; R reservations |
+| `releaseEquipmentReservation` | `POST` | `/api/v1/hospitals/equipment/assets/{assetId}/reservations/{reservationId}/release` | Reservations (the caller's own OPERATIONS / INSPECTION hold) | ANY `equipment.reservation.manage`, `equipment.inspection.record` | confirmation dialog | S B, C (Transport row never released); R reservations |
+| `reportEquipmentDefect` | `POST` | `/api/v1/hospitals/equipment/assets/{assetId}/defects` | Asset (explicit severity and description) | ALL `equipment.defect.report` | form + CommandRunner | S C (transport coordinator, reporter), S R (stale version); R defect |
+| `restrictEquipmentAsset` | `POST` | `/api/v1/hospitals/equipment/assets/{assetId}/restrictions` | Asset (explicit reason; no override exists) | ALL `equipment.restriction.manage` | confirmation dialog | S C (attentionRequired while IN USE by Transport); UI restriction |
+| `recordEquipmentInspection` | `POST` | `/api/v1/hospitals/equipment/assets/{assetId}/inspections` | Inspection `…/inspection` (hold, current revision, explicit outcome per item) | ALL `equipment.inspection.record` | form + CommandRunner | S A, D, E, F; R inspection |
+| `restoreEquipmentService` | `POST` | `/api/v1/hospitals/equipment/assets/{assetId}/return-to-service` | History `…/history` (inspections; passed entry) | ALL `equipment.service.restore` | confirmation dialog | S A, D, F; R restoration |
+| `listEquipmentAssetHistory` | `GET` | `/api/v1/hospitals/equipment/assets/{assetId}/history` | History (events / defects / inspections); New maintenance (open defects) | ALL `maintenance.history.read` | — | S A, C, D; R restoration, new maintenance |
+| `listEquipmentMaintenanceRequests` | `GET` | `/api/v1/hospitals/equipment/maintenance` | Maintenance `/equipment/maintenance`; Asset (maintenance section) | ALL `maintenance.history.read` | — | S K; UI empty list |
+| `getEquipmentMaintenanceRequest` | `GET` | `/api/v1/hospitals/equipment/maintenance/{requestId}` | Request `/equipment/maintenance/[requestId]` (header of every request screen; re-read before consequential acts) | ALL `maintenance.history.read` | — | S D, E, J, K; UI completed work; R lifecycle |
+| `createEquipmentMaintenanceRequest` | `POST` | `/api/v1/hospitals/equipment/maintenance` | New maintenance `…/new-maintenance` (explicit kind; CORRECTIVE names an open defect) | ALL `maintenance.request.create` | form + CommandRunner | S D, H, K; R new maintenance |
+| `listEquipmentMaintenanceWorkers` | `GET` | `/api/v1/hospitals/equipment/departments/{departmentId}/workers` | Assignment `…/assignment` (technicians of the department) | ALL `maintenance.task.assign` | — | S K; R assignment |
+| `assignEquipmentMaintenanceWorker` | `POST` | `/api/v1/hospitals/equipment/maintenance/{requestId}/assignments` | Assignment (`replaceActive` follows the returned assignment) | ALL `maintenance.task.assign` | confirmation dialog | S K; R assignment |
+| `respondToEquipmentMaintenanceAssignment` | `POST` | `/api/v1/hospitals/equipment/maintenance/{requestId}/assignments/{assignmentId}/response` | Request (accept / decline of the caller's own offer) | ALL `maintenance.task.accept` | CommandRunner; decline confirmed | S K; R accept |
+| `setEquipmentMaintenancePriority` | `POST` | `/api/v1/hospitals/equipment/maintenance/{requestId}/priority` | Request (explicit priority) | ALL `maintenance.priority.manage` | CommandRunner | S K; R priority |
+| `startEquipmentMaintenance` | `POST` | `/api/v1/hospitals/equipment/maintenance/{requestId}/start` | Request (accepted technician) | ALL `maintenance.task.execute` | confirmation dialog | S D, J; R start |
+| `recordEquipmentMaintenanceWork` | `POST` | `/api/v1/hospitals/equipment/maintenance/{requestId}/work-records` | Request (work description) | ALL `maintenance.work.record` | form + CommandRunner | S D, E; R work |
+| `submitEquipmentMaintenance` | `POST` | `/api/v1/hospitals/equipment/maintenance/{requestId}/submissions` | Request (inspection of the hold, work of the attempt) | ALL `maintenance.task.submit` | confirmation dialog | S D, E; R submit |
+| `verifyEquipmentMaintenance` | `POST` | `/api/v1/hospitals/equipment/maintenance/{requestId}/submissions/{submissionId}/verification` | Request (another technician; APPROVE, or REJECT with an explicit reason) | ALL `maintenance.task.verify` | confirmation dialog | S D, E; R verification |
+| `finishEquipmentMaintenance` | `POST` | `/api/v1/hospitals/equipment/maintenance/{requestId}/finish` | Request (complete after verification; cancel before the start) | ALL `maintenance.request.close` | confirmation dialog | S D, J, K; R completion, cancellation |
+| `planEquipmentMaintenance` | `POST` | `/api/v1/hospitals/equipment/maintenance/{requestId}/plans` | Plans `…/plans` (window in the hospital zone) | ALL `equipment.maintenance.schedule` | form + CommandRunner | S J; R plans |
+| `decideEquipmentMaintenancePlan` | `POST` | `/api/v1/hospitals/equipment/maintenance/{requestId}/plans/{reservationId}/decision` | Plans (CONFIRM / CANCEL / MISSED by returned phase) | ALL `equipment.maintenance.schedule` | CommandRunner; CANCEL and MISSED confirmed | S J; R plans |
+| `listEquipmentMaintenanceHistory` | `GET` | `/api/v1/hospitals/equipment/maintenance/{requestId}/history` | Request history `…/history` (work / verification) | ALL `maintenance.history.read` | — | S D, E; R completion |
+| `getEquipmentPreventiveSchedule` | `GET` | `/api/v1/hospitals/equipment/assets/{assetId}/preventive-schedule` | Schedule `…/schedule` | ALL `maintenance.schedule.manage` | — | S I; R schedule |
+| `configureEquipmentPreventiveSchedule` | `POST` | `/api/v1/hospitals/equipment/assets/{assetId}/preventive-schedule` | Schedule (create / revise; `version` 0 when none exists) | ALL `maintenance.schedule.manage` | form + confirmation dialog | S I; R schedule |
+| `listEquipmentPreventiveScheduleRevisions` | `GET` | `/api/v1/hospitals/equipment/preventive-schedules/{scheduleId}/revisions` | Schedule (revisions) | ALL `maintenance.schedule.manage` | — | S I |
+| `listEquipmentPreventiveOccurrences` | `GET` | `/api/v1/hospitals/equipment/preventive-schedules/{scheduleId}/occurrences` | Schedule (occurrences) | ALL `maintenance.schedule.manage` | — | S I; R schedule |
+| `generateEquipmentPreventiveOccurrence` | `POST` | `/api/v1/hospitals/equipment/preventive-schedules/{scheduleId}/occurrences` | Schedule (explicit due date) | ALL `maintenance.schedule.manage` | form + CommandRunner | S I (idempotent by date); R schedule |
 
 ## C Laboratory (37)
 
 Route prefix `/laboratory`. Order routes live under `/laboratory/orders/[orderId]`; item routes under `…/items/[itemId]`; the specimen route is `…/specimens/[specimenId]`. Test evidence for this section: **S** `src/features/laboratory/laboratory-scenarios.test.ts` (§ Z: each of the 37 operations answered 2xx; § L: 403 for every missing code), **U** `laboratory-units.test.ts`, **UI** `laboratory-ui.test.tsx`, **R** `laboratory-render.test.tsx`; decimals in `src/features/hospital-services/decimal.test.ts`. Perspectives come from operation codes and from returned context (the Care team, the laboratory department, the offered technician); role names are never used (`LABORATORY_LIFECYCLE.md` § 5). Every command carries the ORDER `version` as last read.
 
-| operationId | Screen / route | Codes | Mutation UI | Evidence |
-|---|---|---|---|---|
-| `readLaboratoryOrders` | Orders `/laboratory` (department and encounter filters, sent only when valid) | ALL `laboratory.order.read` | — | S M (231 orders, 3 pages; cursor bound to filters and actor); UI list, filter, chooser |
-| `readLaboratoryOrder` | Order `/laboratory/orders/[orderId]` (header of every order screen; re-read before consequential acts) | ALL `laboratory.order.read` | — | S all; UI loading, error + retry, not found |
-| `readLaboratoryItems` | Order (items); Item, Processing, Results (the item of the path) | ALL `laboratory.order.read` | — | S all; UI order; R item flows |
-| `readLaboratorySpecimens` | Order (specimens); Specimen (located in the order's pages, at most 10) | ALL `laboratory.order.read` | — | S E; U "a specimen outside the scanned pages is not found"; R custody |
-| `readLaboratoryProcessing` | Processing `…/items/[itemId]/processing` (runs) | ALL `laboratory.order.read` | — | S G; R processing |
-| `readLaboratoryVersions` | Results `…/items/[itemId]/results` (all versions; truncated after 10 pages) | ALL `laboratory.result.record` | — | S D, F; U truncation; R results |
-| `readLaboratoryReleases` | Releases `…/releases` (`includeHistory` only when chosen) | ALL `laboratory.result.read.released` | — | S B, C; UI releases, superseded |
-| `readLaboratoryHistory` | History `…/history` | ALL `laboratory.history.read` | — | S A; UI history |
-| `readLaboratoryCustody` | Specimen (chain of custody) | ALL `laboratory.history.read` | — | S E (stage order, `occurredAt`); R custody |
-| `readLaboratoryCatalog` | Catalog `/laboratory/catalog`; Create (tests); Order (add item); Register (specimen type) | ALL `laboratory.catalog.read` | — | S A; R creation, add item, registration |
-| `readLaboratoryComponents` | Results (value inputs of the item's test revision) | ALL `laboratory.catalog.read` | — | S A; R record, correction |
-| `createOrderLaboratory` | Create `/laboratory/create` (four identifiers, explicit tests) | ALL `laboratory.order.create` | form + CommandRunner | S A, I; R creation |
-| `addItemLaboratory` | Order (before the review; explicit test) | ALL `laboratory.order.create` | form + CommandRunner | S A; R add item |
-| `reviewOrderLaboratory` | Order | ALL `laboratory.order.review` | CommandRunner | S A; R review |
-| `completeOrderLaboratory` | Order | ALL `laboratory.order.complete` | confirmation dialog | S A, B; R completion |
-| `addDependencyLaboratory` | Item (explicit predecessor and rule) | ALL `laboratory.order.review` | form + CommandRunner | S E; R dependency |
-| `cancelItemLaboratory` | Item (explicit reason) | ALL `laboratory.order.cancel` | form + confirmation dialog | S E (guards); R cancellation |
-| `registerSpecimenLaboratory` | Register `…/register-specimen` (explicit type, items, accession) | ALL `laboratory.specimen.register` | form + CommandRunner | S A, E; R registration |
-| `collectSpecimenLaboratory` | Specimen (optional accession and instant) | ALL `laboratory.specimen.collect` | form + CommandRunner | S A, E; R custody |
-| `handoverSpecimenLaboratory` | Specimen | ALL `laboratory.specimen.handover` | form + CommandRunner | S A, E; R custody |
-| `transferSpecimenLaboratory` | Specimen | ALL `laboratory.specimen.handover` | form + CommandRunner | S A, E; R custody |
-| `receiveSpecimenLaboratory` | Specimen (exact accession required) | ALL `laboratory.specimen.receive` | form + CommandRunner | S A, E; R receipt |
-| `evaluateSpecimenLaboratory` | Specimen (explicit decision; reason for a rejection) | ALL `laboratory.specimen.evaluate` | form + confirmation dialog | S A, E; R rejection, acceptance |
-| `replaceSpecimenLaboratory` | Specimen (rejected; new accession) | ALL `laboratory.specimen.replace` | form + confirmation dialog | S E; R replacement |
-| `assignProcessingLaboratory` | Item (technician identifier; explicit replacement) | ALL `laboratory.processing.assign` | form + CommandRunner | S F; R assignment |
-| `respondAssignmentLaboratory` | Item (the offered technician) | ALL `laboratory.processing.accept` | accept: CommandRunner; decline: confirmation dialog | S F; R accept, decline |
-| `prepareProcessingLaboratory` | Processing (specimen of the item; optional analyzer identifier) | ALL `laboratory.processing.execute` | form + CommandRunner | S G (reserve rights, eligibility); R preparation |
-| `startProcessingLaboratory` | Processing (run card) | ALL `laboratory.processing.execute` | CommandRunner | S A, G; R start |
-| `cancelPreparationLaboratory` | Processing (run card) | ALL `laboratory.processing.execute` | confirmation dialog | S G; R cancellation of a preparation |
-| `finishProcessingLaboratory` | Processing (run card; not offered while an interruption is required) | ALL `laboratory.processing.execute` | confirmation dialog | S A, G; R finish |
-| `recordInterruptionLaboratory` | Processing (run card, `INTERRUPTION_REQUIRED` only) | ALL `laboratory.processing.execute` | confirmation dialog | S G; R interruption |
-| `recordResultLaboratory` | Results (exact decimal text, configured choices) | ALL `laboratory.result.record` | form + CommandRunner | S A, D; R record with a comma |
-| `submitResultLaboratory` | Results (version card) | ALL `laboratory.result.record` | CommandRunner | S A, F; R submission |
-| `verifyResultLaboratory` | Results (approve; reject with an explicit reason) | ALL `laboratory.result.verify` | confirmation dialog | S F (author refused); R approval, rejection |
-| `releaseResultLaboratory` | Results (explicit `important` and policy; unspecified omits the key) | ALL `laboratory.result.release` | form + confirmation dialog | S B, C; R release (unspecified, required) |
-| `correctResultLaboratory` | Results (after a release; explicit reason; the exact effective release) | ALL `laboratory.result.correct` | form + confirmation dialog | S C; R correction |
-| `acknowledgeResultLaboratory` | Releases (effective, unacknowledged release only) | ALL `laboratory.result.acknowledge` | confirmation dialog | S B, C, R (lost response); UI acknowledgement, stale version |
+| operationId | Method | Exact API path | Screen / route | Codes | Mutation UI | Evidence |
+|---|---|---|---|---|---|---|
+| `readLaboratoryOrders` | `GET` | `/api/v1/hospitals/laboratory/orders` | Orders `/laboratory` (department and encounter filters, sent only when valid) | ALL `laboratory.order.read` | — | S M (231 orders, 3 pages; cursor bound to filters and actor); UI list, filter, chooser |
+| `readLaboratoryOrder` | `GET` | `/api/v1/hospitals/laboratory/orders/{orderId}` | Order `/laboratory/orders/[orderId]` (header of every order screen; re-read before consequential acts) | ALL `laboratory.order.read` | — | S all; UI loading, error + retry, not found |
+| `readLaboratoryItems` | `GET` | `/api/v1/hospitals/laboratory/orders/{orderId}/items` | Order (items); Item, Processing, Results (the item of the path) | ALL `laboratory.order.read` | — | S all; UI order; R item flows |
+| `readLaboratorySpecimens` | `GET` | `/api/v1/hospitals/laboratory/orders/{orderId}/specimens` | Order (specimens); Specimen (located in the order's pages, at most 10) | ALL `laboratory.order.read` | — | S E; U "a specimen outside the scanned pages is not found"; R custody |
+| `readLaboratoryProcessing` | `GET` | `/api/v1/hospitals/laboratory/items/{itemId}/processing` | Processing `…/items/[itemId]/processing` (runs) | ALL `laboratory.order.read` | — | S G; R processing |
+| `readLaboratoryVersions` | `GET` | `/api/v1/hospitals/laboratory/items/{itemId}/results` | Results `…/items/[itemId]/results` (all versions; truncated after 10 pages) | ALL `laboratory.result.record` | — | S D, F; U truncation; R results |
+| `readLaboratoryReleases` | `GET` | `/api/v1/hospitals/laboratory/orders/{orderId}/releases` | Releases `…/releases` (`includeHistory` only when chosen) | ALL `laboratory.result.read.released` | — | S B, C; UI releases, superseded |
+| `readLaboratoryHistory` | `GET` | `/api/v1/hospitals/laboratory/orders/{orderId}/history` | History `…/history` | ALL `laboratory.history.read` | — | S A; UI history |
+| `readLaboratoryCustody` | `GET` | `/api/v1/hospitals/laboratory/specimens/{specimenId}/custody` | Specimen (chain of custody) | ALL `laboratory.history.read` | — | S E (stage order, `occurredAt`); R custody |
+| `readLaboratoryCatalog` | `GET` | `/api/v1/hospitals/laboratory/departments/{departmentId}/catalog` | Catalog `/laboratory/catalog`; Create (tests); Order (add item); Register (specimen type) | ALL `laboratory.catalog.read` | — | S A; R creation, add item, registration |
+| `readLaboratoryComponents` | `GET` | `/api/v1/hospitals/laboratory/catalog/revisions/{testRevisionId}/components` | Results (value inputs of the item's test revision) | ALL `laboratory.catalog.read` | — | S A; R record, correction |
+| `createOrderLaboratory` | `POST` | `/api/v1/hospitals/laboratory/orders` | Create `/laboratory/create` (four identifiers, explicit tests) | ALL `laboratory.order.create` | form + CommandRunner | S A, I; R creation |
+| `addItemLaboratory` | `POST` | `/api/v1/hospitals/laboratory/orders/{orderId}/items` | Order (before the review; explicit test) | ALL `laboratory.order.create` | form + CommandRunner | S A; R add item |
+| `reviewOrderLaboratory` | `POST` | `/api/v1/hospitals/laboratory/orders/{orderId}/review` | Order | ALL `laboratory.order.review` | CommandRunner | S A; R review |
+| `completeOrderLaboratory` | `POST` | `/api/v1/hospitals/laboratory/orders/{orderId}/completion` | Order | ALL `laboratory.order.complete` | confirmation dialog | S A, B; R completion |
+| `addDependencyLaboratory` | `POST` | `/api/v1/hospitals/laboratory/items/{itemId}/dependencies` | Item (explicit predecessor and rule) | ALL `laboratory.order.review` | form + CommandRunner | S E; R dependency |
+| `cancelItemLaboratory` | `POST` | `/api/v1/hospitals/laboratory/items/{itemId}/cancellation` | Item (explicit reason) | ALL `laboratory.order.cancel` | form + confirmation dialog | S E (guards); R cancellation |
+| `registerSpecimenLaboratory` | `POST` | `/api/v1/hospitals/laboratory/orders/{orderId}/specimens` | Register `…/register-specimen` (explicit type, items, accession) | ALL `laboratory.specimen.register` | form + CommandRunner | S A, E; R registration |
+| `collectSpecimenLaboratory` | `POST` | `/api/v1/hospitals/laboratory/specimens/{specimenId}/collection` | Specimen (optional accession and instant) | ALL `laboratory.specimen.collect` | form + CommandRunner | S A, E; R custody |
+| `handoverSpecimenLaboratory` | `POST` | `/api/v1/hospitals/laboratory/specimens/{specimenId}/handover` | Specimen | ALL `laboratory.specimen.handover` | form + CommandRunner | S A, E; R custody |
+| `transferSpecimenLaboratory` | `POST` | `/api/v1/hospitals/laboratory/specimens/{specimenId}/transfer` | Specimen | ALL `laboratory.specimen.handover` | form + CommandRunner | S A, E; R custody |
+| `receiveSpecimenLaboratory` | `POST` | `/api/v1/hospitals/laboratory/specimens/{specimenId}/receipt` | Specimen (exact accession required) | ALL `laboratory.specimen.receive` | form + CommandRunner | S A, E; R receipt |
+| `evaluateSpecimenLaboratory` | `POST` | `/api/v1/hospitals/laboratory/specimens/{specimenId}/evaluation` | Specimen (explicit decision; reason for a rejection) | ALL `laboratory.specimen.evaluate` | form + confirmation dialog | S A, E; R rejection, acceptance |
+| `replaceSpecimenLaboratory` | `POST` | `/api/v1/hospitals/laboratory/specimens/{specimenId}/replacement` | Specimen (rejected; new accession) | ALL `laboratory.specimen.replace` | form + confirmation dialog | S E; R replacement |
+| `assignProcessingLaboratory` | `POST` | `/api/v1/hospitals/laboratory/items/{itemId}/assignments` | Item (technician identifier; explicit replacement) | ALL `laboratory.processing.assign` | form + CommandRunner | S F; R assignment |
+| `respondAssignmentLaboratory` | `POST` | `/api/v1/hospitals/laboratory/items/{itemId}/assignments/{assignmentId}/response` | Item (the offered technician) | ALL `laboratory.processing.accept` | accept: CommandRunner; decline: confirmation dialog | S F; R accept, decline |
+| `prepareProcessingLaboratory` | `POST` | `/api/v1/hospitals/laboratory/items/{itemId}/processing` | Processing (specimen of the item; optional analyzer identifier) | ALL `laboratory.processing.execute` | form + CommandRunner | S G (reserve rights, eligibility); R preparation |
+| `startProcessingLaboratory` | `POST` | `/api/v1/hospitals/laboratory/processing/{processingId}/start` | Processing (run card) | ALL `laboratory.processing.execute` | CommandRunner | S A, G; R start |
+| `cancelPreparationLaboratory` | `POST` | `/api/v1/hospitals/laboratory/processing/{processingId}/cancellation` | Processing (run card) | ALL `laboratory.processing.execute` | confirmation dialog | S G; R cancellation of a preparation |
+| `finishProcessingLaboratory` | `POST` | `/api/v1/hospitals/laboratory/processing/{processingId}/finish` | Processing (run card; not offered while an interruption is required) | ALL `laboratory.processing.execute` | confirmation dialog | S A, G; R finish |
+| `recordInterruptionLaboratory` | `POST` | `/api/v1/hospitals/laboratory/processing/{processingId}/interruption` | Processing (run card, `INTERRUPTION_REQUIRED` only) | ALL `laboratory.processing.execute` | confirmation dialog | S G; R interruption |
+| `recordResultLaboratory` | `POST` | `/api/v1/hospitals/laboratory/items/{itemId}/results` | Results (exact decimal text, configured choices) | ALL `laboratory.result.record` | form + CommandRunner | S A, D; R record with a comma |
+| `submitResultLaboratory` | `POST` | `/api/v1/hospitals/laboratory/result-versions/{versionId}/submission` | Results (version card) | ALL `laboratory.result.record` | CommandRunner | S A, F; R submission |
+| `verifyResultLaboratory` | `POST` | `/api/v1/hospitals/laboratory/result-versions/{versionId}/verification` | Results (approve; reject with an explicit reason) | ALL `laboratory.result.verify` | confirmation dialog | S F (author refused); R approval, rejection |
+| `releaseResultLaboratory` | `POST` | `/api/v1/hospitals/laboratory/result-versions/{versionId}/release` | Results (explicit `important` and policy; unspecified omits the key) | ALL `laboratory.result.release` | form + confirmation dialog | S B, C; R release (unspecified, required) |
+| `correctResultLaboratory` | `POST` | `/api/v1/hospitals/laboratory/items/{itemId}/corrections` | Results (after a release; explicit reason; the exact effective release) | ALL `laboratory.result.correct` | form + confirmation dialog | S C; R correction |
+| `acknowledgeResultLaboratory` | `POST` | `/api/v1/hospitals/laboratory/releases/{releaseId}/acknowledgement` | Releases (effective, unacknowledged release only) | ALL `laboratory.result.acknowledge` | confirmation dialog | S B, C, R (lost response); UI acknowledgement, stale version |
 
 ## D Radiology (38)
 
@@ -149,43 +149,168 @@ Test evidence for this section:
 
 Perspectives come from operation codes and from returned context: the Care team, the radiology department, the offered operator and the assigned author. Role names are never used (`RADIOLOGY_LIFECYCLE.md` § 5). Every command carries the ORDER `version` as last read; catalog commands carry the TYPE version.
 
-| operationId | Screen / route | Codes | Mutation UI | Evidence |
-|---|---|---|---|---|
-| `readRadiologyOrders` | Orders `/radiology` (department and encounter filters, sent only when valid) | ALL `radiology.request.read` | — | S M (231 orders, 3 pages; cursor bound to filters and actor); UI list, filter, chooser |
-| `readRadiologyOrder` | Order `/radiology/orders/[orderId]` (header of every order screen; re-read before consequential acts) | ALL `radiology.request.read` | — | S all; UI loading, error + retry, not found |
-| `readRadiologyItems` | Order (items); Item, Schedule form, Schedule, Report (the item of the path) | ALL `radiology.request.read` | — | S all; UI order; R item flows |
-| `readRadiologyPreparation` | Schedule (requirements, latest evidence, clearance, arrival) | ALL `radiology.request.read` | — | S A, E; R preparation, clearance, arrival |
-| `readRadiologyCatalog` | Catalog `/radiology/catalog`; Create (types); Catalog administration (active types) | ALL `radiology.catalog.read` | — | S C; R creation, catalog list, deactivation |
-| `readRadiologyRevision` | Revision `/radiology/revisions/[revisionId]` (linked from the catalog and the item) | ALL `radiology.catalog.read` | — | S C; UI denied deep link; R revision (requirements, none, not found) |
-| `configureExaminationRadiology` | Catalog administration (new type at version 0, explicit `active`; deactivation of a listed type) | ALL `radiology.catalog.manage` | form + CommandRunner; deactivation: confirmation dialog | S C; R configuration, deactivation |
-| `publishExaminationRadiology` | Catalog administration (label, modality, duration, category–capability pair, specialization, study requirement, requirements) | ALL `radiology.catalog.manage` | form + confirmation dialog | S C; R publication |
-| `createOrderRadiology` | Create `/radiology/create` (four identifiers, explicit types and priority) | ALL `radiology.request.create` | form + CommandRunner | S A, C, I; R creation |
-| `reviewItemRadiology` | Item (accept; reject with an explicit reason) | ALL `radiology.request.review` | accept: CommandRunner; reject: form + confirmation dialog | S A; R review, rejection |
-| `cancelItemRadiology` | Item (explicit reason) | ALL `radiology.request.cancel` | form + confirmation dialog | S A, D; R cancellation |
-| `closeOrderRadiology` | Order | ALL `radiology.request.complete` | confirmation dialog | S A; R closure |
-| `assignOperatorRadiology` | Item (staff identifier; explicit replacement; the returned assignment identifier is shown) | ALL `radiology.examination.assign` | form + CommandRunner | S A; R offer |
-| `respondAssignmentRadiology` | Item (the offered operator enters the assignment identifier) | ALL `radiology.examination.accept` | accept: CommandRunner; decline: confirmation dialog | S A; R accept |
-| `assignReporterRadiology` | Item (staff identifier) | ALL `radiology.report.assign` | form + CommandRunner | S A, F; R reporter |
-| `readRadiologySchedules` | Item (schedules); Schedule (located in the item's pages, at most 10; scan limit stated) | ALL `radiology.history.read` | — | S D; U scan limit; UI scan limit vs not in item |
-| `readRadiologyCandidates` | Schedule form (projection for the typed room and instant) | ALL `radiology.equipment.reserve` | — | S D; R scheduling |
-| `scheduleExamRadiology` | Schedule form `…/items/[itemId]/schedule` (room, hospital wall time, explicit candidate) | ALL `radiology.schedule.create`, `radiology.equipment.reserve` | form + CommandRunner | S A, D; R scheduling |
-| `rescheduleExamRadiology` | Schedule form (names the previous schedule) | ALL `radiology.schedule.reschedule`, `radiology.equipment.reserve` | form + confirmation dialog | S D, T; R reschedule |
-| `cancelScheduleRadiology` | Schedule (cancel; missed from `MISSED_PENDING`) | ALL `radiology.schedule.reschedule` | confirmation dialog | S D, E, R; R cancellation of a schedule |
-| `recordPreparationRadiology` | Schedule (explicit requirement and readiness) | ALL `radiology.preparation.record` | form + CommandRunner | S A, E; R preparation |
-| `recordClearanceRadiology` | Schedule (explicit decision) | ALL `radiology.examination.authorize` | form + confirmation dialog | S A, E; R clearance |
-| `confirmArrivalRadiology` | Schedule (the order's patient and encounter, the scheduled room) | ALL `radiology.arrival.confirm` | confirmation dialog | S A, E, T; R arrival |
-| `readRadiologyTransportLinks` | Schedule (legs, linked and effective plan revisions, phase; a changed revision is stated) | ALL `radiology.history.read` | — | S T; R transport link |
-| `linkTransportRadiology` | Schedule (transport request identifier, explicit leg) | ALL `radiology.transport.coordinate` | form + CommandRunner | S T; R transport link |
-| `startExamRadiology` | Schedule (not offered while `REVIEW_REQUIRED`) | ALL `radiology.examination.execute` | confirmation dialog | S A, E, T; UI REVIEW_REQUIRED; R start |
-| `endExamRadiology` | Schedule (complete; interrupt only while `INTERRUPTION_REQUIRED`) | ALL `radiology.examination.complete` | confirmation dialog | S A, E; UI INTERRUPTION_REQUIRED; R completion |
-| `readRadiologyStudies` | Schedule (study metadata); Report (explicit study reference) | ALL `radiology.study.register` | — | S F; R study, record |
-| `registerStudyRadiology` | Schedule (source system, accession, optional external identifier and UID; metadata only) | ALL `radiology.study.register` | form + CommandRunner | S A, F; R study |
-| `readRadiologyVersions` | Report `…/items/[itemId]/report` (all versions; truncated after 10 pages, record / correct withheld) | ANY `radiology.report.record`, `radiology.report.verify` | — | S F; U truncation; UI truncated history; R report |
-| `recordReportRadiology` | Report (narrative exactly as typed, explicit study) | ALL `radiology.report.record` | form + CommandRunner | S A, F; R record |
-| `submitReportRadiology` | Report (version card) | ALL `radiology.report.record` | CommandRunner | S A, F; R submission |
-| `verifyReportRadiology` | Report (approve; reject with an explicit reason) | ALL `radiology.report.verify` | confirmation dialog | S F (author refused); R approval, rejection |
-| `releaseReportRadiology` | Report (explicit `important`) | ALL `radiology.report.release` | form + confirmation dialog | S A, F; R release |
-| `correctReportRadiology` | Report (after a release; explicit reason; the exact effective release) | ALL `radiology.report.correct` | form + confirmation dialog | S F; UI superseded; R correction |
-| `readRadiologyReleases` | Releases `…/releases` (narrative exactly as returned; `includeHistory` only when chosen) | ALL `radiology.report.read.released` | — | S A, F; UI releases, superseded |
-| `acknowledgeReportRadiology` | Releases (effective release the reader has not acknowledged) | ALL `radiology.report.acknowledge` | confirmation dialog | S A, F, R (lost response); UI acknowledgement, stale version |
-| `readRadiologyHistory` | History `…/history` | ALL `radiology.history.read` | — | S A; UI history |
+| operationId | Method | Exact API path | Screen / route | Codes | Mutation UI | Evidence |
+|---|---|---|---|---|---|---|
+| `readRadiologyOrders` | `GET` | `/api/v1/hospitals/radiology/orders` | Orders `/radiology` (department and encounter filters, sent only when valid) | ALL `radiology.request.read` | — | S M (231 orders, 3 pages; cursor bound to filters and actor); UI list, filter, chooser |
+| `readRadiologyOrder` | `GET` | `/api/v1/hospitals/radiology/orders/{orderId}` | Order `/radiology/orders/[orderId]` (header of every order screen; re-read before consequential acts) | ALL `radiology.request.read` | — | S all; UI loading, error + retry, not found |
+| `readRadiologyItems` | `GET` | `/api/v1/hospitals/radiology/orders/{orderId}/items` | Order (items); Item, Schedule form, Schedule, Report (the item of the path) | ALL `radiology.request.read` | — | S all; UI order; R item flows |
+| `readRadiologyPreparation` | `GET` | `/api/v1/hospitals/radiology/schedules/{scheduleId}/preparation` | Schedule (requirements, latest evidence, clearance, arrival) | ALL `radiology.request.read` | — | S A, E; R preparation, clearance, arrival |
+| `readRadiologyCatalog` | `GET` | `/api/v1/hospitals/radiology/departments/{departmentId}/catalog` | Catalog `/radiology/catalog`; Create (types); Catalog administration (active types) | ALL `radiology.catalog.read` | — | S C; R creation, catalog list, deactivation |
+| `readRadiologyRevision` | `GET` | `/api/v1/hospitals/radiology/catalog/revisions/{revisionId}` | Revision `/radiology/revisions/[revisionId]` (linked from the catalog and the item) | ALL `radiology.catalog.read` | — | S C; UI denied deep link; R revision (requirements, none, not found) |
+| `configureExaminationRadiology` | `POST` | `/api/v1/hospitals/radiology/departments/{departmentId}/catalog` | Catalog administration (new type at version 0, explicit `active`; deactivation of a listed type) | ALL `radiology.catalog.manage` | form + CommandRunner; deactivation: confirmation dialog | S C; R configuration, deactivation |
+| `publishExaminationRadiology` | `POST` | `/api/v1/hospitals/radiology/catalog/types/{typeId}/revisions` | Catalog administration (label, modality, duration, category–capability pair, specialization, study requirement, requirements) | ALL `radiology.catalog.manage` | form + confirmation dialog | S C; R publication |
+| `createOrderRadiology` | `POST` | `/api/v1/hospitals/radiology/orders` | Create `/radiology/create` (four identifiers, explicit types and priority) | ALL `radiology.request.create` | form + CommandRunner | S A, C, I; R creation |
+| `reviewItemRadiology` | `POST` | `/api/v1/hospitals/radiology/items/{itemId}/review` | Item (accept; reject with an explicit reason) | ALL `radiology.request.review` | accept: CommandRunner; reject: form + confirmation dialog | S A; R review, rejection |
+| `cancelItemRadiology` | `POST` | `/api/v1/hospitals/radiology/items/{itemId}/cancellation` | Item (explicit reason) | ALL `radiology.request.cancel` | form + confirmation dialog | S A, D; R cancellation |
+| `closeOrderRadiology` | `POST` | `/api/v1/hospitals/radiology/orders/{orderId}/completion` | Order | ALL `radiology.request.complete` | confirmation dialog | S A; R closure |
+| `assignOperatorRadiology` | `POST` | `/api/v1/hospitals/radiology/items/{itemId}/assignments` | Item (staff identifier; explicit replacement; the returned assignment identifier is shown) | ALL `radiology.examination.assign` | form + CommandRunner | S A; R offer |
+| `respondAssignmentRadiology` | `POST` | `/api/v1/hospitals/radiology/items/{itemId}/assignments/{assignmentId}/response` | Item (the offered operator enters the assignment identifier) | ALL `radiology.examination.accept` | accept: CommandRunner; decline: confirmation dialog | S A; R accept |
+| `assignReporterRadiology` | `POST` | `/api/v1/hospitals/radiology/items/{itemId}/reporter` | Item (staff identifier) | ALL `radiology.report.assign` | form + CommandRunner | S A, F; R reporter |
+| `readRadiologySchedules` | `GET` | `/api/v1/hospitals/radiology/items/{itemId}/schedules` | Item (schedules); Schedule (located in the item's pages, at most 10; scan limit stated) | ALL `radiology.history.read` | — | S D; U scan limit; UI scan limit vs not in item |
+| `readRadiologyCandidates` | `GET` | `/api/v1/hospitals/radiology/items/{itemId}/equipment-candidates` | Schedule form (projection for the typed room and instant) | ALL `radiology.equipment.reserve` | — | S D; R scheduling |
+| `scheduleExamRadiology` | `POST` | `/api/v1/hospitals/radiology/items/{itemId}/schedules` | Schedule form `…/items/[itemId]/schedule` (room, hospital wall time, explicit candidate) | ALL `radiology.schedule.create`, `radiology.equipment.reserve` | form + CommandRunner | S A, D; R scheduling |
+| `rescheduleExamRadiology` | `POST` | `/api/v1/hospitals/radiology/items/{itemId}/rescheduling` | Schedule form (names the previous schedule) | ALL `radiology.schedule.reschedule`, `radiology.equipment.reserve` | form + confirmation dialog | S D, T; R reschedule |
+| `cancelScheduleRadiology` | `POST` | `/api/v1/hospitals/radiology/schedules/{scheduleId}/disposition` | Schedule (cancel; missed from `MISSED_PENDING`) | ALL `radiology.schedule.reschedule` | confirmation dialog | S D, E, R; R cancellation of a schedule |
+| `recordPreparationRadiology` | `POST` | `/api/v1/hospitals/radiology/schedules/{scheduleId}/preparation` | Schedule (explicit requirement and readiness) | ALL `radiology.preparation.record` | form + CommandRunner | S A, E; R preparation |
+| `recordClearanceRadiology` | `POST` | `/api/v1/hospitals/radiology/schedules/{scheduleId}/clearance` | Schedule (explicit decision) | ALL `radiology.examination.authorize` | form + confirmation dialog | S A, E; R clearance |
+| `confirmArrivalRadiology` | `POST` | `/api/v1/hospitals/radiology/schedules/{scheduleId}/arrival` | Schedule (the order's patient and encounter, the scheduled room) | ALL `radiology.arrival.confirm` | confirmation dialog | S A, E, T; R arrival |
+| `readRadiologyTransportLinks` | `GET` | `/api/v1/hospitals/radiology/schedules/{scheduleId}/transport-links` | Schedule (legs, linked and effective plan revisions, phase; a changed revision is stated) | ALL `radiology.history.read` | — | S T; R transport link |
+| `linkTransportRadiology` | `POST` | `/api/v1/hospitals/radiology/schedules/{scheduleId}/transport-links` | Schedule (transport request identifier, explicit leg) | ALL `radiology.transport.coordinate` | form + CommandRunner | S T; R transport link |
+| `startExamRadiology` | `POST` | `/api/v1/hospitals/radiology/schedules/{scheduleId}/start` | Schedule (not offered while `REVIEW_REQUIRED`) | ALL `radiology.examination.execute` | confirmation dialog | S A, E, T; UI REVIEW_REQUIRED; R start |
+| `endExamRadiology` | `POST` | `/api/v1/hospitals/radiology/executions/{executionId}/outcome` | Schedule (complete; interrupt only while `INTERRUPTION_REQUIRED`) | ALL `radiology.examination.complete` | confirmation dialog | S A, E; UI INTERRUPTION_REQUIRED; R completion |
+| `readRadiologyStudies` | `GET` | `/api/v1/hospitals/radiology/executions/{executionId}/studies` | Schedule (study metadata); Report (explicit study reference) | ALL `radiology.study.register` | — | S F; R study, record |
+| `registerStudyRadiology` | `POST` | `/api/v1/hospitals/radiology/executions/{executionId}/studies` | Schedule (source system, accession, optional external identifier and UID; metadata only) | ALL `radiology.study.register` | form + CommandRunner | S A, F; R study |
+| `readRadiologyVersions` | `GET` | `/api/v1/hospitals/radiology/items/{itemId}/report-versions` | Report `…/items/[itemId]/report` (all versions; truncated after 10 pages, record / correct withheld) | ANY `radiology.report.record`, `radiology.report.verify` | — | S F; U truncation; UI truncated history; R report |
+| `recordReportRadiology` | `POST` | `/api/v1/hospitals/radiology/items/{itemId}/report-versions` | Report (narrative exactly as typed, explicit study) | ALL `radiology.report.record` | form + CommandRunner | S A, F; R record |
+| `submitReportRadiology` | `POST` | `/api/v1/hospitals/radiology/report-versions/{versionId}/submission` | Report (version card) | ALL `radiology.report.record` | CommandRunner | S A, F; R submission |
+| `verifyReportRadiology` | `POST` | `/api/v1/hospitals/radiology/report-versions/{versionId}/verification` | Report (approve; reject with an explicit reason) | ALL `radiology.report.verify` | confirmation dialog | S F (author refused); R approval, rejection |
+| `releaseReportRadiology` | `POST` | `/api/v1/hospitals/radiology/report-versions/{versionId}/release` | Report (explicit `important`) | ALL `radiology.report.release` | form + confirmation dialog | S A, F; R release |
+| `correctReportRadiology` | `POST` | `/api/v1/hospitals/radiology/items/{itemId}/corrections` | Report (after a release; explicit reason; the exact effective release) | ALL `radiology.report.correct` | form + confirmation dialog | S F; UI superseded; R correction |
+| `readRadiologyReleases` | `GET` | `/api/v1/hospitals/radiology/orders/{orderId}/releases` | Releases `…/releases` (narrative exactly as returned; `includeHistory` only when chosen) | ALL `radiology.report.read.released` | — | S A, F; UI releases, superseded |
+| `acknowledgeReportRadiology` | `POST` | `/api/v1/hospitals/radiology/releases/{releaseId}/acknowledgement` | Releases (effective release the reader has not acknowledged) | ALL `radiology.report.acknowledge` | confirmation dialog | S A, F, R (lost response); UI acknowledgement, stale version |
+| `readRadiologyHistory` | `GET` | `/api/v1/hospitals/radiology/orders/{orderId}/history` | History `…/history` | ALL `radiology.history.read` | — | S A; UI history |
+
+## E Pharmacy (45)
+
+Route prefix `/pharmacy`. The fixed screens are `/pharmacy` (home chooser and requests), `/pharmacy/catalog`, `/pharmacy/catalog-admin`, `/pharmacy/create`, `/pharmacy/stock` and `/pharmacy/revisions/[revisionId]`. Stock routes are `/pharmacy/locations/[locationId]` and `…/lots/[batchId]`. Request routes live under `/pharmacy/requests/[requestId]` (`…/history`, `…/handovers/[handoverId]`); item routes under `…/items/[itemId]` (`…/preparation` is the preparation, verification and issue screen).
+
+Test evidence for this section:
+
+- **S** `src/features/pharmacy/pharmacy-scenarios.test.ts` (REAL typed client + MOCK services backend). § Z: each of the 45 operations answered 2xx. § L: 403 for every missing code — 43 single `ALL` codes, one `ALL` pair (`correctItemPharmacy`) and one `ANY` pair (`readPharmacyLocations`).
+- **U** `pharmacy-units.test.ts` (this section is checked by its last case).
+- **UI** `pharmacy-ui.test.tsx` and **R** `pharmacy-render.test.tsx`.
+
+Execution status (2026-12-08 cloud session): **S** and **U** were executed with a scratch esbuild runner and a Jest-compatible shim, not with Jest (npm registry unreachable; see `IMPLEMENTATION_LEDGER.md` § P16.08-E). **UI** and **R** need `@testing-library/react-native` and expo-router; in the P16.08 final reconciliation all four (S, U, UI, R) ran locally with Jest (see `TEST_EVIDENCE.md`).
+
+Perspectives come from operation codes and from returned context: the Care team of the encounter, the pharmacy department, the offered pharmacist, the named receiver, and the preparer, counter or restriction recorder of this session. Role names are never used (`PHARMACY_LIFECYCLE.md` § 5). Request and item commands carry the REQUEST `version` as last read; stock commands carry the lot's `balanceVersion` or `safetyGeneration`; catalog commands carry the product version.
+
+| operationId | Method | Exact API path | Screen / route | Codes | Mutation UI | Evidence |
+|---|---|---|---|---|---|---|
+| `readPharmacyUnits` | `GET` | `/api/v1/hospitals/pharmacy/units` | Catalog `/pharmacy/catalog`; Catalog administration; unit choice on Create, Receive, Transfer and Disposal | ALL `pharmacy.catalog.read` | — | S C, I; U screens |
+| `configureUnitPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/units` | Catalog administration `/pharmacy/catalog-admin` (unit form) | ALL `pharmacy.catalog.manage` | form + PhRunner | S C, L |
+| `readPharmacyCatalog` | `GET` | `/api/v1/hospitals/pharmacy/products` | Catalog `/pharmacy/catalog`; Create (product choice) | ALL `pharmacy.catalog.read` | — | S C, M |
+| `configureProductPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/products` | Catalog administration (product form; typed code and version, INT-65) | ALL `pharmacy.catalog.manage` | form + PhRunner | S C, L |
+| `publishProductPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/products/{productId}/revisions` | Catalog administration (revision form) | ALL `pharmacy.catalog.manage` | form + PhRunner | S C |
+| `readPharmacyRevision` | `GET` | `/api/v1/hospitals/pharmacy/revisions/{revisionId}` | Revision `/pharmacy/revisions/[revisionId]`; Catalog (row detail) | ALL `pharmacy.catalog.read` | — | S C, I |
+| `readPharmacyConversions` | `GET` | `/api/v1/hospitals/pharmacy/revisions/{revisionId}/conversions` | Revision (conversions); Create (units of the chosen revision) | ALL `pharmacy.catalog.read` | — | S C, X |
+| `readPharmacyLocations` | `GET` | `/api/v1/hospitals/pharmacy/departments/{departmentId}/locations` | Stock `/pharmacy/stock` (typed department, INT-64); Item (reservation location); Handover (return location) | ANY `pharmacy.inventory.read`, `pharmacy.stock.location.manage` | — | S C, S, L (ANY pair) |
+| `configureLocationPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/departments/{departmentId}/locations` | Stock (location form) | ALL `pharmacy.stock.location.manage` | form + PhRunner | S C |
+| `registerBatchPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/departments/{departmentId}/lots` | Stock (lot registration form) | ALL `pharmacy.batch.register` | form + PhRunner | S S, Q |
+| `readPharmacyAvailability` | `GET` | `/api/v1/hospitals/pharmacy/locations/{locationId}/availability` | Location `/pharmacy/locations/[locationId]` (server classification and quantities as returned); Lot (bounded `lotLookup`, 10 × 99) | ALL `pharmacy.inventory.read` | — | S S, Q, I, M (scan limit vs not found); U lot scan |
+| `receiveStockPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/lots/{batchId}/receipts` | Location (receive form) | ALL `pharmacy.inventory.receive` | form + PhRunner | S S, X |
+| `transferStockPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/lots/{batchId}/transfers` | Lot `…/lots/[batchId]` (transfer; typed destination, INT-68) | ALL `pharmacy.inventory.transfer` | form + confirmation | S S |
+| `recordDisposalPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/lots/{batchId}/disposals` | Lot (disposal) | ALL `pharmacy.inventory.dispose` | form + confirmation | S S |
+| `readPharmacyLedger` | `GET` | `/api/v1/hospitals/pharmacy/locations/{locationId}/ledger` | Location (ledger); Lot (ledger of the lot) | ALL `pharmacy.inventory.read` | — | S A, S, H, R, I (immutable entries) |
+| `readPharmacyReconciliation` | `GET` | `/api/v1/hospitals/pharmacy/locations/{locationId}/reconciliation` | Location (reconciliation; consistency as returned) | ALL `pharmacy.inventory.read` | — | S S |
+| `readPharmacyCounts` | `GET` | `/api/v1/hospitals/pharmacy/locations/{locationId}/counts` | Location (counts); Lot (counts of the lot) | ALL `pharmacy.inventory.read` | — | S S |
+| `recordCountPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/lots/{batchId}/counts` | Lot (count form) | ALL `pharmacy.inventory.reconcile` | form + PhRunner | S S |
+| `approveCountPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/counts/{countId}/approval` | Lot counts (approval of a count NOT recorded in this session) | ALL `pharmacy.inventory.adjust` | confirmation dialog | S S (recorder refused 403); U approveOffered |
+| `readPharmacyRestrictions` | `GET` | `/api/v1/hospitals/pharmacy/lots/{batchId}/restrictions` | Lot (restrictions, active and cleared) | ALL `pharmacy.inventory.read` | — | S S |
+| `restrictBatchPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/lots/{batchId}/restrictions` | Lot (quarantine, recall and other restriction reasons; current `safetyGeneration`) | ALL `pharmacy.batch.restrict` | form + confirmation | S S, Q, M |
+| `clearRestrictionPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/restrictions/{restrictionId}/clearance` | Lot restrictions (clearance of a restriction NOT recorded in this session) | ALL `pharmacy.batch.restriction.clear` | form + confirmation | S S (stale generation refused locally; recorder 403; cleared 409); U clearOffered |
+| `readPharmacyRequests` | `GET` | `/api/v1/hospitals/pharmacy/requests` | Home `/pharmacy` (requests; department and encounter filters, sent only when valid) | ALL `pharmacy.request.read` | — | S R, I, M (pages of 99) |
+| `readPharmacyRequest` | `GET` | `/api/v1/hospitals/pharmacy/requests/{requestId}` | Request `/pharmacy/requests/[requestId]` (header of every request screen; re-read before consequential acts) | ALL `pharmacy.request.read` | — | S all; S I (404 outside the Care and Pharmacy contexts) |
+| `createRequestPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/requests` | Create `/pharmacy/create` (catalog product, unit of the revision, exact quantity text) | ALL `pharmacy.request.create` | form + PhRunner | S C, R, I |
+| `readPharmacyItems` | `GET` | `/api/v1/hospitals/pharmacy/requests/{requestId}/items` | Request (items); Item, Preparation (the item of the path) | ALL `pharmacy.request.read` | — | S A, H, R, I |
+| `readPharmacyHistory` | `GET` | `/api/v1/hospitals/pharmacy/requests/{requestId}/history` | History `…/history`; Request (recent events) | ALL `pharmacy.history.read` | — | S I |
+| `closeRequestPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/requests/{requestId}/completion` | Request (closure only when every item is cancelled or issued with a recorded receipt) | ALL `pharmacy.request.complete` | confirmation dialog | S A, H, I; U closeOffered |
+| `reviewItemPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/items/{itemId}/review` | Item `…/items/[itemId]` (review decision and reason) | ALL `pharmacy.request.review` | form + confirmation | S A, R |
+| `correctItemPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/items/{itemId}/correction` | Item (correction: replacement line) | ALL `pharmacy.request.create`, `pharmacy.request.cancel` | form + confirmation | S A, L (ALL pair) |
+| `cancelItemPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/items/{itemId}/cancellation` | Item (cancellation with reason) | ALL `pharmacy.request.cancel` | confirmation dialog | S A, H |
+| `addDependencyPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/items/{itemId}/dependencies` | Item (dependency on another item of the request) | ALL `pharmacy.request.review` | form + PhRunner | S A |
+| `assignItemPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/items/{itemId}/assignments` | Item (assignment to a pharmacist) | ALL `pharmacy.request.assign` | form + PhRunner | S A, R |
+| `respondAssignmentPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/items/{itemId}/assignments/{assignmentId}/response` | Item (accept or decline the offer of this session; assignment id as offered, INT-60) | ALL `pharmacy.request.accept` | PhRunner; decline confirmed | S A |
+| `reserveStockPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/items/{itemId}/reservations` | Item (ask the server to reserve at a location; server FEFO; `allowPartial` explicit) | ALL `pharmacy.stock.reserve` | PhRunner | S A, Q |
+| `releaseStockPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/items/{itemId}/reservation-release` | Item (release of the active reservations) | ALL `pharmacy.stock.release` | confirmation dialog | S A, Q, V |
+| `readPharmacyAllocations` | `GET` | `/api/v1/hospitals/pharmacy/items/{itemId}/allocations` | Item (allocations as returned; bounded `allAllocations`, 10 × 99; truncated → preparation withheld, `ph-prepare-scan-limit`) | ALL `pharmacy.request.read` | — | S A, Q, M; U allocation scan |
+| `prepareItemPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/items/{itemId}/preparations` | Preparation `…/items/[itemId]/preparation` (names the returned ACTIVE reservations only) | ALL `pharmacy.preparation.record` | form + confirmation | S A, Q, V; U reservationsToPrepare |
+| `readPharmacyPreparations` | `GET` | `/api/v1/hospitals/pharmacy/items/{itemId}/preparations` | Preparation (preparations as returned) | ALL `pharmacy.history.read` | — | S A, V |
+| `verifyPreparationPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/preparations/{preparationId}/verification` | Preparation (independent verification; never offered for a preparation of this session) | ALL `pharmacy.preparation.verify` | form + confirmation | S A, V (preparer refused 403), R; U verifyOffered |
+| `issueItemPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/preparations/{preparationId}/issue` | Preparation (issue of the verified preparation to a named receiver) | ALL `pharmacy.handover.issue` | form + confirmation | S A, Q, V, H, R |
+| `readPharmacyHandover` | `GET` | `/api/v1/hospitals/pharmacy/handovers/{handoverId}` | Handover `…/handovers/[handoverId]`; Request, Item and Preparation (links) | ALL `pharmacy.history.read` | — | S A, H, I |
+| `readPharmacyHandoverLines` | `GET` | `/api/v1/hospitals/pharmacy/handovers/{handoverId}/lines` | Handover (issued lines and returned quantities as returned) | ALL `pharmacy.history.read` | — | S A, H |
+| `confirmHandoverPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/handovers/{handoverId}/receipt` | Handover (receipt by the named receiver only; accepted or discrepancy; receipt ≠ administration) | ALL `pharmacy.handover.receive` | form + confirmation | S A, H; U confirmOffered |
+| `recordReturnPharmacy` | `POST` | `/api/v1/hospitals/pharmacy/handover-lines/{lineId}/returns` | Handover lines (return to a quarantine location only) | ALL `pharmacy.return.record` | form + confirmation | S A, H; U returnOffered |
+
+## F Nutrition (45)
+
+Route prefix `/nutrition`. Fixed screens: `/nutrition` (home: chooser, requests and links), `/nutrition/create`, `/nutrition/context`, `/nutrition/catalog`, `/nutrition/catalog-admin` and `/nutrition/menu`. The meal revision screen is `/nutrition/meals/[mealRevisionId]`. Request routes live under `/nutrition/requests/[requestId]`: `…/work` covers preparation, independent verification, issue, delivery, receipt and custody, and `…/history` is the history screen.
+
+Test evidence for this section:
+
+- **S** `src/features/nutrition/nutrition-scenarios.test.ts` (REAL typed client + MOCK services backend). § Z: each of the 45 operations answered 2xx. § L: 403 for every missing code — 43 single `ALL` codes, one `ALL` pair (`configureOfferNutrition`) and one `ANY` pair (`createRequestNutrition`).
+- **U** `nutrition-units.test.ts` (this section is checked by its last case).
+- **UI** `nutrition-ui.test.tsx` (denials, entry, loading/error/retry, eligibility and allergy provenance, independent verification, stale evidence).
+- **R** `nutrition-render.test.tsx` (exact request bodies of every rendered command, local stale-version conflict with zero POSTs).
+
+Execution status: S, U, UI and R ran locally with Jest during the P16.08 final reconciliation (see `TEST_EVIDENCE.md`).
+
+Perspectives come from operation codes and from returned context: the Care team of the encounter, the nutrition department, the assigned staff, the preparer of this session (who is never offered the verification of their own preparation) and the receiver. Role names are never used. Eligibility, capacity, allergy status and the exact meal revision are what the server returns: the client never computes eligibility, never treats missing evidence as the absence of allergies, and never treats receipt as consumption. Request commands carry the request `version` as last read. Issue and delivery also need `verificationCurrent`, because a change in the patient context invalidates the verification. Context commands carry the `contextVersion`.
+
+| operationId | Method | Exact API path | Screen / route | Codes | Mutation UI | Evidence |
+|---|---|---|---|---|---|---|
+| `readNutritionRequests` | `GET` | `/api/v1/hospitals/nutrition/requests` | Home `/nutrition` (requests list, cursor pages) | ALL `nutrition.request.read` | — | S A, M; UI entry |
+| `readNutritionRequest` | `GET` | `/api/v1/hospitals/nutrition/requests/{requestId}` | Request `/nutrition/requests/[requestId]` (header, version and the returned eligibility); Work; History | ALL `nutrition.request.read` | — | S A, I; UI entry, not found |
+| `readNutritionEligibility` | `GET` | `/api/v1/hospitals/nutrition/patients/{patientId}/encounters/{encounterId}/offers/{offerId}/eligibility` | Create (server eligibility for the exact offer, read before anything can be sent) | ALL `nutrition.request.read` | — | S E; UI eligibility |
+| `createRequestNutrition` | `POST` | `/api/v1/hospitals/nutrition/requests` | Create `/nutrition/create` (offer, portions, source) | ANY `nutrition.request.create.self` / `nutrition.request.create.assisted` | form + explicit submission | S A, L; R create; UI incomplete hint |
+| `reviewRequestNutrition` | `POST` | `/api/v1/hospitals/nutrition/requests/{requestId}/review` | Request (approve only when the server offers it; refusal needs a reason) | ALL `nutrition.request.review` | form + confirmation | S A, E; R approve, refuse; UI review |
+| `modifyRequestNutrition` | `POST` | `/api/v1/hospitals/nutrition/requests/{requestId}/selections` | Request (offer, portions, source, preference) | ALL `nutrition.request.modify` | form + explicit submission | S B; R modify |
+| `assignTaskNutrition` | `POST` | `/api/v1/hospitals/nutrition/requests/{requestId}/assignments` | Request (staff, replacement) | ALL `nutrition.task.assign` | form + explicit submission | S A, D; R assign |
+| `respondAssignmentNutrition` | `POST` | `/api/v1/hospitals/nutrition/requests/{requestId}/assignments/{assignmentId}/response` | Request (accept or decline by the assigned staff) | ALL `nutrition.task.accept` | explicit accept or confirmed decline | S D; R accept, decline; UI respond |
+| `reservePortionsNutrition` | `POST` | `/api/v1/hospitals/nutrition/requests/{requestId}/reservation` | Request (reservation against server capacity) | ALL `nutrition.allocation.reserve` | explicit submission | S B; R reserve |
+| `releasePortionsNutrition` | `POST` | `/api/v1/hospitals/nutrition/requests/{requestId}/reservation-release` | Request (release of the reservation) | ALL `nutrition.allocation.release` | confirmation | S B; R release |
+| `cancelRequestNutrition` | `POST` | `/api/v1/hospitals/nutrition/requests/{requestId}/cancellation` | Request (cancellation with source) | ALL `nutrition.request.cancel` | form + confirmation | S X; R cancel |
+| `reportExceptionNutrition` | `POST` | `/api/v1/hospitals/nutrition/requests/{requestId}/exceptions` | Request (reason; reporter cannot resolve their own report) | ALL `nutrition.exception.report` | form + confirmation | S X; R report |
+| `resolveExceptionNutrition` | `POST` | `/api/v1/hospitals/nutrition/requests/{requestId}/exceptions/{exceptionId}/resolution` | Request (outcome and reference) | ALL `nutrition.exception.resolve` | form + confirmation | S X; R resolve |
+| `completeRequestNutrition` | `POST` | `/api/v1/hospitals/nutrition/requests/{requestId}/completion` | Request (completion) | ALL `nutrition.request.complete` | confirmation | S A; R complete |
+| `readNutritionPreparations` | `GET` | `/api/v1/hospitals/nutrition/requests/{requestId}/preparations` | Work `…/work` (preparations, cursor pages) | ALL `nutrition.history.read` | — | S D; UI verification |
+| `prepareMealNutrition` | `POST` | `/api/v1/hospitals/nutrition/requests/{requestId}/preparations` | Work (the exact meal revision and portions of the request) | ALL `nutrition.preparation.record` | confirmation | S A, D; R prepare |
+| `verifyPreparationNutrition` | `POST` | `/api/v1/hospitals/nutrition/requests/{requestId}/preparations/{preparationId}/verification` | Work (independent verification; not offered to the preparer; rejection needs a reason) | ALL `nutrition.preparation.verify` | form + confirmation | S D, S; R approve, reject; UI own preparation |
+| `issueMealNutrition` | `POST` | `/api/v1/hospitals/nutrition/requests/{requestId}/issues` | Work (room; current verification required) | ALL `nutrition.delivery.issue` | form + confirmation | S H, S; R issue; UI stale evidence |
+| `recordDeliveryNutrition` | `POST` | `/api/v1/hospitals/nutrition/requests/{requestId}/deliveries` | Work (room; current verification required) | ALL `nutrition.delivery.record` | form + confirmation | S H, S; R deliver |
+| `confirmDeliveryNutrition` | `POST` | `/api/v1/hospitals/nutrition/requests/{requestId}/deliveries/{deliveryId}/receipt` | Work (receipt: accepted or discrepancy; receipt ≠ consumption) | ALL `nutrition.delivery.confirm` | form + confirmation | S H; R receipt accept, discrepancy; UI receipt |
+| `readNutritionCustody` | `GET` | `/api/v1/hospitals/nutrition/requests/{requestId}/custody` | Work (custody as returned) | ALL `nutrition.history.read` | — | S H |
+| `readNutritionHistory` | `GET` | `/api/v1/hospitals/nutrition/requests/{requestId}/history` | History `…/history` (events as returned, cursor pages) | ALL `nutrition.history.read` | — | S A; UI history |
+| `readNutritionContext` | `GET` | `/api/v1/hospitals/nutrition/patients/{patientId}/encounters/{encounterId}/context` | Context `/nutrition/context` (context version) | ALL `nutrition.context.read` | — | S E, V, I |
+| `readNutritionDiets` | `GET` | `/api/v1/hospitals/nutrition/patients/{patientId}/encounters/{encounterId}/diet-authorizations` | Context (diet authorizations) | ALL `nutrition.context.read` | — | S V |
+| `readNutritionRestrictions` | `GET` | `/api/v1/hospitals/nutrition/patients/{patientId}/encounters/{encounterId}/restrictions` | Context (restrictions) | ALL `nutrition.context.read` | — | S V |
+| `readNutritionSensitivities` | `GET` | `/api/v1/hospitals/nutrition/patients/{patientId}/encounters/{encounterId}/sensitivities` | Context (sensitivity evidence with provenance; none returned = unknown) | ALL `nutrition.context.read` | — | S E; UI nothing recorded |
+| `authorizeDietNutrition` | `POST` | `/api/v1/hospitals/nutrition/patients/{patientId}/encounters/{encounterId}/diet-authorizations` | Context (diet authorization) | ALL `nutrition.diet.authorize` | form + confirmation | S V; R authorize |
+| `recordRestrictionNutrition` | `POST` | `/api/v1/hospitals/nutrition/patients/{patientId}/encounters/{encounterId}/restrictions` | Context (restriction revision) | ALL `nutrition.restriction.manage` | form + confirmation | S V; R restriction |
+| `revokeRestrictionNutrition` | `POST` | `/api/v1/hospitals/nutrition/patients/{patientId}/encounters/{encounterId}/restrictions/{restrictionId}/revocation` | Context (revocation of a returned restriction) | ALL `nutrition.restriction.manage` | form + confirmation | S V; R revoke |
+| `reportSensitivityNutrition` | `POST` | `/api/v1/hospitals/nutrition/patients/{patientId}/encounters/{encounterId}/sensitivities` | Context (report without an inferred allergen) | ALL `nutrition.allergy.report` | form + explicit submission | S E; R report; UI review required |
+| `decideSensitivityNutrition` | `POST` | `/api/v1/hospitals/nutrition/patients/{patientId}/encounters/{encounterId}/sensitivities/{sensitivityId}/decisions` | Context (verification decision on returned evidence) | ALL `nutrition.allergy.verify` | form + confirmation | S E; R decide |
+| `recordPreferenceNutrition` | `POST` | `/api/v1/hospitals/nutrition/patients/{patientId}/encounters/{encounterId}/preferences` | Context (preference) | ALL `nutrition.preference.manage` | form + explicit submission | S V; R preference |
+| `readNutritionCatalog` | `GET` | `/api/v1/hospitals/nutrition/departments/{departmentId}/catalog/{serviceDate}` | Catalog `/nutrition/catalog`; Create (offers for a service date) | ALL `nutrition.catalog.read` | — | S C; UI entry |
+| `readNutritionMeal` | `GET` | `/api/v1/hospitals/nutrition/meal-revisions/{mealRevisionId}` | Meal `/nutrition/meals/[mealRevisionId]` (allergen declarations as returned; incomplete shown as incomplete) | ALL `nutrition.catalog.read` | — | S C, E; R meal C |
+| `readNutritionService` | `GET` | `/api/v1/hospitals/nutrition/periods/{serviceId}` | Menu `/nutrition/menu` (service period) | ALL `nutrition.capacity.read` | — | S B |
+| `readNutritionCapacity` | `GET` | `/api/v1/hospitals/nutrition/offers/{offerId}/capacity` | Menu (offer capacity as returned) | ALL `nutrition.capacity.read` | — | S B; R capacity |
+| `configurePolicyNutrition` | `POST` | `/api/v1/hospitals/nutrition/policy` | Catalog administration `/nutrition/catalog-admin` (policy) | ALL `nutrition.policy.manage` | form + explicit submission | S C, L |
+| `configureAllergenNutrition` | `POST` | `/api/v1/hospitals/nutrition/allergens` | Catalog administration (allergen) | ALL `nutrition.allergen.manage` | form + explicit submission | S C; R allergen |
+| `configureIngredientNutrition` | `POST` | `/api/v1/hospitals/nutrition/ingredients` | Catalog administration (ingredient) | ALL `nutrition.ingredient.manage` | form + explicit submission | S C; R ingredient |
+| `publishIngredientNutrition` | `POST` | `/api/v1/hospitals/nutrition/ingredients/{ingredientId}/revisions` | Catalog administration (ingredient revision with allergen declarations) | ALL `nutrition.ingredient.manage` | form + explicit submission | S C |
+| `configureDietNutrition` | `POST` | `/api/v1/hospitals/nutrition/diets` | Catalog administration (diet) | ALL `nutrition.catalog.manage` | form + explicit submission | S C |
+| `configureMealNutrition` | `POST` | `/api/v1/hospitals/nutrition/meals` | Catalog administration (meal) | ALL `nutrition.catalog.manage` | form + explicit submission | S C |
+| `publishMealNutrition` | `POST` | `/api/v1/hospitals/nutrition/meals/{mealId}/revisions` | Catalog administration (meal revision from ingredient revisions) | ALL `nutrition.catalog.manage` | form + explicit submission | S C |
+| `configurePeriodNutrition` | `POST` | `/api/v1/hospitals/nutrition/departments/{departmentId}/periods` | Menu (service period of a department) | ALL `nutrition.menu.manage` | form + explicit submission | S B, C |
+| `configureOfferNutrition` | `POST` | `/api/v1/hospitals/nutrition/periods/{serviceId}/offers` | Menu (offer and its capacity) | ALL `nutrition.menu.manage` + `nutrition.capacity.manage` | form + explicit submission | S B, L |

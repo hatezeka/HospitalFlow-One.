@@ -211,6 +211,8 @@ describe('extension points', () => {
     expect(patientExtensionPoints(parseEffectivePermissions(ID, { permissions: ['identity.membership.read.self'] }))).toEqual([]);
     const withCleaning = patientExtensionPoints(parseEffectivePermissions(ID, { permissions: ['cleaning.request.read.self'] }));
     expect(withCleaning.map((p) => p.id)).toEqual(['cleaning']);
+    const withNutrition = patientExtensionPoints(parseEffectivePermissions(ID, { permissions: ['nutrition.request.create.self'] }));
+    expect(withNutrition).toEqual([expect.objectContaining({ id: 'nutrition', workspace: 'nutrition' })]);
     expect(PATIENT_EXTENSION_POINTS.every((p) => p.plannedPackage !== ('P16.04' as string))).toBe(true);
     expect(patientExtensionPoints(null)).toEqual([]);
   });

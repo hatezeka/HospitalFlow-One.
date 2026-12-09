@@ -4,7 +4,8 @@
  * Maps a failed request to ONE user-facing message key and tone. Raw server
  * text, stack traces and tokens are never shown; the server-confirmed
  * request id is offered as a support reference. Expected-version and
- * idempotency conflicts get their own wording, and an unknown outcome is
+ * idempotency conflicts get their own wording, as does a business-state
+ * refusal (P16.08 INT-49), and an unknown outcome is
  * never presented as success or failure.
  */
 import { useCallback } from 'react';
@@ -46,6 +47,8 @@ export function failureFeedback(failure: ApiFailure): FailureFeedback | null {
   }
   if (code === 'EXPECTED_VERSION_CONFLICT') return { ...base, tone: 'warning', messageKey: 'apiError.versionConflict' };
   if (code === 'IDEMPOTENCY_CONFLICT') return { ...base, tone: 'warning', messageKey: 'apiError.idempotencyConflict' };
+  // P16.08 INT-49: a business-state refusal is not "the data changed in the meantime".
+  if (code === 'BUSINESS_STATE_CONFLICT') return { ...base, tone: 'warning', messageKey: 'apiError.businessState' };
   if (code && SESSION_CODES.has(code)) {
     return { ...base, tone: 'warning', messageKey: failure.error.messageKey, handledBySession: true };
   }

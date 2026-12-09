@@ -13,7 +13,7 @@ import type { TranslationKey } from '@/localization/translator';
  * Audience is declared, not inferred: a hospital administrator never sees a
  * clinical module unless the backend grants the corresponding clinical code.
  */
-export type FeatureAudience = 'patient-self-service' | 'professional';
+export type FeatureAudience = 'patient-self-service' | 'professional' | 'shared';
 
 export type FeatureId =
   | 'patient'
@@ -88,7 +88,7 @@ export const FEATURE_REGISTRY: readonly FeatureDescriptor[] = [
   feature('laboratory', 'professional', 'P16.08', hospitalScoped('laboratory')),
   feature('radiology', 'professional', 'P16.08', hospitalScoped('radiology')),
   feature('pharmacy', 'professional', 'P16.08', hospitalScoped('pharmacy')),
-  feature('nutrition', 'professional', 'P16.08', hospitalScoped('nutrition')),
+  feature('nutrition', 'shared', 'P16.08', hospitalScoped('nutrition')),
   // P16.08-0: Communication (25 operations incl. the SSE stream) is P16.09 scope.
   feature('notifications', 'professional', 'P16.09', ['notification.inbox.read']),
 ];

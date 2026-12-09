@@ -162,6 +162,7 @@ Evidence: S4 H "specialist lifecycle"; E N.
   3. The earlier review does not carry over.
   - History: `listEmergencyReceivingHandoverRevisions` and `listEmergencyReceivingHandoverReviews`.
 - Evidence: S4 J; UI4 no pre-selection.
+- **Who reviews and reads (P16.08 INT-22):** only an assigned member who confirmed the current assignment (MOCK assumption 13). A doctor without that sees the evidence error state and no review form (`em-team-ui` "P16.08 INT-22 …").
 
 ## Exact-version acceptance
 
@@ -184,7 +185,7 @@ Otherwise nothing is sent: the result is a local `EXPECTED_VERSION_CONFLICT`, wi
 - marks the grant `TRANSFERRED`;
 - creates the receiving encounter.
 
-The UI never registers anything in Care itself. The transfer receipt (`getEmergencyReceivingTransfer`) shows what the backend created: the receiving identity, the encounter and the instant.
+The UI never registers anything in Care itself. The transfer receipt (`getEmergencyReceivingTransfer`) shows what the backend created: the receiving identity, the encounter and the instant. After the transfer the active evidence is closed (404, EHT:47); the screen then shows the receipt, a note that the evidence closed, and the accepting doctor's reviews and revisions, with no command (P16.08 D-8).
 
 **A lost response is an unknown outcome:**
 
@@ -269,6 +270,7 @@ The contract publishes no read for the configuration (Open question 6).
 10. **After the transfer**, the mission phase stays `HANDOVER_PENDING` in the MOCK. The UI detects the transfer from the receipt, and the server refuses a second acceptance.
 11. **Idempotency.** The same key with the same body replays; the same key with a different body is a conflict.
 12. **Cursors.** The page cursor scope is operation, hospital, actor and filter query.
+13. **Handover review and evidence (P16.08 INT-22, from the P15 narrative EHT:45, 49, 53 and ETC-HAND-02/03/04/05/16).** The handover queue, the active evidence, the stored revisions and reviews and the review command belong to an assigned member who confirmed the current team assignment. A department professional who is not a member is refused (reads 403, review 403); an unconfirmed member's review is refused with 409, as for the acceptance (P16.08 D-5). After the transfer the stored history is the accepting doctor's own archive only. That these reads answer 403 rather than 404 is the MOCK's choice: both are published responses. The TEAM-A roster carries an OPTIONAL second physician (`rdoctor2`), who joins only with a declared availability, so that two doctors can be confirmed members of one case in tests.
 
 ## Open questions (recorded, not resolved by inference)
 

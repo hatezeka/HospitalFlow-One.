@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { useI18n } from '@/localization/LocalizationProvider';
+import type { TranslationKey } from '@/localization/translator';
 import { OPERATION_PRESENTATION, isInFlight, type OperationStatus } from '@/services/operations/operation-status';
 
 import { useAppTheme } from '../../theme/ThemeProvider';
@@ -189,6 +190,11 @@ export type OperationFeedbackProps = {
   readonly onVerify?: () => void | Promise<unknown>;
   /** Optional caller-provided, already translated detail (e.g. from `toPresentableError`). */
   readonly detail?: string;
+  /**
+   * Optional badge label replacing the status default: a business-state refusal presented in the
+   * `conflict` status must not read "Data has changed" (P16.08 INT-49). Never server text.
+   */
+  readonly labelKey?: TranslationKey;
   readonly testID?: string;
 };
 
@@ -198,7 +204,7 @@ export type OperationFeedbackProps = {
  * never offers a blind retry for an unknown outcome, and never retries by
  * itself.
  */
-export function OperationFeedback({ status, retrySafe = false, onRetry, onVerify, detail, testID }: OperationFeedbackProps) {
+export function OperationFeedback({ status, retrySafe = false, onRetry, onVerify, detail, labelKey, testID }: OperationFeedbackProps) {
   const theme = useAppTheme();
   const { t } = useI18n();
   if (status === 'idle') return null;
@@ -209,7 +215,7 @@ export function OperationFeedback({ status, retrySafe = false, onRetry, onVerify
   return (
     <View testID={testID} accessibilityLiveRegion={status === 'failed' || status === 'outcomeUnknown' ? 'assertive' : 'polite'} style={{ gap: theme.spacing.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, flexWrap: 'wrap' }}>
-        <StatusBadge kind="feedback" tone={presentation.tone} label={t(presentation.labelKey)} testID={testID ? `${testID}-badge` : undefined} />
+        <StatusBadge kind="feedback" tone={presentation.tone} label={t(labelKey ?? presentation.labelKey)} testID={testID ? `${testID}-badge` : undefined} />
         {isInFlight(status) ? <ActivityIndicator size="small" color={theme.colors.brand.primary} accessibilityLabel={t('a11y.busy')} /> : null}
       </View>
       <AppText variant="body" tone="secondary">

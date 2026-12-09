@@ -18,7 +18,7 @@ import { OPERATIONS, type OperationId } from '@/services/api/generated/openapi.g
 
 import { canPresentOperation, satisfiesRequirements } from './operation-access';
 
-export type WorkspaceId = 'patient' | 'nursing' | 'doctor' | 'appointments' | 'cleaning' | 'ambulances' | 'dispatch' | 'emergencyTeam' | 'transport' | 'equipment' | 'laboratory' | 'radiology' | 'pharmacy' | 'careRecords' | 'workflow';
+export type WorkspaceId = 'patient' | 'nursing' | 'doctor' | 'appointments' | 'cleaning' | 'ambulances' | 'dispatch' | 'emergencyTeam' | 'transport' | 'equipment' | 'laboratory' | 'radiology' | 'pharmacy' | 'nutrition' | 'careRecords' | 'workflow';
 
 export type WorkspaceDescriptor = {
   readonly id: WorkspaceId;
@@ -225,6 +225,26 @@ export const WORKSPACES: readonly WorkspaceDescriptor[] = [
     operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/pharmacy/`)),
   },
   {
+    // P16.08-F: Nutrition. The whole `/nutrition` area (exactly the 45
+    // published operations): the catalog (policy, allergens, ingredient and
+    // meal revisions with declarations, diets), service periods and offers
+    // with server-held capacity, the patient dietary context (diet
+    // authorizations, restrictions, allergy and intolerance evidence with
+    // provenance, preferences), the server's eligibility, requests (review,
+    // modification, assignment, portion hold and release, preparation,
+    // independent verification, issue, delivery, receipt as custody,
+    // exceptions, cancellation, completion) and their history. `shared`: the
+    // linked patient requests, reports, prefers and confirms receipt; each
+    // screen checks its own perspective (`nutrition-access.ts`).
+    id: 'nutrition',
+    titleKey: 'workspace.nutrition.title',
+    descriptionKey: 'workspace.nutrition.description',
+    icon: 'check',
+    audience: 'shared',
+    plannedPackage: 'P16.08',
+    operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/nutrition/`)),
+  },
+  {
     id: 'careRecords',
     titleKey: 'workspace.careRecords.title',
     descriptionKey: 'workspace.careRecords.description',
@@ -259,7 +279,8 @@ export const WORKSPACE_IDS = WORKSPACES.map((w) => w.id);
  * Equipment and Maintenance left it in P16.08-B (all 39 operations reachable from the `equipment` workspace);
  * Laboratory left it in P16.08-C (all 37 operations reachable from the `laboratory` workspace);
  * Radiology left it in P16.08-D (all 38 operations reachable from the `radiology` workspace);
- * Pharmacy left it in P16.08-E (all 45 operations reachable from the `pharmacy` workspace).
+ * Pharmacy left it in P16.08-E (all 45 operations reachable from the `pharmacy` workspace);
+ * Nutrition left it in P16.08-F (all 45 operations reachable from the `nutrition` workspace).
  * The P15 contract (9e1367c, P16.08-0) adds Equipment and Maintenance, Laboratory, Radiology,
  * Pharmacy, Nutrition (P16.08) and Communication (P16.09). Each area stays "planned, not available" through the
  * P16.01 registry entry and are never navigable. Every permission-protected
@@ -267,7 +288,6 @@ export const WORKSPACE_IDS = WORKSPACES.map((w) => w.id);
  */
 export type DeferredContractArea = { readonly feature: FeatureDescriptor['id']; readonly operations: readonly OperationId[] };
 export const DEFERRED_CONTRACT_AREAS: readonly DeferredContractArea[] = [
-  { feature: 'nutrition', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/nutrition/`)) },
   { feature: 'notifications', operations: byPath((p) => p.startsWith(`${HOSPITAL_API}/communication/`)) },
 ];
 
@@ -341,7 +361,7 @@ export function visibleWorkspaces(permissions: EffectivePermissions | null): Wor
 }
 
 /** Registry entries now covered by a contract-backed workspace. */
-const COVERED_FEATURES = new Set<FeatureDescriptor['id']>(['patient', 'nurse', 'doctor', 'appointments', 'cleaning', 'ambulance', 'emergencyDispatch', 'emergencyTeam', 'internalTransport', 'equipmentMaintenance', 'laboratory', 'radiology', 'pharmacy']);
+const COVERED_FEATURES = new Set<FeatureDescriptor['id']>(['patient', 'nurse', 'doctor', 'appointments', 'cleaning', 'ambulance', 'emergencyDispatch', 'emergencyTeam', 'internalTransport', 'equipmentMaintenance', 'laboratory', 'radiology', 'pharmacy', 'nutrition']);
 
 /**
  * Registry entries PARTIALLY covered by a workspace: listed as "planned" only

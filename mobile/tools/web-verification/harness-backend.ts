@@ -11,6 +11,9 @@
  *    and Emergency Team, 130 operations), one shared instance answering only the
  *    emergency actors (`em`), whose hospital is the emergency backend's own
  *    synthetic hospital (`5e700000-` prefix);
+ *  - `src/test-utils/services-backend/` (P16.08 Internal Transport, Equipment, Laboratory,
+ *    Radiology and the Pharmacy work in progress), one shared instance answering only the
+ *    services actors (`svc`), with the services backend's own synthetic hospital (`5e710000-`);
  * and answers the identity operations with synthetic data. The P16.06 / P16.05
  * identifiers use the reserved synthetic `5e000000-` prefix.
  */
@@ -22,6 +25,12 @@ import { collectAllPages } from '@/services/pagination/collect-pages';
 import { createNursingBackend, DOCTOR_CODES, NUR, NURSE_CODES } from '@/test-utils/nursing-backend';
 import { createOpsBackend, OPS, OPS_CODES, type Actor, type SyntheticRequest } from '@/test-utils/ops-backend';
 import { OPERATIONS, type OperationId } from '@/services/api/generated/openapi.generated';
+import { labOrderTo } from '@/test-utils/laboratory-flow';
+import { nuKey, nuRequestTo, nutritionApiAs, ok as nutritionOk } from '@/test-utils/nutrition-flow';
+import { phRequestTo } from '@/test-utils/pharmacy-flow';
+import { radOrderTo } from '@/test-utils/radiology-flow';
+import { createRequest as createTransportRequest, temporaryDraft } from '@/test-utils/transport-flow';
+import { createServicesBackend, EQ_ACTORS, IT, IT_ACTORS, LAB_ACTORS, NU, NU_ACTORS, PH, PH_ACTORS, RAD_ACTORS, type ServiceActor } from '@/test-utils/services-backend';
 
 const uid = (n: string) => `5e000000-0000-4000-8000-${n.padStart(12, '0')}`;
 const emUid = (n: string) => `5e700000-0000-4000-8000-${n.padStart(12, '0')}`;
@@ -29,7 +38,9 @@ const H = '/api/v1/hospitals';
 
 /** P16.07: an emergency actor signs in to ONE emergency hospital and is answered by the emergency backend. */
 export type EmMembership = { readonly hospitalId: string; readonly membershipId: string; readonly actor: EmActor };
-export type HarnessActor = Actor & { readonly userId: string; readonly email: string; readonly displayName: string; readonly em?: EmMembership };
+/** P16.08: a hospital-services actor signs in to the services hospital and is answered by the services backend. */
+export type SvcMembership = { readonly hospitalId: string; readonly membershipId: string; readonly actor: ServiceActor };
+export type HarnessActor = Actor & { readonly userId: string; readonly email: string; readonly displayName: string; readonly em?: EmMembership; readonly svc?: SvcMembership; readonly secondSvc?: SvcMembership };
 
 const PATIENT_CODES = ['patient.contact.manage.self', 'encounter.history.read.self', 'workflow.request.read.self', 'workflow.request.create', ...OPS_CODES.patient];
 
@@ -89,6 +100,40 @@ export const EM_ACTORS: Record<string, HarnessActor> = {
   emOutsider: emActor('emOutsider', '9120', 'Synthetic Cleaner', 'h1', ['cleaning.task.read.assigned', 'cleaning.task.accept']),
 };
 Object.assign(ACTORS, EM_ACTORS);
+
+// ---------------------------------------------------------------- P16.08 hospital-services actors
+const svcUid = (n: string) => `5e710000-0000-4000-8000-${n.padStart(12, '0')}`;
+function svcActor(key: string, n: string, displayName: string, actor: ServiceActor): HarnessActor {
+  return { name: key, userId: svcUid(n), email: `${key.toLowerCase()}.svc@hf1.invalid`, displayName, codes: {}, svc: { hospitalId: IT.h1, membershipId: IT.m1, actor } };
+}
+/**
+ * P16.08 perspectives: exactly the labelled services backend's own actors (codes and staff
+ * identity), so the browser sees what the Jest evidence sees. One shared hospital (IT.h1).
+ */
+export const SVC_ACTORS: Record<string, HarnessActor> = {
+  itCoord: svcActor('itCoord', '9201', 'Synthetic Transport Coordinator', IT_ACTORS.coordA),
+  eqAdmin: svcActor('eqAdmin', '9202', 'Synthetic Equipment Administrator', EQ_ACTORS.hospitalAdmin),
+  labTech: svcActor('labTech', '9203', 'Synthetic Laboratory Technician', LAB_ACTORS.techA),
+  radOperator: svcActor('radOperator', '9204', 'Synthetic Radiology Operator', RAD_ACTORS.operatorA),
+  /** P16.08-E / P16.08-F (W57, W58): a pharmacist, a Care doctor (Pharmacy creation), a nutrition cook and a Care nurse of the same synthetic hospital. */
+  phPharm: svcActor('phPharm', '9206', 'Synthetic Pharmacist', PH_ACTORS.pharmA),
+  phDoctor: svcActor('phDoctor', '9209', 'Synthetic Pharmacy Doctor', PH_ACTORS.doctorA),
+  phVerifier: svcActor('phVerifier', '9210', 'Synthetic Independent Pharmacist', PH_ACTORS.pharmB),
+  phReceiver: svcActor('phReceiver', '9211', 'Synthetic Pharmacy Receiver', PH_ACTORS.nurseA),
+  phEmpty: svcActor('phEmpty', '9212', 'Synthetic Doctor Outside Care', PH_ACTORS.doctorOff),
+  nuAssignedCook: svcActor('nuAssignedCook', '9213', 'Synthetic Assigned Cook', NU_ACTORS.cookA),
+  svcSwitcher: {
+    ...svcActor('svcSwitcher', '9214', 'Synthetic Two-Hospital Member', NU_ACTORS.cookA),
+    secondSvc: { hospitalId: IT.h2, membershipId: svcUid('b2'), actor: { name: 'web-second-hospital', codes: { [IT.h2]: ['cleaning.task.read.assigned'] } } },
+  },
+  nuCook: svcActor('nuCook', '9207', 'Synthetic Nutrition Cook', NU_ACTORS.cookB),
+  nuNurse: svcActor('nuNurse', '9208', 'Synthetic Nutrition Nurse', NU_ACTORS.nurseA),
+  /** A member of the services hospital without any hospital-services code. */
+  svcOutsider: svcActor('svcOutsider', '9205', 'Synthetic Cleaner Two', { name: 'web-svc-outsider', codes: { [IT.h1]: ['cleaning.task.read.assigned', 'cleaning.task.accept'] } }),
+};
+Object.assign(ACTORS, SVC_ACTORS);
+/** The P16.08 hospital-services path prefixes (Internal Transport, Equipment, Laboratory, Radiology, Pharmacy, Nutrition). */
+const SVC_PATH = /^\/api\/v1\/hospitals\/(internal-transport|equipment|laboratory|radiology|pharmacy|nutrition)(\/|$)/;
 
 const IDENTITY_OPS: OperationId[] = ['getOwnIdentity', 'getOwnProfile', 'listOwnHospitalMemberships', 'getHospitalContext', 'listOwnEffectivePermissions', 'listOwnPatientEncounters'];
 const matcher = (op: OperationId) => ({ op, method: OPERATIONS[op].method, re: new RegExp(`^${OPERATIONS[op].path.replace(/\{(\w+)\}/g, '[^/]+')}$`) });
@@ -266,8 +311,125 @@ export function createHarness(slotStarts: string[]) {
     ok(await crew.run({ kind: 'prepareHandover', missionId, version: ok(await crew.mission(missionId), 'mission').version }, flowKey()), 'prepare');
   }
 
+  // ---------------------------------------------------------------- P16.08 hospital-services backend
+  /** ONE services backend for every services actor (shared canonical asset registry and journeys). */
+  const svc = createServicesBackend({ actor: SVC_ACTORS.itCoord.svc!.actor });
+  /** Requests of services actors outside the hospital-services operations (recorded). */
+  const svcUnrouted: { actor: string; method: string; path: string }[] = [];
+  const svcReadFaults = new Map<string, OperationId>();
+  const failNextSvcRead = (actorName: string, op: OperationId) => svcReadFaults.set(actorName, op);
+  const svcReadPauses = new Map<string, { operation: ReturnType<typeof matcher>; finished: Promise<void> }>();
+  function pauseNextSvcRead(actorName: string, op: OperationId): () => void {
+    let resume = () => {};
+    const finished = new Promise<void>((resolve) => { resume = resolve; });
+    svcReadPauses.set(actorName, { operation: matcher(op), finished });
+    return resume;
+  }
+  function pausedSvcRead(actor: HarnessActor, method: string, pathname: string): Promise<void> | undefined {
+    const pause = svcReadPauses.get(actor.name);
+    if (!pause || pause.operation.method !== method || !pause.operation.re.test(pathname)) return undefined;
+    svcReadPauses.delete(actor.name);
+    return pause.finished;
+  }
+
+  function handleSvc(actor: HarnessActor, membership: SvcMembership, method: string, pathname: string, query: URLSearchParams, headers: Record<string, string>, body: unknown): HarnessReply {
+    const opOf = ALL.find((m) => m.method === method && m.re.test(pathname))?.op ?? null;
+    const home = headers['X-Hospital-Id'] === membership.hospitalId;
+    const denied = (code: string): HarnessReply => ({ status: 403, body: { error: { code, message: 'x' }, meta: meta() }, op: opOf });
+    switch (opOf) {
+      case 'getOwnIdentity':
+        return { status: 200, body: { user: { id: actor.userId, email: actor.email } }, op: opOf };
+      case 'getOwnProfile':
+        return { status: 200, body: { profile: { id: actor.userId, displayName: actor.displayName, status: 'ACTIVE' } }, op: opOf };
+      case 'listOwnHospitalMemberships':
+        return {
+          status: 200,
+          body: { hospitals: [actor.svc!, actor.secondSvc].flatMap((m) => m ? [{ hospitalId: m.hospitalId, membershipId: m.membershipId }] : []) },
+          op: opOf,
+        };
+      case 'getHospitalContext':
+        return home ? { status: 200, body: { context: { hospitalId: membership.hospitalId, membershipId: membership.membershipId } }, op: opOf } : denied('HOSPITAL_ACCESS_DENIED');
+      case 'listOwnEffectivePermissions':
+        return { status: 200, body: { permissions: [...(membership.actor.codes[membership.hospitalId] ?? [])] }, op: opOf };
+      case 'listOwnPatientEncounters':
+        return denied('PERMISSION_DENIED');
+      default:
+        break;
+    }
+    if (opOf !== 'getHospitalContextMetadata' && !SVC_PATH.test(pathname)) svcUnrouted.push({ actor: actor.name, method, path: pathname });
+    if (method === 'GET' && opOf && svcReadFaults.get(actor.name) === opOf) {
+      svcReadFaults.delete(actor.name);
+      return { status: 500, body: { error: { code: 'INTERNAL_ERROR', message: 'SYNTHETIC-READ-FAULT' }, meta: meta() }, op: opOf };
+    }
+    svc.setActor(membership.actor);
+    const reply = svc.route({ method, path: pathname, query, headers, body });
+    if (reply === 'network') return { status: 503, op: opOf };
+    return { status: reply.status, body: reply.body, op: opOf };
+  }
+
+  type SvcFixture = {
+    transportRequested: { requestId: string };
+    labPendingAck: { orderId: string; releaseId: string | null };
+    radOpen: { orderId: string };
+    phOpen: { requestId: string };
+    nuOpen: { requestId: string };
+    phPrepared: { requestId: string; itemId: string; preparationId: string };
+    nuVerified: { requestId: string };
+    nuIssued: { requestId: string };
+  };
+  let svcFixture: SvcFixture | null = null;
+  /**
+   * Upstream facts through the REAL typed client (test-only flow drivers): one temporary
+   * transport request REQUESTED by clinician A (visible in the coordinator's request list), a laboratory order
+   * RELEASED with a required acknowledgement still pending (completion is refused, INT-49),
+   * a radiology order just CREATED (closure is refused while its item is unresolved), and (P16.08-E / F, W57 / W58)
+   * one pharmacy request and one nutrition request just CREATED (each unreviewed; nothing is pre-decided).
+   */
+  async function seedServices(): Promise<SvcFixture> {
+    if (svcFixture) return svcFixture;
+    const transport = await createTransportRequest(svc, temporaryDraft());
+    const lab = await labOrderTo(svc, 'RELEASED', { acknowledgementRequired: true });
+    const rad = await radOrderTo(svc, 'CREATED');
+    const ph = await phRequestTo(svc, 'CREATED');
+    const nu = await nuRequestTo(svc, 'CREATED');
+    const phPrepared = await phRequestTo(svc, 'PREPARED');
+    if (!phPrepared.preparationId) throw new Error('Missing seeded Pharmacy preparation');
+    const nuVerified = await nuRequestTo(svc, 'VERIFIED', { offerId: await serviceOffer('SYN_WEB_VERIFIED') });
+    const nuIssued = await nuRequestTo(svc, 'ISSUED', { offerId: await serviceOffer('SYN_WEB_ISSUED') });
+    svcFixture = {
+      transportRequested: { requestId: transport },
+      labPendingAck: { orderId: lab.orderId, releaseId: lab.releaseId ?? null },
+      radOpen: { orderId: rad.orderId },
+      phOpen: { requestId: ph.requestId },
+      nuOpen: { requestId: nu.requestId },
+      phPrepared: { requestId: phPrepared.requestId, itemId: phPrepared.itemId, preparationId: phPrepared.preparationId },
+      nuVerified: { requestId: nuVerified.requestId },
+      nuIssued: { requestId: nuIssued.requestId },
+    };
+    return svcFixture;
+  }
+
+  async function serviceOffer(periodCode: string) {
+    const api = nutritionApiAs(svc, NU_ACTORS.departmentAdmin);
+    const period = await api.run({ kind: 'configurePeriod', departmentId: NU.nutDept, serviceDate: NU.serviceDate, periodCode, startsAt: '2027-05-10T10:00:00Z', endsAt: '2027-05-10T12:00:00Z', active: true, version: 0 }, nuKey());
+    const { id: serviceId } = nutritionOk(period, 'browser service period');
+    const offer = await api.run({ kind: 'configureOffer', serviceId, mealRevisionId: NU.mealRevA, capacity: 2, active: true, version: 0 }, nuKey());
+    return nutritionOk(offer, 'browser meal offer').id;
+  }
+
+  async function reportSvcAllergy() {
+    const api = nutritionApiAs(svc, NU_ACTORS.nurseA);
+    const result = await api.run({ kind: 'reportSensitivity', patientId: NU.patient1, encounterId: NU.encounter1, allergenId: NU.allergenB, sensitivityKind: 'ALLERGY', source: 'CARE', sourceReference: 'SYN-W58-UPDATED-EVIDENCE' }, nuKey());
+    return nutritionOk(result, 'browser allergy evidence');
+  }
+
   function handle(actor: HarnessActor, method: string, pathname: string, query: URLSearchParams, headers: Record<string, string>, body: unknown): HarnessReply {
     if (actor.em) return handleEm(actor, actor.em, method, pathname, query, headers, body);
+    if (actor.svc) {
+      const second = actor.secondSvc;
+      const membership = second && headers['X-Hospital-Id'] === second.hospitalId ? second : actor.svc;
+      return handleSvc(actor, membership, method, pathname, query, headers, body);
+    }
     const ident = IDENTITY.find((m) => m.method === method && m.re.test(pathname));
     const opOf = ALL.find((m) => m.method === method && m.re.test(pathname))?.op ?? null;
     if (ident) {
@@ -310,6 +472,6 @@ export function createHarness(slotStarts: string[]) {
     return { status: reply.status, body: reply.body, op: opOf };
   }
 
-  return { backend, nursing, handle, seedDoctorReview, OPS, NUR, em, emUnrouted, emFaultOnce, seedEmergency, emPreparations, emArriveAndPrepare, EM };
+  return { backend, nursing, handle, seedDoctorReview, OPS, NUR, em, emUnrouted, emFaultOnce, seedEmergency, emPreparations, emArriveAndPrepare, EM, svc, svcUnrouted, seedServices, failNextSvcRead, pauseNextSvcRead, pausedSvcRead, reportSvcAllergy, PH, NU, IT };
 }
 export { OPERATIONS };

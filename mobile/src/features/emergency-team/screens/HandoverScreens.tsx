@@ -60,14 +60,25 @@ function Handover({ incomingId }: { readonly incomingId: string }) {
   const c = useIncomingCase(incomingId, token);
   const receipt = useApiResource(canOp(p, 'getEmergencyReceivingTransfer') ? `team-transfer|${incomingId}|${token}` : null, () => api.transfer(incomingId));
   const transferred = receipt.status === 'ready' ? receipt.data : null;
+  // P16.08 (EHT:47 "Marrja e evidencës aktive mbyllet me transferimin"): after the transfer the active
+  // evidence read answers 404, so the receipt and the accepting doctor's history stand on their own.
+  // (Nesting them in the evidence state hid the receipt behind "not submitted"; found by browser W50d.)
+  if (transferred)
+    return (
+      <View style={{ gap: 16 }} testID="team-transferred">
+        <ReceiptCard r={transferred} />
+        <Caption testID="team-evidence-closed">{t('em.team.handover.evidenceClosed')}</Caption>
+        <Reviews incomingId={incomingId} token={token} />
+        <Revisions incomingId={incomingId} token={token} />
+      </View>
+    );
   return (
     <View style={{ gap: 16 }}>
       <ResourceStates view={evidence} testID="team-evidence" notFound={<NotificationBanner tone="info" title={t('ops.notFound.title')} message={t('em.team.handover.notSubmitted')} testID="team-evidence-not-found" />}>
         {(e) => (
           <View style={{ gap: 16 }}>
             <EvidenceCard e={e} />
-            {transferred ? <ReceiptCard r={transferred} /> : null}
-            {c.status === 'ready' ? <Decisions c={c.data} e={e} transferred={!!transferred} onChanged={refresh} /> : null}
+            {c.status === 'ready' ? <Decisions c={c.data} e={e} transferred={false} onChanged={refresh} /> : null}
             <Reviews incomingId={incomingId} token={token} />
             <Revisions incomingId={incomingId} token={token} />
           </View>

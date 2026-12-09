@@ -68,6 +68,7 @@ export function createSession({ browser, world, origin, shotsDir }) {
     const c = await newContext(browser, world, { label: opts.label ?? actorName, ...opts });
     contexts.push(c);
     await signIn(c.page, origin, world.actors[actorName]);
+    if (opts.initialHospital) await click(c.page, `select-hospital-${opts.initialHospital}`);
     await tid(c.page, 'screen-workspace-home').or(tid(c.page, 'workspace-header')).first().waitFor({ timeout: 30000 });
     return c;
   }

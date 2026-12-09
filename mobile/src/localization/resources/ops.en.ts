@@ -24,8 +24,6 @@ export const opsEn: Record<keyof typeof opsSq, string> = {
   'ops.action.unknownTitle': 'We could not confirm this step',
   'ops.action.unknownBody': 'The connection was interrupted. The step may or may not have been recorded. Refresh to check, or send exactly the same step again; it will not be applied twice.',
   'ops.action.resendSame': 'Send the same step again',
-  'ops.action.conflictTitle': 'This changed in the meantime',
-  'ops.action.conflictBody': 'Someone else updated it, or it is no longer in this state. Nothing was overwritten. Refresh to see the current state; your selections are kept.',
   'ops.action.dismiss': 'Dismiss',
   'ops.zone.loading': 'Reading the hospital time zone…',
   'ops.zone.note': 'All times are shown in the hospital\'s local time ({zone}).',

@@ -10,6 +10,8 @@ import { useReady } from '@/navigation/screens/WorkspaceScreens';
 
 import type { PatientNav } from './screens/PatientShared';
 
+const patientServices = { appointments: '/appointments', cleaning: '/cleaning', nutrition: '/nutrition' } as const;
+
 /**
  * "Home" of a patient screen: the patient dashboard at `/patient` (patient-only
  * members are redirected there from `/`); without patient access, `/`.
@@ -32,7 +34,7 @@ export function usePatientNav(): PatientNav {
       request: (requestId: string) => router.push({ pathname: '/patient/requests/[requestId]', params: { requestId } }),
       history: () => router.push('/patient/history'),
       encounter: (encounterId: string) => router.push({ pathname: '/patient/encounter/[encounterId]', params: { encounterId } }),
-      workspace: (id: 'appointments' | 'cleaning') => router.push(id === 'appointments' ? '/appointments' : '/cleaning'),
+      workspace: (id: keyof typeof patientServices) => router.push(patientServices[id]),
     }),
     [router, home],
   );

@@ -120,6 +120,8 @@ async function handleApi(route, req, url, world, label) {
     entry.status = 401;
     return route.fulfill(json(req, 401, { error: { code: 'AUTHENTICATION_REQUIRED', message: 'x' } }));
   }
+  const pause = world.harness.pausedSvcRead(actor, req.method(), url.pathname);
+  if (pause) await pause;
   const r = world.harness.handle(actor, req.method(), url.pathname, url.searchParams, headers, entry.body);
   entry.status = r.status;
   entry.op = r.op;

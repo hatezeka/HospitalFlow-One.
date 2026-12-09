@@ -25,8 +25,6 @@ export const opsSq = {
   'ops.action.unknownTitle': 'Nuk arritëm ta konfirmojmë këtë hap',
   'ops.action.unknownBody': 'Lidhja u ndërpre. Hapi mund të jetë regjistruar ose jo. Rifreskoni për ta kontrolluar, ose dërgoni saktësisht të njëjtin hap sërish; nuk do të zbatohet dy herë.',
   'ops.action.resendSame': 'Dërgo sërish të njëjtin hap',
-  'ops.action.conflictTitle': 'Kjo ndryshoi ndërkohë',
-  'ops.action.conflictBody': 'Dikush tjetër e përditësoi, ose nuk është më në këtë gjendje. Asgjë nuk u mbishkrua. Rifreskoni për të parë gjendjen aktuale; zgjedhjet tuaja ruhen.',
   'ops.action.dismiss': 'Mbyll mesazhin',
   'ops.zone.loading': 'Po lexohet zona kohore e spitalit…',
   'ops.zone.note': 'Të gjitha orët shfaqen sipas orës lokale të spitalit ({zone}).',

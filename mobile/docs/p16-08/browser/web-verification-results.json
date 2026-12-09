@@ -1,0 +1,794 @@
+{
+  "generatedAt": "2026-12-08T23:55:21.440Z",
+  "environment": {
+    "browser": "Google Chrome 159.0.8154.59 (installed) via playwright-core",
+    "export": "expo export --platform web, synthetic EXPO_PUBLIC_* values",
+    "deviceZone": "Europe/Tirane (+ Asia/Tokyo leak check)",
+    "hospitalZone": "Europe/Berlin",
+    "data": "synthetic only (labelled ops-backend, nursing-backend, emergency-backend and services-backend mocks)"
+  },
+  "summary": {
+    "pass": 61,
+    "fail": 0,
+    "notTested": 0,
+    "total": 61,
+    "subChecks": {
+      "pass": 67,
+      "fail": 0,
+      "notTested": 0,
+      "total": 67
+    }
+  },
+  "layoutIssues": [],
+  "results": [
+    {
+      "id": "W01",
+      "name": "Patient signs in; home offers Patient, Appointments and Cleaning entries",
+      "pass": true,
+      "detail": "workspace-header, workspace-header-hospital, workspace-list, workspace-patient, workspace-appointments, workspace-cleaning"
+    },
+    {
+      "id": "W02",
+      "name": "Booking screen states the authoritative hospital zone (Europe/Berlin) and shows the hospital",
+      "pass": true,
+      "detail": "zone=\" Të gjitha orët shfaqen sipas orës lokale të spitalit (Europe/Berlin).\" hospital=\"Spitali: Synthetic General Hospital\""
+    },
+    {
+      "id": "W03",
+      "name": "Patient books a CONSULT slot (availability marked non-guaranteed until the server answers; one POST /bookings/self)",
+      "pass": true,
+      "detail": "id=5e000000-0000-4000-8000-0a0000000007; posts=/api/v1/hospitals/appointments/bookings/self; notReservationShown=true; patientIdSent=false; card=\" 10 dhjetor 2026, 09:00 Referenca 00000007  Konfirmuar Mbaron 10 dhjetor 2026, 09:30 Kohëzgjatja 30 minuta Departament\""
+    },
+    {
+      "id": "W04",
+      "name": "Patient books an ECHO slot that requires confirmation (REQUESTED)",
+      "pass": true,
+      "detail": "id=5e000000-0000-4000-8000-0a0000000019 server status=REQUESTED"
+    },
+    {
+      "id": "W05",
+      "name": "Patient sees both bookings in \"My appointments\"",
+      "pass": true,
+      "detail": "appointment-mine-row-5e000000-0000-4000-8000-0a0000000007, appointment-mine-row-5e000000-0000-4000-8000-0a0000000019"
+    },
+    {
+      "id": "W06",
+      "name": "Patient reschedules atomically: exactly one POST …/reschedule, no cancel and no new booking POST",
+      "pass": true,
+      "detail": "posts=reschedule original=RESCHEDULED"
+    },
+    {
+      "id": "W07",
+      "name": "Reception confirms the REQUESTED booking from the department queue",
+      "pass": true,
+      "detail": "server status=CONFIRMED"
+    },
+    {
+      "id": "W08",
+      "name": "Reception checks in the confirmed CONSULT booking; no-show is not offered before the end",
+      "pass": true,
+      "detail": "server status=CHECKED_IN; noShowOffered=false"
+    },
+    {
+      "id": "W09",
+      "name": "Doctor starts and completes the checked-in visit; history lists the events",
+      "pass": true,
+      "detail": "server status=COMPLETED; history events shown=4"
+    },
+    {
+      "id": "W10",
+      "name": "Doctor calendar opens with the hospital zone and calendar revision",
+      "pass": true,
+      "detail": " Cardiology Zona kohore Europe/Berlin Revizioni 41"
+    },
+    {
+      "id": "W11",
+      "name": "Patient creates an own cleaning request for the current encounter (no room choice)",
+      "pass": true,
+      "detail": "task=5e000000-0000-4000-8000-0c0000000083 request=5e000000-0000-4000-8000-0d0000000084 roomControls=0"
+    },
+    {
+      "id": "W12",
+      "name": "Supervisor (department auto-selected, no worker record read) assigns worker CLN-01; priority offered with all three codes",
+      "pass": true,
+      "detail": "task=ASSIGNED; priorityVisible=true; workerContextRead=false"
+    },
+    {
+      "id": "W13",
+      "name": "Worker accepts, starts, records both mandatory items (PASS) and submits; approve is never offered to the worker",
+      "pass": true,
+      "detail": "task=PENDING_VERIFICATION; submitBlockedWithOneMandatoryMissing=true; approveOfferedToWorker=false"
+    },
+    {
+      "id": "W14",
+      "name": "Supervisor inspects independently (approve) and closes the request",
+      "pass": true,
+      "detail": "task=COMPLETED request=COMPLETED; supervisor sees history events=3"
+    },
+    {
+      "id": "W15",
+      "name": "Patient sees the completed request; request history (needs cleaning.audit.read) is not shown or requested",
+      "pass": true,
+      "detail": "historyShown=0 historyCalls=0; card=\" Pastrim dhome Vendi R101  Përfunduar Ecuria Mbyllur Prioriteti Normal Krijuar 30 tetor 2027, 10:00\""
+    },
+    {
+      "id": "W16",
+      "name": "Supervisor with two of three priority codes: priority hidden and the missing code is named",
+      "pass": true,
+      "detail": "Ndryshimi i prioritetit kërkon të tria lejet; ju mungon: workflow.task.priority.manage."
+    },
+    {
+      "id": "W17",
+      "name": "Patient in-app navigation to supervisor/worker/reception screens: access denied and zero protected requests",
+      "pass": true,
+      "detail": "/cleaning/tasks?perspective=supervisor: denied=true protectedCalls=0 url=/cleaning/tasks?perspective=supervisor | /cleaning/checklists: denied=true protectedCalls=0 url=/cleaning/checklists | /cleaning/tasks/5e000000-0000-4000-8000-0c0000000083?perspective=worker: denied=true protectedCalls=0 url=/cleaning/tasks/5e000000-0000-4000-8000-0c0000000083?perspective=worker | /appointments/5e000000-0000-4000-8000-0a0000000007?perspective=reception: denied=true protectedCalls=0 url=/appointments/5e000000-0000-4000-8000-0a0000000007?perspective=reception"
+    },
+    {
+      "id": "W18",
+      "name": "A launch deep link with a query string is not resumed after sign-in and starts no protected request",
+      "pass": true,
+      "detail": "apiCallsBeforeSignIn=0 landedOn=/ cleaningCalls=0"
+    },
+    {
+      "id": "W19",
+      "name": "Existing Patient workspace still opens from the home screen",
+      "pass": true,
+      "detail": "screen-patient-home; patient endpoints are not in the synthetic ops backend (404 → error states are expected): "
+    },
+    {
+      "id": "W20",
+      "name": "Existing Nursing workspace still opens for a nurse (home shell)",
+      "pass": true,
+      "detail": "home entries=workspace-list,workspace-cleaning,workspace-careRecords; screen=screen-workspace-careRecords"
+    },
+    {
+      "id": "W21",
+      "name": "Existing Doctor workspace (P16.05) still reachable for an assigned doctor",
+      "pass": true,
+      "detail": "9 sub-checks (W21a–W21i): 9 pass, 0 fail, 0 not tested"
+    },
+    {
+      "id": "W21a",
+      "name": "W21 Doctor: physician signs in; the chooser offers Doctor and not Nursing (F-02); Doctor opens its home",
+      "pass": true,
+      "detail": "entries=workspace-header-hospital,workspace-doctor,workspace-careRecords"
+    },
+    {
+      "id": "W21b",
+      "name": "W21 Doctor: home shows the published identity (staff code, role, specialization, department)",
+      "pass": true,
+      "detail": "card=\" Staff code DOC-0001 Role Doctor\"; specialization=true; department=true"
+    },
+    {
+      "id": "W21c",
+      "name": "W21 Doctor: assigned patients list only the assigned patient",
+      "pass": true,
+      "detail": "assigned patient listed; unassigned patient listed=false"
+    },
+    {
+      "id": "W21d",
+      "name": "W21 Doctor: review inbox opens and lists the offered review",
+      "pass": true,
+      "detail": "row doctor-inbox-5e000000-0000-4000-8000-00da00000003"
+    },
+    {
+      "id": "W21e",
+      "name": "W21 Doctor: review detail never shows or requests the private assistance description",
+      "pass": true,
+      "detail": "description shown=false; assistance requested=false"
+    },
+    {
+      "id": "W21f",
+      "name": "W21 Doctor: accepting the review sends one POST with the expected doctor-task version and an Idempotency-Key",
+      "pass": true,
+      "detail": "posts=1; body={\"version\":0}; expected version=0; key=present; status=200; doctor task version now 1"
+    },
+    {
+      "id": "W21g",
+      "name": "W21 Doctor: a ward nurse (encounter.read.assigned) is not offered Doctor; in-app /doctor is denied with zero doctor requests (F-02)",
+      "pass": true,
+      "detail": "offers nursing=true; offers doctor=false; doctor requests=0"
+    },
+    {
+      "id": "W21h",
+      "name": "W21 Doctor: a patient-only identity navigating to /doctor and a review is denied with zero doctor requests (F-01)",
+      "pass": true,
+      "detail": "offers doctor=false; doctor requests=0"
+    },
+    {
+      "id": "W21i",
+      "name": "W21 Doctor: doctor home and review inbox at sq/en × light/dark × 390/320 px: no horizontal overflow, targets ≥ 44 px, language follows the UI",
+      "pass": true,
+      "detail": "sq-light-390/home:overflow=0,small=0,lang=sq sq-light-390/inbox:overflow=0,small=0,lang=sq sq-light-320/home:overflow=0,small=0,lang=sq sq-light-320/inbox:overflow=0,small=0,lang=sq sq-dark-390/home:overflow=0,small=0,lang=sq sq-dark-390/inbox:overflow=0,small=0,lang=sq sq-dark-320/home:overflow=0,small=0,lang=sq sq-dark-320/inbox:overflow=0,small=0,lang=sq en-light-390/home:overflow=0,small=0,lang=en en-light-390/inbox:overflow=0,small=0,lang=en en-light-320/home:overflow=0,small=0,lang=en en-light-320/inbox:overflow=0,small=0,lang=en en-dark-390/home:overflow=0,small=0,lang=en en-dark-390/inbox:overflow=0,small=0,lang=en en-dark-320/home:overflow=0,small=0,lang=en en-dark-320/inbox:overflow=0,small=0,lang=en"
+    },
+    {
+      "id": "W22",
+      "name": "Device time zone never replaces the hospital zone (device Asia/Tokyo, hospital Europe/Berlin)",
+      "pass": true,
+      "detail": "availability from=2026-12-08T23:00:00.000Z,2026-12-09T23:00:00.000Z; slots=\" 10 Dec 2026, 09:00 – 10 Dec 2026, 09:30   10 Dec 2026, 14:00 – 10 Dec 2026, 14:30  All items are shown.\""
+    },
+    {
+      "id": "W23",
+      "name": "Matrix sq-light-390: home, booking (zone), my appointments, cleaning tasks, task detail, inspections render without horizontal overflow",
+      "pass": true,
+      "detail": "lang=sq bg=rgb(247, 249, 250); zone ok=true; overflow screens=none"
+    },
+    {
+      "id": "W24",
+      "name": "Matrix sq-dark-390: home, booking (zone), my appointments, cleaning tasks, task detail, inspections render without horizontal overflow",
+      "pass": true,
+      "detail": "lang=sq bg=rgb(8, 17, 27); zone ok=true; overflow screens=none"
+    },
+    {
+      "id": "W25",
+      "name": "Matrix en-light-390: home, booking (zone), my appointments, cleaning tasks, task detail, inspections render without horizontal overflow",
+      "pass": true,
+      "detail": "lang=en bg=rgb(247, 249, 250); zone ok=true; overflow screens=none"
+    },
+    {
+      "id": "W26",
+      "name": "Matrix en-dark-390: home, booking (zone), my appointments, cleaning tasks, task detail, inspections render without horizontal overflow",
+      "pass": true,
+      "detail": "lang=en bg=rgb(8, 17, 27); zone ok=true; overflow screens=none"
+    },
+    {
+      "id": "W27",
+      "name": "Matrix sq-light-320: home, booking (zone), my appointments, cleaning tasks, task detail, inspections render without horizontal overflow",
+      "pass": true,
+      "detail": "lang=sq bg=rgb(247, 249, 250); zone ok=true; overflow screens=none"
+    },
+    {
+      "id": "W28",
+      "name": "Matrix sq-dark-320: home, booking (zone), my appointments, cleaning tasks, task detail, inspections render without horizontal overflow",
+      "pass": true,
+      "detail": "lang=sq bg=rgb(8, 17, 27); zone ok=true; overflow screens=none"
+    },
+    {
+      "id": "W29",
+      "name": "Matrix en-light-320: home, booking (zone), my appointments, cleaning tasks, task detail, inspections render without horizontal overflow",
+      "pass": true,
+      "detail": "lang=en bg=rgb(247, 249, 250); zone ok=true; overflow screens=none"
+    },
+    {
+      "id": "W30",
+      "name": "Matrix en-dark-320: home, booking (zone), my appointments, cleaning tasks, task detail, inspections render without horizontal overflow",
+      "pass": true,
+      "detail": "lang=en bg=rgb(8, 17, 27); zone ok=true; overflow screens=none"
+    },
+    {
+      "id": "W31",
+      "name": "Albanian and English render different, non-empty text (no missing translation keys shown)",
+      "pass": true,
+      "detail": "sq=\"Synthetic Patient Spitali: Synthetic General Hospital  Hapësirat e punës Shfaqe\" | en=\"Synthetic Patient Hospital: Synthetic General Hospital  Workspaces Only the wor\""
+    },
+    {
+      "id": "W32",
+      "name": "Dark theme renders a dark background; light theme a light one",
+      "pass": true,
+      "detail": "sq-light-390:rgb(247, 249, 250) sq-dark-390:rgb(8, 17, 27) en-light-390:rgb(247, 249, 250) en-dark-390:rgb(8, 17, 27) sq-light-320:rgb(247, 249, 250) sq-dark-320:rgb(8, 17, 27) en-light-320:rgb(247, 249, 250) en-dark-320:rgb(8, 17, 27)"
+    },
+    {
+      "id": "W33",
+      "name": "Web document language (<html lang>) follows the UI language (screen-reader pronunciation on web)",
+      "pass": true,
+      "detail": "sq-light-390:lang=sq sq-dark-390:lang=sq en-light-390:lang=en en-dark-390:lang=en sq-light-320:lang=sq sq-dark-320:lang=sq en-light-320:lang=en en-dark-320:lang=en"
+    },
+    {
+      "id": "W34",
+      "name": "Touch targets at least 44×44 px on the matrix screens",
+      "pass": true,
+      "detail": "none"
+    },
+    {
+      "id": "W35",
+      "name": "Every API call carries a Bearer token (705 calls)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "W36",
+      "name": "Every hospital-context call carries X-Hospital-Id (510 calls)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "W37",
+      "name": "Every API call carries an X-Request-Id",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "W38",
+      "name": "Every idempotent mutation carries Idempotency-Key (18 writes); reads carry none",
+      "pass": true,
+      "detail": "0 missing, 0 reads with key"
+    },
+    {
+      "id": "W39",
+      "name": "Every API path matches a published INT-01 operation",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "W40",
+      "name": "No non-synthetic host was contacted",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "W41",
+      "name": "Browser storage holds only preferences and the session keys (keys only recorded)",
+      "pass": true,
+      "detail": "localStorage=[\"hf1.pref.locale\",\"hf1.session.lastActivity\",\"sb-synthetic-project-auth-token\"] sessionStorage=[]"
+    },
+    {
+      "id": "W42",
+      "name": "No uncaught page errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "W43",
+      "name": "P16.07 workspace entry by perspective; denied actors and deep links start zero emergency requests",
+      "pass": true,
+      "detail": "3 sub-checks: 3 pass, 0 fail, 0 not tested"
+    },
+    {
+      "id": "W43a",
+      "name": "W43 fleet manager, crew lead, dispatcher and receiving doctor each see and open their workspace (en, light, 390)",
+      "pass": true,
+      "detail": "emFleet:[workspace-ambulances] emLead:[workspace-ambulances] emDispatcher:[workspace-ambulances,workspace-dispatch,workspace-emergencyTeam] rDoctor:[workspace-emergencyTeam]"
+    },
+    {
+      "id": "W43b",
+      "name": "W43 a member without emergency codes sees no emergency workspace; /ambulance, /dispatch and /emergency-team deep links are denied with zero emergency requests",
+      "pass": true,
+      "detail": "offered=none; denied 6/6; emergency requests=0"
+    },
+    {
+      "id": "W43c",
+      "name": "W43 a nurse is denied the Team configuration and a crew lead a malformed mission id, with zero new emergency requests",
+      "pass": true,
+      "detail": "nurse configuration requests=0; malformed mission requests=0"
+    },
+    {
+      "id": "W44",
+      "name": "Ambulance fleet, crew and shift screens show the server-evaluated state (list, empty, error + retry)",
+      "pass": true,
+      "detail": "5 sub-checks: 5 pass, 0 fail, 0 not tested"
+    },
+    {
+      "id": "W44a",
+      "name": "W44 fleet manager: vehicles of the hospital only, availability as text",
+      "pass": true,
+      "detail": "AMB-01=\" AMB-01 · Synthetic unit one Registry: Active · Type ALS  On mission \"; AMB-02=\" AMB-02 · Synthetic unit two Registry: Active · Type ALS  Reserved \"; other hospital listed=false"
+    },
+    {
+      "id": "W44b",
+      "name": "W44 vehicle detail opens with its card and history",
+      "pass": true,
+      "detail": " AMB-02 · Synthetic unit two Ref. 00007202  Reserved Operational availability Reserved Administrative state Active Fleet type ALS Registered 2 Jan 2027, 09:00"
+    },
+    {
+      "id": "W44c",
+      "name": "W44 a filter without vehicles shows the empty state",
+      "pass": true,
+      "detail": "ambulance-vehicles-empty"
+    },
+    {
+      "id": "W44d",
+      "name": "W44 a server error shows the error state; \"Try again\" re-reads and recovers (no automatic retry)",
+      "pass": true,
+      "detail": "injected=1; list reads until the error settled=1 (no automatic retry); after \"Try again\"=1"
+    },
+    {
+      "id": "W44e",
+      "name": "W44 shift manager: current shifts and crews with their members (driver, clinician lead)",
+      "pass": true,
+      "detail": "shift2 listed=true; members=ambulance-member-DRV-01,ambulance-member-CLN-01"
+    },
+    {
+      "id": "W45",
+      "name": "Mission assignment and execution: the crew lead accepts only after confirmation; the driver is not offered it",
+      "pass": true,
+      "detail": "3 sub-checks: 3 pass, 0 fail, 0 not tested"
+    },
+    {
+      "id": "W45a",
+      "name": "W45 crew lead of CREW-WEB2 sees EMS-WEB-2 (Assigned) and its separate responsibilities",
+      "pass": true,
+      "detail": "row=\" Mission EMS-WEB-2 Created 27 Mar 2027, 23:00 · vehicle AMB-02  Assigned \"; other crew's mission listed=false; boundaries=\"A position never confirms arrival. Arrival is not the handover. Pickup is custody, not clinical transfer. Only the recei\""
+    },
+    {
+      "id": "W45b",
+      "name": "W45 acceptance: no request before the confirmation; then exactly one POST with the read version and an Idempotency-Key",
+      "pass": true,
+      "detail": "before confirm=0; posts=1; body={\"version\":1}; key=present; status=ACCEPTED"
+    },
+    {
+      "id": "W45c",
+      "name": "W45 the driver of CREW-WEB1 sees MSN-WEB-1 without the lead-only commands",
+      "pass": true,
+      "detail": "lead-only commands shown=none; posts=0"
+    },
+    {
+      "id": "W46",
+      "name": "GPS, trajectory and ETA are attributed text with source, accuracy and uncertainty; times follow the hospital zone",
+      "pass": true,
+      "detail": "3 sub-checks: 3 pass, 0 fail, 0 not tested"
+    },
+    {
+      "id": "W46a",
+      "name": "W46 location: the crew-device position with measurement time, accuracy and source; no map; a position never confirms arrival",
+      "pass": true,
+      "detail": "card=\" Last reported position  Current Reported coordinates 10.50000, 20.25000 Source Crew device (explicit publication) Measured 27 Mar 2027, 23:00 (27 Mar 2027, 22:00 UTC) Received 27 Mar 2027, 23:00 (2\"; trajectory section=true; map elements={\"canvas\":0,\"iframe\":0,\"mapImages\":0,\"mapLinks\":0}"
+    },
+    {
+      "id": "W46b",
+      "name": "W46 transport: the estimate shows its source, ± uncertainty and \"never a guarantee\"; arrival only by the explicit operation",
+      "pass": true,
+      "detail": "eta=\" Estimated arrival  Current Estimate 27 Mar 2027, 23:15 (27 Mar 2027, 22:15 UTC) Source Crew estimate Estimated at 27 Mar 2027, 23:00 (27 Mar 2027, 22:00 UTC)\"; not-guarantee=\"An estimate, never a guarantee of arrival time.\"; arrival rule=true"
+    },
+    {
+      "id": "W46c",
+      "name": "W46 with the device in Asia/Tokyo, mission, case and incoming times render in the hospital zone (Europe/Berlin)",
+      "pass": true,
+      "detail": "emLead: Berlin 23:00 shown=true, Tokyo 07:00 shown=false; emDispatcher: Berlin 23:00 shown=true, Tokyo 07:00 shown=false; rDoctor: Berlin 23:00 shown=true, Tokyo 07:00 shown=false"
+    },
+    {
+      "id": "W47",
+      "name": "Ambulance, Dispatch and Team screens at sq/en × light/dark × 390/320 px: no overflow, targets ≥ 44 px, language and theme follow the settings, no raw keys",
+      "pass": true,
+      "detail": "3 sub-checks: 3 pass, 0 fail, 0 not tested"
+    },
+    {
+      "id": "W47a",
+      "name": "W47 ambulance: home, mission, transport in 8 combinations",
+      "pass": true,
+      "detail": "24 screen renders clean"
+    },
+    {
+      "id": "W47b",
+      "name": "W47 dispatch: home, case, monitoring in 8 combinations",
+      "pass": true,
+      "detail": "24 screen renders clean"
+    },
+    {
+      "id": "W47c",
+      "name": "W47 team: home, cases, case, tracking in 8 combinations",
+      "pass": true,
+      "detail": "32 screen renders clean"
+    },
+    {
+      "id": "W48",
+      "name": "Emergency Dispatch: case queue, registration, operational priority, human classification, monitoring and sharing",
+      "pass": true,
+      "detail": "6 sub-checks: 6 pass, 0 fail, 0 not tested"
+    },
+    {
+      "id": "W48a",
+      "name": "W48 the queue lists the open cases with status and operational priority as text",
+      "pass": true,
+      "detail": "CASE-WEB-2=\" Case CASE-WEB-2 Operational priority: High · registered 27 Mar 2027, 23:00  Coordinating \"; CASE-WEB-1 listed=true"
+    },
+    {
+      "id": "W48b",
+      "name": "W48 registration: identity unknown, no priority pre-selected; one POST with the contract body; lands on the case",
+      "pass": true,
+      "detail": "pre-selected=none; body={\"reference\":\"CASE-WEB-3\",\"patientIdentity\":\"UNKNOWN\"}; card=\" Case CASE-WEB-3  Reported Operational priority Operational priority: Normal Registered 27 Mar 202\""
+    },
+    {
+      "id": "W48c",
+      "name": "W48 operational priority is a dispatcher setting chosen explicitly; no clinical value is suggested",
+      "pass": true,
+      "detail": "pre-selected priority=none (current value shown); server priority=URGENT; no-suggestion statement=true"
+    },
+    {
+      "id": "W48d",
+      "name": "W48 mission monitoring: crew ETA with source, ± uncertainty, \"never a guarantee\"; the position as reported; reads only",
+      "pass": true,
+      "detail": "eta=\" Estimated arrival  Current Estimate 27 Mar 2027, 23:15 (27 Mar 2027, 22:15 UTC) Source Crew estim\"; position=\" Last reported position  Current Reported coordinates 10.50000, 20.25000 Sourc\"; custody=\" Custody and responsibility  In ambulance custody Vehicle \"; writes=0; map={\"canvas\":0,\"iframe\":0,\"mapImages\":0,\"mapLinks\":0}"
+    },
+    {
+      "id": "W48e",
+      "name": "W48 destination sharing: the grant scope and state are shown; diversion is an explicit revoke of the exact grant",
+      "pass": true,
+      "detail": "grant=\" Grant 00000098  Acknowledged by receiver Scope EMERGENCY_COORDINATION_V1 (emergency coordination only) Created 27 Mar 2027, 23:00 (27 Mar\"; diversion=\"Diversion: the crew changes the destination; the earlier grant no longer applies to it. Revoke the e\""
+    },
+    {
+      "id": "W48f",
+      "name": "W48 classification: the designated emergency doctor chooses explicitly (nothing pre-selected), confirms; the attestation is shown",
+      "pass": true,
+      "detail": "pre-selected=none; submit before choice=false; before confirm=0; posts=1; card=\" Human assessment recorded Revision 1 Recorded 27 Mar 2027, 23:01 (27 Mar 2027, 22:01 UTC) Currentl\""
+    },
+    {
+      "id": "W49",
+      "name": "Emergency Team readiness: team, explicit room reservation (not occupancy), system-evaluated readiness",
+      "pass": true,
+      "detail": "3 sub-checks: 3 pass, 0 fail, 0 not tested"
+    },
+    {
+      "id": "W49a",
+      "name": "W49 the coordinator opens the incoming case from the queue; the assigned team is shown",
+      "pass": true,
+      "detail": "readiness shown \"Not ready\"=true; current assignment row=\" Assignment 00000131 · team 00008501 27 Mar 2027, 23:00 (27 Mar 2027, 22:00 UTC) · by 00008121 · re\""
+    },
+    {
+      "id": "W49b",
+      "name": "W49 room reservation: a free room is chosen explicitly, confirmed, sent once with an Idempotency-Key; occupancy is not inferred",
+      "pass": true,
+      "detail": "before confirm=0; posts=1 (reserveEmergencyReceivingRoom); key=present; active reservations=1"
+    },
+    {
+      "id": "W49c",
+      "name": "W49 after the preparations are recorded, the coordinator asks the system to confirm readiness; the result is what the system returns",
+      "pass": true,
+      "detail": "server ready=true; header=\" Incoming case 00000102  Acknowledged Department 00008001 Offered 27 Mar 2027, 23:00 (27 Mar 2027, 22:00 UTC) Acknowledged 27 Mar 2027, 23\""
+    },
+    {
+      "id": "W50",
+      "name": "Arrival is not handover; the versioned handover is reviewed and accepted on the exact current version; responsibility moves only by the system",
+      "pass": true,
+      "detail": "4 sub-checks: 4 pass, 0 fail, 0 not tested"
+    },
+    {
+      "id": "W50a",
+      "name": "W50 the crew lead submits the prepared handover after confirmation; submission does not transfer responsibility",
+      "pass": true,
+      "detail": "before confirm=0; posts=1; card=\" Sender handover  Submitted, awaiting acceptance Record Ref. 00000558 Selection 00000063 Prepared \"; custody=IN_AMBULANCE_CUSTODY"
+    },
+    {
+      "id": "W50b",
+      "name": "W50 the nurse observes the arrival explicitly (nothing pre-selected), confirms; custody stays with the crew and nothing is accepted",
+      "pass": true,
+      "detail": "pre-selected=none; command before choice=false; before confirm=0; posts=1; latest=\"Arrival observed · 27 Mar 2027, 23:01 (27 Mar 2027, 22:01 UTC) · by 00008111\"; acceptance posts=0; custody=IN_AMBULANCE_CUSTODY"
+    },
+    {
+      "id": "W50c",
+      "name": "W50 the doctor reviews explicitly (no decision pre-selected); acceptance is blocked until the version is reviewed; a review is not acceptance",
+      "pass": true,
+      "detail": "not-reviewed blocker=true; accept offered before review=false; pre-selected=none; review body={\"version\":11,\"handoverVersion\":1,\"action\":\"REVIEWED\"}; acceptance posts=0"
+    },
+    {
+      "id": "W50d",
+      "name": "W50 acceptance names the exact version, needs confirmation, is sent once; the transfer is then shown from the system",
+      "pass": true,
+      "detail": "exact=\" Version 1 will be accepted. The evidence is read again and verified before sen\"; before confirm=0; posts=1; body={\"version\":12,\"handoverVersion\":1}; custody=TRANSFERRED; transfer=\" Responsibility transfer  Transferred Transferred at 27 Mar 2027, 23:01 (27 Mar 2027, 22:01 UTC) T\""
+    },
+    {
+      "id": "W51",
+      "name": "Mission completion, vehicle recovery and case closure are separate acts by separate authorities",
+      "pass": true,
+      "detail": "3 sub-checks: 3 pass, 0 fail, 0 not tested"
+    },
+    {
+      "id": "W51a",
+      "name": "W51 the crew lead completes the transferred mission after confirmation",
+      "pass": true,
+      "detail": "before confirm=0; status=COMPLETED; vehicle after completion=RECOVERY_REQUIRED (not yet available)"
+    },
+    {
+      "id": "W51b",
+      "name": "W51 recovery: inspection evidence, then the explicit confirmation; only then the server makes the vehicle available",
+      "pass": true,
+      "detail": "after inspection=RECOVERY_REQUIRED; after confirmation=AVAILABLE; fleet row=\" AMB-01 · Synthetic unit one Registry: Active · Type ALS  Available \""
+    },
+    {
+      "id": "W51c",
+      "name": "W51 the separate closing authority sees what the system returns: closure offered only without obligations, an outcome chosen explicitly",
+      "pass": true,
+      "detail": "pre-selected=none; status=CLOSED; card=\" Case CASE-WEB-1  Closed Operational priority Operational priority: Normal Registered 27 Mar 2027,\""
+    },
+    {
+      "id": "W52",
+      "name": "P16.07 browser contexts reach only the synthetic backends: no blocked external host, no emergency-actor request outside the emergency and identity operations, no uncaught page or console error (resource errors are listed with the API answers that caused them)",
+      "pass": true,
+      "detail": "49 emergency contexts; 366 emergency API requests (14 writes); without Bearer=0; X-Hospital-Id not the actor's hospital=0; without X-Request-Id=0; Idempotency-Key present where the operation does not require it or missing where it does=0; blocked external requests=0; unrouted=0; non-2xx answers={\"listAmbulanceVehicles 500\":1,\"getEmergencyReceivingTransfer 404\":2,\"getEmergencyReceivingHandoverEvidence 404\":1}; console resource errors=4; other page/console errors=0"
+    },
+    {
+      "id": "W53",
+      "name": "P16.08 workspace entry by perspective; denied actors and deep links start zero hospital-services requests",
+      "pass": true,
+      "detail": "2 sub-checks: 2 pass, 0 fail, 0 not tested"
+    },
+    {
+      "id": "W53a",
+      "name": "W53 transport coordinator, equipment administrator, laboratory technician and radiology operator each see and open their workspace (en, light, 390)",
+      "pass": true,
+      "detail": "itCoord:[workspace-transport] eqAdmin:[workspace-equipment] labTech:[workspace-laboratory] radOperator:[workspace-radiology]"
+    },
+    {
+      "id": "W53b",
+      "name": "W53 a member without hospital-services codes sees no P16.08 workspace; each deep link shows access denied with zero hospital-services requests",
+      "pass": true,
+      "detail": "9 deep links denied; 0 hospital-services requests"
+    },
+    {
+      "id": "W54",
+      "name": "Internal Transport: the coordinator home links to the request list, which renders authoritative rows without an error state",
+      "pass": true,
+      "detail": "1 sub-checks: 1 pass, 0 fail, 0 not tested"
+    },
+    {
+      "id": "W54a",
+      "name": "W54 coordinator home → requests (sq, light, 390)",
+      "pass": true,
+      "detail": "1 request rows (seeded request shown=true); 1 reads, 0 refused; error states: none"
+    },
+    {
+      "id": "W55",
+      "name": "Equipment: the canonical asset registry renders (one registry shared with Transport, Laboratory and Radiology)",
+      "pass": true,
+      "detail": "1 sub-checks: 1 pass, 0 fail, 0 not tested"
+    },
+    {
+      "id": "W55a",
+      "name": "W55 administrator assets list (en, dark, 390)",
+      "pass": true,
+      "detail": "16 asset rows; error states: none"
+    },
+    {
+      "id": "W56",
+      "name": "Laboratory: a completion refused while a required acknowledgement is pending reads as a business-state refusal (INT-49), never as a concurrent change",
+      "pass": true,
+      "detail": "2 sub-checks: 2 pass, 0 fail, 0 not tested"
+    },
+    {
+      "id": "W56a",
+      "name": "W56 technician completes the order, confirms, and sees the business-state refusal (en, light, 390)",
+      "pass": true,
+      "detail": "sent before confirm=0; completion requests=1 status=409; \"Not allowed in the current state\" shown=true; \"Changed by someone else\" shown=false"
+    },
+    {
+      "id": "W56b",
+      "name": "W56 technician completes the order, confirms, and sees the business-state refusal (sq, light, 390)",
+      "pass": true,
+      "detail": "sent before confirm=0; completion requests=1 status=409; \"Nuk lejohet në gjendjen aktuale\" shown=true; \"U ndryshua nga dikush tjetër\" shown=false"
+    },
+    {
+      "id": "W57",
+      "name": "Pharmacy: the pharmacist enters the workspace and opens an unreviewed request without an error state or a write; the outsider is denied; the home in 8 layout combinations",
+      "pass": true,
+      "detail": "6 sub-checks: 6 pass, 0 fail, 0 not tested"
+    },
+    {
+      "id": "W57a",
+      "name": "W57 pharmacist opens the workspace from the chooser, then the unreviewed request: header shown, nothing sent (en, light, 390)",
+      "pass": true,
+      "detail": "request header shown; 4 hospital-services reads, 0 writes"
+    },
+    {
+      "id": "W57b",
+      "name": "W57 a member without pharmacy codes is denied on every Pharmacy deep link with zero requests",
+      "pass": true,
+      "detail": "5 deep links denied; 0 hospital-services requests"
+    },
+    {
+      "id": "W57c",
+      "name": "W57 pharmacy home in 8 combinations",
+      "pass": true,
+      "detail": "8 combinations clean"
+    },
+    {
+      "id": "W57d",
+      "name": "W57 a doctor opens request creation: the form renders without a page error, offers no line or request before input and sends nothing (sq, dark, 320)",
+      "pass": true,
+      "detail": "creation waits for input; 2 hospital-services reads, 0 writes, 0 page errors"
+    },
+    {
+      "id": "W57e",
+      "name": "W57 independent verification, issue to the named recipient and receipt are three confirmed writes",
+      "pass": true,
+      "detail": "Independent verifier and named receiver use different sessions. Three commands each sent once with confirmation, version and idempotency."
+    },
+    {
+      "id": "W57f",
+      "name": "W57 request list shows loading, a localized retryable error, then an empty result outside the Care team",
+      "pass": true,
+      "detail": "Read statuses 500,200; empty screen on retry"
+    },
+    {
+      "id": "W58",
+      "name": "Nutrition: the cook enters the workspace and opens an unreviewed request (server eligibility shown, nothing pre-selected, nothing sent); the nurse sees creation without a send; the outsider is denied; home and request in 8 layout combinations",
+      "pass": true,
+      "detail": "8 sub-checks: 8 pass, 0 fail, 0 not tested"
+    },
+    {
+      "id": "W58a",
+      "name": "W58 cook opens the workspace from the chooser, then the unreviewed request: eligibility as returned, no review command before a decision, nothing sent (en, light, 390)",
+      "pass": true,
+      "detail": "request header and eligibility shown; 2 hospital-services reads, 0 writes"
+    },
+    {
+      "id": "W58b",
+      "name": "W58 nurse opens request creation: the form asks for the patient reference first and sends nothing (sq, dark, 320)",
+      "pass": true,
+      "detail": "creation waits for input; 0 hospital-services requests, 0 page errors"
+    },
+    {
+      "id": "W58c",
+      "name": "W58 a member without nutrition codes sees no Nutrition workspace and is denied on every Nutrition deep link with zero requests",
+      "pass": true,
+      "detail": "6 deep links denied; 0 hospital-services requests"
+    },
+    {
+      "id": "W58d",
+      "name": "W58 nutrition home in 8 combinations",
+      "pass": true,
+      "detail": "8 combinations clean"
+    },
+    {
+      "id": "W58e",
+      "name": "W58 nutrition request in 8 combinations",
+      "pass": true,
+      "detail": "8 combinations clean"
+    },
+    {
+      "id": "W58f",
+      "name": "W58 authorized issue, delivery and receipt stay distinct and carry the selected room and portion count",
+      "pass": true,
+      "detail": "Separate issue, delivery and receipt with exact authority in two sessions. The room field has an accessible name."
+    },
+    {
+      "id": "W58g",
+      "name": "W58 new allergy evidence after issue keeps custody visible and withholds delivery",
+      "pass": true,
+      "detail": "Prior custody visible; delivery withheld; 0 writes; 0px overflow"
+    },
+    {
+      "id": "W58h",
+      "name": "W58 switching hospitals removes access to a request from the previous hospital",
+      "pass": true,
+      "detail": "Second context verified=true; 0 service requests after switching"
+    },
+    {
+      "id": "W59",
+      "name": "Radiology: a closure refused while an item is unresolved reads as a business-state refusal (INT-49)",
+      "pass": true,
+      "detail": "1 sub-checks: 1 pass, 0 fail, 0 not tested"
+    },
+    {
+      "id": "W59a",
+      "name": "W59 operator closes the order, confirms, and sees the business-state refusal (en, light, 320)",
+      "pass": true,
+      "detail": "closure requests=1 status=409; overflow=0px"
+    },
+    {
+      "id": "W60",
+      "name": "Transport, Equipment, Laboratory and Radiology homes at sq/en × light/dark × 390/320 px: no overflow, targets ≥ 44 px, language and theme follow the settings, no raw keys",
+      "pass": true,
+      "detail": "4 sub-checks: 4 pass, 0 fail, 0 not tested"
+    },
+    {
+      "id": "W60a",
+      "name": "W60 transport home in 8 combinations",
+      "pass": true,
+      "detail": "8 combinations clean"
+    },
+    {
+      "id": "W60b",
+      "name": "W60 equipment home in 8 combinations",
+      "pass": true,
+      "detail": "8 combinations clean"
+    },
+    {
+      "id": "W60c",
+      "name": "W60 laboratory home in 8 combinations",
+      "pass": true,
+      "detail": "8 combinations clean"
+    },
+    {
+      "id": "W60d",
+      "name": "W60 radiology home in 8 combinations",
+      "pass": true,
+      "detail": "8 combinations clean"
+    },
+    {
+      "id": "W61",
+      "name": "P16.08 network isolation: hospital-services contexts reach only the synthetic API and auth; every request authenticated and hospital-scoped; no page errors",
+      "pass": true,
+      "detail": "81 contexts; 140 hospital-services requests (9 writes, without Idempotency-Key=0); without Bearer=0; other hospital=0; without X-Request-Id=0; blocked external requests=0; unrouted=0; page errors=0"
+    }
+  ],
+  "apiCalls": 2160
+}

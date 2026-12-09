@@ -512,4 +512,20 @@ describe('order closure', () => {
     expect(lastBody(backend, '/completion')).toEqual({ version });
     expect(await screen.findByTestId('rad-order-no-commands')).toBeTruthy();
   });
+
+  it('P16.08 INT-49 (MOB-RAD-27): a closure refused because items are unresolved reads as a business-state refusal, not as a concurrent change', async () => {
+    const backend = backendFor(OP_A);
+    const flow = await radOrderTo(backend, 'CREATED');
+    const version = await versionOf(backend, flow, OP_A);
+    await openInApp({ actor: OP_A, url: `/radiology/orders/${flow.orderId}`, backend });
+    expect(await screen.findByTestId('rad-order-header')).toBeTruthy();
+    await pressConfirmed(backend, 'rad-cmd-close', 'rad-order-actions', '/completion');
+    // The server answers 409 BUSINESS_STATE_CONFLICT (unresolved item); the runner names it as such.
+    expect(await screen.findByTestId('rad-order-actions-conflict-businessState')).toBeTruthy();
+    expect(screen.getAllByText('Not allowed in the current state').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Changed by someone else')).toBeNull();
+    expect(screen.queryByText('Data has changed – refresh')).toBeNull();
+    expect(postsTo(backend, '/completion')).toHaveLength(1);
+    expect(await versionOf(backend, flow, OP_A)).toBe(version);
+  });
 });

@@ -22,6 +22,24 @@ const sessionStub = {
   },
 };
 
+/**
+ * Synthetic backends that read the pinned contract snapshot locate it from `__dirname`
+ * (e.g. `src/test-utils/services-backend/core.ts`). Bundled, `__dirname` would be the output
+ * directory, so each such module gets its own source directory instead. The file content is
+ * otherwise unchanged; the snapshot is read, never written.
+ */
+const sourceDirname = {
+  name: 'hf1-source-dirname',
+  setup(build) {
+    build.onLoad({ filter: /[\\/]src[\\/]test-utils[\\/].*\.ts$/ }, async (args) => {
+      const fs = await import('node:fs');
+      const source = fs.readFileSync(args.path, 'utf8');
+      if (!source.includes('__dirname')) return undefined;
+      return { contents: source.replace(/\b__dirname\b/g, JSON.stringify(path.dirname(args.path))), loader: 'ts', resolveDir: path.dirname(args.path) };
+    });
+  },
+};
+
 export async function buildBackend(config) {
   const require = createRequire(path.join(config.tools, 'package.json'));
   const esbuild = require('esbuild');
@@ -38,7 +56,7 @@ export async function buildBackend(config) {
     // The synthetic backends wrap their fetch handler in `jest.fn`; outside Jest a
     // pass-through stand-in is enough (no mock assertions are made by the harness).
     banner: { js: 'var jest = { fn: (impl) => impl ?? (() => undefined) };' },
-    plugins: [sessionStub],
+    plugins: [sessionStub, sourceDirname],
     logLevel: 'warning',
   });
   return outfile;

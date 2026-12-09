@@ -1,10 +1,16 @@
 # HospitalFlow One — Cloud development handoff (P16.08)
 
+> **Verifikimi përfundimtar 2026-12-09.** GateFinal kaloi 19 kontrolle me 2182 teste Jest në 94 suita. Chrome kaloi 61 kontrolle dhe 67 nënkontrolle mbi eksportin final. U ruajtën të dy burimet e rikuperimit dhe snapshot-i paralel FINAL-RECON. Raporti aktual përfshin D-10, provat shtesë W57/W58 dhe inventarin e backup-eve. [Raporti inxhinierik](p16-08/ENGINEERING_REPORT.md).
+
 **Written for:** the Claude Code Cloud session that continues the HospitalFlow One frontend, and the maintainer who reviews it.
 **Snapshot:** 2026-12-08.
 **Branch:** `feature/hospitalflow-one-frontend-cloud`. Its first commit is the checkpoint described here, and its base commit is `f07507e`, the published P16.07 state.
 
 This document is self-contained. It does not depend on the local conversation, on Windows paths, or on the local scratchpad. Every other document it cites is in this repository.
+
+> **Local recovery, 2026-12-08 (no commit).** The Cloud return archives were not found on the maintainer's computer (exact names in `docs/p16-08/IMPLEMENTATION_LEDGER.md` § Local recovery and validation). Pharmacy (E) and Nutrition (F) were therefore NOT reimplemented locally; the Pharmacy WIP described in § 6 is still the local state. Done locally on top of `a957fb7`: INT-22 (MOCK), INT-49 (FRONTEND), D-8 (post-transfer receipt), browser checks W53–W61. A Cloud result that is merged later must be reconciled with these local changes; it must not overwrite them.
+>
+> **Final Cloud and local reconciliation, 2026-12-08 (no commit).** The Cloud archives were later placed in `Cloud-Return`. They were verified by checksum and safe-path checks and compared with the read-only recovery branch `origin/feature/hospitalflow-one-frontend-cloud-recovery` (`1bfe06f`: 20 files, byte-identical to CLOUD-FINAL). They were then reconciled three ways against `a957fb7` and the local work, with no Git merge: 17 Cloud-only files were applied and 3 documents were merged. Pharmacy (E) and Nutrition (F, now with screens, routes, sq / en localization and UI / render tests) and the P16.08-G consolidation were completed and validated locally. Sections 5–8 and 14 below describe the earlier Cloud starting point and are kept as history. The current state is in `docs/p16-08/IMPLEMENTATION_LEDGER.md` § "P16.08 final reconciliation" and `docs/p16-08/TEST_EVIDENCE.md`.
 
 ---
 
@@ -491,9 +497,9 @@ The complete list is `docs/p16-08/INTEGRATION_ISSUE_REGISTER.md`. The most impor
 
 | Step | Content | Source | Status |
 |---|---|---|---|
-| P16.08-E | Pharmacy, finish (§ 6) | P16.08 package | in progress |
-| P16.08-F | Nutrition (§ 7) | P16.08 package | not started |
-| P16.08-G | Consolidation, browser harness, final report (§ 8) | P16.08 package | not started |
+| P16.08-E | Pharmacy, finish (§ 6) | P16.08 package | done locally in the final reconciliation (not committed) |
+| P16.08-F | Nutrition (§ 7) | P16.08 package | done locally in the final reconciliation (not committed) |
+| P16.08-G | Consolidation, browser harness, final report (§ 8) | P16.08 package | done locally in the final reconciliation (not committed) |
 | P16.09 | Communication: 25 operations, including the SSE stream with a dedicated streaming adapter; inbox and unread badge in authenticated navigation; preferences and endpoints in the membership settings | `docs/p16-08/P16_09_HANDOFF.md`, `FRONTEND_HANDOFF.md`, `realtime-integration-contracts.md` | needs separate authorization |
 | P16.10 (maintainer's name) | Binding the HTTP and SSE adapters to a real backend (replacing the synthetic adapter), plus configuration for an isolated environment | `p17-integration-readiness.md` lists "HTTP/SSE integration adapters" as a prerequisite of a frontend acceptable for P17 | needs separate authorization; no package number in P15 |
 | P17 | System integration in an isolated environment: real NestJS + PostgreSQL 18 on loopback; synthetic identities; flows between actors (Workflow → inbox, hospitals and revocation, SSE resume, clinical acknowledgement Laboratory / Radiology, handover and responsibility, endpoint and worker) | `p17-integration-readiness.md` | needs a frontend checkpoint with P16.07 + 233 operations + notifications + adapters, and separate authorization |

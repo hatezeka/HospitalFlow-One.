@@ -704,10 +704,15 @@ export function installPharmacy(core: ServicesCore) {
   });
 
   // ---------------------------------------------------------------- command guards
-  /** Request commands: 404 (not in this hospital), then the REQUEST version, then the acting context (403), then the state (409). */
+  /**
+   * Request commands: 404 (not in this hospital, or — MOCK assumption 4 — not visible to the actor's Care or Pharmacy context), then
+   * the REQUEST version, then the acting context (403), then the state (409). The visibility check precedes the version so an actor who
+   * cannot read the request learns nothing about it (not even its version) from a command; the earlier order answered 403 to a
+   * pharmacist of another department, which contradicted assumption 4 (found by the first run of pharmacy-scenarios § I).
+   */
   type Guard = { reply: Reply } | { r: RequestRow; s: StaffRow };
   function command(ctx: Ctx, r: RequestRow | null, context: (s: StaffRow | null, r: RequestRow) => boolean): Guard {
-    if (!r) return { reply: notFound() };
+    if (!r || !sees(ctx, r)) return { reply: notFound() };
     if (ctx.b.version !== r.version) return { reply: stale() };
     const s = staffOf(ctx);
     if (!s || !context(s, r)) return { reply: forbidden() };
@@ -917,9 +922,10 @@ export function installPharmacy(core: ServicesCore) {
       const from = locationIn(ctx, ctx.b.sourceLocationId);
       const to = locationIn(ctx, ctx.b.destinationLocationId);
       if (!b || !from || !to) return notFound();
-      if (!stockActor(ctx, from.departmentId)) return forbidden();
-      if (from.locationId === to.locationId || to.departmentId !== from.departmentId || !to.active) return conflict();
-      if ((from.kind === 'QUARANTINE' && to.kind === 'ORDINARY') || (b.expiresOn === null && to.kind !== 'QUARANTINE')) return conflict();
+      // The published transfer authorizes both stock departments before evaluating business state.
+      if (!stockActor(ctx, from.departmentId) || !stockActor(ctx, to.departmentId)) return forbidden();
+      if (from.locationId === to.locationId || !from.active || !to.active || from.kind !== 'ORDINARY') return conflict();
+      if (b.expiresOn === null && to.kind !== 'QUARANTINE') return conflict();
       const c = convert(ctx, revisions.get(b.revisionId)!, ctx.b.unitId, ctx.b.quantity);
       if ('reply' in c) return c.reply;
       if (c.base > unreserved(from.locationId, b.batchId)) return conflict();

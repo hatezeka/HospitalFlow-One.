@@ -181,6 +181,25 @@ describe('order creation, items and review', () => {
     expect(await screen.findByTestId('lab-order-no-commands')).toBeTruthy();
     expect(screen.getAllByText('Completed').length).toBeGreaterThan(0);
   });
+
+  it('P16.08 INT-49 (MOB-LAB-23): completion refused while a required acknowledgement is pending reads as a business-state refusal, not as a concurrent change', async () => {
+    const backend = createServicesBackend({ actor: TECH });
+    const flow = await labOrderTo(backend, 'RELEASED', { acknowledgementRequired: true });
+    const before = await readOrder(backend, flow.orderId, TECH);
+    expect(before.pendingRequiredAcknowledgements).toBe(1);
+    await openInApp({ actor: TECH, url: `/laboratory/orders/${flow.orderId}`, backend });
+    expect(await screen.findByTestId('lab-order-header')).toBeTruthy();
+    await pressConfirmed(backend, 'lab-cmd-complete', 'lab-order-actions', '/completion');
+    // The server answers 409 BUSINESS_STATE_CONFLICT (S § A/B); the runner names it as such.
+    expect(await screen.findByTestId('lab-order-actions-conflict-businessState')).toBeTruthy();
+    expect(screen.getAllByText('Not allowed in the current state').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Changed by someone else')).toBeNull();
+    expect(screen.queryByText('Data has changed – refresh')).toBeNull();
+    expect(postsTo(backend, '/completion')).toHaveLength(1);
+    // Nothing changed: the order is still open at the same version; nothing is re-sent by itself.
+    const after = await readOrder(backend, flow.orderId, TECH);
+    expect([after.status, after.version]).toEqual([before.status, before.version]);
+  });
 });
 
 describe('specimen registration and custody', () => {

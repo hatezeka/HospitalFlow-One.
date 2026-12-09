@@ -316,7 +316,11 @@ describe('presentation: status as text, every value labelled in both languages',
     // (`ph.*`, `workspace.pharmacy.*`) join hs.*.ts. Not weaker: the list stays an EXACT allow-list (two
     // prefixes added, none removed), and every pharmacy key is asserted for parity, non-empty values and
     // placeholders here and in pharmacy-units.test.ts.
-    const HS_PREFIXES = ['it.', 'workspace.transport.', 'eq.', 'workspace.equipment.', 'lab.', 'workspace.laboratory.', 'rad.', 'workspace.radiology.', 'ph.', 'workspace.pharmacy.'];
+    // P16.08-F replacement of the allow-list [..., 'ph.', 'workspace.pharmacy.']: the Nutrition texts
+    // (`nu.*`, `workspace.nutrition.*`) join hs.*.ts. Not weaker: the list stays an EXACT allow-list (two
+    // prefixes added, none removed), and every nutrition key is asserted for parity, non-empty values and
+    // placeholders here and in nutrition-ui.test.tsx.
+    const HS_PREFIXES = ['it.', 'workspace.transport.', 'eq.', 'workspace.equipment.', 'lab.', 'workspace.laboratory.', 'rad.', 'workspace.radiology.', 'ph.', 'workspace.pharmacy.', 'nu.', 'workspace.nutrition.'];
     for (const k of Object.keys(hsSq)) expect({ k, ok: HS_PREFIXES.some((x) => k.startsWith(x)) }).toEqual({ k, ok: true });
   });
 });

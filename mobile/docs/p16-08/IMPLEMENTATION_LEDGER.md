@@ -508,9 +508,337 @@ The implementation agent was stopped at a safe point at the maintainer's request
   - the lifecycle documents, `CONTRACT_SOURCE.md` and `IMPLEMENTATION_GUIDE.md` now point to the narrative copy;
   - `P16_09_HANDOFF.md` no longer attributes "P16.10" to `FRONTEND_HANDOFF.md`, which does not name it.
 
+## P16.08-E — Pharmacy (cloud continuation, 2026-12-08)
+
+Continues the WIP above on `feature/hospitalflow-one-frontend-cloud` at `a957fb7` (tree `14d67c9`). The completed Pharmacy source (feature, 13 routes, MOCK, flow driver, localization) was kept; nothing was reimplemented.
+
+### Environment (Linux cloud session)
+
+- Node.js **22.23.5**, npm **10.9.9** (validated locally: 24.22.1 / 11.19.1).
+- The six dependency-free contract checks exit 0: narrative (52 + 2 files verified, 3 excluded, 57 listed), snapshots (340 codes, 48 error codes), API client (542 operations, SHA-256 `bfab6ca6…`), compatibility (313 / 313 identical, 229 added), services digest (233), emergency digest (130).
+- **`npm ci` is blocked:** `npm ping` → network error; `curl -sSI https://registry.npmjs.org/expo` → `Could not resolve host: registry.npmjs.org`. `registry.npmjs.org` is in `NO_PROXY`, and package installs are disabled for this account. Nothing was bypassed: no mirror, no TLS change, no proxy override.
+- Consequently **NOT TESTED** under the project toolchain: `typecheck`, `lint:full`, `expo lint`, `test:ci` (Jest), `expo install --check`, `npm audit`, `expo export` (android, ios, web), and the browser harness.
+
+### Substitute evidence (session-only tools, NOT committed, NOT Jest)
+
+- **Partial typecheck.** TypeScript **6.0.3** (preinstalled outside the repository) over `src/`, `scripts/` and `tools/` with the project's strict options and loose `any` stubs for the absent packages (React types, React Native, Expo, Jest globals). The run on the untouched commit reproduced **exactly the documented 10 Pharmacy errors** (1 × TS1308, 9 × TS2345) among stub-induced noise; after the fixes those 10 are gone and no new error appeared outside stub-induced classes. This does not replace `npm run typecheck`.
+- **Scratch Jest-compatible runner.** esbuild bundles each non-UI `*.test.ts`, a plugin rewrites `__dirname` per source file, absent native packages are inert stand-ins, and a small shim implements the matchers these suites use. **Calibration:** it reproduced the accepted counts exactly (Transport units 28 / scenarios 60, Equipment 16 / 75, Laboratory 21 / 74, decimal 44, Radiology 23 / 84, workspace catalog 27) and the two documented `pharmacy-units` failures. Suites that need fake timers, `jest.mock` or React Native behaviour do not run correctly under the shim; they are compared before / after only.
+
+### Done
+
+1. **The 10 `tsc` errors.**
+   - `pharmacy-scenarios.test.ts` (§ H, "closure is refused while an issued item awaits its receipt"): the item id is read before `attempt(...)`; the action builder stays synchronous.
+   - `pharmacy-units.test.ts`: the preparation and restriction fixtures are built through `toPreparation(...)` / `toRestriction(...)` (branded `Instant`) and each is asserted non-null. Not weaker: the fixtures now also have to pass the fail-closed guards.
+2. **First run of `pharmacy-scenarios.test.ts`: 87 cases, 85 passed, 2 failed.** Both were investigated against the narrative:
+   - § S "a restriction … is cleared by ANOTHER pharmacist …": the "already cleared" probe was sent by the recorder (`PHARM_A`), for whom both the separation refusal (403, asserted two lines earlier) and the state refusal apply; the narrative (`[PC]` `cleared_by_staff_id <> recorded_by_staff_id`) does not order them. The probe is now sent by `PHARM_B`, so the asserted 409 is attributable to the cleared restriction. **Not weaker:** the 403 for the recorder is still asserted, and the 409 now has a single cause.
+   - § I "a request is visible in its Care or its Pharmacy context only …": **the MOCK was wrong.** Its request-command guard answered 403 to a pharmacist of another department, contradicting its own MOCK assumption 4 (an invisible request is the published 404). `command()` in `services-backend/pharmacy.ts` now applies visibility (404) before the version, the acting context (403) and the state (409). No expected value was changed. Registered as INT-70.
+3. **`pharmacy-units.test.ts`, two failures.**
+   - "pages … a page above 99 rows is refused": the `page()` fixture used `meta.requestId: 'r'`, which the shared validator refuses (a backend UUID is required), so **every** page was refused and the two "refused" assertions passed vacuously. The fixture now uses a synthetic UUID; each of the three assertions now tests its own bound. **Stronger, not weaker.**
+   - "SCREEN_OPERATION_MAPPING § E …": `SCREEN_OPERATION_MAPPING.md` § E written (45 rows, derived from `pharmacy-access.ts`, the screens' call sites and the generated `x-authorization`).
+4. **Docs.** `PHARMACY_LIFECYCLE.md` (new: states, transitions, boundaries, versions, perspectives, MOCK assumptions 1–31, open questions); `SCREEN_OPERATION_MAPPING.md` § E; `ACCEPTANCE_CRITERIA.md` § E (MOB-PH-01…25 with PASS\* / PARTIAL / NOT TESTED); `INTEGRATION_ISSUE_REGISTER.md` INT-59…70.
+5. **`pharmacy-ui.test.tsx`** (new, 13 + 12 denial cases and 11 scenario cases, modelled on `radiology-ui.test.tsx`). **Written, NOT TESTED** (needs `@testing-library/react-native` and expo-router).
+
+### Files
+
+| File | Change |
+|---|---|
+| `src/features/pharmacy/pharmacy-units.test.ts` | fixtures through the projections; page fixture with a valid request id (comments in the test) |
+| `src/features/pharmacy/pharmacy-scenarios.test.ts` | `await` fix (§ H); "already cleared" probe by the independent pharmacist (§ S, comment in the test) |
+| `src/test-utils/services-backend/pharmacy.ts` | request-command guard: visibility (MOCK assumption 4) first |
+| `src/features/pharmacy/pharmacy-ui.test.tsx` | new (not executed) |
+| `docs/p16-08/PHARMACY_LIFECYCLE.md` | new |
+| `docs/p16-08/{SCREEN_OPERATION_MAPPING,ACCEPTANCE_CRITERIA,INTEGRATION_ISSUE_REGISTER,IMPLEMENTATION_LEDGER}.md` | § E, INT-59…70, this section |
+
+### Test replacements
+
+- The two replacements made in the WIP (`workspace-catalog.test.ts`: deferred list and planned-only check; `transport-units.test.ts`: `HS_PREFIXES` + `ph.`, `workspace.pharmacy.`) are confirmed; their "why not weaker" comments are in the tests. Both files ran under the scratch runner: 27 / 27 and 28 / 28.
+- No assertion was deleted. The § S probe change and the page fixture change are documented above and in the tests.
+
+### Evidence (scratch runner, 2026-12-08; synthetic MOCK; no device, no real backend; NOT Jest)
+
+| Run | Files | Tests | Passed | Failed |
+|---|---|---|---|---|
+| All 45 non-UI `*.test.ts` on the untouched commit | 45 (6 do not load under the shim, incl. `pharmacy-scenarios`, which does not parse) | 997 | 968 | 29 |
+| Same files after the changes | 45 (4 do not load under the shim) | 1095 | 1068 | 27 |
+| Per-test comparison | — | 98 added (87 Pharmacy scenarios that now parse; 11 in `lifecycle-values.test.ts`, which needs the repository-root `docs/` that the baseline export lacked) | **0 regressions** | 2 fixed (the documented `pharmacy-units` failures) |
+| `pharmacy-units` + `pharmacy-scenarios` | 2 | 110 | **110** | 0 |
+
+The remaining 27 failures and 4 load failures are shim-environment limits (fake timers, `jest.mock`, `__DEV__`, React Native modules) in suites that passed under Jest at gateD; they are identical before and after. The 41 `*.test.tsx` suites were not run.
+
+### Remaining for P16.08-E
+
+> Done in § "P16.08 final reconciliation" (local, same day).
+
+- `pharmacy-render.test.tsx` (rendered flows of every form and command screen) — not written in this session.
+- The full gate under Jest (`GATE=gateE bash tools/validation/gate.sh`), the inventory comparison against gateD (1805) and checkpoint CPE — need the local environment.
+
+## P16.08-F — Nutrition (cloud session, 2026-12-08): CORE ONLY, not accepted
+
+### Done
+
+- **Contracts** (`src/features/nutrition/nutrition-contracts.ts`): the 45 operations (14 reads, 31 commands) as `NUTRITION_OPERATIONS`; the published request enums; strict fail-closed projections of every read (all response fields required, nullable where published). There is no consumption field. An absent allergen is `null`, never omitted.
+- **API** (`nutrition-api.ts`): one logical action per command, with the version each contract publishes (request version, context version, catalog row version). Optional nullable fields are omitted, never sent as null. Path identifiers never leak into bodies. Pages are bounded at 99. Consequential acts re-read first; issue and delivery also require the server's `verificationCurrent`.
+- **Access** (`nutrition-access.ts`): 32 perspectives from codes, plus screen predicates.
+- **Presentation** (`nutrition-presentation.ts`): eligibility text keys (six distinct), the allergy section (`nothingRecorded`, never "no known allergies"), provenance, and command offers from codes and returned state.
+- **MOCK** (`src/test-utils/services-backend/nutrition.ts`, prefix `5e76…`, installed after Pharmacy in `index.ts`): all 45 operations, server-side eligibility, capacity, patient context version, evidence currency, destination checks and receipt as custody. MOCK assumptions 1–19 are in `NUTRITION_LIFECYCLE.md` § 6. Flow driver: `src/test-utils/nutrition-flow.ts`.
+- **Shared MOCK core** (`core.ts`): path parameters are now validated against their published schema. UUID parameters keep the identical `isUuid` check; the contract's single non-identifier path parameter (`readNutritionCatalog` `serviceDate`, a date) uses its own schema. Before this, the MOCK answered 400 to every valid catalog date. Regression: 0 (below).
+- **Tests:** `nutrition-units.test.ts` (13) and `nutrition-scenarios.test.ts` (90: sections A, B, C, E, V, S, D, H, X, R, I, L, M, Z). The first run gave 82 / 90 (the core date parameter, and one wrong expectation of mine about the patient's work screen, corrected with a comment); the final run is 90 / 90. Every `afterEach` asserts zero OpenAPI response-schema violations of the MOCK.
+- **Docs:** `NUTRITION_LIFECYCLE.md`, `ACCEPTANCE_CRITERIA.md` § F, `INTEGRATION_ISSUE_REGISTER.md` INT-71…80.
+
+### Remaining for P16.08-F (not started in this session)
+
+> Done in § "P16.08 final reconciliation" (local, same day).
+
+- Screens (`src/features/nutrition/screens/`), `use-nutrition-nav.ts`, routes under `src/app/(app)/nutrition/`, and `nu.*` / `workspace.nutrition.*` keys in `hs.sq.ts` / `hs.en.ts`.
+- Workspace entry: move `nutrition` from `DEFERRED_CONTRACT_AREAS` to `COVERED_FEATURES`, the chooser, `[area]` and `isResumablePath`, with the documented catalog-test replacements and `HS_PREFIXES` (`nu.`, `workspace.nutrition.`). This was deliberately not done without screens, so no navigation points to a missing route.
+- `SCREEN_OPERATION_MAPPING.md` § F (45 rows), `nutrition-ui.test.tsx`, `nutrition-render.test.tsx`.
+
+## P16.08-G — Consolidation (cloud session, 2026-12-08): NOT completed
+
+> Done in § "P16.08 final reconciliation" (local, same day).
+
+- **Done:** the full non-UI regression with a per-test comparison against the untouched start commit (below); the six contract checks; `git diff --check`; INT-22 and INT-49 reviewed against the narrative and the code (register § "Part G status").
+- **Not done:** the 233-row mapping (needs § F); the aggregated 233-operation test; the cross-domain scenarios; the consolidated acceptance matrix; the Jest gate and coverage comparison; browser harness W53+; bundle correspondence of the exports; `ENGINEERING_REPORT.md` / `TEST_EVIDENCE.md`. They need Nutrition screens and / or the local toolchain (npm registry). Google Chrome exists in the cloud image, but the harness also needs `playwright-core` and `esbuild` from an external tools folder plus a web export, which needs `npm ci`.
+
+### Evidence (scratch runner, final tree, 2026-12-08; NOT Jest)
+
+| Run | Files | Tests | Passed | Failed |
+|---|---|---|---|---|
+| All non-UI `*.test.ts`, untouched start commit | 45 (6 do not load under the shim) | 997 | 968 | 29 |
+| All non-UI `*.test.ts`, final tree | 47 (4 do not load under the shim) | 1198 | 1171 | 27 |
+| Per-test comparison (whitespace-normalised titles) | — | 201 added (87 Pharmacy scenarios, 90 + 13 Nutrition, 11 `lifecycle-values` the baseline export could not load), **0 removed** | **0 regressions** | 2 fixed |
+
+Contract checks on the final tree: all six exit 0. `git diff --check` exits 0. There are 0 changes outside `mobile/`. The 41 `*.test.tsx` suites (all UI and render tests, including the new `pharmacy-ui.test.tsx`) were **not run**.
+
+## Local recovery and validation (2026-12-08, base `a957fb7`, no commit)
+
+### Recovery of the Cloud artifacts: NOT POSSIBLE (archives missing)
+
+> **Superseded (same day):** the archives were placed in `Cloud-Return` afterwards and reconciled; see § "P16.08 final reconciliation". The text below records the state at the time.
+
+None of the four requested artifacts exist on this computer. The search covered the user profile, `C:` without system folders, `D:` and the recycle bin, and `Documents\HospitalFlow-One-Backups\Frontend\Cloud-Return` does not exist. The Cloud session could not be reached. Missing, by exact name:
+
+- `HospitalFlow-One-P1608-CLOUD-FINAL-a957fb7.tar.gz` and `HospitalFlow-One-P1608-CLOUD-FINAL-a957fb7.manifest.json`
+- `HospitalFlow-One-P1608-CLOUD-E-a957fb7.tar.gz` and `HospitalFlow-One-P1608-CLOUD-E-a957fb7.manifest.json`
+- `HospitalFlow-One-P1608-CLOUD-F-CORE-a957fb7.tar.gz`
+- `HF1-cloud-session-validation-tools.tar.gz`
+
+Following the instruction not to silently reimplement existing work, **P16.08-E Pharmacy** and **P16.08-F Nutrition** were not reimplemented locally. They are **BLOCKED** until the archives are placed in `Cloud-Return`. The Pharmacy WIP of `a957fb7` is unchanged. It still has 10 type errors in two Pharmacy test files, and `pharmacy-scenarios` does not parse.
+
+### Environment
+
+- Node v24.22.1, npm 11.19.1, official registry.
+- `npm ci`: exit 0. `npm ls --all`: exit 0.
+- `npm audit` and `npm audit --omit=dev`: 0 vulnerabilities.
+- TLS verification was not changed and no mirror was used.
+
+### Starting evidence (before any change)
+
+The starting evidence reproduced the `gateE-wip` state exactly:
+
+| Check | Result |
+|---|---|
+| `tsc` | exit 2, the 10 Pharmacy errors only |
+| ESLint | exit 0 |
+| Jest | 1829 tests, 1827 passed, 2 failed; 86 suites |
+| Contract checks | all 6 exit 0 |
+
+### INT-22: receiving handover authorization (MOCK)
+
+Status: FIXED (MOCK). See the register and `EMERGENCY_TEAM_LIFECYCLE.md` (MOCK assumption 13).
+
+- **Reads:** the queue, evidence, reviews and revisions are readable only by a confirmed member of the current team assignment. After the transfer, the history belongs to the accepting doctor.
+- **Review:** 403 for a non-member, 409 while the member is unconfirmed.
+
+Test steps that changed, each commented in the test file:
+
+- `em-dispatch-scenarios` G, `em-team-scenarios` J and K, and the five `em-team-ui` flows now confirm the assignment first.
+- DOCTOR2 joins TEAM-A as an optional physician wherever DOCTOR2 reviews.
+- `em-team-render` "my handovers": DOCTOR acknowledges the assignment.
+
+New tests:
+
+- 3 scenario tests (non-member, unconfirmed member, after transfer), with positive controls;
+- 1 UI test (non-member sees the evidence error, no command, nothing sent).
+
+These tests do not prove production authorization.
+
+### INT-49: conflict presentation (FRONTEND)
+
+Status: FIXED (FRONTEND). See the register.
+
+- The three 409 codes have distinct localized presentations, and no server text is shown.
+- MOB-LAB-23 and MOB-RAD-27 are now PASS.
+- MOB-EM-12 stays PARTIAL; INT-50 is unchanged.
+
+### D-8: post-transfer receipt hidden (FRONTEND)
+
+Status: FIXED (FRONTEND).
+
+- **Found by:** browser check W50d.
+- **Cause:** after D-6 the active evidence answers 404 once the transfer is done, and the receipt was rendered only inside the evidence success state.
+- **Fix:** the screen now shows the receipt, a localized note and the history.
+- **Tests:** the new `em-team-ui` test fails on the previous screen and passes with the fix.
+
+### Browser verification (W53–W61, new)
+
+| Check | Content |
+|---|---|
+| W53 | Entry and denial |
+| W54 | Transport request list |
+| W55 | Canonical asset registry |
+| W56 | Laboratory INT-49, en and sq |
+| W59 | Radiology INT-49, at 320 px |
+| W60 | 4 homes × sq/en × light/dark × 390/320 |
+| W61 | Network isolation |
+| W57 (Pharmacy), W58 (Nutrition) | **NOT TESTED** (archives missing) |
+
+Harness changes:
+
+- `harness-backend.ts` routes the services actors (`5e710000-` hospital) to one `services-backend` instance and seeds the facts through the flow drivers.
+- `build-backend.mjs` gives `src/test-utils/` modules that read the contract snapshot through `__dirname` their source directory.
+
+### Evidence: official gate `gateFinal` (after the last correction)
+
+17 of 19 steps exit 0. **`typecheck` exits 2** (the same 10 Pharmacy errors) and **`test-ci` exits 1** (the same 2 Pharmacy failures, plus `pharmacy-scenarios`, which does not parse). The exports for android, ios and web all exit 0.
+
+| Measure | gateD | Start (`a957fb7` WIP) | gateFinal |
+|---|---|---|---|
+| Suites / tests | 84 / 1805, 0 failed | 86 / 1829, 2 failed | 87 / 1849: 1847 passed, 2 failed |
+| Inventory vs gateD | — | — | 44 added, 0 removed, **0 regressions** |
+| Inventory vs start | — | — | 20 added, 0 removed, **0 regressions** |
+| Coverage (statements / branches / functions / lines) | 88.72 / 84.36 / 84.66 / 91.13 | 83.42 / 79.78 / 79.08 / 85.59 | 83.46 / 79.82 / 79.11 / 85.63 |
+
+The lower coverage comes from the untested Pharmacy WIP screens. No file was excluded.
+
+Other checks:
+
+| Check | Result |
+|---|---|
+| `git fsck` | exit 0 (dangling objects only) |
+| `git diff --check` | exit 0 |
+| Release export scan | only `api.hf1.synthetic` and `synthetic-project.supabase.co`; no keys or personal data (the `service_role` text is the app's own key-rejection guard) |
+| Browser, Chrome 159 (headless, playwright-core), gateFinal web export | 61 checks: **59 PASS, 0 FAIL, 2 NOT TESTED**; 53 of 53 sub-checks pass; 265 screenshots |
+
+The browser run is not VoiceOver, TalkBack or native-device validation.
+
+### Operation coverage (233)
+
+> Superseded by § "P16.08 final reconciliation" § 8 (233 of 233).
+
+- **143 of 233 validated:** Transport 29, Equipment 39, Laboratory 37, Radiology 38.
+- **Pharmacy (45):** WIP, not accepted.
+- **Nutrition (45):** BLOCKED.
+- **P16.08-G:** incomplete.
+
+## P16.08 final reconciliation (local, 2026-12-08, base `a957fb7`, no commit)
+
+### 1. Preservation of the local work
+
+- The working tree matched the `P1608-LOCAL-FINAL` checkpoint exactly before any change (32 / 32 files by SHA-256). INT-22, INT-49 and D-8 were **not repeated**.
+- HEAD `a957fb7` and tree `14d67c9…` are unchanged. There was no commit, push, merge, reset, stash or rebase.
+
+### 2. Recovery of the Cloud artifacts (read-only)
+
+- The four Cloud archives were placed in `Cloud-Return` after the local recovery.
+- Each archive was checked:
+  - SHA-256 equal to its manifest or to the hash recorded in the checkpoint table;
+  - every entry a regular file under `mobile/`, with no absolute path, no `..` and no link;
+  - extracted into its own empty directory.
+- `CLOUD-E` and `CLOUD-F-CORE` are intermediate states. Every one of their files is present in `CLOUD-FINAL`, either identical or newer, so they were not applied a second time.
+- The recovery branch `origin/feature/hospitalflow-one-frontend-cloud-recovery` (`1bfe06f`, "recover P16.08 cloud pharmacy and nutrition implementation") was fetched as a remote-tracking ref only. Its 20 changed files (11 added, 9 modified, all under `mobile/`) are **byte-identical** to the `CLOUD-FINAL` extraction (20 / 20, 0 mismatches).
+
+### 3. Three-way reconciliation (base `a957fb7` × Cloud × local)
+
+- No Git merge was run and no file was overwritten blindly.
+- **17 files** were changed only in the Cloud. They were copied from the verified extraction.
+- **3 documents** were changed on both sides: `ACCEPTANCE_CRITERIA.md`, `IMPLEMENTATION_LEDGER.md` and `INTEGRATION_ISSUE_REGISTER.md`. They were merged section by section, keeping both sides; the base, cloud, local and merged copies were kept in the session workspace.
+- There was no file whose code was changed on both sides.
+- After the reconciliation, `tsc`, ESLint and Jest ran (90 suites, 2075 tests, 0 failed).
+- Checkpoint `P1608-RECON` was created and verified (table below).
+
+### 4. Pharmacy (P16.08-E): completed
+
+- **`pharmacy-render.test.tsx` (new, 24 tests)** covers the rendered flows of every form and command screen:
+  - catalog administration, creation, review, assignment and response;
+  - reservation (the client names a location; the server chooses the lots, FEFO);
+  - independent verification (preparer refused 403);
+  - issue, receipt (≠ administration), return to quarantine and closure;
+  - stock: receipt with exact decimals beyond binary floating point, the immutable ledger, restrictions and their clearance by another pharmacist, counts and their approval by another pharmacist, transfer and disposal;
+  - local stale-version refusal, pagination beyond 100, not-found states and Albanian decimals.
+- `pharmacy-ui.test.tsx` (36), `pharmacy-units` (23) and `pharmacy-scenarios` (87) ran under Jest for the first time.
+- **INT-70** was reviewed against the P15 narrative (register § "Review of INT-70"). The Cloud correction (visibility 404 first) is consistent and kept. INT-70 stays OPEN for the 403 / 409 precedence among visible actors.
+- Acceptance: MOB-PH-01…23 and 25 PASS (MOB-PH-12 PARTIAL for the session-only client exclusion, INT-59); MOB-PH-24 NOT TESTED (devices, assistive technology).
+
+### 5. Nutrition (P16.08-F): completed
+
+- **Screens** in `src/features/nutrition/screens/`:
+  - `NuShared`;
+  - `NuHomeScreens` (home, create);
+  - `NuCatalogScreens` (catalog, meal, menu, catalog administration);
+  - `NuContextScreens`;
+  - `NuRequestScreens` (request, work, history).
+- **Navigation:** `use-nutrition-nav.ts` and 10 routes under `src/app/(app)/nutrition/`. The workspace entry (`workspace-catalog`, chooser, `[area]`, `isResumablePath`, route targets) moved `nutrition` from deferred to covered.
+- **Localization:** 464 `nu.*` / `workspace.nutrition.*` keys in `hs.sq.ts` and `hs.en.ts`, with the same placeholders in both.
+  - The texts were afterwards reworded on disk outside this session (section headers "P16.08-F — Nutrition / Ushqyerja").
+  - The key set did not change, and the reworded texts were kept.
+  - The tests compare against the resource values, not against copies.
+- **Rules kept:**
+  - Eligibility, capacity and allergy status are what the server returns. No evidence means "nothing recorded" / unknown, never "no known allergies".
+  - Allergy provenance and exact revisions are shown.
+  - A context change invalidates the evidence: issue and delivery are withheld, and a new preparation is offered.
+  - Receipt is custody, not consumption.
+  - The preparer is never offered their own verification.
+  - Nothing is pre-selected, suggested or substituted.
+- **Tests:** `nutrition-ui.test.tsx` (36), `nutrition-render.test.tsx` (32), `nutrition-units` (16, including the § F mapping check and the `serviceDate` non-weakening check) and `nutrition-scenarios` (90).
+- **`serviceDate` correction** (Cloud, MOCK core): verified against the pinned OpenAPI. Of 501 path parameters, `serviceDate` (format `date`) is the only non-UUID one, so the UUID check of the other 500 is unchanged. A test pins this.
+- **Mapping:** `SCREEN_OPERATION_MAPPING.md` § F (45 rows).
+- **New issue:** INT-81 (no Nutrition read returns a patient reference).
+- **Acceptance:** MOB-NU-01…16 PASS; MOB-NU-17 NOT TESTED.
+
+### 6. Consolidation (P16.08-G)
+
+- `p16-08-operations.test.ts`: six workspaces, each exactly its prefix paths, disjoint, 233 in total, each operation mapped once in its section.
+- **D-9 (FRONTEND, release build only), found by the browser run.** The Nutrition and Pharmacy create screens crashed on their first render in the exported bundle (register D-9).
+  - Cause: the React Compiler turns a property read through a non-null assertion in a closure (`offer!.offerId`, `product!.revisionId`, `product!.productId`) into a memo dependency evaluated on every render.
+  - Fix: guarded values computed at render. Bodies and behaviour are unchanged.
+  - Guard: two source tests in `p16-08-operations.test.ts`.
+  - Browser: W57d was added and W58b gained a page-error assertion.
+  - No assertion was weakened.
+- Other `!.` reads outside Pharmacy and Nutrition were checked in the compiled web bundle. They are either inside guarded compiled branches or in components the compiler did not memoize. None appears in a resource loader, and the guard pins that.
+
+### 7. Evidence
+
+Full record: `TEST_EVIDENCE.md`.
+
+| Run | Result |
+|---|---|
+| `gateRecon` (before D-9) | 19 / 19 steps exit 0; 94 suites, 2178 tests |
+| Browser on the `gateRecon` export | 59 PASS, 2 FAIL (W58b, W61: D-9) |
+| **`gateRecon2` (final, after the last executable change)** | **19 / 19 steps exit 0; 94 / 94 suites, 2180 / 2180 tests**; coverage 88.83 / 84.28 / 84.85 / 91.43 |
+| Inventory vs `gateD` / start / `gateFinal` / RECON | 0 removed and **0 regressions** in each comparison (added 375 / 351 / 331 / 105) |
+| **Browser on the `gateRecon2` export** | **61 / 61 checks and 62 / 62 sub-checks PASS**, 0 NOT TESTED; W61: 73 contexts, 0 page errors |
+| Pre-fix detection (services checks on the `gateRecon` export) | see § 7.1 below |
+| Export scan | 0 MOCK, harness or test patterns and 0 key bodies on Android, iOS and web. Finding: the native Hermes bundles contain the bundler's temporary path, including the build account name. This is existing toolchain behaviour, also present in `gateFinal`, and was not changed |
+| `git fsck` / `git diff --check` / outside `mobile/` | 0 / 0 / 0 |
+
+### 7.1 Pre-fix detection
+
+`HF1_WEB_ONLY=services` on the **pre-fix** `gateRecon` web export (same checks as the final run): **W57d FAIL, W58b FAIL** (the create screens never render), **W61 FAIL with 2 page errors** (`TypeError: Cannot read properties of null (reading 'revisionId')` for Pharmacy, `… (reading 'offerId')` for Nutrition); 6 PASS, 3 FAIL top-level, 18 PASS, 2 FAIL sub-checks. On the `gateRecon2` export, after the fix, all three pass. The checks therefore detect the defect, and the fix removes it.
+
+### 8. Operation coverage (233)
+
+The status of every operation, replacing the "143 of 233" of the local recovery:
+
+- Transport 29, Equipment 39, Laboratory 37, Radiology 38, Pharmacy 45 and Nutrition 45 are all reachable from screens.
+- Each answered 2xx through the real typed client against the MOCK.
+- Each is mapped once.
+
+MOB-EM-12 remains **PARTIAL**. Nothing here is a real-backend, device or clinical validation.
+
 ## Checkpoints
 
-Each archive holds the changed and untracked files under `mobile/` relative to base commit `f07507e`, plus a manifest with per-file SHA-256. Each one was verified by extracting it into a temporary directory and comparing every file hash and the manifest. Location: `%USERPROFILE%DocumentsHospitalFlow-One-BackupsFrontend`.
+Each archive holds the changed and untracked files under `mobile/` relative to its base commit (`f07507e`; `a957fb7` for the LOCAL checkpoints), plus a manifest with per-file SHA-256. Each one was verified by extracting it into a temporary directory and comparing every file hash and the manifest. Location: `%USERPROFILE%DocumentsHospitalFlow-One-BackupsFrontend`.
 
 | Checkpoint | Archive | Bytes | SHA-256 | Files verified | Outside `mobile/` |
 |---|---|---|---|---|---|
@@ -520,3 +848,14 @@ Each archive holds the changed and untracked files under `mobile/` relative to b
 | CPC (after P16.08-C) | `HospitalFlow-One-P1608-CPC-f07507e.tar.gz` | 1 045 315 | `0746683de418f96fabe42b5da2f8e06797fed6c5f887628f93c0c9da9286ad79` | 155 / 155, manifest equal | 0 |
 | CPD (after P16.08-D) | `HospitalFlow-One-P1608-CPD-f07507e.tar.gz` | 1 171 811 | `e2b921ffc2dd5809c95525c713561ae695675893b7e7874886c74c9a78ea95b5` | 186 / 186, manifest equal | 0 |
 | P1608-CLOUD-PRE (before the cloud checkpoint commit; includes the Pharmacy WIP) | `HospitalFlow-One-P1608-CLOUD-PRE-f07507e.tar.gz` | 1 819 235 | `f2ffc6ab0dc0fd79a12cd31b671b799e73a3200bd01be147e064951590ec2c81` | 271 / 271, manifest equal | 0 |
+| P1608-CLOUD-E (cloud; Pharmacy completion, relative to `a957fb7`) | `HospitalFlow-One-P1608-CLOUD-E-a957fb7.tar.gz` | 99 512 | `994ed6157d1776952835aa1b48a7a4c071cd39ce99685e6394a371cbdc8a742c` | 9 / 9, manifest equal | 0 |
+| P1608-CLOUD-F-CORE (cloud; + Nutrition core, relative to `a957fb7`) | `HospitalFlow-One-P1608-CLOUD-F-CORE-a957fb7.tar.gz` | 160364 | `8f52de985f3f27806c874fd570fab7613f4c1ddea35334e11a276f6727bbbf68` | 19 / 19, manifest equal | 0 |
+| P1608-LOCAL-INT (local recovery, after INT-22, INT-49 and D-8; base `a957fb7`) | `HospitalFlow-One-P1608-LOCAL-INT-a957fb7.tar.gz` | 235 334 | `0773c974583ad1d2aa730c054b1a45502fbb6b8f2aec272b5e9eaeec4653b1eb` | 30 / 30, manifest equal | 0 |
+| P1608-LOCAL-FINAL (local recovery, final; base `a957fb7`) | `HospitalFlow-One-P1608-LOCAL-FINAL-a957fb7.tar.gz` | 262 631 | `9794ba8778423a5349c78015e4481984cec61a68ae19683e69112fe6d4320dc8` | 32 / 32, manifest equal | 0 |
+| P1608-RECON (after the three-way Cloud reconciliation, before the Nutrition screens; base `a957fb7`) | `HospitalFlow-One-P1608-RECON-a957fb7.tar.gz` | 404 249 | `eae615d77312fdb0c1012f5079cd26bc392388036bb773ddcf8d04794d21e523` | 49 / 49, manifest equal | 0 |
+
+Cloud checkpoints are created with `tools/validation/checkpoint.mjs` (`HF1_BACKUP_DIR` in the session workspace), verified by extraction, and delivered to the maintainer as files, because the cloud workspace is not durable. Nothing was committed or pushed. A final cloud checkpoint taken after this ledger entry is identified in the session report (its hash cannot be recorded inside the archive it covers).
+
+## Verifikimi i konsoliduar 2026-12-09
+
+CODEX-START verifikoi pemën fillestare me 70 skedarë. Snapshot-i paralel FINAL-RECON me 88 skedarë u verifikua kundrejt pemës së punës para patch-eve për D-10 dhe validimin e shtuar. GateFinal dhe Chrome provuan versionin përfundimtar dhe dokumentuan kontrollin e metodës, shtegut dhe lejeve për 233 operacionet. Backup-et CODEX-PHARMACY, CODEX-NUTRITION dhe HospitalFlow-One-P1608-CODEX-FINAL-a957fb7 shoqërohen me manifest, SHA-256 dhe provat e fazave në dosjen Frontend të backup-eve. [Raporti inxhinierik](ENGINEERING_REPORT.md).

@@ -447,6 +447,8 @@ describe('availability, personnel and my handovers', () => {
     expect(await screen.findByTestId('team-handovers-empty')).toBeTruthy();
     await declareAvailable(backend, [DOCTOR, NURSE, COORD]);
     ok(await teamStep(backend, COORD, incomingId, (version) => ({ kind: 'assignTeam', incomingId, version, teamId: EM.teamA, replacing: null })));
+    // P16.08 INT-22 (EHT:45): the queue lists the handover to an assigned member who CONFIRMED the assignment.
+    ok(await teamStep(backend, DOCTOR, incomingId, (version) => ({ kind: 'acknowledgeAssignment', incomingId, version })));
     backend.setActor(DOCTOR);
     await act(async () => {
       router.push('/emergency-team');

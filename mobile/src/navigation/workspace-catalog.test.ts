@@ -88,7 +88,6 @@ describe('workspace catalog is derived from the published contract', () => {
     // counts, and the pharmacy workspace is asserted below to equal EXACTLY the 45 published
     // /pharmacy/ paths, with no deferred area or other workspace holding one.
     expect(DEFERRED_CONTRACT_AREAS.map((a) => [a.feature, a.operations.length])).toEqual([
-      ['nutrition', 45],
       ['notifications', 25],
     ]);
     expect(FEATURE_REGISTRY.find((f) => f.id === 'notifications')!.plannedPackage).toBe('P16.09');
@@ -134,6 +133,15 @@ describe('workspace catalog is derived from the published contract', () => {
     expect(pharmacyWorkspace).toMatchObject({ plannedPackage: 'P16.08', audience: 'professional', titleKey: 'workspace.pharmacy.title', descriptionKey: 'workspace.pharmacy.description' });
     for (const area of DEFERRED_CONTRACT_AREAS) for (const id of area.operations) expect(OPERATIONS[id].path.startsWith('/api/v1/hospitals/pharmacy/')).toBe(false);
     for (const w of WORKSPACES) if (w.id !== 'pharmacy') for (const id of w.operations) expect(pharmacyPaths).not.toContain(id);
+    // P16.08-F assigns the same 45 published operations to the shared Nutrition workspace.
+    const nutritionWorkspace = workspaceById('nutrition');
+    const nutritionPaths = (Object.keys(OPERATIONS) as (keyof typeof OPERATIONS)[]).filter((id) => OPERATIONS[id].path.startsWith('/api/v1/hospitals/nutrition/'));
+    expect(nutritionPaths).toHaveLength(45);
+    expect([...nutritionWorkspace.operations].sort()).toEqual([...nutritionPaths].sort());
+    expect(nutritionWorkspace).toMatchObject({ plannedPackage: 'P16.08', audience: 'shared', titleKey: 'workspace.nutrition.title', descriptionKey: 'workspace.nutrition.description' });
+    expect(FEATURE_REGISTRY.find((f) => f.id === 'nutrition')).toMatchObject({ audience: 'shared', plannedPackage: 'P16.08' });
+    for (const area of DEFERRED_CONTRACT_AREAS) for (const id of area.operations) expect(nutritionPaths).not.toContain(id);
+    for (const w of WORKSPACES) if (w.id !== 'nutrition') for (const id of w.operations) expect(nutritionPaths).not.toContain(id);
     const dispatchWorkspace = workspaceById('dispatch').operations;
     const dispatchPaths = (Object.keys(OPERATIONS) as (keyof typeof OPERATIONS)[]).filter((id) => OPERATIONS[id].path.startsWith('/api/v1/hospitals/emergency-dispatch'));
     expect(dispatchWorkspace).toHaveLength(25);
@@ -183,10 +191,19 @@ describe('workspace catalog is derived from the published contract', () => {
     // same "planned only" guarantee is asserted for the still-deferred Nutrition area (same two
     // expectations, another area). Stronger for Pharmacy: all its codes open the 'pharmacy'
     // workspace, never list it as "planned", and all 45 operations are presentable.
-    const nutritionArea = DEFERRED_CONTRACT_AREAS.find((a) => a.feature === 'nutrition')!.operations;
-    const nutritionCodes = perms(...new Set(nutritionArea.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
-    expect(deferredFeatures(nutritionCodes).map((f) => f.id)).toContain('nutrition');
-    expect(ids(visibleWorkspaces(nutritionCodes))).not.toContain('nutrition');
+    // P16.08-F replacement of the Nutrition area here: Nutrition left the deferred list, so the
+    // same "planned only" guarantee is asserted for the still-deferred Notifications area (same two
+    // expectations, another area). Stronger for Nutrition: all its codes open the 'nutrition'
+    // workspace, never list it as "planned", and all 45 operations are presentable.
+    const notificationsArea = DEFERRED_CONTRACT_AREAS.find((a) => a.feature === 'notifications')!.operations;
+    const notificationsCodes = perms(...new Set(notificationsArea.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
+    expect(deferredFeatures(notificationsCodes).map((f) => f.id)).toContain('notifications');
+    expect(ids(visibleWorkspaces(notificationsCodes))).not.toContain('notifications');
+    const nutritionWs = workspaceById('nutrition');
+    const nutritionCodes = perms(...new Set(nutritionWs.operations.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
+    expect(ids(visibleWorkspaces(nutritionCodes))).toContain('nutrition');
+    expect(deferredFeatures(nutritionCodes).map((f) => f.id)).not.toContain('nutrition');
+    expect(presentableOperations(nutritionCodes, nutritionWs)).toHaveLength(45);
     const pharmacyCodes = perms(...new Set(pharmacyWorkspace.operations.flatMap((id) => OPERATIONS[id].authorization?.requirements?.flatMap((r) => [...r.codes]) ?? [])));
     expect(ids(visibleWorkspaces(pharmacyCodes))).toContain('pharmacy');
     expect(deferredFeatures(pharmacyCodes).map((f) => f.id)).not.toContain('pharmacy');
@@ -360,8 +377,11 @@ describe('presentation authorization', () => {
     // is kept with the corresponding code of the still-deferred Nutrition area (same exact equality).
     expect(deferredFeatures(perms('pharmacy.catalog.read', 'encounter.read.assigned'))).toEqual([]);
     expect(visibleWorkspaces(perms('pharmacy.catalog.read', 'encounter.read.assigned')).map((w) => w.id)).toContain('pharmacy');
-    const deferred = deferredFeatures(perms('nutrition.catalog.read', 'encounter.read.assigned'));
-    expect(deferred.map((f) => f.id)).toEqual(['nutrition']);
+    expect(deferredFeatures(perms('nutrition.catalog.read', 'encounter.read.assigned'))).toEqual([]);
+    expect(visibleWorkspaces(perms('nutrition.catalog.read', 'encounter.read.assigned')).map((w) => w.id)).toContain('nutrition');
+    expect(visibleWorkspaces(perms('encounter.read.assigned')).map((w) => w.id)).not.toContain('nutrition');
+    const deferred = deferredFeatures(perms('notification.inbox.read', 'encounter.read.assigned'));
+    expect(deferred.map((f) => f.id)).toEqual(['notifications']);
     expect(deferred.every((f) => !isWorkspaceId(f.id))).toBe(true);
     expect(deferredFeatures(perms('nursing.response.acknowledge')).map((f) => f.id)).not.toContain('nurse');
   });

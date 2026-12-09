@@ -156,7 +156,7 @@ function RequestCommands({ v, onChanged }: { readonly v: RequestView; readonly o
     <View style={{ gap: 8 }} testID="ph-request-commands">
       <Rules keys={['ph.rule.closeWhenResolved']} testID="ph-request-rules" />
       {choices.length === 0 ? <Caption testID="ph-request-no-close">{t('ph.request.closeNotYet')}</Caption> : null}
-      {choices.length > 0 ? <PhRunner runnerKey={String(r.version)} choices={choices} onChanged={onChanged} testID="ph-request-actions" /> : null}
+      <PhRunner revision={String(r.version)} choices={choices} onChanged={onChanged} testID="ph-request-actions" />
     </View>
   );
 }
@@ -375,18 +375,16 @@ function ItemCommands({ v, onChanged, offered: offeredId, onOffered }: { readonl
       {offered.includes('cancel') ? <RadioGroup<ItemReason> label={t('ph.form.cancelReason')} layout="chips" options={reasonOptions} value={cancelReason} onChange={setCancelReason} testID="ph-cancel-reason" /> : null}
       <Rules keys={rules} testID="ph-item-rules" />
       {choices.length === 0 ? <Caption testID="ph-item-no-commands">{t('ops.actions.none')}</Caption> : null}
-      {choices.length > 0 ? (
-        <PhRunner
-          runnerKey={`${r.version}|${decision ?? ''}|${reviewReason ?? ''}|${cancelReason ?? ''}|${unit ?? ''}|${quantity}|${predecessor ?? ''}|${rule ?? ''}|${staff}|${replaceActive}|${assignment}|${location ?? ''}|${allowPartial}`}
-          choices={choices}
-          onChanged={onChanged}
-          onConfirmed={(a, res) => {
-            if (a.kind === 'assignItem') onOffered(res.id);
-            onChanged();
-          }}
-          testID="ph-item-actions"
-        />
-      ) : null}
+      <PhRunner
+        revision={String(r.version)}
+        choices={choices}
+        onChanged={onChanged}
+        onConfirmed={(a, res) => {
+          if (a.kind === 'assignItem') onOffered(res.id);
+          onChanged();
+        }}
+        testID="ph-item-actions"
+      />
     </View>
   );
 }
@@ -527,18 +525,16 @@ function PrepareForm({ v, onChanged, onPrepared }: { readonly v: ItemView; reado
                 testID="ph-prepare-full"
               />
               <Rules keys={['ph.rule.exactReservations', 'ph.rule.independentVerification']} testID="ph-prepare-rules" />
-              {choices.length > 0 ? (
-                <PhRunner
-                  runnerKey={`${r.version}|${full}`}
-                  choices={choices}
-                  onChanged={onChanged}
-                  onConfirmed={(_a, res) => {
-                    onPrepared(res.id);
-                    onChanged();
-                  }}
-                  testID="ph-prepare-actions"
-                />
-              ) : null}
+              <PhRunner
+                revision={String(r.version)}
+                choices={choices}
+                onChanged={onChanged}
+                onConfirmed={(_a, res) => {
+                  onPrepared(res.id);
+                  onChanged();
+                }}
+                testID="ph-prepare-actions"
+              />
             </View>
           );
         }}
@@ -616,15 +612,13 @@ function PreparationCard({ nav, x, v, own, onChanged }: Nav & { readonly x: Prep
           <Rules keys={['ph.rule.issueNotReceipt']} testID={`ph-issue-rules-${x.preparationId}`} />
         </View>
       ) : null}
-      {choices.length > 0 ? (
-        <PhRunner
-          runnerKey={`${r.version}|${x.preparationId}|${reason ?? ''}|${receiver}`}
-          choices={choices}
-          onChanged={onChanged}
-          onConfirmed={(a, res) => (a.kind === 'issueItem' ? nav.handover(r.requestId, res.id) : onChanged())}
-          testID={`ph-preparation-actions-${x.preparationId}`}
-        />
-      ) : null}
+      <PhRunner
+        revision={String(r.version)}
+        choices={choices}
+        onChanged={onChanged}
+        onConfirmed={(a, res) => (a.kind === 'issueItem' ? nav.handover(r.requestId, res.id) : onChanged())}
+        testID={`ph-preparation-actions-${x.preparationId}`}
+      />
     </View>
   );
 }
@@ -741,7 +735,7 @@ function ConfirmForm({ v, h, onChanged }: { readonly v: RequestView; readonly h:
         </View>
       ) : null}
       <Rules keys={['ph.rule.namedReceiver', 'ph.boundary.administration']} testID="ph-confirm-rules" />
-      {choices.length > 0 ? <PhRunner runnerKey={`${r.version}|${mode ?? ''}|${discrepancy ?? ''}|${quantity}`} choices={choices} onChanged={onChanged} testID="ph-confirm-actions" /> : null}
+      <PhRunner revision={String(r.version)} choices={choices} onChanged={onChanged} testID="ph-confirm-actions" />
     </View>
   );
 }
@@ -862,7 +856,7 @@ function ReturnForm({ v, line, onChanged }: { readonly v: RequestView; readonly 
       />
       <TextField label={t('ph.form.reference')} value={reference} onChangeText={setReference} maxLength={80} errorText={referenceError(t, reference)} testID={`ph-return-reference-${line.lineId}`} />
       <Rules keys={['ph.rule.returnToQuarantine']} testID={`ph-return-rules-${line.lineId}`} />
-      {choices.length > 0 ? <PhRunner runnerKey={`${line.lineId}|${location ?? ''}|${unit ?? ''}|${quantity}|${condition ?? ''}|${reference}`} choices={choices} onChanged={onChanged} testID={`ph-return-actions-${line.lineId}`} /> : null}
+      <PhRunner revision={String(v.request.version)} choices={choices} onChanged={onChanged} testID={`ph-return-actions-${line.lineId}`} />
     </View>
   );
 }

@@ -3,9 +3,8 @@
  * only to a patient who already holds a related self-service code, and
  * nothing is read from legacy tables (`kerkesat_pastrimit` stays unused).
  *
- * P16.06: Appointments and Cleaning are IMPLEMENTED workspaces
- * (`workspace`); the patient home links to them when the workspace admits
- * the member. Nutrition remains planned and is never navigable.
+ * Appointments, Cleaning and Nutrition are linked from the patient home
+ * when the corresponding workspace admits the member.
  */
 import { satisfies, type EffectivePermissions, type PermissionRequirement } from '@/access/permissions';
 import type { TranslationKey } from '@/localization/translator';
@@ -15,8 +14,8 @@ export type PatientExtensionPoint = {
   readonly titleKey: TranslationKey;
   readonly plannedPackage: 'P16.06' | 'P16.08';
   readonly requirement: PermissionRequirement;
-  /** Implemented workspace this point opens (P16.06); absent = planned only. */
-  readonly workspace?: 'appointments' | 'cleaning';
+  /** Implemented workspace this point opens; absent means still planned. */
+  readonly workspace?: 'appointments' | 'cleaning' | 'nutrition';
 };
 
 export const PATIENT_EXTENSION_POINTS: readonly PatientExtensionPoint[] = [
@@ -36,9 +35,10 @@ export const PATIENT_EXTENSION_POINTS: readonly PatientExtensionPoint[] = [
   },
   {
     id: 'nutrition',
-    titleKey: 'feature.nutrition',
+    titleKey: 'workspace.nutrition.title',
     plannedPackage: 'P16.08',
     requirement: { any: ['nutrition.request.create.self'] },
+    workspace: 'nutrition',
   },
 ];
 

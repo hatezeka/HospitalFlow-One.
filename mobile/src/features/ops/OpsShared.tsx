@@ -88,6 +88,7 @@ export function OpsActionRunner<A extends { readonly kind: string }, R>(props: {
   readonly onConfirmed: (action: A, result: R) => void;
   readonly onRefresh: () => void;
   readonly refreshing: boolean;
+  readonly allowNextDraft?: boolean;
   readonly testID: string;
 }) {
   return <CommandRunner<A, R> text="ops" {...props} />;

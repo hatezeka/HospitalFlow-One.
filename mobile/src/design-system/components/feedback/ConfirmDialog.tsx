@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useI18n } from '@/localization/LocalizationProvider';
+import type { TranslationKey } from '@/localization/translator';
 import { isInFlight, type OperationStatus } from '@/services/operations/operation-status';
 
 import { useAppTheme } from '../../theme/ThemeProvider';
@@ -31,6 +32,8 @@ export type ConfirmDialogProps = {
   /** See `OperationFeedback.retrySafe`. Default false: failures are not re-sent from here. */
   readonly retrySafe?: boolean;
   readonly errorDetail?: string;
+  /** Optional badge label of the operation feedback (see `OperationFeedback.labelKey`). */
+  readonly feedbackLabelKey?: TranslationKey;
   /** Starts the operation. The caller updates `status` from the authoritative response. */
   readonly onConfirm: () => void | Promise<unknown>;
   /** Re-reads authoritative state after a conflict or unknown outcome. */
@@ -62,6 +65,7 @@ export function ConfirmDialog({
   status = 'idle',
   retrySafe = false,
   errorDetail,
+  feedbackLabelKey,
   onConfirm,
   onVerify,
   onClose,
@@ -114,7 +118,7 @@ export function ConfirmDialog({
       {acknowledgementLabel ? (
         <Checkbox label={acknowledgementLabel} checked={acknowledged} onChange={setAcknowledged} disabled={inFlight} testID={testID ? `${testID}-ack` : undefined} />
       ) : null}
-      <OperationFeedback status={status} retrySafe={retrySafe} onVerify={onVerify} detail={errorDetail} testID={testID ? `${testID}-status` : undefined} />
+      <OperationFeedback status={status} retrySafe={retrySafe} onVerify={onVerify} detail={errorDetail} labelKey={feedbackLabelKey} testID={testID ? `${testID}-status` : undefined} />
     </ModalSheet>
   );
 }

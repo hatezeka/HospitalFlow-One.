@@ -1181,6 +1181,7 @@ export const emEn: Record<keyof typeof emSq, string> = {
   'em.team.transfer.patient': 'Patient',
   'em.team.transfer.encounter': 'Receiving encounter',
   'em.team.transfer.backend': 'Created by the system together with the transfer; the app only shows it.',
+  'em.team.handover.evidenceClosed': 'The active handover evidence closed with the transfer. The reviews and sender revisions below remain as history.',
   'em.team.history.title': 'Timeline',
   'em.team.history.subtitle': 'Minimized events of the case.',
   'em.team.history.scope': 'As returned.',

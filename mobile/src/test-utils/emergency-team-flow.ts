@@ -139,10 +139,13 @@ export async function makeReady(backend: EmergencyBackend, incomingId: string): 
  * P16.08 (EHT:59, EHT:92 "anëtar i konfirmuar"): the accepting doctor must be a CONFIRMED member of the
  * current team assignment. Availability for the TEAM-A roster, the coordinator assigns TEAM-A and the
  * given members acknowledge their own assignment (default: the doctor). Readiness is not implied.
+ * P16.08 INT-22 (EHT:53): reviews and evidence reads also need a confirmed member, so a second doctor
+ * (`doctor2`, an OPTIONAL TEAM-A physician) is put on the team by naming them in `members`: only then is
+ * their availability declared before the assignment.
  */
 export async function confirmAssignment(backend: EmergencyBackend, incomingId: string, members: readonly EmActor[] = [TEAM_ACTORS.doctor]): Promise<void> {
   const { coordinator, doctor, nurse } = TEAM_ACTORS;
-  await declareAvailable(backend, [doctor, nurse, coordinator]);
+  await declareAvailable(backend, [doctor, nurse, coordinator, ...members.filter((m) => m !== doctor && m !== nurse && m !== coordinator)]);
   ok(await teamStep(backend, coordinator, incomingId, (version) => ({ kind: 'assignTeam', incomingId, version, teamId: EM.teamA, replacing: null })), 'team');
   for (const a of members) ok(await teamStep(backend, a, incomingId, (version) => ({ kind: 'acknowledgeAssignment', incomingId, version })), `ack ${a.name}`);
 }

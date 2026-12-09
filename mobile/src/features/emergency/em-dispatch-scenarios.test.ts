@@ -372,9 +372,10 @@ describe('G — destination sharing and diversion', () => {
     const incomingId = [...backend.state.incoming.values()].find((i) => i.grantId === grantId)!.incomingId;
     ok(await teamStep(backend, TEAM_ACTORS.doctor, incomingId, (version) => ({ kind: 'respondToOffer', incomingId, version, decision: 'ACKNOWLEDGE' })));
     ok(await teamStep(backend, TEAM_ACTORS.nurse, incomingId, (version) => ({ kind: 'observeArrival', incomingId, version, observation: 'OBSERVED' })));
-    ok(await reviewCurrent(backend, incomingId));
-    // P16.08 (EHT:59, EHT:92): the accepting doctor is a confirmed member of the current team assignment.
+    // P16.08 (EHT:59, EHT:92): the accepting doctor is a confirmed member of the current team assignment;
+    // P16.08 INT-22 (EHT:53): the review is authored by a confirmed member too, so the confirmation comes first.
     await confirmAssignment(backend, incomingId);
+    ok(await reviewCurrent(backend, incomingId));
     ok(await acceptCurrent(backend, incomingId));
     expect(ok(await d.grant(caseId, missionId)).grant).toMatchObject({ grantId, status: 'TRANSFERRED' });
     expect(ok(await d.mission(caseId, missionId))).toMatchObject({ custody: 'TRANSFERRED' });
