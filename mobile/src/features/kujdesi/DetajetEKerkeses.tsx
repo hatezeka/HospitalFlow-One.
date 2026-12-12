@@ -204,9 +204,6 @@ export default function DetajetEKerkeses({
           <Rreshti label={t('m5_type')} vlera={emriIKategorise(kerkesa.kategoria)} />
           <Rreshti label={t('m5_room')} vlera={kerkesa.dhoma} />
           {kerkesa.shtrati ? <Rreshti label={t('m5_bed')} vlera={kerkesa.shtrati} /> : null}
-          {kerkesa.pacienti_etiketa ? (
-            <Rreshti label={t('m5_patient')} vlera={kerkesa.pacienti_etiketa} />
-          ) : null}
           <Rreshti label={t('m5_created')} vlera={oraEData(kerkesa.krijuar_me)} />
           <Rreshti
             label={t('m5_nurse')}

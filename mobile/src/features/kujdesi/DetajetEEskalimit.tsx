@@ -183,9 +183,6 @@ export default function DetajetEEskalimit({
           <Rreshti label={t('m5_type')} vlera={emriIKategorise(kerkesa.kategoria)} />
           <Rreshti label={t('m5_room')} vlera={kerkesa.dhoma} />
           {kerkesa.shtrati ? <Rreshti label={t('m5_bed')} vlera={kerkesa.shtrati} /> : null}
-          {kerkesa.pacienti_etiketa ? (
-            <Rreshti label={t('m5_patient')} vlera={kerkesa.pacienti_etiketa} />
-          ) : null}
         </Seksioni>
 
         {pergjigjetEKetij.map((p) => {

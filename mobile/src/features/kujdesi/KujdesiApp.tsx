@@ -9,15 +9,13 @@ import DetajetEKerkeses from './DetajetEKerkeses';
 import InfermieriHome from './InfermieriHome';
 import KerkeseERe from './KerkeseERe';
 import MjekuHome from './MjekuHome';
-import PacientiHome from './PacientiHome';
 
 /**
- * Rolet qe hapin modulin Mjek & Infermier.
- * Pacienti hyn ketu qe kerkesat e tij (edhe sherbimet per dhomen) te
- * shkojne te infermierja dhe ai te ndjeke statusin. Ekrani i pastrimit
+ * Rolet qe hapin modulin Mjek & Infermier. Vetem stafi: aplikacioni nuk ka
+ * llogari pacientesh dhe nuk ruan te dhena pacienti. Ekrani i pastrimit
  * (kerkesat_pastrimit) mbetet per personelin e pastrimit.
  */
-export const ROLET_E_KUJDESIT: readonly Roli[] = ['NURSE', 'HEAD_NURSE', 'DOCTOR', 'PATIENT'];
+export const ROLET_E_KUJDESIT: readonly Roli[] = ['NURSE', 'HEAD_NURSE', 'DOCTOR'];
 
 export type SherbimiIZgjedhur = { kategoria: string; pershkrimi: string; titulli: string };
 
@@ -64,7 +62,6 @@ export default function KujdesiApp({
     if (pamja.lloji === 'e_re') {
       return (
         <KerkeseERe
-          ngaStafi={roli !== 'PATIENT'}
           sherbimi={pamja.sherbimi}
           onAnulo={home}
           onSukses={home}
@@ -87,19 +84,6 @@ export default function KujdesiApp({
           userId={userId}
           emri={emri}
           onHap={(id) => setPamja({ lloji: 'eskalimi', id })}
-          onDil={onDil}
-        />
-      );
-    }
-
-    if (roli === 'PATIENT') {
-      return (
-        <PacientiHome
-          key={rifresko}
-          userId={userId}
-          emri={emri}
-          onHap={(id) => setPamja({ lloji: 'kerkesa', id })}
-          onZgjidhSherbimin={(sherbimi) => setPamja({ lloji: 'e_re', sherbimi })}
           onDil={onDil}
         />
       );

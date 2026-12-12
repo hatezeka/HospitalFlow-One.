@@ -229,7 +229,6 @@ export function krijoKerkese(p: {
   pershkrimi: string;
   prioriteti: Prioriteti;
   shtrati?: string;
-  pacienti?: string;
   idempotence: string;
 }) {
   return rpc<Kerkesa>('krijo_kerkese', {
@@ -238,7 +237,8 @@ export function krijoKerkese(p: {
     p_pershkrimi: p.pershkrimi,
     p_prioriteti: p.prioriteti,
     p_shtrati: p.shtrati ?? null,
-    p_pacienti: p.pacienti ?? null,
+    // Aplikacioni nuk ruan te dhena pacienti.
+    p_pacienti: null,
     p_idempotence: p.idempotence,
   });
 }

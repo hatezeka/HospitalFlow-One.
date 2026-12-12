@@ -20,15 +20,14 @@ import { useGjuha } from '@/i18n/gjuha';
 import { ZgjedhesiGjuhes } from '@/i18n/ZgjedhesiGjuhes';
 import { Ikona } from '@/components/Ikona';
 import { njofto } from '@/features/kujdesi/ui';
+import { arsyejaEGabimit, MESAZHI_I_GABIMIT } from './gabimet';
 import { ROLET_E_HYRJES, ruajRolinEZgjedhur, type RoliIHyrjes } from './rolet';
 
 const Alert = { alert: (titulli: string, mesazhi?: string) => njofto(titulli, mesazhi) };
 
 export default function LoginScreen() {
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [roliHyrjes, setRoliHyrjes] = useState<RoliIHyrjes | null>(null);
@@ -36,7 +35,6 @@ export default function LoginScreen() {
   const { c } = useTema();
   const styles = useMemo(() => krijoStilet(c), [c]);
 
-  const isSignup = mode === 'signup';
   const roliZgjedhur = ROLET_E_HYRJES.find((r) => r.value === roliHyrjes);
 
   const handleSubmit = async () => {
@@ -47,47 +45,20 @@ export default function LoginScreen() {
       return;
     }
 
-    if (isSignup && password.length < 6) {
-      Alert.alert(t('err_title'), t('err_min'));
-      return;
-    }
-
-    if (isSignup && password !== confirmPassword) {
-      Alert.alert(t('err_title'), t('err_match'));
-      return;
-    }
-
     setLoading(true);
 
     try {
-      if (isSignup) {
-        const { data, error } = await supabase.auth.signUp({
-          email: cleanEmail,
-          password,
-        });
+      // Llogarite e stafit i krijon spitali; aplikacioni nuk ka regjistrim publik.
+      if (roliHyrjes) ruajRolinEZgjedhur(roliHyrjes);
+      const { error } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
 
-        if (error) throw error;
-
-        if (data.session) {
-          Alert.alert(t('success_title'), t('account_created'));
-        } else {
-          Alert.alert(t('check_email_title'), t('check_email_body'));
-          setMode('login');
-        }
-      } else {
-        if (roliHyrjes) ruajRolinEZgjedhur(roliHyrjes);
-        const { error } = await supabase.auth.signInWithPassword({
-          email: cleanEmail,
-          password,
-        });
-
-        if (error) throw error;
-      }
+      if (error) throw error;
     } catch (error) {
-      Alert.alert(
-        t('err_title'),
-        error instanceof Error ? error.message : t('action_failed')
-      );
+      // Pa error.message: vetem nje mesazh i perkthyer sipas arsyes.
+      Alert.alert(t('err_title'), t(MESAZHI_I_GABIMIT[arsyejaEGabimit(error, false)]));
     } finally {
       setLoading(false);
     }
@@ -116,7 +87,7 @@ export default function LoginScreen() {
               HospitalFlow <Text style={styles.logoOne}>One</Text>
             </Text>
             <Text style={styles.subtitle}>
-              {isSignup ? t('signup_subtitle') : t('login_subtitle')}
+              {t('login_subtitle')}
             </Text>
           </View>
 
@@ -129,10 +100,7 @@ export default function LoginScreen() {
                 key={r.value}
                 accessibilityRole="button"
                 style={({ pressed }) => [styles.roleCard, pressed && styles.pressed]}
-                onPress={() => {
-                  setRoliHyrjes(r.value);
-                  setMode('login');
-                }}
+                onPress={() => setRoliHyrjes(r.value)}
               >
                 <View style={styles.roleIcon}>
                   <Ikona emri={r.ikona} ngjyra={c.accent} madhesia={22} />
@@ -163,18 +131,13 @@ export default function LoginScreen() {
               <Pressable
                 hitSlop={8}
                 disabled={loading}
-                onPress={() => {
-                  setRoliHyrjes(null);
-                  setMode('login');
-                }}
+                onPress={() => setRoliHyrjes(null)}
               >
                 <Text style={styles.showText}>{t('m5_change_role')}</Text>
               </Pressable>
             </View>
             <Text style={styles.formTitle}>
-              {isSignup
-                ? t('signup_title')
-                : t('m5_sign_in_as', { roli: t(roliZgjedhur.emri).toLowerCase() })}
+              {t('m5_sign_in_as', { roli: t(roliZgjedhur.emri).toLowerCase() })}
             </Text>
 
             <Text style={styles.label}>{t('email')}</Text>
@@ -197,7 +160,7 @@ export default function LoginScreen() {
                 placeholder={t('password_ph')}
                 placeholderTextColor={c.placeholder}
                 secureTextEntry={!showPassword}
-                autoComplete={isSignup ? 'new-password' : 'current-password'}
+                autoComplete="current-password"
                 value={password}
                 onChangeText={setPassword}
                 editable={!loading}
@@ -213,22 +176,6 @@ export default function LoginScreen() {
               </Pressable>
             </View>
 
-            {isSignup && (
-              <>
-                <Text style={styles.label}>{t('confirm_password')}</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder={t('confirm_ph')}
-                  placeholderTextColor={c.placeholder}
-                  secureTextEntry={!showPassword}
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChangeText={setConfirmPassword}
-                  editable={!loading}
-                />
-              </>
-            )}
-
             <Pressable
               style={({ pressed }) => [
                 styles.button,
@@ -242,28 +189,11 @@ export default function LoginScreen() {
                 <ActivityIndicator color={c.onAccent} />
               ) : (
                 <Text style={styles.buttonText}>
-                  {isSignup ? t('signup_btn') : t('login_btn')}
+                  {t('login_btn')}
                 </Text>
               )}
             </Pressable>
 
-            {roliHyrjes === 'pacient' && (
-            <Pressable
-              style={styles.switchButton}
-              disabled={loading}
-              onPress={() => {
-                setMode(isSignup ? 'login' : 'signup');
-                setConfirmPassword('');
-              }}
-            >
-              <Text style={styles.switchMuted}>
-                {isSignup ? t('have_account') : t('no_account')}
-                <Text style={styles.switchText}>
-                  {isSignup ? t('login_title') : t('signup_title')}
-                </Text>
-              </Text>
-            </Pressable>
-            )}
           </View>
           )}
         </ScrollView>
@@ -440,18 +370,6 @@ const krijoStilet = (c: Ngjyrat) =>
   buttonText: {
     color: c.onAccent,
     fontSize: 16,
-    fontWeight: '700',
-  },
-  switchButton: {
-    paddingTop: 16,
-    alignItems: 'center',
-  },
-  switchMuted: {
-    color: c.textMuted,
-    fontSize: 14,
-  },
-  switchText: {
-    color: c.accent,
     fontWeight: '700',
   },
 });

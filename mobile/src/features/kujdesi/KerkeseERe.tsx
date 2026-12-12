@@ -33,16 +33,14 @@ function dhomaEFundit(): string {
 }
 
 /**
- * Kerkese e re per asistence (NU-02 / Workflow A).
- * Perdoret nga pacienti (One Click) dhe nga stafi ne emer te pacientit.
+ * Kerkese e re per asistence (NU-02 / Workflow A), e krijuar nga stafi.
+ * Nuk ruan te dhena pacienti: vetem dhome, shtrat, kategori, pershkrim dhe prioritet.
  */
 export default function KerkeseERe({
-  ngaStafi,
   sherbimi,
   onAnulo,
   onSukses,
 }: {
-  ngaStafi: boolean;
   sherbimi?: SherbimiIZgjedhur;
   onAnulo: () => void;
   onSukses: () => void;
@@ -58,7 +56,6 @@ export default function KerkeseERe({
   // Kur hapet tastiera, fusha e pershkrimit shtyhet lart qe teksti te duket.
   const shfaqFushen = () => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 250);
   const [shtrati, setShtrati] = useState('');
-  const [pacienti, setPacienti] = useState('');
   const [pershkrimi, setPershkrimi] = useState('');
   const [prioriteti, setPrioriteti] = useState<Prioriteti>('normal');
   const [duke, setDuke] = useState(false);
@@ -94,7 +91,6 @@ export default function KerkeseERe({
         pershkrimi: teksti,
         prioriteti,
         shtrati: shtrati.trim() || undefined,
-        pacienti: ngaStafi ? pacienti.trim() || undefined : undefined,
         idempotence: celesi,
       });
       try {
@@ -118,7 +114,7 @@ export default function KerkeseERe({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <KokaEDetajit
-          titulli={sherbimi?.titulli ?? (ngaStafi ? t('m5_new_title') : t('m5_ask_help_title'))}
+          titulli={sherbimi?.titulli ?? t('m5_new_title')}
           onKthehu={onAnulo}
         />
         <ScrollView
@@ -181,30 +177,11 @@ export default function KerkeseERe({
                 editable={!duke}
               />
             </View>
-            {ngaStafi && (
-              <View style={s.col}>
-                <Text style={s.label} numberOfLines={1}>{t('m5_patient_label')}</Text>
-                <TextInput
-                  style={[stilet.input, s.input, s.big]}
-                  placeholder="P-104"
-                  placeholderTextColor={c.placeholder}
-                  value={pacienti}
-                  onChangeText={setPacienti}
-                  maxLength={60}
-                  autoCapitalize="characters"
-                  editable={!duke}
-                />
-              </View>
-            )}
           </View>
-          {ngaStafi && <Text style={s.hint}>{t('m5_no_real_names')}</Text>}
+          <Text style={s.hint}>{t('m5_no_real_names')}</Text>
 
-          {ngaStafi && (
-            <>
-              <Text style={s.label}>{t('m5_priority')}</Text>
-              <Zgjedhjet vlera={prioriteti} opsionet={prioritetet} onNdrysho={setPrioriteti} />
-            </>
-          )}
+          <Text style={s.label}>{t('m5_priority')}</Text>
+          <Zgjedhjet vlera={prioriteti} opsionet={prioritetet} onNdrysho={setPrioriteti} />
 
           <Text style={s.label}>{sherbimi ? t('m5_note_opt') : t('m5_desc_opt')}</Text>
           <TextInput

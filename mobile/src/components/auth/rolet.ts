@@ -7,7 +7,7 @@ import type { CelesiM5 } from '@/i18n/tekstiM5';
  * nga `user_roles`; zgjedhja perdoret vetem per te kontrolluar qe llogaria
  * perputhet me rolin e zgjedhur.
  */
-export type RoliIHyrjes = 'mjek' | 'infermiere' | 'pacient' | 'staf';
+export type RoliIHyrjes = 'mjek' | 'infermiere' | 'staf';
 
 export const ROLET_E_HYRJES: {
   value: RoliIHyrjes;
@@ -18,7 +18,6 @@ export const ROLET_E_HYRJES: {
 }[] = [
   { value: 'infermiere', emri: 'm5_rl_nurse', pershkrimi: 'm5_rl_nurse_d', ikona: 'infermiere', rolet: ['NURSE', 'HEAD_NURSE'] },
   { value: 'mjek', emri: 'm5_rl_doctor', pershkrimi: 'm5_rl_doctor_d', ikona: 'mjeku', rolet: ['DOCTOR'] },
-  { value: 'pacient', emri: 'm5_rl_patient', pershkrimi: 'm5_rl_patient_d', ikona: 'pacient', rolet: ['PATIENT'] },
   { value: 'staf', emri: 'm5_rl_staff', ikona: 'staf', rolet: ['CLEANER', 'ADMIN', null] },
 ];
 

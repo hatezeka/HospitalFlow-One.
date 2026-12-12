@@ -5,6 +5,7 @@ import { AppState, Platform } from 'react-native';
 import { createClient } from '@supabase/supabase-js';
 
 import { SupabaseConfigError, validateSupabaseConfig } from '@/config/supabase-config';
+import { createSessionStorage, purgeLegacyPlaintextSession } from '@/session/secure-session-storage';
 
 // Validimi (marre nga P16.01): refuzon URL jo-HTTPS, vlera placeholder dhe
 // celesat service-role / sb_secret_, qe nuk duhet te jene kurre ne aplikacion.
@@ -19,10 +20,18 @@ if (!konfigurimi.ok) {
   throw new SupabaseConfigError(konfigurimi.issues);
 }
 
+// Ide nga P16.03 i Hates: ne telefon sesioni (token-at) ruhet ne keystore
+// (iOS Keychain / Android Keystore) permes expo-secure-store, jo ne SQLite pa
+// enkriptim. Ne web mbetet localStorage (shfletuesi s'ka keystore).
+// Kopjet e vjetra pa enkriptim fshihen nje here, prandaj ne telefon
+// perdoruesi duhet te hyje edhe nje here pas ketij perditesimi.
+if (Platform.OS !== 'web') {
+  purgeLegacyPlaintextSession((globalThis as { localStorage?: Storage }).localStorage);
+}
+
 export const supabase = createClient(konfigurimi.config.url, konfigurimi.config.anonKey, {
   auth: {
-    // Web-i parapergatitet ne Node, ku nuk ka localStorage.
-    storage: typeof localStorage === 'undefined' ? undefined : localStorage,
+    storage: createSessionStorage(),
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
