@@ -13,14 +13,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
 
-import { Radius } from '@/constants/theme';
+import { Ikona } from '@/components/Ikona';
 import { useGjuha } from '@/i18n/gjuha';
 import { useTema, type Ngjyrat } from '@/tema/tema';
 
 import { celesIRi, krijoKerkese, type Prioriteti } from './api';
 import { useEtiketat } from './etiketat';
 import type { SherbimiIZgjedhur } from './KujdesiApp';
-import { Butoni, KokaEDetajit, Zgjedhjet, njofto, useStilet } from './ui';
+import { Butoni, KokaEDetajit, njofto, useStilet } from './ui';
 
 const CELESI_DHOMES = 'hf_dhoma_fundit';
 
@@ -33,16 +33,14 @@ function dhomaEFundit(): string {
 }
 
 /**
- * Kerkese e re per asistence (NU-02 / Workflow A).
- * Perdoret nga pacienti (One Click) dhe nga stafi ne emer te pacientit.
+ * Kerkese e re per asistence (NU-02 / Workflow A), e krijuar nga stafi.
+ * Nuk ruan te dhena pacienti: vetem dhome, shtrat, kategori, pershkrim dhe prioritet.
  */
 export default function KerkeseERe({
-  ngaStafi,
   sherbimi,
   onAnulo,
   onSukses,
 }: {
-  ngaStafi: boolean;
   sherbimi?: SherbimiIZgjedhur;
   onAnulo: () => void;
   onSukses: () => void;
@@ -58,7 +56,6 @@ export default function KerkeseERe({
   // Kur hapet tastiera, fusha e pershkrimit shtyhet lart qe teksti te duket.
   const shfaqFushen = () => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 250);
   const [shtrati, setShtrati] = useState('');
-  const [pacienti, setPacienti] = useState('');
   const [pershkrimi, setPershkrimi] = useState('');
   const [prioriteti, setPrioriteti] = useState<Prioriteti>('normal');
   const [duke, setDuke] = useState(false);
@@ -94,7 +91,6 @@ export default function KerkeseERe({
         pershkrimi: teksti,
         prioriteti,
         shtrati: shtrati.trim() || undefined,
-        pacienti: ngaStafi ? pacienti.trim() || undefined : undefined,
         idempotence: celesi,
       });
       try {
@@ -112,13 +108,13 @@ export default function KerkeseERe({
   };
 
   return (
-    <SafeAreaView style={stilet.container}>
+    <SafeAreaView edges={['bottom', 'left', 'right']} style={stilet.container}>
       <KeyboardAvoidingView
         style={stilet.container}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <KokaEDetajit
-          titulli={sherbimi?.titulli ?? (ngaStafi ? t('m5_new_title') : t('m5_ask_help_title'))}
+          titulli={sherbimi?.titulli ?? t('m5_new_title')}
           onKthehu={onAnulo}
         />
         <ScrollView
@@ -128,8 +124,8 @@ export default function KerkeseERe({
           automaticallyAdjustKeyboardInsets
         >
           {!sherbimi && (
-            <>
-              <Text style={s.label}>{t('m5_what_needed')}</Text>
+            <View style={s.card}>
+              <Text style={s.cardTitle}>{t('m5_what_needed')}</Text>
               <View style={s.grid}>
                 {kategorite.map((k) => {
                   const aktiv = k.value === kategoria;
@@ -142,82 +138,100 @@ export default function KerkeseERe({
                       accessibilityRole="button"
                       accessibilityState={{ selected: aktiv }}
                     >
-                      <SymbolView
-                        name={k.ikona}
-                        size={18}
-                        tintColor={aktiv ? '#FFFFFF' : c.accent}
-                        weight="medium"
-                      />
-                      <Text style={[s.tileText, aktiv && s.tileTextActive]}>{k.label}</Text>
+                      <View style={[s.tileIcon, aktiv && s.tileIconActive]}>
+                        <SymbolView
+                          name={k.ikona}
+                          size={20}
+                          tintColor={aktiv ? '#FFFFFF' : c.accent}
+                          weight="medium"
+                        />
+                      </View>
+                      <Text style={[s.tileText, aktiv && s.tileTextActive]} numberOfLines={2}>
+                        {k.label}
+                      </Text>
                     </Pressable>
                   );
                 })}
               </View>
-            </>
+            </View>
           )}
 
-          <View style={s.row}>
-            <View style={s.col}>
-              <Text style={s.label} numberOfLines={1}>{t('m5_room')}</Text>
-              <TextInput
-                style={[stilet.input, s.input, s.big]}
-                placeholder="106"
-                placeholderTextColor={c.placeholder}
-                value={dhoma}
-                onChangeText={setDhoma}
-                maxLength={30}
-                editable={!duke}
-              />
-            </View>
-            <View style={s.col}>
-              <Text style={s.label} numberOfLines={1}>{t('m5_bed_opt')}</Text>
-              <TextInput
-                style={[stilet.input, s.input, s.big]}
-                placeholder="B"
-                placeholderTextColor={c.placeholder}
-                value={shtrati}
-                onChangeText={setShtrati}
-                maxLength={20}
-                editable={!duke}
-              />
-            </View>
-            {ngaStafi && (
+          <View style={s.card}>
+            <View style={s.row}>
               <View style={s.col}>
-                <Text style={s.label} numberOfLines={1}>{t('m5_patient_label')}</Text>
+                <Text style={s.label} numberOfLines={1}>{t('m5_room')}</Text>
                 <TextInput
                   style={[stilet.input, s.input, s.big]}
-                  placeholder="P-104"
+                  placeholder="106"
                   placeholderTextColor={c.placeholder}
-                  value={pacienti}
-                  onChangeText={setPacienti}
-                  maxLength={60}
-                  autoCapitalize="characters"
+                  value={dhoma}
+                  onChangeText={setDhoma}
+                  maxLength={30}
                   editable={!duke}
                 />
               </View>
-            )}
+              <View style={s.col}>
+                <Text style={s.label} numberOfLines={1}>{t('m5_bed_opt')}</Text>
+                <TextInput
+                  style={[stilet.input, s.input, s.big]}
+                  placeholder="B"
+                  placeholderTextColor={c.placeholder}
+                  value={shtrati}
+                  onChangeText={setShtrati}
+                  maxLength={20}
+                  editable={!duke}
+                />
+              </View>
+            </View>
+            <View style={s.hintBox}>
+              <Ikona emri="info" ngjyra={c.warning} madhesia={16} />
+              <Text style={s.hint}>{t('m5_no_real_names')}</Text>
+            </View>
           </View>
-          {ngaStafi && <Text style={s.hint}>{t('m5_no_real_names')}</Text>}
 
-          {ngaStafi && (
-            <>
-              <Text style={s.label}>{t('m5_priority')}</Text>
-              <Zgjedhjet vlera={prioriteti} opsionet={prioritetet} onNdrysho={setPrioriteti} />
-            </>
-          )}
+          <View style={s.card}>
+            <Text style={s.cardTitle}>{t('m5_priority')}</Text>
+            <View style={s.prioRow}>
+              {prioritetet.map((o) => {
+                const aktiv = o.value === prioriteti;
+                const ngjyra =
+                  o.value === 'larte' ? c.danger : o.value === 'ulet' ? c.textMuted : c.accent;
+                return (
+                  <Pressable
+                    key={o.value}
+                    style={({ pressed }) => [
+                      s.prio,
+                      aktiv && { backgroundColor: ngjyra, borderColor: ngjyra },
+                      pressed && s.pressed,
+                    ]}
+                    onPress={() => setPrioriteti(o.value)}
+                    disabled={duke}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: aktiv }}
+                  >
+                    <View style={[s.prioDot, { backgroundColor: aktiv ? '#FFFFFF' : ngjyra }]} />
+                    <Text style={[s.prioText, aktiv && s.prioTextActive]}>{o.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
 
-          <Text style={s.label}>{sherbimi ? t('m5_note_opt') : t('m5_desc_opt')}</Text>
-          <TextInput
-            style={[stilet.input, s.input, s.area]}
-            placeholder={t('m5_desc_ph')}
-            placeholderTextColor={c.placeholder}
-            value={pershkrimi}
-            onChangeText={setPershkrimi}
-            onFocus={shfaqFushen}
-            multiline
-            maxLength={500}
-            editable={!duke}
-          />
+          <View style={s.card}>
+            <Text style={s.cardTitle}>{sherbimi ? t('m5_note_opt') : t('m5_desc_opt')}</Text>
+            <TextInput
+              style={[stilet.input, s.input, s.area]}
+              placeholder={t('m5_desc_ph')}
+              placeholderTextColor={c.placeholder}
+              value={pershkrimi}
+              onChangeText={setPershkrimi}
+              onFocus={shfaqFushen}
+              multiline
+              maxLength={500}
+              editable={!duke}
+            />
+            <Text style={s.counter}>{pershkrimi.length}/500</Text>
+          </View>
         </ScrollView>
 
         <View style={s.footer}>
@@ -230,37 +244,82 @@ export default function KerkeseERe({
 
 const krijoS = (c: Ngjyrat) =>
   StyleSheet.create({
-    scroll: { padding: 16, paddingBottom: 24 },
-    label: { fontSize: 13, fontWeight: '600', color: c.textMuted, marginBottom: 6, marginTop: 12 },
-    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-    tile: {
-      flexBasis: '30%',
-      flexGrow: 1,
+    scroll: { padding: 16, paddingBottom: 24, gap: 12 },
+    card: {
       backgroundColor: c.surface,
+      borderRadius: 18,
       borderWidth: 1,
-      borderColor: c.border,
-      borderRadius: Radius.md,
-      paddingVertical: 9,
-      paddingHorizontal: 10,
-      alignItems: 'flex-start',
-      gap: 6,
+      borderColor: c.borderSoft,
+      padding: 14,
+      shadowColor: c.shadow,
+      shadowOpacity: 0.05,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 2 },
+      elevation: 1,
     },
-    tileActive: { backgroundColor: c.primary, borderColor: c.primary },
-    tileText: { alignSelf: 'stretch', fontSize: 13, fontWeight: '600', color: c.text },
-    tileTextActive: { color: '#FFFFFF' },
+    cardTitle: { fontSize: 15, fontWeight: '700', color: c.text, marginBottom: 12 },
+    label: { fontSize: 13, fontWeight: '600', color: c.textMuted, marginBottom: 6 },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    tile: {
+      width: '31.5%',
+      backgroundColor: c.surfaceAlt,
+      borderWidth: 1.5,
+      borderColor: c.borderSoft,
+      borderRadius: 14,
+      paddingVertical: 12,
+      paddingHorizontal: 6,
+      alignItems: 'center',
+      gap: 7,
+    },
+    tileActive: { backgroundColor: c.accentSoft, borderColor: c.accent },
+    tileIcon: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: c.accentSoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    tileIconActive: { backgroundColor: c.accent },
+    tileText: { fontSize: 12.5, fontWeight: '600', color: c.text, textAlign: 'center' },
+    tileTextActive: { color: c.accent },
     pressed: { opacity: 0.85 },
-    row: { flexDirection: 'row', gap: 8 },
+    row: { flexDirection: 'row', gap: 10 },
     col: { flex: 1 },
     input: { paddingVertical: 10 },
-    big: { fontSize: 17, fontWeight: '700', textAlign: 'center' },
-    area: { minHeight: 72, textAlignVertical: 'top' },
-    hint: { fontSize: 12, color: c.textMuted, marginTop: 6 },
+    big: { fontSize: 18, fontWeight: '700', textAlign: 'center' },
+    area: { minHeight: 90, textAlignVertical: 'top' },
+    hintBox: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 8,
+      marginTop: 12,
+      padding: 10,
+      borderRadius: 12,
+      backgroundColor: c.warningSoft,
+    },
+    hint: { flex: 1, fontSize: 12.5, color: c.text, lineHeight: 18 },
+    prioRow: { flexDirection: 'row', gap: 8 },
+    prio: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 7,
+      paddingVertical: 11,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.surface,
+    },
+    prioDot: { width: 8, height: 8, borderRadius: 4 },
+    prioText: { fontSize: 14, fontWeight: '600', color: c.text },
+    prioTextActive: { color: '#FFFFFF' },
+    counter: { alignSelf: 'flex-end', fontSize: 11, color: c.textFaint, marginTop: 6 },
     footer: {
       paddingHorizontal: 16,
       paddingTop: 10,
       paddingBottom: 14,
-      borderTopWidth: 1,
-      borderTopColor: c.border,
       backgroundColor: c.background,
     },
   });

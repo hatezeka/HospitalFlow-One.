@@ -16,7 +16,7 @@ import {
   View,
 } from 'react-native';
 
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import LoginScreen from '../components/auth/LoginScreen';
 import NewRequestScreen from '../components/NewRequestScreen';
@@ -24,10 +24,15 @@ import { supabase } from '../../lib/supabase';
 import { HF, Radius } from '@/constants/theme';
 import KujdesiApp, { ROLET_E_KUJDESIT } from '../features/kujdesi/KujdesiApp';
 import { ROLET_E_HYRJES, merrDhePastroRolin, perputhet } from '../components/auth/rolet';
+import { vendosGabiminEHyrjes } from '../components/auth/gabimiIHyrjes';
 import { useGjuha } from '@/i18n/gjuha';
 import { ZgjedhesiGjuhes } from '@/i18n/ZgjedhesiGjuhes';
 import type { CelesiTekstit } from '@/i18n/teksti';
-import { useTema, type Ngjyrat } from '@/tema/tema';
+import { TemaERolit, ngjyratERolit, useTema, type Ngjyrat } from '@/tema/tema';
+import { merrProfilin } from '../features/kujdesi/api';
+import { inicialetE } from '../features/kujdesi/Pasqyra';
+import { Rregullimet } from '../features/kujdesi/ui';
+import { FaqjaEProfilit, PasqyraEPastrimit, ShiritiPoshte } from '../features/kujdesi/FaqetEPasqyres';
 import { ButoniTemes } from '@/tema/ButoniTemes';
 import { Ikona, type EmriIkones } from '@/components/Ikona';
 import { Logo } from '@/components/Logo';
@@ -55,8 +60,8 @@ export default function HomeScreen() {
   const [filtri, setFiltri] = useState<Filtri>('aktive');
   const [dukeKryer, setDukeKryer] = useState<string | null>(null);
   const [perTuKryer, setPerTuKryer] = useState<Kerkesa | null>(null);
-  const { c } = useTema();
-  const styles = useMemo(() => krijoStilet(c), [c]);
+  const { c: bazaC, eErret } = useTema();
+  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const eGjere = width >= 900;
   const { t } = useGjuha();
@@ -78,7 +83,7 @@ export default function HomeScreen() {
         const zgjedhur = merrDhePastroRolin();
         if (zgjedhur && !perputhet(zgjedhur, r)) {
           const emri = ROLET_E_HYRJES.find((x) => x.value === zgjedhur)?.emri;
-          njofto(t('m5_wrong_role'), t('m5_wrong_role_body', { roli: emri ? t(emri) : '' }));
+          vendosGabiminEHyrjes(`${t('m5_wrong_role')}. ${t('m5_wrong_role_body', { roli: emri ? t(emri) : '' })}`);
           await supabase.auth.signOut();
           return;
         }
@@ -96,6 +101,33 @@ export default function HomeScreen() {
   }, [session]);
 
   const eshteRolKujdesi = !!roli && ROLET_E_KUJDESIT.includes(roli);
+
+  // Paneli i pastrimit merr ngjyren qelibar (si mjeku teal dhe infermierja blu).
+  const ePastrimit = !!session && roli !== undefined && !eshteRolKujdesi;
+  const c = useMemo(
+    () => (ePastrimit ? { ...bazaC, ...ngjyratERolit('pastrim', eErret) } : bazaC),
+    [ePastrimit, bazaC, eErret]
+  );
+  const styles = useMemo(() => krijoStilet(c), [c]);
+
+  // Emri i plote nga profili (M6), p.sh. "Drita Morina".
+  const [emriProfilit, setEmriProfilit] = useState<string | null>(null);
+  const [rregullimet, setRregullimet] = useState(false);
+  // Faqja e zgjedhur ne shiritin poshte te personelit te pastrimit.
+  const [skedaPastrimit, setSkedaPastrimit] = useState('kreu');
+  useEffect(() => {
+    if (!session) {
+      setEmriProfilit(null);
+      return;
+    }
+    let aktiv = true;
+    void merrProfilin().then((p) => {
+      if (aktiv) setEmriProfilit(p ? `${p.emri} ${p.mbiemri}` : null);
+    });
+    return () => {
+      aktiv = false;
+    };
+  }, [session]);
 
   // Kontrollimi i autentikimit
   useEffect(() => {
@@ -251,7 +283,7 @@ export default function HomeScreen() {
   // Dhomat e fundit (pa perseritje) per zgjedhje te shpejte
   const dhomatEFundit = Array.from(new Set(kerkesat.map((k) => k.dhoma))).slice(0, 4);
 
-  const emri = emriIBukur(session?.user.email ?? '');
+  const emri = emriProfilit ?? emriIBukur(session?.user.email ?? '');
 
   // Kontrollimi i sesionit
   if (checkingAuth) {
@@ -297,6 +329,7 @@ export default function HomeScreen() {
   // Shfaq formularin per kerkese te re
   if (showNewRequest) {
     return (
+      <TemaERolit roli="pastrim">
       <NewRequestScreen
         dhomatEFundit={dhomatEFundit}
         llojiFillestar={llojiFillestar}
@@ -310,6 +343,7 @@ export default function HomeScreen() {
           void merrKerkesat();
         }}
       />
+      </TemaERolit>
     );
   }
 
@@ -430,24 +464,48 @@ export default function HomeScreen() {
       </Pressable>
     </View>
   ) : (
-    <View style={styles.mobileHeader}>
+    <View style={[styles.mobileHeader, styles.heroBg, { paddingTop: insets.top + 12 }]}>
       <View style={styles.mobileTopBar}>
         <View style={[styles.brand, styles.brandMobile]}>
           <Logo size={30} />
-          <Text style={styles.brandText}>HospitalFlow</Text>
+          <Text style={[styles.brandText, styles.heroText]}>
+            HospitalFlow <Text style={{ color: c.brandOne }}>One</Text>
+          </Text>
         </View>
-        <View style={styles.headerActions}>
-          <ZgjedhesiGjuhes />
-          <ButoniTemes />
-          <Pressable
-            style={({ pressed }) => [styles.ghostButton, pressed && styles.pressed]}
-            onPress={() => void handleLogout()}
-          >
-            <Text style={styles.ghostButtonText}>{t('logout')}</Text>
-          </Pressable>
+        {/* Njesoj si te mjeku dhe infermierja: nje buton rregullimesh. */}
+        <Pressable
+          style={({ pressed }) => [styles.heroIconBtn, pressed && styles.pressed]}
+          onPress={() => setRregullimet(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t('m5_settings')}
+          hitSlop={6}
+        >
+          <Ikona emri="rregullime" ngjyra="#FFFFFF" madhesia={18} />
+        </Pressable>
+      </View>
+      <TemaERolit roli="pastrim">
+        <Rregullimet
+          hapur={rregullimet}
+          onMbyll={() => setRregullimet(false)}
+          roli={t('m5_rl_staff')}
+          inicialet={inicialetE(emri, 'HF')}
+          onDil={() => void handleLogout()}
+        />
+      </TemaERolit>
+      <View style={styles.heroGreet}>
+        <View style={styles.heroAvatar}>
+          <Text style={styles.heroAvatarText}>{inicialetE(emri, 'HF')}</Text>
+        </View>
+        <View style={styles.flex}>
+          <Text style={[styles.date, styles.heroMuted]}>
+            {t('m5_rl_staff')} · {dataESotme(t('days'), t('months'))}
+          </Text>
+          <Text style={[styles.greeting, styles.heroText]} numberOfLines={2}>
+            {pershendetja}
+            {emri ? `, ${emri}` : ''}
+          </Text>
         </View>
       </View>
-      {pershendetjaTekst}
     </View>
   );
 
@@ -677,53 +735,94 @@ export default function HomeScreen() {
   // ------------------------------------------------------------
   // Telefon: liste kompakte
   // ------------------------------------------------------------
-  return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      {dritarjaEKonfirmimit}
-      <FlatList
-        data={lista}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.mobileList}
-        ListHeaderComponent={
-          <View>
-            {kokaETitullit}
-            {kpi}
-            {veprimeTeShpejta}
-            {filtrat}
-          </View>
-        }
-        ListEmptyComponent={gjendja()}
-        refreshing={false}
-        onRefresh={() => void merrKerkesat()}
-        renderItem={({ item }) => (
-          <View style={styles.mobileRow}>
-            <View style={styles.mobileRowTop}>
-              <Text style={styles.roomCell}>
-                {t('room')} {item.dhoma}
-              </Text>
-              <Text style={styles.timeCell}>{kohaMePare(item.created_at, t)}</Text>
-            </View>
-            <Text style={styles.mobileDesc} numberOfLines={2}>
-              {item.pershkrimi}
-            </Text>
-            <View style={styles.mobileMeta}>
-              {statusi(item)}
-              {prioriteti(item)}
-              <View style={styles.flex} />
-              {butoniKryer(item)}
-            </View>
-          </View>
-        )}
-      />
+  // Dhomat me me shume kerkesa (te dhena reale).
+  const sipasDhomes = Object.entries(
+    kerkesat.reduce<Record<string, number>>((acc, k) => {
+      acc[k.dhoma] = (acc[k.dhoma] ?? 0) + 1;
+      return acc;
+    }, {})
+  )
+    .map(([dhoma, n]) => ({ dhoma, n }))
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 5);
 
-      <SafeAreaView edges={['bottom']} style={styles.fabWrap}>
-        <Pressable
-          style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
-          onPress={() => hapKerkesen()}
-        >
-          <Text style={styles.primaryButtonText}>{t('new_request')}</Text>
-        </Pressable>
-      </SafeAreaView>
+  return (
+    <SafeAreaView style={styles.container} edges={[]}>
+      <View style={styles.flex}>
+        {skedaPastrimit === 'pasqyra' ? (
+          <TemaERolit roli="pastrim">
+            <PasqyraEPastrimit numrat={numrat} dhomat={sipasDhomes} />
+          </TemaERolit>
+        ) : skedaPastrimit === 'profili' ? (
+          <TemaERolit roli="pastrim">
+            <FaqjaEProfilit
+              emri={emri}
+              roli={t('m5_rl_staff')}
+              inicialet={inicialetE(emri, 'HF')}
+              onDil={() => void handleLogout()}
+            />
+          </TemaERolit>
+        ) : (
+          <>
+          {dritarjaEKonfirmimit}
+          <FlatList
+            data={lista}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.mobileList}
+            ListHeaderComponent={
+              <View>
+                {kokaETitullit}
+                {kpi}
+                {veprimeTeShpejta}
+                {filtrat}
+              </View>
+            }
+            ListEmptyComponent={gjendja()}
+            refreshing={false}
+            onRefresh={() => void merrKerkesat()}
+            renderItem={({ item }) => (
+              <View style={styles.mobileRow}>
+                <View style={styles.mobileRowTop}>
+                  <Text style={styles.roomCell}>
+                    {t('room')} {item.dhoma}
+                  </Text>
+                  <Text style={styles.timeCell}>{kohaMePare(item.created_at, t)}</Text>
+                </View>
+                <Text style={styles.mobileDesc} numberOfLines={2}>
+                  {item.pershkrimi}
+                </Text>
+                <View style={styles.mobileMeta}>
+                  {statusi(item)}
+                  {prioriteti(item)}
+                  <View style={styles.flex} />
+                  {butoniKryer(item)}
+                </View>
+              </View>
+            )}
+          />
+
+          <View style={styles.fabWrap}>
+            <Pressable
+              style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
+              onPress={() => hapKerkesen()}
+            >
+              <Text style={styles.primaryButtonText}>{t('new_request')}</Text>
+            </Pressable>
+          </View>
+          </>
+        )}
+      </View>
+      <TemaERolit roli="pastrim">
+        <ShiritiPoshte
+          aktive={skedaPastrimit}
+          onZgjidh={setSkedaPastrimit}
+          skedat={[
+            { celesi: 'kreu', label: t('m6_tab_home'), ikona: 'shtepi' },
+            { celesi: 'pasqyra', label: t('m6_tab_overview'), ikona: 'grafik' },
+            { celesi: 'profili', label: t('m6_tab_profile'), ikona: 'pacient' },
+          ]}
+        />
+      </TemaERolit>
     </SafeAreaView>
   );
 }
@@ -826,6 +925,42 @@ const krijoStilet = (c: Ngjyrat) =>
 
     // Koka
     mobileHeader: { marginBottom: 16, gap: 14 },
+    heroBg: {
+      backgroundColor: c.loginBg,
+      ...(Platform.OS === 'web'
+        ? ({ backgroundImage: c.loginGradient } as object)
+        : { experimental_backgroundImage: c.loginGradient }),
+      marginHorizontal: -16,
+      marginTop: -16,
+      paddingHorizontal: 16,
+      paddingBottom: 24,
+      borderBottomLeftRadius: 28,
+      borderBottomRightRadius: 28,
+    },
+    heroText: { color: '#FFFFFF' },
+    heroIconBtn: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: 'rgba(255,255,255,0.14)',
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.25)',
+    },
+    heroGreet: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    heroAvatar: {
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: 'rgba(255,255,255,0.16)',
+      borderWidth: 1.5,
+      borderColor: 'rgba(255,255,255,0.4)',
+    },
+    heroAvatarText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+    heroMuted: { color: 'rgba(255,255,255,0.72)' },
     mobileTopBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     brandMobile: { marginBottom: 0, paddingHorizontal: 0 },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 },
@@ -970,9 +1105,9 @@ const krijoStilet = (c: Ngjyrat) =>
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 12,
+      borderRadius: 14,
       padding: 14,
-      marginBottom: 8,
+      marginBottom: 10,
     },
     mobileRowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
     mobileDesc: { color: c.textMuted, fontSize: 14, marginTop: 2, lineHeight: 20 },
@@ -981,7 +1116,7 @@ const krijoStilet = (c: Ngjyrat) =>
     fab: {
       backgroundColor: c.primary,
       paddingVertical: 15,
-      borderRadius: 12,
+      borderRadius: 999,
       alignItems: 'center',
       shadowColor: c.shadow,
       shadowOpacity: 0.2,

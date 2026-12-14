@@ -1,8 +1,10 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View, useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { AppErrorBoundary } from '@/errors/AppErrorBoundary';
 import { SesioniProvider, useSesioni } from '@/providers/sesioni';
 import { GjuhaProvider } from '@/i18n/gjuha';
 import { TemaProvider } from '@/tema/tema';
@@ -42,8 +44,12 @@ export default function RootLayout() {
       <TemaProvider>
         <GjuhaProvider>
           <SesioniProvider>
+            {/* Kokat jane te erreta (gradient), prandaj shiriti i statusit eshte i bardhe. */}
+            <StatusBar style="light" />
             <AnimatedSplashOverlay />
-            <ProtectedNavigation />
+            <AppErrorBoundary>
+              <ProtectedNavigation />
+            </AppErrorBoundary>
           </SesioniProvider>
         </GjuhaProvider>
       </TemaProvider>

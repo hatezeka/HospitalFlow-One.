@@ -1,23 +1,33 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { useTema } from '@/tema/tema';
+import { useGjuha } from '@/i18n/gjuha';
+import { TemaERolit, useTema } from '@/tema/tema';
 
-import type { Roli } from './api';
+import { merrProfilin, type Roli } from './api';
 import DetajetEEskalimit from './DetajetEEskalimit';
 import DetajetEKerkeses from './DetajetEKerkeses';
 import InfermieriHome from './InfermieriHome';
 import KerkeseERe from './KerkeseERe';
 import MjekuHome from './MjekuHome';
-import PacientiHome from './PacientiHome';
+import { inicialetE } from './Pasqyra';
+import type { CelesiM5 } from '@/i18n/tekstiM5';
+import {
+  AktivitetiIMjekut,
+  FaqjaEProfilit,
+  NdihmaEInfermieres,
+  PasqyraEMjekut,
+  ShiritiPoshte,
+  type SkedaEShiritit,
+} from './FaqetEPasqyres';
+import { AgjendaESotme, OrariIMjekut, TerminIRi } from './Terminet';
 
 /**
- * Rolet qe hapin modulin Mjek & Infermier.
- * Pacienti hyn ketu qe kerkesat e tij (edhe sherbimet per dhomen) te
- * shkojne te infermierja dhe ai te ndjeke statusin. Ekrani i pastrimit
+ * Rolet qe hapin modulin Mjek & Infermier. Vetem stafi: aplikacioni nuk ka
+ * llogari pacientesh dhe nuk ruan te dhena pacienti. Ekrani i pastrimit
  * (kerkesat_pastrimit) mbetet per personelin e pastrimit.
  */
-export const ROLET_E_KUJDESIT: readonly Roli[] = ['NURSE', 'HEAD_NURSE', 'DOCTOR', 'PATIENT'];
+export const ROLET_E_KUJDESIT: readonly Roli[] = ['NURSE', 'HEAD_NURSE', 'DOCTOR'];
 
 export type SherbimiIZgjedhur = { kategoria: string; pershkrimi: string; titulli: string };
 
@@ -54,7 +64,41 @@ export default function KujdesiApp({
   // Rritet pas cdo kthimi ne home, qe lista te lexohet perseri.
   const [rifresko, setRifresko] = useState(0);
 
-  const emri = email.split('@')[0] ?? '';
+  // Emri i plote nga profili (M6); pa profil perdoret pjesa e email-it.
+  const [emri, setEmri] = useState(email.split('@')[0] ?? '');
+  const [specialiteti, setSpecialiteti] = useState<string | null>(null);
+  useEffect(() => {
+    let aktiv = true;
+    void merrProfilin().then((p) => {
+      if (aktiv && p) {
+        setEmri(`${roli === 'DOCTOR' ? 'Dr. ' : ''}${p.emri} ${p.mbiemri}`);
+        setSpecialiteti(p.specialiteti);
+      }
+    });
+    return () => {
+      aktiv = false;
+    };
+  }, [roli]);
+  // Faqja e zgjedhur ne shiritin poshte.
+  const [skeda, setSkeda] = useState('kreu');
+  const [terminePritje, setTerminePritje] = useState(0);
+  const { t } = useGjuha();
+  const skedat: SkedaEShiritit[] =
+    roli === 'DOCTOR'
+      ? [
+          { celesi: 'kreu', label: t('m6_tab_home'), ikona: 'shtepi' },
+          { celesi: 'orari', label: t('m6_tab_schedule'), ikona: 'kalendar', numri: terminePritje },
+          { celesi: 'pasqyra', label: t('m6_tab_overview'), ikona: 'grafik' },
+          { celesi: 'aktiviteti', label: t('m6_tab_activity'), ikona: 'historia' },
+          { celesi: 'profili', label: t('m6_tab_profile'), ikona: 'pacient' },
+        ]
+      : [
+          { celesi: 'kreu', label: t('m6_tab_home'), ikona: 'shtepi' },
+          { celesi: 'termin', label: t('m6_tab_book'), ikona: 'kalendar' },
+          { celesi: 'ndihma', label: t('m6_tab_help'), ikona: 'info' },
+          { celesi: 'profili', label: t('m6_tab_profile'), ikona: 'pacient' },
+        ];
+
   const home = () => {
     setRifresko((n) => n + 1);
     setPamja({ lloji: 'home' });
@@ -64,7 +108,6 @@ export default function KujdesiApp({
     if (pamja.lloji === 'e_re') {
       return (
         <KerkeseERe
-          ngaStafi={roli !== 'PATIENT'}
           sherbimi={pamja.sherbimi}
           onAnulo={home}
           onSukses={home}
@@ -80,6 +123,27 @@ export default function KujdesiApp({
       return <DetajetEEskalimit eskalimiId={pamja.id} onKthehu={home} />;
     }
 
+    if (skeda === 'profili') {
+      return (
+        <FaqjaEProfilit
+          emri={emri}
+          roli={t(roli === 'DOCTOR' ? 'm5_rl_doctor' : 'm5_rl_nurse')}
+          inicialet={inicialetE(emri, roli === 'DOCTOR' ? 'MJ' : 'IN')}
+          specialiteti={specialiteti ? t(`m6_sp_${specialiteti}` as CelesiM5) : null}
+          onDil={onDil}
+        />
+      );
+    }
+    if (roli === 'DOCTOR' && skeda === 'orari') return <OrariIMjekut key={rifresko} userId={userId} />;
+    if (roli === 'DOCTOR' && skeda === 'pasqyra') return <PasqyraEMjekut key={rifresko} userId={userId} />;
+    if (roli === 'DOCTOR' && skeda === 'aktiviteti') {
+      return (
+        <AktivitetiIMjekut key={rifresko} userId={userId} onHap={(id) => setPamja({ lloji: 'eskalimi', id })} />
+      );
+    }
+    if (roli !== 'DOCTOR' && skeda === 'termin') return <TerminIRi key={rifresko} userId={userId} />;
+    if (roli !== 'DOCTOR' && skeda === 'ndihma') return <NdihmaEInfermieres />;
+
     if (roli === 'DOCTOR') {
       return (
         <MjekuHome
@@ -87,19 +151,8 @@ export default function KujdesiApp({
           userId={userId}
           emri={emri}
           onHap={(id) => setPamja({ lloji: 'eskalimi', id })}
-          onDil={onDil}
-        />
-      );
-    }
-
-    if (roli === 'PATIENT') {
-      return (
-        <PacientiHome
-          key={rifresko}
-          userId={userId}
-          emri={emri}
-          onHap={(id) => setPamja({ lloji: 'kerkesa', id })}
-          onZgjidhSherbimin={(sherbimi) => setPamja({ lloji: 'e_re', sherbimi })}
+          onTerminePritje={setTerminePritje}
+          siper={<AgjendaESotme userId={userId} roli="mjek" onHap={() => setSkeda('orari')} />}
           onDil={onDil}
         />
       );
@@ -112,10 +165,22 @@ export default function KujdesiApp({
         emri={emri}
         onHap={(id) => setPamja({ lloji: 'kerkesa', id })}
         onKerkeseERe={() => setPamja({ lloji: 'e_re' })}
+        siper={<AgjendaESotme userId={userId} roli="infermiere" onHap={() => setSkeda('termin')} />}
         onDil={onDil}
       />
     );
   })();
 
-  return mbeshtjell(ekrani);
+  return (
+    <TemaERolit roli={roli === 'DOCTOR' ? 'mjek' : 'infermiere'}>
+      {mbeshtjell(
+        <View style={{ flex: 1 }}>
+          <View style={{ flex: 1 }}>{ekrani}</View>
+          {pamja.lloji === 'home' ? (
+            <ShiritiPoshte skedat={skedat} aktive={skeda} onZgjidh={setSkeda} />
+          ) : null}
+        </View>
+      )}
+    </TemaERolit>
+  );
 }

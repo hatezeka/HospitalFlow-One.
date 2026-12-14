@@ -132,7 +132,7 @@ export default function DetajetEEskalimit({
 
   if (duke && !eskalimi) {
     return (
-      <SafeAreaView style={stilet.container}>
+      <SafeAreaView edges={['bottom', 'left', 'right']} style={stilet.container}>
         <KokaEDetajit titulli={t('m5_esc_title')} onKthehu={onKthehu} />
         <DukeNgarkuar />
       </SafeAreaView>
@@ -141,7 +141,7 @@ export default function DetajetEEskalimit({
 
   if (gabim || !eskalimi || !detajet) {
     return (
-      <SafeAreaView style={stilet.container}>
+      <SafeAreaView edges={['bottom', 'left', 'right']} style={stilet.container}>
         <KokaEDetajit titulli={t('m5_esc_title')} onKthehu={onKthehu} />
         <Gabim mesazhi={gabim ?? t('m5_esc_not_found_short')} onProvo={() => void ngarko()} />
       </SafeAreaView>
@@ -153,7 +153,7 @@ export default function DetajetEEskalimit({
   const pergjigjetEKetij = pergjigjet.filter((p) => p.eskalimi_id === eskalimi.id);
 
   return (
-    <SafeAreaView style={stilet.container}>
+    <SafeAreaView edges={['bottom', 'left', 'right']} style={stilet.container}>
       <KokaEDetajit titulli={t('m5_room_n', { n: kerkesa.dhoma })} onKthehu={onKthehu} />
       <ScrollView contentContainerStyle={stilet.scroll} keyboardShouldPersistTaps="handled">
         <Rrjedha
@@ -183,9 +183,6 @@ export default function DetajetEEskalimit({
           <Rreshti label={t('m5_type')} vlera={emriIKategorise(kerkesa.kategoria)} />
           <Rreshti label={t('m5_room')} vlera={kerkesa.dhoma} />
           {kerkesa.shtrati ? <Rreshti label={t('m5_bed')} vlera={kerkesa.shtrati} /> : null}
-          {kerkesa.pacienti_etiketa ? (
-            <Rreshti label={t('m5_patient')} vlera={kerkesa.pacienti_etiketa} />
-          ) : null}
         </Seksioni>
 
         {pergjigjetEKetij.map((p) => {

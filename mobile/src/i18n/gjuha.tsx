@@ -39,7 +39,7 @@ export function GjuhaProvider({ children }: { children: ReactNode }) {
   const t = useCallback(
     (celesi: CelesiTekstit | CelesiM5, vlerat?: Record<string, string | number>) => {
       let teksti: string;
-      if (celesi.startsWith('m5_')) {
+      if (celesi.startsWith('m5_') || celesi.startsWith('m6_')) {
         // Moduli M5 ka shqip dhe anglisht; gjuhet e tjera perdorin anglishten.
         const k = celesi as CelesiM5;
         teksti = gjuha === 'sq' ? TEKSTET_M5.sq[k] : TEKSTET_M5.en[k];

@@ -103,6 +103,9 @@ function gabimi(error: { message?: string } | null | undefined): Error {
   if (/network|fetch failed|failed to fetch/i.test(mesazhi)) {
     return new Error('Nuk u lidh me serverin. Kontrollo internetin dhe provo përsëri.');
   }
+  if (/schema cache|does not exist/i.test(mesazhi)) {
+    return new Error('Terminet ende nuk janë aktivizuar në server (duhet ekzekutuar migrimi M6).');
+  }
   return new Error(mesazhi || 'Veprimi dështoi. Provo përsëri.');
 }
 
@@ -229,7 +232,6 @@ export function krijoKerkese(p: {
   pershkrimi: string;
   prioriteti: Prioriteti;
   shtrati?: string;
-  pacienti?: string;
   idempotence: string;
 }) {
   return rpc<Kerkesa>('krijo_kerkese', {
@@ -238,7 +240,8 @@ export function krijoKerkese(p: {
     p_pershkrimi: p.pershkrimi,
     p_prioriteti: p.prioriteti,
     p_shtrati: p.shtrati ?? null,
-    p_pacienti: p.pacienti ?? null,
+    // Aplikacioni nuk ruan te dhena pacienti.
+    p_pacienti: null,
     p_idempotence: p.idempotence,
   });
 }
@@ -275,3 +278,92 @@ export function celesIRi(): string {
     return v.toString(16);
   });
 }
+
+// ---------------------------------------------------------------
+// M6 — Profilet, orari i mjekut dhe terminet
+// ---------------------------------------------------------------
+
+export const SPECIALITETET = [
+  'kirurgji',
+  'dermatologji',
+  'kardiologji',
+  'neurologji',
+  'pediatri',
+  'ortopedi',
+  'interne',
+  'gjinekologji',
+  'orl',
+] as const;
+export type Specialiteti = (typeof SPECIALITETET)[number];
+
+export type Profili = { emri: string; mbiemri: string; specialiteti: Specialiteti | null };
+
+export type MjekuMeSpecialitet = {
+  id: string;
+  emri: string;
+  mbiemri: string;
+  specialiteti: Specialiteti;
+};
+
+/** dita_javes: 1 = e hene ... 7 = e diel. Oret ne formatin "08:00:00". */
+export type OrariIPunes = { dita_javes: number; fillon: string; mbaron: string };
+
+export type StatusiTerminit = 'REQUESTED' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
+
+export type Termini = {
+  id: string;
+  mjeku_id: string;
+  infermieri_id: string;
+  fillon_me: string;
+  mbaron_me: string;
+  arsyeja: string;
+  statusi: StatusiTerminit;
+  krijuar_me: string;
+  vendosur_me: string | null;
+};
+
+/** Profili i perdoruesit. Kthen null nese migrimi M6 ende nuk eshte ekzekutuar. */
+export async function merrProfilin(): Promise<Profili | null> {
+  try {
+    const r = await rpc<Profili[]>('profili_im', {});
+    return r?.[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export const merrMjeketSipasSpecialitetit = () =>
+  rpc<MjekuMeSpecialitet[]>('mjeket_sipas_specialitetit', {});
+
+export async function merrOrarin(mjekuId: string): Promise<OrariIPunes[]> {
+  const { data, error } = await supabase
+    .from('doctor_schedules')
+    .select('dita_javes, fillon, mbaron')
+    .eq('mjeku_id', mjekuId);
+  if (error) throw gabimi(error);
+  return (data ?? []) as OrariIPunes[];
+}
+
+/** Terminet ku perdoruesi eshte pjesemarres (RLS), nga sot e tutje. */
+export async function merrTerminet(ngaData: Date): Promise<Termini[]> {
+  const { data, error } = await supabase
+    .from('appointments')
+    .select('*')
+    .gte('fillon_me', ngaData.toISOString())
+    .order('fillon_me', { ascending: true })
+    .limit(300);
+  if (error) throw gabimi(error);
+  return (data ?? []) as Termini[];
+}
+
+/** Oret e lira (30 min) te mjekut per daten "YYYY-MM-DD". */
+export async function merrOretELira(mjekuId: string, data: string): Promise<string[]> {
+  const r = await rpc<{ fillon_me: string }[]>('oret_e_lira', { p_mjeku: mjekuId, p_data: data });
+  return (r ?? []).map((x) => x.fillon_me);
+}
+
+export const kerkoTermin = (mjekuId: string, fillonMe: string, arsyeja: string) =>
+  rpc<string>('kerko_termin', { p_mjeku: mjekuId, p_fillon: fillonMe, p_arsyeja: arsyeja });
+
+export const vendosTerminin = (terminId: string, pranon: boolean) =>
+  rpc<null>('mjeku_vendos_terminin', { p_termin: terminId, p_pranon: pranon });
