@@ -32,6 +32,7 @@ import { TemaERolit, ngjyratERolit, useTema, type Ngjyrat } from '@/tema/tema';
 import { merrProfilin } from '../features/kujdesi/api';
 import { inicialetE } from '../features/kujdesi/Pasqyra';
 import { Rregullimet } from '../features/kujdesi/ui';
+import { FaqjaEProfilit, PasqyraEPastrimit, ShiritiPoshte } from '../features/kujdesi/FaqetEPasqyres';
 import { ButoniTemes } from '@/tema/ButoniTemes';
 import { Ikona, type EmriIkones } from '@/components/Ikona';
 import { Logo } from '@/components/Logo';
@@ -112,6 +113,8 @@ export default function HomeScreen() {
   // Emri i plote nga profili (M6), p.sh. "Drita Morina".
   const [emriProfilit, setEmriProfilit] = useState<string | null>(null);
   const [rregullimet, setRregullimet] = useState(false);
+  // Faqja e zgjedhur ne shiritin poshte te personelit te pastrimit.
+  const [skedaPastrimit, setSkedaPastrimit] = useState('kreu');
   useEffect(() => {
     if (!session) {
       setEmriProfilit(null);
@@ -732,53 +735,94 @@ export default function HomeScreen() {
   // ------------------------------------------------------------
   // Telefon: liste kompakte
   // ------------------------------------------------------------
+  // Dhomat me me shume kerkesa (te dhena reale).
+  const sipasDhomes = Object.entries(
+    kerkesat.reduce<Record<string, number>>((acc, k) => {
+      acc[k.dhoma] = (acc[k.dhoma] ?? 0) + 1;
+      return acc;
+    }, {})
+  )
+    .map(([dhoma, n]) => ({ dhoma, n }))
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 5);
+
   return (
     <SafeAreaView style={styles.container} edges={[]}>
-      {dritarjaEKonfirmimit}
-      <FlatList
-        data={lista}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.mobileList}
-        ListHeaderComponent={
-          <View>
-            {kokaETitullit}
-            {kpi}
-            {veprimeTeShpejta}
-            {filtrat}
-          </View>
-        }
-        ListEmptyComponent={gjendja()}
-        refreshing={false}
-        onRefresh={() => void merrKerkesat()}
-        renderItem={({ item }) => (
-          <View style={styles.mobileRow}>
-            <View style={styles.mobileRowTop}>
-              <Text style={styles.roomCell}>
-                {t('room')} {item.dhoma}
-              </Text>
-              <Text style={styles.timeCell}>{kohaMePare(item.created_at, t)}</Text>
-            </View>
-            <Text style={styles.mobileDesc} numberOfLines={2}>
-              {item.pershkrimi}
-            </Text>
-            <View style={styles.mobileMeta}>
-              {statusi(item)}
-              {prioriteti(item)}
-              <View style={styles.flex} />
-              {butoniKryer(item)}
-            </View>
-          </View>
-        )}
-      />
+      <View style={styles.flex}>
+        {skedaPastrimit === 'pasqyra' ? (
+          <TemaERolit roli="pastrim">
+            <PasqyraEPastrimit numrat={numrat} dhomat={sipasDhomes} />
+          </TemaERolit>
+        ) : skedaPastrimit === 'profili' ? (
+          <TemaERolit roli="pastrim">
+            <FaqjaEProfilit
+              emri={emri}
+              roli={t('m5_rl_staff')}
+              inicialet={inicialetE(emri, 'HF')}
+              onDil={() => void handleLogout()}
+            />
+          </TemaERolit>
+        ) : (
+          <>
+          {dritarjaEKonfirmimit}
+          <FlatList
+            data={lista}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.mobileList}
+            ListHeaderComponent={
+              <View>
+                {kokaETitullit}
+                {kpi}
+                {veprimeTeShpejta}
+                {filtrat}
+              </View>
+            }
+            ListEmptyComponent={gjendja()}
+            refreshing={false}
+            onRefresh={() => void merrKerkesat()}
+            renderItem={({ item }) => (
+              <View style={[styles.mobileRow, { borderLeftWidth: 4, borderLeftColor: pamjaEStatusit(item).fg }]}>
+                <View style={styles.mobileRowTop}>
+                  <Text style={styles.roomCell}>
+                    {t('room')} {item.dhoma}
+                  </Text>
+                  <Text style={styles.timeCell}>{kohaMePare(item.created_at, t)}</Text>
+                </View>
+                <Text style={styles.mobileDesc} numberOfLines={2}>
+                  {item.pershkrimi}
+                </Text>
+                <View style={styles.mobileMeta}>
+                  {statusi(item)}
+                  {prioriteti(item)}
+                  <View style={styles.flex} />
+                  {butoniKryer(item)}
+                </View>
+              </View>
+            )}
+          />
 
-      <SafeAreaView edges={['bottom']} style={styles.fabWrap}>
-        <Pressable
-          style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
-          onPress={() => hapKerkesen()}
-        >
-          <Text style={styles.primaryButtonText}>{t('new_request')}</Text>
-        </Pressable>
-      </SafeAreaView>
+          <View style={styles.fabWrap}>
+            <Pressable
+              style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
+              onPress={() => hapKerkesen()}
+            >
+              <Text style={styles.primaryButtonText}>{t('new_request')}</Text>
+            </Pressable>
+          </View>
+          </>
+        )}
+      </View>
+      <TemaERolit roli="pastrim">
+        <ShiritiPoshte
+          aktive={skedaPastrimit}
+          onZgjidh={setSkedaPastrimit}
+          skedat={[
+            { celesi: 'kreu', label: t('m6_tab_home'), ikona: 'shtepi' },
+            { celesi: 'pasqyra', label: t('m6_tab_overview'), ikona: 'grafik' },
+            { celesi: 'profili', label: t('m6_tab_profile'), ikona: 'pacient' },
+          ]}
+        />
+      </TemaERolit>
     </SafeAreaView>
   );
 }
@@ -1060,10 +1104,16 @@ const krijoStilet = (c: Ngjyrat) =>
     mobileRow: {
       backgroundColor: c.surface,
       borderWidth: 1,
-      borderColor: c.border,
-      borderRadius: 12,
+      borderColor: c.borderSoft,
+      borderRadius: 16,
       padding: 14,
-      marginBottom: 8,
+      marginBottom: 10,
+      overflow: 'hidden',
+      shadowColor: c.shadow,
+      shadowOpacity: 0.05,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 2 },
+      elevation: 1,
     },
     mobileRowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
     mobileDesc: { color: c.textMuted, fontSize: 14, marginTop: 2, lineHeight: 20 },
@@ -1072,7 +1122,7 @@ const krijoStilet = (c: Ngjyrat) =>
     fab: {
       backgroundColor: c.primary,
       paddingVertical: 15,
-      borderRadius: 12,
+      borderRadius: 999,
       alignItems: 'center',
       shadowColor: c.shadow,
       shadowOpacity: 0.2,

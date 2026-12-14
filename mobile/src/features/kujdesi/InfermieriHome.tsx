@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Ikona } from '@/components/Ikona';
@@ -33,12 +33,15 @@ export default function InfermieriHome({
   onHap,
   onKerkeseERe,
   onDil,
+  siper,
 }: {
   userId: string;
   emri: string;
   onHap: (kerkesaId: string) => void;
   onKerkeseERe: () => void;
   onDil: () => void;
+  /** Karte shtese poshte statistikave (p.sh. agjenda e sotme). */
+  siper?: ReactNode;
 }) {
   const { c } = useTema();
   const { t } = useGjuha();
@@ -127,6 +130,7 @@ export default function InfermieriHome({
           <Ikona emri="perpara" ngjyra={c.success} madhesia={18} />
         </Pressable>
       )}
+      {siper}
       <Skedat
         vlera={skeda}
         onNdrysho={setSkeda}

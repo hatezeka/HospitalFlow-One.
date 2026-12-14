@@ -10,14 +10,17 @@ import DetajetEKerkeses from './DetajetEKerkeses';
 import InfermieriHome from './InfermieriHome';
 import KerkeseERe from './KerkeseERe';
 import MjekuHome from './MjekuHome';
+import { inicialetE } from './Pasqyra';
+import type { CelesiM5 } from '@/i18n/tekstiM5';
 import {
   AktivitetiIMjekut,
+  FaqjaEProfilit,
   NdihmaEInfermieres,
   PasqyraEMjekut,
   ShiritiPoshte,
   type SkedaEShiritit,
 } from './FaqetEPasqyres';
-import { OrariIMjekut, TerminIRi } from './Terminet';
+import { AgjendaESotme, OrariIMjekut, TerminIRi } from './Terminet';
 
 /**
  * Rolet qe hapin modulin Mjek & Infermier. Vetem stafi: aplikacioni nuk ka
@@ -63,10 +66,14 @@ export default function KujdesiApp({
 
   // Emri i plote nga profili (M6); pa profil perdoret pjesa e email-it.
   const [emri, setEmri] = useState(email.split('@')[0] ?? '');
+  const [specialiteti, setSpecialiteti] = useState<string | null>(null);
   useEffect(() => {
     let aktiv = true;
     void merrProfilin().then((p) => {
-      if (aktiv && p) setEmri(`${roli === 'DOCTOR' ? 'Dr. ' : ''}${p.emri} ${p.mbiemri}`);
+      if (aktiv && p) {
+        setEmri(`${roli === 'DOCTOR' ? 'Dr. ' : ''}${p.emri} ${p.mbiemri}`);
+        setSpecialiteti(p.specialiteti);
+      }
     });
     return () => {
       aktiv = false;
@@ -83,11 +90,13 @@ export default function KujdesiApp({
           { celesi: 'orari', label: t('m6_tab_schedule'), ikona: 'kalendar', numri: terminePritje },
           { celesi: 'pasqyra', label: t('m6_tab_overview'), ikona: 'grafik' },
           { celesi: 'aktiviteti', label: t('m6_tab_activity'), ikona: 'historia' },
+          { celesi: 'profili', label: t('m6_tab_profile'), ikona: 'pacient' },
         ]
       : [
           { celesi: 'kreu', label: t('m6_tab_home'), ikona: 'shtepi' },
           { celesi: 'termin', label: t('m6_tab_book'), ikona: 'kalendar' },
           { celesi: 'ndihma', label: t('m6_tab_help'), ikona: 'info' },
+          { celesi: 'profili', label: t('m6_tab_profile'), ikona: 'pacient' },
         ];
 
   const home = () => {
@@ -114,6 +123,17 @@ export default function KujdesiApp({
       return <DetajetEEskalimit eskalimiId={pamja.id} onKthehu={home} />;
     }
 
+    if (skeda === 'profili') {
+      return (
+        <FaqjaEProfilit
+          emri={emri}
+          roli={t(roli === 'DOCTOR' ? 'm5_rl_doctor' : 'm5_rl_nurse')}
+          inicialet={inicialetE(emri, roli === 'DOCTOR' ? 'MJ' : 'IN')}
+          specialiteti={specialiteti ? t(`m6_sp_${specialiteti}` as CelesiM5) : null}
+          onDil={onDil}
+        />
+      );
+    }
     if (roli === 'DOCTOR' && skeda === 'orari') return <OrariIMjekut key={rifresko} userId={userId} />;
     if (roli === 'DOCTOR' && skeda === 'pasqyra') return <PasqyraEMjekut key={rifresko} userId={userId} />;
     if (roli === 'DOCTOR' && skeda === 'aktiviteti') {
@@ -132,6 +152,7 @@ export default function KujdesiApp({
           emri={emri}
           onHap={(id) => setPamja({ lloji: 'eskalimi', id })}
           onTerminePritje={setTerminePritje}
+          siper={<AgjendaESotme userId={userId} roli="mjek" onHap={() => setSkeda('orari')} />}
           onDil={onDil}
         />
       );
@@ -144,6 +165,7 @@ export default function KujdesiApp({
         emri={emri}
         onHap={(id) => setPamja({ lloji: 'kerkesa', id })}
         onKerkeseERe={() => setPamja({ lloji: 'e_re' })}
+        siper={<AgjendaESotme userId={userId} roli="infermiere" onHap={() => setSkeda('termin')} />}
         onDil={onDil}
       />
     );

@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Ikona, type EmriIkones } from '@/components/Ikona';
@@ -101,6 +102,53 @@ export function Hero({
   );
 }
 
+/** Gjuha dhe tema: perdoren ne Rregullimet dhe ne faqen Profili. */
+export function ZgjedhjetEPerdoruesit() {
+  const { s, c } = useS();
+  const { t, gjuha, ndrysho } = useGjuha();
+  const { zgjedhja, vendos } = useTema();
+  return (
+    <>
+    <Text style={s.settingsLabel}>{t('m5_language')}</Text>
+    <View style={s.chips}>
+      {GJUHET.map((g) => {
+        const aktiv = g.kodi === gjuha;
+        return (
+          <Pressable
+            key={g.kodi}
+            style={[s.chip, s.langChip, aktiv && s.chipActive]}
+            onPress={() => ndrysho(g.kodi)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: aktiv }}
+          >
+            <Text style={[s.chipText, aktiv && s.chipTextActive]}>{g.emri}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+
+    <Text style={s.settingsLabel}>{t('m5_theme')}</Text>
+    <View style={s.chips}>
+      {TEMAT.map((tm) => {
+        const aktiv = tm.value === zgjedhja;
+        return (
+          <Pressable
+            key={tm.value}
+            style={[s.chip, s.langChip, s.themeChip, aktiv && s.chipActive]}
+            onPress={() => vendos(tm.value)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: aktiv }}
+          >
+            <Ikona emri={tm.ikona} ngjyra={aktiv ? c.primaryText : c.textMuted} madhesia={15} />
+            <Text style={[s.chipText, aktiv && s.chipTextActive]}>{t(tm.emri)}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+    </>
+  );
+}
+
 /** Rregullimet ne nje vend: profili, gjuha, tema dhe dalja. */
 export function Rregullimet({
   hapur,
@@ -116,8 +164,7 @@ export function Rregullimet({
   onDil: () => void;
 }) {
   const { s, c } = useS();
-  const { t, gjuha, ndrysho } = useGjuha();
-  const { zgjedhja, vendos } = useTema();
+  const { t } = useGjuha();
   const { session } = useSesioni();
 
   return (
@@ -145,42 +192,7 @@ export function Rregullimet({
             </View>
           </View>
 
-          <Text style={s.settingsLabel}>{t('m5_language')}</Text>
-          <View style={s.chips}>
-            {GJUHET.map((g) => {
-              const aktiv = g.kodi === gjuha;
-              return (
-                <Pressable
-                  key={g.kodi}
-                  style={[s.chip, s.langChip, aktiv && s.chipActive]}
-                  onPress={() => ndrysho(g.kodi)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: aktiv }}
-                >
-                  <Text style={[s.chipText, aktiv && s.chipTextActive]}>{g.emri}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <Text style={s.settingsLabel}>{t('m5_theme')}</Text>
-          <View style={s.chips}>
-            {TEMAT.map((tm) => {
-              const aktiv = tm.value === zgjedhja;
-              return (
-                <Pressable
-                  key={tm.value}
-                  style={[s.chip, s.langChip, s.themeChip, aktiv && s.chipActive]}
-                  onPress={() => vendos(tm.value)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: aktiv }}
-                >
-                  <Ikona emri={tm.ikona} ngjyra={aktiv ? c.primaryText : c.textMuted} madhesia={15} />
-                  <Text style={[s.chipText, aktiv && s.chipTextActive]}>{t(tm.emri)}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <ZgjedhjetEPerdoruesit />
 
           <View style={{ marginTop: 18 }}>
             <Butoni
@@ -296,6 +308,7 @@ export function Kartela({
 }) {
   const { s, c } = useS();
   return (
+    <Animated.View entering={FadeInDown.duration(260)}>
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [s.card, urgjente && s.cardUrgent, pressed && s.cardPressed]}
@@ -318,6 +331,7 @@ export function Kartela({
       </View>
       <Ikona emri="perpara" ngjyra={c.textFaint} madhesia={16} />
     </Pressable>
+    </Animated.View>
   );
 }
 

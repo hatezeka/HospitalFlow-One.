@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { FlatList, View } from 'react-native';
 
 import { useGjuha } from '@/i18n/gjuha';
@@ -34,6 +34,7 @@ export default function MjekuHome({
   onHap,
   onTerminePritje,
   onDil,
+  siper,
 }: {
   userId: string;
   emri: string;
@@ -41,6 +42,8 @@ export default function MjekuHome({
   /** Sa kerkesa per termin presin (per shenjen ne shiritin poshte). */
   onTerminePritje: (n: number) => void;
   onDil: () => void;
+  /** Karte shtese poshte statistikave (p.sh. agjenda e sotme). */
+  siper?: ReactNode;
 }) {
   const { c } = useTema();
   const { t } = useGjuha();
@@ -96,6 +99,7 @@ export default function MjekuHome({
           { vlera: duke ? '–' : numero('pergjigjur'), label: t('m5_responded'), ngjyra: c.success, ikona: 'kryer' },
         ]}
       />
+      {siper}
       <Skedat
         vlera={skeda}
         onNdrysho={setSkeda}

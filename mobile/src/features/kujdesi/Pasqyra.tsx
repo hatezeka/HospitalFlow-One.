@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Ikona, type EmriIkones } from '@/components/Ikona';
 import { useTema, type Ngjyrat } from '@/tema/tema';
@@ -17,7 +18,7 @@ function useS() {
 export function Seksion({ titulli, ikona, children }: { titulli: string; ikona: EmriIkones; children: ReactNode }) {
   const { s, c } = useS();
   return (
-    <View style={s.card}>
+    <Animated.View entering={FadeInDown.duration(280)} style={s.card}>
       <View style={s.head}>
         <View style={s.headIcon}>
           <Ikona emri={ikona} ngjyra={c.primary} madhesia={15} />
@@ -25,7 +26,7 @@ export function Seksion({ titulli, ikona, children }: { titulli: string; ikona: 
         <Text style={s.title}>{titulli}</Text>
       </View>
       {children}
-    </View>
+    </Animated.View>
   );
 }
 

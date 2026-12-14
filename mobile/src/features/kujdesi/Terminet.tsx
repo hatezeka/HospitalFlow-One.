@@ -174,6 +174,83 @@ function EtiketaEStatusit({ statusi }: { statusi: StatusiTerminit }) {
 }
 
 // ---------------------------------------------------------------
+// Karta "Sot" ne kryefaqe (mjeku dhe infermierja)
+// ---------------------------------------------------------------
+
+export function AgjendaESotme({
+  userId,
+  roli,
+  onHap,
+}: {
+  userId: string;
+  roli: 'mjek' | 'infermiere';
+  onHap: () => void;
+}) {
+  const { s, c } = useS();
+  const { t } = useGjuha();
+  const [terminet, setTerminet] = useState<Termini[] | null>(null);
+  const [emrat, setEmrat] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let aktiv = true;
+    const sot = fillimiISotit();
+    const neser = new Date(sot);
+    neser.setDate(sot.getDate() + 1);
+    merrTerminet(sot)
+      .then(async (te) => {
+        const sotme = te.filter(
+          (x) =>
+            (roli === 'mjek' ? x.mjeku_id === userId : x.infermieri_id === userId) &&
+            (x.statusi === 'ACCEPTED' || x.statusi === 'REQUESTED') &&
+            new Date(x.fillon_me) < neser
+        );
+        const em = await merrEmrat(sotme.map((x) => (roli === 'mjek' ? x.infermieri_id : x.mjeku_id)));
+        if (aktiv) {
+          setTerminet(sotme);
+          setEmrat(em);
+        }
+      })
+      // Pa migrimin M6 karta nuk shfaqet.
+      .catch(() => aktiv && setTerminet(null));
+    return () => {
+      aktiv = false;
+    };
+  }, [userId, roli]);
+
+  if (!terminet) return null;
+  const tani = Date.now();
+  const tjetri = terminet.find((x) => new Date(x.fillon_me).getTime() + 30 * 60000 > tani);
+  const emri = tjetri ? emrat[roli === 'mjek' ? tjetri.infermieri_id : tjetri.mjeku_id] ?? '' : '';
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onHap}
+      style={({ pressed }) => [s.today, pressed && { opacity: 0.9 }]}
+    >
+      <View style={[s.todayDate, { backgroundColor: c.primary }]}>
+        <Text style={[s.todayDay, { color: c.primaryText }]}>{t(`m6_d${ditaEJaves(new Date())}` as CelesiM5)}</Text>
+        <Text style={[s.todayNum, { color: c.primaryText }]}>{new Date().getDate()}</Text>
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.cardTitle}>
+          {terminet.length ? t('m6_today_count', { n: terminet.length }) : t('m6_today_agenda')}
+        </Text>
+        <Text style={s.muted} numberOfLines={1}>
+          {tjetri
+            ? t('m6_today_next', { ora: oraE(new Date(tjetri.fillon_me)), emri })
+            : roli === 'mjek'
+              ? t('m6_today_none_doc')
+              : t('m6_today_none_nurse')}
+        </Text>
+      </View>
+      {tjetri ? <EtiketaEStatusit statusi={tjetri.statusi} /> : null}
+      <Ikona emri="perpara" ngjyra={c.textFaint} madhesia={18} />
+    </Pressable>
+  );
+}
+
+// ---------------------------------------------------------------
 // Faqja e mjekut: Orari im
 // ---------------------------------------------------------------
 
@@ -757,4 +834,19 @@ const krijoS = (c: Ngjyrat) =>
       backgroundColor: c.accentSoft,
     },
     summaryText: { fontSize: 13.5, fontWeight: '600', color: c.text },
+    today: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      marginHorizontal: 16,
+      marginTop: 12,
+      padding: 12,
+      borderRadius: 18,
+      backgroundColor: c.surface,
+      borderWidth: 1,
+      borderColor: c.borderSoft,
+    },
+    todayDate: { width: 48, height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+    todayDay: { fontSize: 11, fontWeight: '700', opacity: 0.85 },
+    todayNum: { fontSize: 19, fontWeight: '800' },
   });
