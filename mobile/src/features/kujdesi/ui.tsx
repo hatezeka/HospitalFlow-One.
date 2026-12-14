@@ -311,25 +311,31 @@ export function Kartela({
     <Animated.View entering={FadeInDown.duration(260)}>
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [s.card, urgjente && s.cardUrgent, pressed && s.cardPressed]}
+      style={({ pressed }) => [s.card, pressed && s.cardPressed]}
     >
-      <View style={[s.cardStripe, { backgroundColor: urgjente ? c.danger : fg }]} />
-      <View style={[s.cardIcon, { backgroundColor: bg }]}>
-        <Ikona emri={ikona} ngjyra={fg} madhesia={18} />
-      </View>
-      <View style={s.flex}>
-        <View style={s.cardTop}>
+      <View style={s.cardTop}>
+        <View style={[s.cardIcon, { backgroundColor: bg }]}>
+          <Ikona emri={ikona} ngjyra={fg} madhesia={17} />
+        </View>
+        <View style={s.flex}>
           <Text style={s.cardTitle} numberOfLines={1}>
             {titulli}
           </Text>
           <Text style={s.time}>{koha}</Text>
         </View>
-        <Text style={s.cardSub} numberOfLines={2}>
-          {nentitulli}
-        </Text>
-        {etiketat ? <View style={s.badges}>{etiketat}</View> : null}
+        {urgjente ? (
+          <View style={[s.urgentTag, { backgroundColor: c.danger }]}>
+            <Ikona emri="urgjent" ngjyra="#FFFFFF" madhesia={12} />
+          </View>
+        ) : null}
       </View>
-      <Ikona emri="perpara" ngjyra={c.textFaint} madhesia={16} />
+      <Text style={s.cardSub} numberOfLines={2}>
+        {nentitulli}
+      </Text>
+      <View style={s.cardFoot}>
+        <View style={[s.badges, s.flex]}>{etiketat}</View>
+        <Ikona emri="perpara" ngjyra={c.textFaint} madhesia={16} />
+      </View>
     </Pressable>
     </Animated.View>
   );
@@ -816,34 +822,33 @@ const krijoS = (c: Ngjyrat) =>
 
     // Kartela
     card: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
       backgroundColor: c.surface,
-      padding: 14,
-      paddingLeft: 17,
-      borderRadius: 16,
+      paddingHorizontal: 14,
+      paddingTop: 13,
+      paddingBottom: 11,
+      borderRadius: 14,
       marginBottom: 10,
       borderWidth: 1,
-      borderColor: c.borderSoft,
-      overflow: 'hidden',
-      shadowColor: c.shadow,
-      shadowOpacity: 0.05,
-      shadowRadius: 8,
-      shadowOffset: { width: 0, height: 2 },
-      elevation: 1,
+      borderColor: c.border,
     },
-    cardUrgent: { borderColor: c.dangerBorder, backgroundColor: c.surface },
-    cardPressed: { opacity: 0.9, transform: [{ scale: 0.99 }] },
-    cardStripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
-    cardIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+    cardPressed: { backgroundColor: c.background },
+    cardIcon: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+    cardFoot: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 10,
+      paddingTop: 9,
+      borderTopWidth: 1,
+      borderTopColor: c.borderSoft,
+    },
+    urgentTag: { width: 24, height: 24, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
     cardIconText: { fontSize: 17, fontWeight: '800' },
-    cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
+    cardTop: { flexDirection: 'row', alignItems: 'center', gap: 11 },
     cardTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: c.text },
-    cardSub: { fontSize: 14, color: c.textMuted, marginTop: 2, lineHeight: 20 },
+    cardSub: { fontSize: 14, color: c.textMuted, marginTop: 9, lineHeight: 20 },
     chevron: { color: c.textFaint, fontSize: 22, fontWeight: '400' },
     time: { fontSize: 12, color: c.textFaint, fontWeight: '500' },
-    badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+    badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
     badge: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -852,7 +857,7 @@ const krijoS = (c: Ngjyrat) =>
       paddingHorizontal: 9,
       borderRadius: 999,
     },
-    badgeDot: { width: 6, height: 6, borderRadius: 3 },
+    badgeDot: { width: 6, height: 6, borderRadius: 2 },
     badgeText: { fontSize: 12, fontWeight: '600' },
 
     // Butonat

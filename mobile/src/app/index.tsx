@@ -781,7 +781,7 @@ export default function HomeScreen() {
             refreshing={false}
             onRefresh={() => void merrKerkesat()}
             renderItem={({ item }) => (
-              <View style={[styles.mobileRow, { borderLeftWidth: 4, borderLeftColor: pamjaEStatusit(item).fg }]}>
+              <View style={styles.mobileRow}>
                 <View style={styles.mobileRowTop}>
                   <Text style={styles.roomCell}>
                     {t('room')} {item.dhoma}
@@ -1104,16 +1104,10 @@ const krijoStilet = (c: Ngjyrat) =>
     mobileRow: {
       backgroundColor: c.surface,
       borderWidth: 1,
-      borderColor: c.borderSoft,
-      borderRadius: 16,
+      borderColor: c.border,
+      borderRadius: 14,
       padding: 14,
       marginBottom: 10,
-      overflow: 'hidden',
-      shadowColor: c.shadow,
-      shadowOpacity: 0.05,
-      shadowRadius: 8,
-      shadowOffset: { width: 0, height: 2 },
-      elevation: 1,
     },
     mobileRowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
     mobileDesc: { color: c.textMuted, fontSize: 14, marginTop: 2, lineHeight: 20 },
