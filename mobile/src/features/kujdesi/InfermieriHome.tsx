@@ -8,6 +8,7 @@ import { useTema } from '@/tema/tema';
 
 import { merrKerkesat, type Kerkesa } from './api';
 import { useEtiketat } from './etiketat';
+import { inicialetE } from './Pasqyra';
 import {
   Bosh,
   ButoniPoshte,
@@ -93,15 +94,15 @@ export default function InfermieriHome({
       <Hero
         nentitulli={t('m5_role_nurse')}
         titulli={t('m5_welcome', { emri })}
-        inicialet={emri.slice(0, 2).toUpperCase() || 'IN'}
+        inicialet={inicialetE(emri, 'IN')}
         onDil={onDil}
       />
       <Statistikat
         te={[
-          { vlera: duke ? '–' : teReja.length, label: t('m5_new'), ngjyra: c.warning },
-          { vlera: duke ? '–' : teMiat.length, label: t('m5_mine'), ngjyra: c.accent },
-          { vlera: duke ? '–' : teMjeku, label: t('m5_with_doctor'), ngjyra: c.danger },
-          { vlera: duke ? '–' : pergjigje, label: t('m5_responses'), ngjyra: c.success },
+          { vlera: duke ? '–' : teReja.length, label: t('m5_new'), ngjyra: c.warning, ikona: 'pritje' },
+          { vlera: duke ? '–' : teMiat.length, label: t('m5_mine'), ngjyra: c.accent, ikona: 'infermiere' },
+          { vlera: duke ? '–' : teMjeku, label: t('m5_with_doctor'), ngjyra: c.danger, ikona: 'mjeku' },
+          { vlera: duke ? '–' : pergjigje, label: t('m5_responses'), ngjyra: c.success, ikona: 'pergjigje' },
         ]}
       />
       {!duke && pergjigje > 0 && (

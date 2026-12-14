@@ -155,7 +155,7 @@ export default function DetajetEKerkeses({
 
   if (duke && !detajet) {
     return (
-      <SafeAreaView style={stilet.container}>
+      <SafeAreaView edges={['bottom', 'left', 'right']} style={stilet.container}>
         <KokaEDetajit titulli={t('m5_request_title')} onKthehu={onKthehu} />
         <DukeNgarkuar />
       </SafeAreaView>
@@ -164,7 +164,7 @@ export default function DetajetEKerkeses({
 
   if (gabim || !detajet) {
     return (
-      <SafeAreaView style={stilet.container}>
+      <SafeAreaView edges={['bottom', 'left', 'right']} style={stilet.container}>
         <KokaEDetajit titulli={t('m5_request_title')} onKthehu={onKthehu} />
         <Gabim mesazhi={gabim ?? t('m5_not_found')} onProvo={() => void ngarko()} />
       </SafeAreaView>
@@ -180,7 +180,7 @@ export default function DetajetEKerkeses({
   );
 
   return (
-    <SafeAreaView style={stilet.container}>
+    <SafeAreaView edges={['bottom', 'left', 'right']} style={stilet.container}>
       <KokaEDetajit titulli={t('m5_room_n', { n: kerkesa.dhoma })} onKthehu={onKthehu} />
       <ScrollView contentContainerStyle={stilet.scroll}>
         {eshteInfermier && (

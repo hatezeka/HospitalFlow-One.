@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
 import { useGjuha } from '@/i18n/gjuha';
 import { useTema } from '@/tema/tema';
 
-import { merrEmrat, merrEskalimet, type EskalimiMeKerkese, type StatusiEskalimit } from './api';
+import { merrEmrat, merrEskalimet, merrTerminet, type EskalimiMeKerkese, type StatusiEskalimit } from './api';
 import { useEtiketat } from './etiketat';
+import { inicialetE } from './Pasqyra';
 import {
   Bosh,
   DukeNgarkuar,
@@ -31,11 +32,14 @@ export default function MjekuHome({
   userId,
   emri,
   onHap,
+  onTerminePritje,
   onDil,
 }: {
   userId: string;
   emri: string;
   onHap: (eskalimiId: string) => void;
+  /** Sa kerkesa per termin presin (per shenjen ne shiritin poshte). */
+  onTerminePritje: (n: number) => void;
   onDil: () => void;
 }) {
   const { c } = useTema();
@@ -57,12 +61,18 @@ export default function MjekuHome({
       const teMiat = te.filter((e) => e.mjeku_id === userId);
       setEskalimet(teMiat);
       setEmrat(await merrEmrat(teMiat.map((e) => e.infermieri_id)));
+      // Terminet (M6): nese migrimi ende nuk eshte ekzekutuar, numri mbetet 0.
+      const sot = new Date();
+      sot.setHours(0, 0, 0, 0);
+      merrTerminet(sot)
+        .then((te) => onTerminePritje(te.filter((x) => x.mjeku_id === userId && x.statusi === 'REQUESTED').length))
+        .catch(() => onTerminePritje(0));
     } catch (e) {
       setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
     } finally {
       setDuke(false);
     }
-  }, [userId, t]);
+  }, [userId, t, onTerminePritje]);
 
   useEffect(() => {
     void ngarko();
@@ -76,27 +86,16 @@ export default function MjekuHome({
       <Hero
         nentitulli={t('m5_role_doctor')}
         titulli={t('m5_welcome', { emri })}
-        inicialet={emri.slice(0, 2).toUpperCase() || 'MJ'}
+        inicialet={inicialetE(emri, 'MJ')}
         onDil={onDil}
       />
       <Statistikat
         te={[
-          { vlera: duke ? '–' : numero('te_reja'), label: t('m5_new'), ngjyra: c.danger },
-          { vlera: duke ? '–' : numero('ne_rishikim'), label: t('m5_in_review'), ngjyra: c.accent },
-          { vlera: duke ? '–' : numero('pergjigjur'), label: t('m5_responded'), ngjyra: c.success },
+          { vlera: duke ? '–' : numero('te_reja'), label: t('m5_new'), ngjyra: c.danger, ikona: 'urgjent' },
+          { vlera: duke ? '–' : numero('ne_rishikim'), label: t('m5_in_review'), ngjyra: c.accent, ikona: 'mjeku' },
+          { vlera: duke ? '–' : numero('pergjigjur'), label: t('m5_responded'), ngjyra: c.success, ikona: 'kryer' },
         ]}
       />
-      <View
-        style={{
-          marginHorizontal: 16,
-          marginTop: 6,
-          padding: 12,
-          borderRadius: 12,
-          backgroundColor: c.accentSoft,
-        }}
-      >
-        <Text style={{ color: c.text, fontSize: 13, lineHeight: 19 }}>{t('m5_doctor_intro')}</Text>
-      </View>
       <Skedat
         vlera={skeda}
         onNdrysho={setSkeda}

@@ -65,17 +65,18 @@ export function Hero({
       <View style={s.topBar}>
         <View style={s.brand}>
           <Logo size={30} />
-          <Text style={s.brandText}>HospitalFlow</Text>
+          <Text style={s.brandText}>
+            HospitalFlow <Text style={s.brandOne}>One</Text>
+          </Text>
         </View>
         <Pressable
-          style={({ pressed }) => [s.ghost, s.gearBtn, pressed && s.pressed]}
+          style={({ pressed }) => [s.heroIconBtn, pressed && s.pressed]}
           onPress={() => setRregullimet(true)}
           accessibilityRole="button"
           accessibilityLabel={t('m5_settings')}
           hitSlop={6}
         >
-          <Ikona emri="rregullime" ngjyra={c.text} madhesia={17} />
-          <Text style={s.ghostText}>{t('m5_settings')}</Text>
+          <Ikona emri="rregullime" ngjyra="#FFFFFF" madhesia={18} />
         </Pressable>
       </View>
       <Rregullimet
@@ -200,18 +201,21 @@ export function Rregullimet({
 export function Statistikat({
   te,
 }: {
-  te: { vlera: number | string; label: string; ngjyra: string }[];
+  te: { vlera: number | string; label: string; ngjyra: string; ikona?: EmriIkones }[];
 }) {
-  const { s, c } = useS();
+  const { s } = useS();
   return (
     <View style={s.stats}>
-      {te.map((t) => (
-        <View key={t.label} style={s.stat}>
+      {te.map((t, i) => (
+        <View key={t.label} style={[s.stat, i > 0 && s.statDivider]}>
+          {t.ikona ? (
+            <View style={[s.statIcon, { backgroundColor: `${t.ngjyra}1F` }]}>
+              <Ikona emri={t.ikona} ngjyra={t.ngjyra} madhesia={15} />
+            </View>
+          ) : null}
+          <Text style={[s.statNumber, { color: t.ngjyra }]}>{t.vlera}</Text>
           <Text style={s.statLabel} numberOfLines={1}>
             {t.label}
-          </Text>
-          <Text style={[s.statNumber, { color: t.ngjyra === c.accent ? c.text : t.ngjyra }]}>
-            {t.vlera}
           </Text>
         </View>
       ))}
@@ -294,9 +298,9 @@ export function Kartela({
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [s.card, urgjente && { borderColor: c.dangerBorder }, pressed && s.pressed]}
+      style={({ pressed }) => [s.card, urgjente && s.cardUrgent, pressed && s.cardPressed]}
     >
-      <View style={[s.cardStripe, { backgroundColor: fg }]} />
+      <View style={[s.cardStripe, { backgroundColor: urgjente ? c.danger : fg }]} />
       <View style={[s.cardIcon, { backgroundColor: bg }]}>
         <Ikona emri={ikona} ngjyra={fg} madhesia={18} />
       </View>
@@ -312,7 +316,7 @@ export function Kartela({
         </Text>
         {etiketat ? <View style={s.badges}>{etiketat}</View> : null}
       </View>
-      <Text style={s.chevron}>›</Text>
+      <Ikona emri="perpara" ngjyra={c.textFaint} madhesia={16} />
     </Pressable>
   );
 }
@@ -416,22 +420,25 @@ export function Bosh({ titulli, teksti }: { titulli: string; teksti: string }) {
 // Ekrani i detajeve: koka me shigjete, seksionet, historia
 // ---------------------------------------------------------------
 
-export function KokaEDetajit({ titulli, onKthehu }: { titulli: string; onKthehu: () => void }) {
-  const { s, c } = useS();
+export function KokaEDetajit({ titulli, onKthehu }: { titulli: string; onKthehu?: () => void }) {
+  const { s } = useS();
   return (
-    <View style={s.topBarDetail}>
-      <Pressable
-        style={({ pressed }) => [s.backButton, pressed && s.pressed]}
-        onPress={onKthehu}
-        hitSlop={8}
-      >
-        <Ikona emri="prapa" ngjyra={c.text} madhesia={18} />
-      </Pressable>
+    <SafeAreaView edges={['top']} style={s.topBarDetail}>
+      {onKthehu ? (
+        <Pressable
+          style={({ pressed }) => [s.heroIconBtn, pressed && s.pressed]}
+          onPress={onKthehu}
+          hitSlop={8}
+          accessibilityRole="button"
+        >
+          <Ikona emri="prapa" ngjyra="#FFFFFF" madhesia={18} />
+        </Pressable>
+      ) : null}
       <Text style={s.topTitle} numberOfLines={1}>
         {titulli}
       </Text>
-      <ButoniTemes />
-    </View>
+      <ButoniTemes mbiSfondTeErret />
+    </SafeAreaView>
   );
 }
 
@@ -696,15 +703,32 @@ const krijoS = (c: Ngjyrat) =>
     pressed: { opacity: 0.85 },
 
     // Koka
+    // Koka me te njejtin gradient si ekrani i hyrjes.
     hero: {
-      backgroundColor: c.background,
-      paddingHorizontal: 16,
+      backgroundColor: c.loginBg,
+      ...(Platform.OS === 'web'
+        ? ({ backgroundImage: c.loginGradient } as object)
+        : { experimental_backgroundImage: c.loginGradient }),
+      paddingHorizontal: 18,
       paddingTop: 12,
-      paddingBottom: 4,
+      paddingBottom: 46,
+      borderBottomLeftRadius: 28,
+      borderBottomRightRadius: 28,
     },
-    topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+    topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 },
     brand: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-    brandText: { color: c.text, fontSize: 15, fontWeight: '700' },
+    brandText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
+    brandOne: { color: c.brandOne },
+    heroIconBtn: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: 'rgba(255,255,255,0.14)',
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.22)',
+    },
     actions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     ghost: {
       height: 34,
@@ -716,56 +740,65 @@ const krijoS = (c: Ngjyrat) =>
       backgroundColor: c.surface,
     },
     ghostText: { color: c.text, fontSize: 13, fontWeight: '600' },
-    greetRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
+    greetRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
     avatar: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      backgroundColor: c.accentSoft,
+      width: 50,
+      height: 50,
+      borderRadius: 25,
+      backgroundColor: 'rgba(255,255,255,0.16)',
+      borderWidth: 1.5,
+      borderColor: 'rgba(255,255,255,0.35)',
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarText: { color: c.accent, fontWeight: '700', fontSize: 15 },
-    heroSmall: { color: c.textFaint, fontSize: 13 },
-    heroTitle: { color: c.text, fontSize: 22, fontWeight: '700', letterSpacing: -0.3 },
+    avatarText: { color: '#FFFFFF', fontWeight: '700', fontSize: 16 },
+    heroSmall: { color: 'rgba(255,255,255,0.72)', fontSize: 13, fontWeight: '500' },
+    heroTitle: { color: '#FFFFFF', fontSize: 23, fontWeight: '700', letterSpacing: -0.4, marginTop: 2 },
 
-    // Numrat
-    stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 16, marginBottom: 6 },
-    stat: {
-      flexGrow: 1,
-      flexBasis: 140,
+    // Numrat: nje karte e vetme qe hyn mbi koke
+    stats: {
+      flexDirection: 'row',
+      marginHorizontal: 16,
+      marginTop: -30,
       backgroundColor: c.surface,
+      borderRadius: 18,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 12,
-      paddingVertical: 12,
-      paddingHorizontal: 14,
+      paddingVertical: 14,
+      shadowColor: c.shadow,
+      shadowOpacity: 0.1,
+      shadowRadius: 16,
+      shadowOffset: { width: 0, height: 6 },
+      elevation: 4,
     },
-    statLabel: { color: c.textFaint, fontSize: 12, fontWeight: '500' },
-    statNumber: { fontSize: 24, fontWeight: '700', marginTop: 2, letterSpacing: -0.5 },
+    stat: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
+    statDivider: { borderLeftWidth: 1, borderLeftColor: c.borderSoft },
+    statIcon: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 6,
+    },
+    statLabel: { color: c.textMuted, fontSize: 11, fontWeight: '600', marginTop: 1 },
+    statNumber: { fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
 
     // Skedat
-    segmentWrap: { paddingHorizontal: 16, marginTop: 10 },
-    segment: {
-      flexDirection: 'row',
-      backgroundColor: c.surfaceAlt,
+    segmentWrap: { paddingHorizontal: 16, marginTop: 16 },
+    segment: { flexDirection: 'row', gap: 8 },
+    segmentItem: {
+      flex: 1,
+      paddingVertical: 9,
+      borderRadius: 999,
+      alignItems: 'center',
+      backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 10,
-      padding: 3,
-      gap: 3,
     },
-    segmentItem: { flex: 1, paddingVertical: 8, borderRadius: 7, alignItems: 'center' },
-    segmentActive: {
-      backgroundColor: c.surface,
-      shadowColor: c.shadow,
-      shadowOpacity: 0.08,
-      shadowRadius: 3,
-      shadowOffset: { width: 0, height: 1 },
-      elevation: 1,
-    },
+    segmentActive: { backgroundColor: c.primary, borderColor: c.primary },
     segmentText: { fontSize: 13, fontWeight: '600', color: c.textMuted },
-    segmentActiveText: { color: c.text },
+    segmentActiveText: { color: c.primaryText },
 
     // Kartela
     card: {
@@ -774,15 +807,22 @@ const krijoS = (c: Ngjyrat) =>
       gap: 12,
       backgroundColor: c.surface,
       padding: 14,
-      paddingLeft: 18,
-      borderRadius: 12,
-      marginBottom: 8,
+      paddingLeft: 17,
+      borderRadius: 16,
+      marginBottom: 10,
       borderWidth: 1,
-      borderColor: c.border,
+      borderColor: c.borderSoft,
       overflow: 'hidden',
+      shadowColor: c.shadow,
+      shadowOpacity: 0.05,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 2 },
+      elevation: 1,
     },
+    cardUrgent: { borderColor: c.dangerBorder, backgroundColor: c.surface },
+    cardPressed: { opacity: 0.9, transform: [{ scale: 0.99 }] },
     cardStripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
-    cardIcon: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+    cardIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
     cardIconText: { fontSize: 17, fontWeight: '800' },
     cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
     cardTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: c.text },
@@ -802,7 +842,7 @@ const krijoS = (c: Ngjyrat) =>
     badgeText: { fontSize: 12, fontWeight: '600' },
 
     // Butonat
-    btn: { paddingVertical: 14, borderRadius: 10, alignItems: 'center' },
+    btn: { paddingVertical: 15, borderRadius: 999, alignItems: 'center' },
     btnPrimary: { backgroundColor: c.primary },
     btnSecondary: { backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
     btnDanger: { backgroundColor: c.dangerSoft, borderWidth: 1, borderColor: c.dangerBorder },
@@ -813,8 +853,8 @@ const krijoS = (c: Ngjyrat) =>
     fabWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingBottom: 14 },
     fab: {
       backgroundColor: c.primary,
-      paddingVertical: 15,
-      borderRadius: 12,
+      paddingVertical: 16,
+      borderRadius: 999,
       alignItems: 'center',
       shadowColor: c.shadow,
       shadowOpacity: 0.2,
@@ -846,8 +886,14 @@ const krijoS = (c: Ngjyrat) =>
       alignItems: 'center',
       gap: 12,
       paddingHorizontal: 16,
-      paddingTop: 12,
-      paddingBottom: 6,
+      paddingTop: 14,
+      paddingBottom: 18,
+      backgroundColor: c.loginBg,
+      ...(Platform.OS === 'web'
+        ? ({ backgroundImage: c.loginGradient } as object)
+        : { experimental_backgroundImage: c.loginGradient }),
+      borderBottomLeftRadius: 24,
+      borderBottomRightRadius: 24,
     },
     backButton: {
       width: 38,
@@ -860,7 +906,7 @@ const krijoS = (c: Ngjyrat) =>
       justifyContent: 'center',
     },
     backText: { fontSize: 18, color: c.text, fontWeight: '700' },
-    topTitle: { flex: 1, fontSize: 19, fontWeight: '700', color: c.text },
+    topTitle: { flex: 1, fontSize: 19, fontWeight: '700', color: '#FFFFFF', letterSpacing: -0.2 },
     section: { marginBottom: 14 },
     sectionTitle: {
       fontSize: 12,

@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+
+import { useGabimiIHyrjes, vendosGabiminEHyrjes } from './gabimiIHyrjes';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -13,17 +15,15 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../../../lib/supabase';
 import { Radius } from '@/constants/theme';
-import { useTema, type Ngjyrat } from '@/tema/tema';
+import { ngjyratERolit, useTema, type Ngjyrat, type RoliINgjyres } from '@/tema/tema';
 import { ButoniTemes } from '@/tema/ButoniTemes';
 import { Logo } from '@/components/Logo';
 import { useGjuha } from '@/i18n/gjuha';
 import { ZgjedhesiGjuhes } from '@/i18n/ZgjedhesiGjuhes';
 import { Ikona } from '@/components/Ikona';
-import { njofto } from '@/features/kujdesi/ui';
 import { arsyejaEGabimit, MESAZHI_I_GABIMIT } from './gabimet';
 import { ROLET_E_HYRJES, ruajRolinEZgjedhur, type RoliIHyrjes } from './rolet';
 
-const Alert = { alert: (titulli: string, mesazhi?: string) => njofto(titulli, mesazhi) };
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -32,20 +32,27 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [roliHyrjes, setRoliHyrjes] = useState<RoliIHyrjes | null>(null);
   const { t } = useGjuha();
-  const { c } = useTema();
+  const { c: baza, eErret } = useTema();
+  // Pasi zgjidhet roli, ekrani merr ngjyren e tij (blu, teal ose qelibar).
+  const c = useMemo(() => {
+    const harta: Record<RoliIHyrjes, RoliINgjyres> = { infermiere: 'infermiere', mjek: 'mjek', staf: 'pastrim' };
+    return roliHyrjes ? { ...baza, ...ngjyratERolit(harta[roliHyrjes], eErret) } : baza;
+  }, [baza, eErret, roliHyrjes]);
   const styles = useMemo(() => krijoStilet(c), [c]);
 
   const roliZgjedhur = ROLET_E_HYRJES.find((r) => r.value === roliHyrjes);
+  const gabimi = useGabimiIHyrjes();
 
   const handleSubmit = async () => {
     const cleanEmail = email.trim().toLowerCase();
 
     if (!cleanEmail || !password) {
-      Alert.alert(t('err_title'), t('err_fill'));
+      vendosGabiminEHyrjes(t('err_fill'));
       return;
     }
 
     setLoading(true);
+    vendosGabiminEHyrjes(null);
 
     try {
       // Llogarite e stafit i krijon spitali; aplikacioni nuk ka regjistrim publik.
@@ -58,7 +65,7 @@ export default function LoginScreen() {
       if (error) throw error;
     } catch (error) {
       // Pa error.message: vetem nje mesazh i perkthyer sipas arsyes.
-      Alert.alert(t('err_title'), t(MESAZHI_I_GABIMIT[arsyejaEGabimit(error, false)]));
+      vendosGabiminEHyrjes(t(MESAZHI_I_GABIMIT[arsyejaEGabimit(error, false)]));
     } finally {
       setLoading(false);
     }
@@ -176,6 +183,25 @@ export default function LoginScreen() {
               </Pressable>
             </View>
 
+            {gabimi ? (
+              <View
+                accessibilityRole="alert"
+                style={{
+                  flexDirection: 'row',
+                  gap: 8,
+                  padding: 12,
+                  borderRadius: 12,
+                  marginBottom: 12,
+                  backgroundColor: c.dangerSoft,
+                  borderWidth: 1,
+                  borderColor: c.dangerBorder,
+                }}
+              >
+                <Text style={{ color: c.danger, fontWeight: '700' }}>!</Text>
+                <Text style={{ flex: 1, color: c.text, fontSize: 13.5, lineHeight: 19 }}>{gabimi}</Text>
+              </View>
+            ) : null}
+
             <Pressable
               style={({ pressed }) => [
                 styles.button,
@@ -234,7 +260,7 @@ const krijoStilet = (c: Ngjyrat) =>
     marginBottom: 28,
   },
   logoOne: {
-    color: '#9FE1CB',
+    color: c.brandOne,
   },
   logoWrap: {
     marginBottom: 14,
