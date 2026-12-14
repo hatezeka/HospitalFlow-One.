@@ -30,6 +30,8 @@ import { ZgjedhesiGjuhes } from '@/i18n/ZgjedhesiGjuhes';
 import type { CelesiTekstit } from '@/i18n/teksti';
 import { TemaERolit, ngjyratERolit, useTema, type Ngjyrat } from '@/tema/tema';
 import { merrProfilin } from '../features/kujdesi/api';
+import { inicialetE } from '../features/kujdesi/Pasqyra';
+import { Rregullimet } from '../features/kujdesi/ui';
 import { ButoniTemes } from '@/tema/ButoniTemes';
 import { Ikona, type EmriIkones } from '@/components/Ikona';
 import { Logo } from '@/components/Logo';
@@ -109,6 +111,7 @@ export default function HomeScreen() {
 
   // Emri i plote nga profili (M6), p.sh. "Drita Morina".
   const [emriProfilit, setEmriProfilit] = useState<string | null>(null);
+  const [rregullimet, setRregullimet] = useState(false);
   useEffect(() => {
     if (!session) {
       setEmriProfilit(null);
@@ -466,23 +469,39 @@ export default function HomeScreen() {
             HospitalFlow <Text style={{ color: c.brandOne }}>One</Text>
           </Text>
         </View>
-        <View style={styles.headerActions}>
-          <ZgjedhesiGjuhes mbiSfondTeErret />
-          <ButoniTemes mbiSfondTeErret />
-          <Pressable
-            style={({ pressed }) => [styles.ghostButton, styles.heroGhost, pressed && styles.pressed]}
-            onPress={() => void handleLogout()}
-          >
-            <Text style={[styles.ghostButtonText, styles.heroText]}>{t('logout')}</Text>
-          </Pressable>
-        </View>
+        {/* Njesoj si te mjeku dhe infermierja: nje buton rregullimesh. */}
+        <Pressable
+          style={({ pressed }) => [styles.heroIconBtn, pressed && styles.pressed]}
+          onPress={() => setRregullimet(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t('m5_settings')}
+          hitSlop={6}
+        >
+          <Ikona emri="rregullime" ngjyra="#FFFFFF" madhesia={18} />
+        </Pressable>
       </View>
-      <View style={styles.flex}>
-        <Text style={[styles.date, styles.heroMuted]}>{dataESotme(t('days'), t('months'))}</Text>
-        <Text style={[styles.greeting, styles.heroText]} numberOfLines={2}>
-          {pershendetja}
-          {emri ? `, ${emri}` : ''}
-        </Text>
+      <TemaERolit roli="pastrim">
+        <Rregullimet
+          hapur={rregullimet}
+          onMbyll={() => setRregullimet(false)}
+          roli={t('m5_rl_staff')}
+          inicialet={inicialetE(emri, 'HF')}
+          onDil={() => void handleLogout()}
+        />
+      </TemaERolit>
+      <View style={styles.heroGreet}>
+        <View style={styles.heroAvatar}>
+          <Text style={styles.heroAvatarText}>{inicialetE(emri, 'HF')}</Text>
+        </View>
+        <View style={styles.flex}>
+          <Text style={[styles.date, styles.heroMuted]}>
+            {t('m5_rl_staff')} · {dataESotme(t('days'), t('months'))}
+          </Text>
+          <Text style={[styles.greeting, styles.heroText]} numberOfLines={2}>
+            {pershendetja}
+            {emri ? `, ${emri}` : ''}
+          </Text>
+        </View>
       </View>
     </View>
   );
@@ -875,8 +894,29 @@ const krijoStilet = (c: Ngjyrat) =>
       borderBottomRightRadius: 28,
     },
     heroText: { color: '#FFFFFF' },
+    heroIconBtn: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: 'rgba(255,255,255,0.14)',
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.25)',
+    },
+    heroGreet: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    heroAvatar: {
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: 'rgba(255,255,255,0.16)',
+      borderWidth: 1.5,
+      borderColor: 'rgba(255,255,255,0.4)',
+    },
+    heroAvatarText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
     heroMuted: { color: 'rgba(255,255,255,0.72)' },
-    heroGhost: { backgroundColor: 'rgba(255,255,255,0.14)', borderColor: 'rgba(255,255,255,0.25)' },
     mobileTopBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     brandMobile: { marginBottom: 0, paddingHorizontal: 0 },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 },
