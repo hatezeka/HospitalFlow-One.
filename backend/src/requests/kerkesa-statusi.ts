@@ -4,7 +4,7 @@ import type { UserRole } from '../common/auth/user-role.js';
  * Rregullat e statusit te kerkeses (M5 — Rritja 1).
  *
  * Burimi i se vertetes eshte databaza: funksionet RPC ne
- * `supabase/m5-01-motori-kerkesave.sql`. Ky modul i pasqyron po
+ * `supabase/migrations/20261125000000_m5_motori_kerkesave.sql`. Ky modul i pasqyron po
  * ato rregulla qe te testohen me Vitest dhe te perdoren nga backend-i.
  * Nese ndryshon njera ane, duhet ndryshuar edhe tjetra.
  */

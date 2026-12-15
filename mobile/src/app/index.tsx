@@ -21,7 +21,6 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import LoginScreen from '../components/auth/LoginScreen';
 import NewRequestScreen from '../components/NewRequestScreen';
 import { supabase } from '../../lib/supabase';
-import { HF, Radius } from '@/constants/theme';
 import KujdesiApp, { ROLET_E_KUJDESIT } from '../features/kujdesi/KujdesiApp';
 import { ROLET_E_HYRJES, merrDhePastroRolin, perputhet } from '../components/auth/rolet';
 import { vendosGabiminEHyrjes } from '../components/auth/gabimiIHyrjes';
@@ -68,14 +67,19 @@ export default function HomeScreen() {
 
   // Roli nga tabela user_roles: undefined = ende po lexohet, null = pa rol.
   const [roli, setRoli] = useState<Roli | null | undefined>(undefined);
+  // true kur roli nuk u lexua (p.sh. pa rrjet); ndryshe nga "pa rol".
+  const [gabimNeRol, setGabimNeRol] = useState(false);
+  const [provaERolit, setProvaERolit] = useState(0);
 
   useEffect(() => {
     if (!session) {
       setRoli(undefined);
+      setGabimNeRol(false);
       return;
     }
 
     let aktiv = true;
+    setGabimNeRol(false);
     merrRolin(session.user.id)
       .then(async (r) => {
         if (!aktiv) return;
@@ -90,20 +94,27 @@ export default function HomeScreen() {
         setRoli(r);
       })
       .catch((err) => {
-        // Pa tabele user_roles ose pa rol: vazhdon me rrjedhen e pastrimit.
+        // Roli nuk u lexua: asnje panel nuk hapet derisa leximi te kete sukses.
         console.error('Roli nuk u lexua:', err instanceof Error ? err.message : err);
-        if (aktiv) setRoli(null);
+        if (aktiv) {
+          setGabimNeRol(true);
+          setRoli(null);
+        }
       });
 
     return () => {
       aktiv = false;
     };
-  }, [session]);
+  }, [session, provaERolit]);
 
   const eshteRolKujdesi = !!roli && ROLET_E_KUJDESIT.includes(roli);
+  // Paneli i pastrimit hapet vetem per rolet e stafit qe e perdorin. Llogarite
+  // pa rol ose me rolin PATIENT (qe trigger-i i projektit ua jep llogarive te
+  // reja) nuk kane qasje: aplikacioni eshte vetem per personelin.
+  const kaQasjeNePastrim = roli === 'CLEANER' || roli === 'ADMIN';
 
   // Paneli i pastrimit merr ngjyren qelibar (si mjeku teal dhe infermierja blu).
-  const ePastrimit = !!session && roli !== undefined && !eshteRolKujdesi;
+  const ePastrimit = !!session && kaQasjeNePastrim;
   const c = useMemo(
     () => (ePastrimit ? { ...bazaC, ...ngjyratERolit('pastrim', eErret) } : bazaC),
     [ePastrimit, bazaC, eErret]
@@ -212,10 +223,10 @@ export default function HomeScreen() {
   // Leximi pas identifikimit
   useEffect(() => {
     // Kerkesat e pastrimit lexohen vetem per rolet qe e perdorin kete ekran.
-    if (session && roli !== undefined && !eshteRolKujdesi) {
+    if (session && kaQasjeNePastrim) {
       void merrKerkesat();
     }
-  }, [session, roli, eshteRolKujdesi, merrKerkesat]);
+  }, [session, kaQasjeNePastrim, merrKerkesat]);
 
   // Dalja nga llogaria
   const handleLogout = async () => {
@@ -323,6 +334,41 @@ export default function HomeScreen() {
         email={session.user.email ?? ''}
         onDil={() => void handleLogout()}
       />
+    );
+  }
+
+  // Pa rol te stafit: nuk hapet asnje panel (fail closed).
+  if (!kaQasjeNePastrim) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.center}>
+          <Text style={styles.noAccessTitle} accessibilityRole="header">
+            {gabimNeRol ? t('m5_load_failed') : t('m6_no_access_title')}
+          </Text>
+          <Text style={styles.message}>
+            {gabimNeRol ? t('m5_try_again') : t('m6_no_access_body')}
+          </Text>
+          {gabimNeRol && (
+            <Pressable
+              style={[styles.ghostButton, styles.retry]}
+              onPress={() => {
+                setRoli(undefined);
+                setProvaERolit((n) => n + 1);
+              }}
+              accessibilityRole="button"
+            >
+              <Text style={styles.ghostButtonText}>{t('m5_retry_btn')}</Text>
+            </Pressable>
+          )}
+          <Pressable
+            style={[styles.ghostButton, styles.retry]}
+            onPress={() => void handleLogout()}
+            accessibilityRole="button"
+          >
+            <Text style={styles.ghostButtonText}>{t('m6_no_access_sign_out')}</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
     );
   }
 
@@ -986,6 +1032,7 @@ const krijoStilet = (c: Ngjyrat) =>
     },
     ghostButtonText: { color: c.text, fontSize: 13, fontWeight: '600' },
     retry: { marginTop: 16 },
+    noAccessTitle: { fontSize: 18, fontWeight: '700', color: c.text, textAlign: 'center' },
 
     // KPI
     kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 18 },

@@ -112,7 +112,7 @@ Këto janë tipat dhe vlerat automatike të konfirmuara.
 Çelësi primar, kufizimet CHECK dhe politikat RLS
 mbeten për verifikim.
 
-Skedari supabase/01-tabela.sql dokumenton kolonat
+Skedari supabase/migrations/20261104000100_kerkesat_pastrimit.sql dokumenton kolonat
 e verifikuara, por nuk është migrim i plotë i databazës.
 
 ## 11. Hyrja dhe RLS (J6)
@@ -121,7 +121,7 @@ e verifikuara, por nuk është migrim i plotë i databazës.
 - `_layout.tsx` i ndan ekranet me `Stack.Protected`: pa sesion shihet vetëm `hyrja`, me sesion shihet lista.
 - Tabela `kerkesat_pastrimit` ka kolonën `pronari_id` (default `auth.uid()`), që e vendos serveri. Aplikacioni nuk e dërgon.
 - Policy-të e zhvillimit të javës 5 janë hequr. `anon` nuk ka qasje në tabelë.
-- SQL-i i plotë është te `supabase/j6-hyrja-rls.sql`.
+- SQL-i i plotë është te `supabase/migrations/20261111000000_j6_hyrja_rls.sql`.
 - Sesioni rifreskohet vetëm kur aplikacioni është në ekran (AppState) dhe mbyllet pas më shumë se 60 minutash larg aplikacionit (rifreskimi i faqes nuk e nxjerr përdoruesin).
 
 ## 12. Kush sheh çka
@@ -138,14 +138,14 @@ Të gjitha tabelat kanë RLS aktiv. Përdoruesi pa hyrë (`anon`) nuk sheh asgj�
 | `doctor_responses` | Kushdo që e sheh eskalimin përkatës | Vetëm mjeku i caktuar, përmes RPC `mjeku_pergjigjet` | Përgjigjja profesionale nuk mund të shkruhet nga infermieri |
 | `response_acknowledgments` | Kushdo që e sheh përgjigjen | Vetëm infermieri i eskalimit, përmes RPC `infermieri_konfirmon` | Konfirmimi lidhet gjithmonë me personin përgjegjës |
 
-Aplikacioni mobil ka vetëm leje `SELECT` në tabelat e M5. Çdo krijim dhe ndryshim statusi kalon nëpër funksione RPC që kontrollojnë rolin dhe statusin në server (`supabase/m5-01-motori-kerkesave.sql`).
+Aplikacioni mobil ka vetëm leje `SELECT` në tabelat e M5. Çdo krijim dhe ndryshim statusi kalon nëpër funksione RPC që kontrollojnë rolin dhe statusin në server (`supabase/migrations/20261125000000_m5_motori_kerkesave.sql`).
 
 ## 13. Rolet
 
 - Rolet ruhen në tabelën `user_roles` (tipi `app_role`): `ADMIN`, `DOCTOR`, `NURSE`, `HEAD_NURSE`, `PATIENT`, `CLEANER`.
 - Çdo llogari e re merr automatikisht rolin `PATIENT` (trigger `assign_default_role`).
 - Roli ndryshohet **vetëm nga SQL Editor-i** i Supabase. Nuk ruhet kurrë në `user_metadata`, sepse atë mund ta ndryshojë vetë përdoruesi.
-- Në aplikacion: `NURSE`/`HEAD_NURSE` hapin panelin e infermierit, `DOCTOR` panelin e mjekut, të tjerët ekranin e kërkesave për pastrim.
+- Në aplikacion: `NURSE`/`HEAD_NURSE` hapin panelin e infermierit, `DOCTOR` panelin e mjekut, `CLEANER`/`ADMIN` ekranin e kërkesave për pastrim. Llogaritë pa rol ose me `PATIENT` shohin ekranin "Pa qasje" dhe nuk krijojnë kërkesa as në server (migrimi m7).
 - Llogaritë testuese (`@test.hf`) janë sintetike dhe përdoren vetëm për demonstrim dhe teste.
 
 ## 14. Përdorimi i AI

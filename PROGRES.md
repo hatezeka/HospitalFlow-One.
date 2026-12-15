@@ -44,7 +44,7 @@ Gjendja: Realizuar. Gjendjet Empty dhe Loading u panë në telefon; Error dhe Re
 - Butoni "Dil" kthen te ekrani i hyrjes.
 - `kerkesat_pastrimit` ka `pronari_id` (default `auth.uid()`) dhe tri policy për përdoruesin e kyçur.
 - Policy-të e zhvillimit të javës 5 janë hequr; `anon` nuk ka qasje.
-- SQL-i është te `supabase/j6-hyrja-rls.sql`.
+- SQL-i është te `supabase/migrations/20261111000000_j6_hyrja_rls.sql`.
 - Sesioni rifreskohet me AppState dhe mbyllet pas më shumë se 60 minutash pa aktivitet.
 
 Gjendja: Realizuar. Check-off-i me dy telefona bëhet në klasë.

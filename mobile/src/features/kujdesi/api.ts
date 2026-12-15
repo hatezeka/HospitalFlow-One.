@@ -1,7 +1,7 @@
 import { supabase } from '../../../lib/supabase';
 
 // ---------------------------------------------------------------
-// Tipet (pasqyrojne tabelat e supabase/m5-01-motori-kerkesave.sql)
+// Tipet (pasqyrojne tabelat e supabase/migrations/20261125000000_m5_motori_kerkesave.sql)
 // ---------------------------------------------------------------
 
 export type Roli =

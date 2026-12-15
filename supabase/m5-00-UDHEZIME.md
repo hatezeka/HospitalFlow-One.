@@ -4,7 +4,7 @@ Këto hapa bëhen një herë nga ekipi.
 
 ## 1–2. Migrimi (u krye më 26.11.2026)
 
-Migrimi `m5-01-motori-kerkesave.sql` u ekzekutua në projektin e ekipit `fwyhswsastpisixfxvbi` dhe u verifikua:
+Migrimi `migrations/20261125000000_m5_motori_kerkesave.sql` (më parë `m5-01-motori-kerkesave.sql`) u ekzekutua në projektin e ekipit `fwyhswsastpisixfxvbi` dhe u verifikua:
 
 - 5 tabelat e reja ekzistojnë dhe kanë RLS aktiv.
 - 11 funksionet RPC dhe 2 funksionet ndihmëse ekzistojnë.
