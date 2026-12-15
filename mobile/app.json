@@ -52,6 +52,13 @@
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0B2540",
+          "defaultChannel": "kerkesat"
+        }
       ]
     ],
     "experiments": {

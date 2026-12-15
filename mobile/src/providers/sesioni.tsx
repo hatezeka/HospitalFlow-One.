@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 
 import { supabase } from '../../lib/supabase';
+import { hiqPushin } from '../features/njoftimet/push';
 
 // Sa kohe mund te qendroje perdoruesi larg aplikacionit
 // para se t'i kerkohet identifikimi perseri.
@@ -72,6 +73,7 @@ export function SesioniProvider({ children }: { children: ReactNode }) {
 
       // Nese perdoruesi ka qene larg me shume se 60 minuta, mbyll sesionin.
       if (data.session && kaSkaduar()) {
+        await hiqPushin();
         await supabase.auth.signOut();
         if (active) {
           setSession(null);

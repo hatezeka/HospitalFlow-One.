@@ -8,6 +8,7 @@ import { useTema } from '@/tema/tema';
 
 import { merrKerkesat, type Kerkesa } from './api';
 import { merrEkipinTim, teEkipitTeParat } from '../kartela/api';
+import { eshteUrgjenteEHapur, urgjentetTeParat } from '../dokumentimi/api';
 import { useNdryshimeLive } from './useNdryshimeLive';
 import { useEtiketat } from './etiketat';
 import { inicialetE } from './Pasqyra';
@@ -102,12 +103,16 @@ export default function InfermieriHome({
         RENDI_I_PRIORITETIT[a.prioriteti] - RENDI_I_PRIORITETIT[b.prioriteti] ||
         a.krijuar_me.localeCompare(b.krijuar_me)
     );
-    if (skeda !== 'te_reja') return renditur;
+    if (skeda !== 'te_reja') return urgjentetTeParat(renditur);
     // Te rejat nga pacientet e ekipit tim dalin te parat; te tjerat mbeten te dukshme.
-    const sipasEkipit = teEkipitTeParat(renditur, ekipi);
-    return vetemTeMiat ? sipasEkipit.filter((k) => !!k.hospitalizimi_id && ekipi.has(k.hospitalizimi_id)) : sipasEkipit;
+    // Ndihma urgjente (V-4) del gjithmone e para dhe nuk fshihet nga filtri "Pacientet e mi".
+    const sipasEkipit = urgjentetTeParat(teEkipitTeParat(renditur, ekipi));
+    return vetemTeMiat
+      ? sipasEkipit.filter((k) => eshteUrgjenteEHapur(k) || (!!k.hospitalizimi_id && ekipi.has(k.hospitalizimi_id)))
+      : sipasEkipit;
   }, [skeda, teReja, teMiat, perfunduara, ekipi, vetemTeMiat]);
   const teRejaNgaEkipi = teReja.filter(ngaEkipi).length;
+  const urgjente = teReja.filter(eshteUrgjenteEHapur);
 
   return (
     <View style={stilet.container}>
@@ -125,6 +130,28 @@ export default function InfermieriHome({
           { vlera: duke ? '–' : pergjigje, label: t('m5_responses'), ngjyra: c.success, ikona: 'pergjigje' },
         ]}
       />
+      {!duke && urgjente.length > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            b.banner,
+            { backgroundColor: c.dangerSoft, borderColor: c.danger },
+            pressed && { opacity: 0.85 },
+          ]}
+          onPress={() => onHap(urgjente[0].id)}
+        >
+          <View style={[b.bannerIcon, { backgroundColor: c.danger }]}>
+            <Ikona emri="urgjent" ngjyra="#FFFFFF" madhesia={18} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[b.bannerTitle, { color: c.text }]}>{t('m15_urgent_banner', { n: urgjente.length })}</Text>
+            <Text style={[b.bannerSub, { color: c.textMuted }]}>
+              {t('m15_urgent_banner_sub', { dhoma: urgjente[0].dhoma })}
+            </Text>
+          </View>
+          <Ikona emri="perpara" ngjyra={c.danger} madhesia={18} />
+        </Pressable>
+      )}
       {!duke && pergjigje > 0 && (
         <Pressable
           accessibilityRole="button"
@@ -203,6 +230,7 @@ export default function InfermieriHome({
           renderItem={({ item }) => {
             const p = statusiKerkeses(c)[item.statusi];
             const larte = item.prioriteti === 'larte';
+            const urgjent = eshteUrgjenteEHapur(item);
             return (
               <Kartela
                 ikona={p.ikona}
@@ -215,6 +243,7 @@ export default function InfermieriHome({
                 onPress={() => onHap(item.id)}
                 etiketat={
                   <>
+                    {urgjent ? <Etiketa label={t('m15_urgent_tag')} fg="#FFFFFF" bg={c.danger} /> : null}
                     <Etiketa label={p.label} fg={p.fg} bg={p.bg} />
                     {ngaEkipi(item) ? <Etiketa label={t('m12_my_patient')} fg={c.accent} bg={c.accentSoft} /> : null}
                     <Etiketa

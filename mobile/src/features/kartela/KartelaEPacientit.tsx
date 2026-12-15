@@ -54,10 +54,13 @@ import { useStiletEKarteles } from './stilet';
 import { gjejDhomen, merrShoqerimin, repartiI, vendosShoqerimin } from '../lokacionet/api';
 import { prefiksiIRepartit } from '../lokacionet/etiketat';
 import { useLokacionet } from '../lokacionet/useLokacionet';
+import DokumentimiMjekesor from '../dokumentimi/DokumentimiMjekesor';
+import { kerkoPastrimin } from '../dokumentimi/api';
 
-type Seksioni = 'detyrat' | 'shenimet' | 'komunikimi' | 'shenjat' | 'kerkesat' | 'historiku';
+type Seksioni = 'detyrat' | 'dokumentimi' | 'shenimet' | 'komunikimi' | 'shenjat' | 'kerkesat' | 'historiku';
 const SEKSIONET: { celesi: Seksioni; emri: CelesiM5 }[] = [
   { celesi: 'detyrat', emri: 'm11_sec_tasks' },
+  { celesi: 'dokumentimi', emri: 'm15_sec_docs' },
   { celesi: 'shenimet', emri: 'm12_sec_notes' },
   { celesi: 'komunikimi', emri: 'm11_sec_chat' },
   { celesi: 'shenjat', emri: 'm11_sec_vitals' },
@@ -69,8 +72,8 @@ const MATJA_BOSH: HyrjaEMatjes = { ta_sistolike: '', ta_diastolike: '', pulsi: '
 
 /**
  * Kartela e pacientit (Patient Workspace): nje vend per detyrat, komunikimin
- * mjek–infermier, shenjat vitale, kerkesat dhe historikun. Pa diagnoza, pa
- * terapi dhe pa vleresim automatik te vlerave.
+ * mjek–infermier, shenjat vitale, kerkesat dhe historikun. Raporti dhe terapia
+ * (M15) i shkruan vetem mjeku; aplikacioni nuk vlereson vlerat dhe nuk sugjeron.
  */
 export default function KartelaEPacientit({
   hospitalizimiId,
@@ -652,8 +655,17 @@ export default function KartelaEPacientit({
       t('m12_ask_help_sent')
     );
 
+  const kerkoPastrim = () =>
+    veprim('pastrim', async () => {
+      const r = await kerkoPastrimin({ hospitalizimi: hospitalizimiId });
+      njofto(r.ekzistonte ? t('m15_cleaning_exists') : t('m15_cleaning_sent'));
+    });
+
   const seksioniIKerkesave = (
     <>
+      {aktive ? (
+        <Butoni titulli={t('m15_request_cleaning')} lloji="dytesor" duke={zene === 'pastrim'} onPress={() => void kerkoPastrim()} />
+      ) : null}
       {aktive && !asistenca ? (
         <Butoni titulli={t('m12_ask_help')} lloji="dytesor" onPress={() => setAsistenca(true)} />
       ) : null}
@@ -814,6 +826,9 @@ export default function KartelaEPacientit({
 
   const permbajtja = {
     detyrat: seksioniDetyrave,
+    dokumentimi: (
+      <DokumentimiMjekesor hospitalizimiId={hospitalizimiId} eshteMjek={eshteMjek} aktive={aktive} versioni={koha} />
+    ),
     shenimet: seksioniIShenimeve,
     komunikimi: seksioniIKomunikimit,
     shenjat: seksioniIShenjave,

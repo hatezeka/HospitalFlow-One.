@@ -41,6 +41,8 @@ import { ButoniTemes } from '@/tema/ButoniTemes';
 import { Ikona, type EmriIkones } from '@/components/Ikona';
 import { Logo } from '@/components/Logo';
 import { merrRolin, type Roli } from '../features/kujdesi/api';
+import { merrPastrimin, perfundoPastrimin, veprimiIPastruesit } from '../features/dokumentimi/api';
+import { hiqPushin, usePushNjoftimet } from '../features/njoftimet/push';
 
 type Kerkesa = {
   id: string;
@@ -49,6 +51,9 @@ type Kerkesa = {
   prioriteti: string;
   statusi: string;
   created_at: string;
+  /** M15: PASTRUES = kerkese personale (J6); PACIENT/STAF = radha e perbashket. */
+  burimi?: string;
+  marre_nga?: string | null;
 };
 
 export default function HomeScreen() {
@@ -118,6 +123,9 @@ export default function HomeScreen() {
       aktiv = false;
     };
   }, [session, provaERolit]);
+
+  // N3: pajisja regjistrohet per push vetem pasi roli u lexua me sukses.
+  usePushNjoftimet(session && roli ? session.user.id : null);
 
   const eshteRolKujdesi = !!roli && ROLET_E_KUJDESIT.includes(roli);
   // Paneli i pastrimit hapet vetem per rolet e stafit qe e perdorin. Llogarite
@@ -208,7 +216,7 @@ export default function HomeScreen() {
       const { data, error: supabaseError } = await supabase
         .from('kerkesat_pastrimit')
         .select(
-          'id, dhoma, pershkrimi, prioriteti, statusi, created_at'
+          'id, dhoma, pershkrimi, prioriteti, statusi, created_at, burimi, marre_nga'
         )
         .order('created_at', { ascending: false });
 
@@ -242,6 +250,8 @@ export default function HomeScreen() {
 
   // Dalja nga llogaria
   const handleLogout = async () => {
+    // Pajisja hiqet para daljes, qe telefoni i perbashket te mos marre njoftimet e ketij perdoruesi.
+    await hiqPushin();
     const { error } = await supabase.auth.signOut();
 
     if (error) {
@@ -341,6 +351,7 @@ export default function HomeScreen() {
   if (roli && eshteRolKujdesi) {
     return (
       <KujdesiApp
+        key={`${ftesaId ?? ''}|${vendKodi ?? ''}`}
         roli={roli}
         userId={session.user.id}
         email={session.user.email ?? ''}
@@ -353,7 +364,14 @@ export default function HomeScreen() {
 
   // Pacienti (M10): vetem panelin e vet; lidhja me shtratin verifikohet ne server.
   if (roli === 'PATIENT') {
-    return <PacientiApp onDil={() => void handleLogout()} ftesaId={ftesaId} vendKodi={vendKodi} />;
+    return (
+      <PacientiApp
+        key={`${ftesaId ?? ''}|${vendKodi ?? ''}`}
+        onDil={() => void handleLogout()}
+        ftesaId={ftesaId}
+        vendKodi={vendKodi}
+      />
+    );
   }
 
   // Pa rol te stafit: nuk hapet asnje panel (fail closed).
@@ -457,6 +475,24 @@ export default function HomeScreen() {
     }
   };
 
+  // Radha e perbashket (V-2): marrja dhe kryerja vetem me RPC; serveri refuzon nese e mori dikush tjeter.
+  const veprimPerbashket = async (id: string, fn: () => Promise<unknown>) => {
+    setPerTuKryer(null);
+    setDukeKryer(id);
+    try {
+      await fn();
+    } catch (err) {
+      njofto(t('err_title'), err instanceof Error ? err.message : t('action_failed'));
+    } finally {
+      setDukeKryer(null);
+      await merrKerkesat();
+    }
+  };
+  const konfirmoKryerjen = (k: Kerkesa) =>
+    veprimiIPastruesit(k, session.user.id) === 'kryeje'
+      ? veprimPerbashket(k.id, () => perfundoPastrimin(k.id))
+      : ndryshoStatusin(k.id, 'perfunduar');
+
   // Dritarja e konfirmimit brenda aplikacionit (punon njesoj ne telefon dhe web).
   const dritarjaEKonfirmimit = (
     <Modal
@@ -487,7 +523,7 @@ export default function HomeScreen() {
             </Pressable>
             <Pressable
               style={({ pressed }) => [styles.successButton, styles.modalButton, pressed && styles.pressed]}
-              onPress={() => perTuKryer && void ndryshoStatusin(perTuKryer.id, 'perfunduar')}
+              onPress={() => perTuKryer && void konfirmoKryerjen(perTuKryer)}
             >
               <Text style={styles.successButtonText}>{t('yes_done')}</Text>
             </Pressable>
@@ -673,7 +709,38 @@ export default function HomeScreen() {
     );
   };
 
-  const butoniKryer = (item: Kerkesa) =>
+  const butoniKryer = (item: Kerkesa) => {
+    const v = veprimiIPastruesit(item, session.user.id);
+    if (v === 'merre') {
+      return (
+        <Pressable
+          style={({ pressed }) => [styles.doneButton, pressed && styles.pressed]}
+          onPress={() => void veprimPerbashket(item.id, () => merrPastrimin(item.id))}
+          disabled={dukeKryer === item.id}
+          accessibilityRole="button"
+        >
+          {dukeKryer === item.id ? (
+            <ActivityIndicator size="small" color={c.accent} />
+          ) : (
+            <Text style={[styles.doneButtonText, { color: c.accent }]}>{t('m15_take')}</Text>
+          )}
+        </Pressable>
+      );
+    }
+    if (v === 'e_marre') return <Text style={styles.timeCell}>{t('m15_taken_other')}</Text>;
+    if (v === 'asnje') return null;
+    return butoniPersonal(item);
+  };
+
+  // Burimi i kerkeses ne radhen e perbashket (pa emer pacienti).
+  const burimiIKerkeses = (item: Kerkesa) =>
+    item.burimi === 'PACIENT' || item.burimi === 'STAF' ? (
+      <Text style={{ color: c.info, fontSize: 12.5, fontWeight: '600' }}>
+        {item.burimi === 'PACIENT' ? t('m15_from_patient') : t('m15_from_staff')}
+      </Text>
+    ) : null;
+
+  const butoniPersonal = (item: Kerkesa) =>
     item.statusi !== 'perfunduar' ? (
       <Pressable
         style={({ pressed }) => [styles.doneButton, pressed && styles.pressed]}
@@ -825,6 +892,7 @@ export default function HomeScreen() {
                     <View style={styles.colRoom}>
                       <Text style={[styles.td, styles.roomCell]}>{item.dhoma}</Text>
                       {udhezimi(item)}
+                      {burimiIKerkeses(item)}
                     </View>
                     <Text style={[styles.td, styles.colDesc]} numberOfLines={1}>
                       {item.pershkrimi}
@@ -912,6 +980,7 @@ export default function HomeScreen() {
                   {statusi(item)}
                   {prioriteti(item)}
                   {udhezimi(item)}
+                  {burimiIKerkeses(item)}
                   <View style={styles.flex} />
                   {butoniKryer(item)}
                 </View>

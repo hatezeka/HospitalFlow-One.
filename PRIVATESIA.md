@@ -28,10 +28,12 @@ Aplikacioni është vetëm për **stafin e klinikës**: infermieret, mjekët dhe
 | Shënimet infermierore dhe kontrollet e përsëritura (M12) | Dokumentimi i vëzhgimeve të infermieres (fakte, jo diagnoza). Nuk ndryshohen dhe nuk fshihen; korrigjimi bëhet me shënim të ri. Vetëm stafi i autorizuar i sheh; pacienti jo |
 | Lokacionet dhe ftesat (M13) | Struktura e spitalit (ndërtesa, kate, reparte, dhoma) dhe ftesa për të shkuar në një vend të zgjedhur me dorë, me qëllimin, orën, statusin dhe historikun. Pacienti identifikohet me kod dhe dhomë, kurrë me emër. **Nuk ruhen koordinata dhe nuk ndiqet askush**; "Arrita" është shënim me dorë. Link-u mbart vetëm një id opake |
 | Skanimi i QR-së së vendit (M14) | Kamera lexon vetëm tekstin e kodit QR në derë (një kod i rastësishëm si `LK-3F2B8C1E`, pa emër apo dhomë). Asnjë foto nuk ruhet ose dërgohet; serveri merr vetëm kodin. Kodet e panjohura regjistrohen vetëm me përdoruesin dhe kohën, për të kufizuar provimin e kodeve |
+| Raporti mjekësor dhe urdhri i terapisë (M15) | Tekst i shkruar **vetëm nga mjeku** i ekipit (anamneza, ekzaminimi, diagnoza, plani; preparati, doza, rruga). Aplikacioni nuk sugjeron dhe nuk kontrollon asgjë. Raporti i konfirmuar nuk ndryshon. E sheh stafi i autorizuar; pacienti vetëm atë që mjeku i ndan. **Demo, pa validim klinik; vetëm të dhëna sintetike** |
+| Token-i i njoftimeve push (M15) | Një identifikues i pajisjes nga Expo, i lidhur me llogarinë. Hiqet kur përdoruesi del. Njoftimet kanë tekst të përgjithshëm (p.sh. "Kërkesë e re"), pa emra, kode pacientësh, dhoma apo të dhëna klinike |
 | Preferencat e pacientit në pajisje (M12) | Mënyra e aksesueshme dhe koha e shikimit të fundit të njoftimeve ruhen vetëm në telefon, pa të dhëna personale |
 | Historia e statuseve: kush e ndryshoi statusin dhe kur | Gjurmueshmëria e punës |
 
-**Nuk mbledhim të dhëna identifikuese të pacientëve.** Aplikacioni nuk ka fusha për emrin, numrin personal apo diagnozën. Kodi i pacientit pranon vetëm shkronja, shifra, `-` dhe `_` (pa hapësira), që të mos shkruhet emri. Stafit dhe pacientit u kërkohet të mos shkruajnë të dhëna personale në shënime. Në zhvillim dhe testim përdoren vetëm të dhëna sintetike.
+**Nuk mbledhim të dhëna identifikuese të pacientëve.** Aplikacioni nuk ka fusha për emrin ose numrin personal. Diagnoza dhe terapia shkruhen vetëm nga mjeku në raportin e M15 (demo, me të dhëna sintetike). Kodi i pacientit pranon vetëm shkronja, shifra, `-` dhe `_` (pa hapësira), që të mos shkruhet emri. Stafit dhe pacientit u kërkohet të mos shkruajnë të dhëna personale në shënime. Në zhvillim dhe testim përdoren vetëm të dhëna sintetike.
 
 **Nuk mbledhim:** vendndodhjen, kontaktet, fotot, mikrofonin, identifikues reklamash apo analitikë përdorimi.
 
@@ -48,6 +50,8 @@ Aplikacioni është vetëm për **stafin e klinikës**: infermieret, mjekët dhe
 ## 4. Me kë i ndajmë
 
 Të dhënat **nuk shiten** dhe **nuk ndahen** me palë të treta. I sheh vetëm stafi i autorizuar i klinikës, sipas rolit. Supabase i përpunon vetëm si ofrues i infrastrukturës.
+
+Kur njoftimet push aktivizohen (M15), **Expo Push Service** dhe shërbimet e Apple/Google marrin token-in e pajisjes dhe tekstin e përgjithshëm të njoftimit, vetëm për ta dorëzuar atë. Nuk u dërgohet asnjë e dhënë e pacientit.
 
 ## 5. Sa kohë i mbajmë
 
@@ -78,7 +82,9 @@ HospitalFlow One is a mobile app for clinic staff to record and track operationa
   - the staff account email and role;
   - requests (room, bed, type, description, priority, status);
   - the status history (who changed what and when).
-- **No patient data:** the app has no fields for patient names or health data, and staff are told not to enter them.
+- **Patients (since M10):** a patient is identified only by a registry code and bed, never by name.
+- **Doctor's documentation (M15):** the doctor alone may write a report (history, examination, diagnosis, plan) and therapy orders as free text. The app suggests nothing and checks nothing. Patients see only what the doctor shares. Demo, not clinically validated; synthetic data only.
+- **Push notifications (M15):** a device token is stored and removed on sign-out. Notification text is generic: no names, patient codes, rooms or clinical data. Expo Push Service and Apple/Google receive only the token and that generic text, to deliver it.
 - **What we don't collect:** location, contacts, photos, microphone, advertising IDs or analytics.
 - **Storage:**
   - Data is stored in Supabase (cloud database), protected by Row Level Security. Status changes go only through server-side functions.

@@ -175,6 +175,34 @@ Kodi, vendimet dhe rezultatet u kontrolluan nga ekipi. Detajet: `MODELI.md`, sek
 | Hapja e QR-së `hospitalflow://vend/<kodi>` me kamerën e telefonit | Not Tested |
 | Etiketat QR: shfaqja me të dhëna reale, printimi nga shfletuesi dhe leximi i një etikete të printuar | Not Tested |
 
+## M15 - Dokumentimi nga mjeku, radha e pastrimit, ndihma urgjente dhe push (V-1, V-2, V-4, N3)
+
+Vendimet e ekipit (15.12.2026): V-1 "Dokumentim nga mjeku", V-2 "Radhë e përbashkët", V-4 "Buton me paralajmërim", N3 "Push i vërtetë (Expo)". N4 (harta e brendshme) mbetet e bllokuar: kërkon planimetri reale.
+
+- **V-1:**
+  - Te kartela ka seksion të ri, "Raporti & terapia". Mjeku i ekipit shkruan raportin (draft → konfirmo dhe nënshkruaj; korrigjimi me raport të ri) dhe urdhrat e terapisë (tekst i lirë, një herë ose çdo N orë).
+  - Urdhri krijon detyrën e infermieres; administrimi numërohet nga "U krye" / "Nuk u krye".
+  - Paralajmërimi "Demo, pa validim klinik" shfaqet gjithmonë. Pacienti sheh te "Profili" vetëm atë që mjeku i ndan.
+- **V-2:** pastruesi sheh kërkesat nga pacienti dhe nga stafi ("Nga pacienti" / "Nga stafi i kujdesit"), i merr me "Merre" dhe i mbyll me "U krye". Kolegët i shohin si "E mori një koleg". Infermierja dhe mjeku kanë "Kërko pastrimin e dhomës" te kartela.
+- **V-4:**
+  - Pacienti ka butonin e kuq "Kërko ndihmë tani", me konfirmim dhe paralajmërimin për zilen e shtratit dhe 112.
+  - Te infermieret kërkesa del e para, me banner të kuq dhe etiketën URGJENT, edhe me filtrin "Pacientët e mi".
+- **N3:**
+  - `expo-notifications` (me aprovim) regjistron token-in pasi lexohet roli dhe e heq para daljes. Ka kanale Android "Kërkesat dhe detyrat" dhe "Ndihmë urgjente", me lock screen PRIVATE.
+  - Prekja e njoftimit të ftesës hap ftesën.
+  - Funksioni `supabase/functions/dergo-njoftimet` është shkruar, por **nuk është deploy-uar**.
+- **V-6:** u hoqën dosjet bosh `mobile/src/features/{admin,cleaner,doctor,nurse,patient,shared}` (14 skedarë që s'përdoreshin).
+- **npm audit:** `expo-notifications` nuk shton gjetje të reja (mbetet 30).
+
+| Testi | Rezultati |
+|---|---|
+| Testet e databazës T01–T38 (Postgres lokal, migrimet dy herë) | Passed (15.12.2026) |
+| TypeScript, Jest (100/100), ESLint (0 gabime, 28 paralajmërime) | Passed |
+| Bundle-i web me konfigurim sintetik | Passed |
+| Funksioni `dergo-njoftimet`: kontrolli i tipeve me `tsc` dhe shim për Deno | Passed (pa ekzekutim: Deno nuk është i instaluar) |
+| Raporti, terapia, radha e pastrimit dhe butoni urgjent në telefon, kundër një projekti Supabase me M15 | Not Tested |
+| Njoftimet push në telefon (kërkon `eas init`, development build, deploy të funksionit dhe webhook: të gjitha me aprovim) | Not Tested |
+
 ## Hapi tjetër
 
 - Check-off-i i J6 në klasë: dy telefona, dy llogari, secila sheh vetëm të vetat.

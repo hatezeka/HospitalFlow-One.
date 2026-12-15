@@ -45,6 +45,8 @@ export type Kerkesa = {
   perditesuar_me: string;
   /** M10: pacienti i shtruar, kur kerkesa lidhet me nje hospitalizim. */
   hospitalizimi_id?: string | null;
+  /** M10/M15: lloji i kerkeses se pacientit; 'urgjent' = "Kërko ndihmë tani". */
+  lloji_pacientit?: string | null;
 };
 
 export type Eskalimi = {

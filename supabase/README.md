@@ -28,6 +28,7 @@ Supabase (Postgres + RLS + funksione RPC) është backend-i i vetëm i aplikacio
 | `20261220000000_m12_k1b.sql` | Plotësimet K1b: shënimet infermierore, kontrollet e përsëritura, përparësia e ekipit, eskalimi sipas protokollit, mjeku, njoftimet e pacientit (shih më poshtë) | **Jo.** Kërkon aprovim të veçantë; aplikohet pas M11. |
 | `20261221000000_m13_lokacionet_ftesat.sql` | Lokacionet dhe ftesat (N1), shih më poshtë | **Jo.** Kërkon aprovim të veçantë; aplikohet pas M12. |
 | `20261222000000_m14_skanimi_qr.sql` | Skanimi i QR-së së vendit (N2), shih më poshtë | **Jo.** Kërkon aprovim të veçantë; aplikohet pas M13. |
+| `20261223000000_m15_dokumentimi_pastrimi_urgjenca_push.sql` | Dokumentimi nga mjeku, radha e pastrimit, ndihma urgjente, njoftimet push (V-1, V-2, V-4, N3), shih më poshtë | **Jo.** Kërkon aprovim të veçantë; aplikohet pas M14. |
 
 ### M7: çfarë mbyll
 - **`krijo_kerkese` nuk pranon më `PATIENT`.** Çdo llogari e re merr `PATIENT`, prandaj pa këtë ndryshim kushdo që regjistrohet mund të krijojë kërkesa. Parametri `p_pacienti` injorohet.
@@ -167,6 +168,41 @@ Nuk shtohet backend i dytë.
 - **Kufizim i ndershëm:** QR-ja statike provon që kodi u skanua, jo vendndodhjen.
 - **Testet:** T33.
 
+### M15: dokumentimi nga mjeku, radha e pastrimit, ndihma urgjente, push
+
+**V-1 Raporti dhe terapia (demo, pa validim klinik).** Aplikacioni ruan tekstin e mjekut; nuk sugjeron, nuk ka katalog barnash dhe nuk kontrollon alergji ose ndërveprime.
+- `raportet_mjekesore`: anamneza, ekzaminimi, diagnoza, plani; `DRAFT` → `KONFIRMUAR` (kush dhe kur).
+  - `ruaj_raportin`, `konfirmo_raportin`, `fshi_draftin`: vetëm mjeku i ekipit, vetëm për pacientin aktiv. Konfirmimi kërkon diagnozën ose planin.
+  - Raporti i konfirmuar nuk ndryshon dhe nuk fshihet; korrigjimi është raport i ri me `korrigjon_id`.
+  - `raportet_e_hospitalizimit`: stafi me qasje sheh të konfirmuarat; draftet i sheh vetëm autori.
+  - `ndaj_raportin_me_pacientin` / `raportet_e_mia`: pacienti sheh vetëm raportet që mjeku i ndan.
+- `urdhrat_e_terapise`: preparati, doza, rruga (tekst i lirë), `cdo_ore` 1–24 ose një herë, udhëzime.
+  - `urdhero_terapine`: me interval krijon kontroll të përsëritur (M12) dhe detyrën e parë; pa interval, një detyrë. Infermierja njoftohet.
+  - Administrimi = mbyllja e detyrës (`KRYER` / `NUK_U_KRYE` me shënim). `terapite_e_hospitalizimit` i numëron.
+  - `nderpre_terapine` (ose shkarkimi) ndal kontrollin dhe anulon detyrën që s'është pranuar ende.
+  - `ndaj_terapine_me_pacientin` / `terapite_e_mia`.
+
+**V-2 Radha e përbashkët e pastrimit.**
+- `kerkesat_pastrimit` merr `burimi` (`PASTRUES` / `PACIENT` / `STAF`), `marre_nga`, `marre_me`, `perfunduar_me`, `hospitalizimi_id`, `kerkesa_e_kujdesit_id`.
+- Kërkesat `PASTRUES` mbeten si në J6. Klienti nuk mund të krijojë rreshta të radhës ose ta vendosë vetë `marre_nga`.
+- Pastruesit (dhe ADMIN) shohin radhën; `merr_pastrimin` (atomik, vetëm njëri) dhe `perfundo_pastrimin` (vetëm ai që e mori).
+- Kërkesa "pastrim" e pacientit hyn automatikisht në radhë. Marrja e shënon `ACCEPTED` dhe kryerja `COMPLETED` te kërkesa e pacientit, me historik. Anulimi para marrjes e heq nga radha.
+- `kerko_pastrimin`: infermierja ose mjeku, për një dhomë ose nga kartela; e njëjta dhomë nuk dyfishohet.
+
+**V-4 Ndihma urgjente.** `pacienti_kerkon_ndihme_urgjente()`: lloji `urgjent`, prioritet `larte`, një e hapur njëkohësisht. Në aplikacion del e para te të gjitha infermieret. Nuk zëvendëson zilen e shtratit ose 112; pa afate automatike.
+
+**N3 Njoftimet push.**
+- `pajisjet_push` (token-i Expo i pajisjes, pa qasje direkte): `regjistro_pajisjen`, `hiq_pajisjen` (para daljes). Pajisja e përbashkët kalon te përdoruesi që hyn.
+- `njoftimet_push` (outbox, pa qasje nga klienti), mbushet nga trigger-at:
+  - kërkesë e re e pacientit → infermieret e ekipit (ose të gjitha); urgjenca → të gjitha infermieret, me prioritet;
+  - pranimi/kryerja → pacienti; eskalimi → mjeku; ftesa → marrësi; detyrë e caktuar → infermierja; urdhër terapie → infermieret e ekipit; radha e pastrimit → pastruesit.
+  - Teksti është i përgjithshëm: pa emra, kode pacientësh, dhoma ose të dhëna klinike. `te_dhenat` mbajnë vetëm llojin dhe id-në.
+- `merr_njoftimet_per_dergim` dhe `raporto_dergimin_push`: vetëm `service_role`. Përdoren nga funksioni `functions/dergo-njoftimet`, që:
+  - i merr me `SKIP LOCKED` (pa dyfishim);
+  - nuk dërgon njoftime më të vjetra se 30 minuta;
+  - heq token-et `DeviceNotRegistered`.
+- **Testet:** T35–T38.
+
 - **Kusht në Supabase:** Authentication → Providers → Anonymous sign-ins duhet aktivizuar. Pa të, butoni "Jam pacient" shfaq një mesazh dhe asgjë tjetër nuk ndryshon. Rekomandohet edhe CAPTCHA ose rate limit për hyrjet anonime.
 
 ## Testet lokale të databazës
@@ -212,5 +248,25 @@ Kërkon aprovim të veçantë për çdo projekt. Asnjëherë nuk eksperimentohet
 1. **Staging (projekt i ri):** aplikohen të gjitha migrimet sipas rendit, pastaj krijohen llogaritë `@test.hf` dhe ekzekutohet `seed/`.
 2. **Projekti live:**
    - Fillimisht bëhet backup.
-   - Pastaj aplikohen vetëm `20261215000000_m7_siguria_pilotit.sql`, `20261216000000_m8_anulimi.sql`, `20261217000000_m9_realtime.sql`, `20261218000000_m10_pacienti.sql`, `20261219000000_m11_kartela.sql`, `20261220000000_m12_k1b.sql`, `20261221000000_m13_lokacionet_ftesat.sql` dhe `20261222000000_m14_skanimi_qr.sql`, sipas këtij rendi. Struktura e spitalit nuk krijohet nga migrimi: për demo ekzekutohet `seed/m13-01-lokacionet-demo.sql`; për spital real duhen të dhënat e tij (me aprovim).
+   - Pastaj aplikohen vetëm `20261215000000_m7_siguria_pilotit.sql`, `20261216000000_m8_anulimi.sql`, `20261217000000_m9_realtime.sql`, `20261218000000_m10_pacienti.sql`, `20261219000000_m11_kartela.sql`, `20261220000000_m12_k1b.sql`, `20261221000000_m13_lokacionet_ftesat.sql`, `20261222000000_m14_skanimi_qr.sql` dhe `20261223000000_m15_dokumentimi_pastrimi_urgjenca_push.sql`, sipas këtij rendi. Struktura e spitalit nuk krijohet nga migrimi: për demo ekzekutohet `seed/m13-01-lokacionet-demo.sql`; për spital real duhen të dhënat e tij (me aprovim).
    - Në fund kontrollohen pyetjet më lart dhe hyrja e tre roleve në aplikacion.
+
+## Njoftimet push (N3): hapat në cloud
+
+Të gjithë hapat më poshtë janë veprime në cloud dhe **kërkojnë aprovim të veçantë**. Asnjëri nuk është bërë.
+
+1. **Projekti Expo:** `cd mobile` → `npx eas-cli init`. Kjo shton `extra.eas.projectId` në `app.json`; pa të, aplikacioni nuk regjistron asnjë pajisje.
+2. **Development build:** push nuk punon në Expo Go për Android. Duhet `eas build --profile development`. Për Android duhen kredencialet FCM; për iOS, llogari Apple Developer me çelës APNs.
+3. **Funksioni:**
+   - `supabase functions deploy dergo-njoftimet --no-verify-jwt` (thirrësi verifikohet me sekretin, jo me JWT).
+   - `supabase secrets set WEBHOOK_SECRET=<vlerë e gjatë e rastësishme>`.
+   - Opsionale: `EXPO_ACCESS_TOKEN`, nëse në Expo aktivizohet "Enhanced push security".
+4. **Database Webhook** (Supabase → Database → Webhooks):
+   - `INSERT` në `public.njoftimet_push` → HTTP POST te funksioni;
+   - header-i `x-webhook-secret: <e njëjta vlerë>`.
+   - Funksioni nuk i beson përmbajtjes së webhook-ut: merr vetë njoftimet në pritje.
+5. **Kontrolli:**
+   - `select count(*) filter (where derguar_me is null and gabimi is null) from njoftimet_push;` duhet të mbetet afër 0;
+   - `gabimi` tregon arsyen e dështimit (p.sh. `DeviceNotRegistered`, `skaduar`).
+
+Push mund të vonohet ose të mos arrijë (telefoni pa rrjet, leja e refuzuar). Prandaj nuk zëvendëson zilen e shtratit ose sistemin e thirrjeve.

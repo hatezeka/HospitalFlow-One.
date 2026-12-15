@@ -23,7 +23,8 @@ export type ShtratiIm = {
 
 export type KerkesaEPacientit = {
   id: string;
-  lloji: LlojiIPacientit;
+  /** 'urgjent' vjen nga butoni "Kërko ndihmë tani" (M15), jo nga pllakat. */
+  lloji: LlojiIPacientit | 'urgjent';
   shenimi: string | null;
   statusi: StatusiPublik;
   krijuar_me: string;

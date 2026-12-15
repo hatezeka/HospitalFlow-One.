@@ -137,6 +137,8 @@ Agjenti nuk duhet të pretendojë se backend-i NestJS është plotësisht funksi
 | Supabase Auth | Autentikimi |
 | Supabase Database | Ruajtja e kërkesave |
 | NestJS | Strukturë backend për zgjerim |
+| Expo Notifications + Expo Push Service | Njoftimet push (M15, miratuar më 15.12.2026) |
+| Supabase Edge Functions | Dërgimi i njoftimeve push nga serveri (M15; deploy vetëm me miratim) |
 | GitHub | Bashkëpunimi dhe versionimi |
 
 Agjenti nuk duhet të shtojë teknologji të tjera pa nevojë të qartë dhe miratim.
@@ -224,10 +226,20 @@ Rregulla:
 
 - Migrimi M5 u ekzekutua më 26.11.2026 në projektin e ekipit (`fwyhswsastpisixfxvbi`), me vendim të ekipit. Migrimet e ardhshme kërkojnë miratim para ekzekutimit dhe nuk duhet të prekin `kerkesat_pastrimit` pa arsye.
 - Vetëm të dhëna sintetike pacientësh.
-- Aplikacioni nuk jep diagnoza, nuk përshkruan barna dhe nuk merr vendime klinike.
+- Aplikacioni nuk sugjeron diagnoza ose barna dhe nuk merr vendime klinike. Që nga M15 (vendim i ekipit, 15.12.2026) **mjeku** mund të dokumentojë vetë raportin (anamneza, ekzaminimi, diagnoza, plani) dhe urdhrin e terapisë si tekst i lirë; aplikacioni vetëm e ruan, e konfirmon me kohë dhe autor, dhe ia kalon infermieres si detyrë. Pa katalog barnash, pa kontroll alergjish ose ndërveprimesh, pa sugjerime: **demo, pa validim klinik**.
 - Pjesët e tjera të `README.md` (takimet, turnet, laboratori etj.) kërkojnë miratim të veçantë.
 
 **Rezultati:** Rrjedha Kërkesë → Infermier → Mjek → Infermier → Përfundim funksionon nga fillimi deri në fund.
+
+### M15 — Dokumentimi nga mjeku, radha e pastrimit, ndihma urgjente, njoftimet push
+
+Miratuar nga ekipi më 15.12.2026 (vendimet V-1, V-2, V-4, N3). Specifikimi: `supabase/README.md`, seksioni M15.
+
+- **V-1:** raporti mjekësor dhe urdhri i terapisë, të shkruara vetëm nga mjeku i ekipit. Raporti i konfirmuar nuk ndryshon (korrigjimi bëhet me raport të ri). Urdhri krijon detyrën e infermieres; administrimi shënohet "U krye" / "Nuk u krye" me arsye. Pacienti sheh vetëm atë që mjeku i ndan.
+- **V-2:** kërkesat e pastrimit nga pacienti dhe nga stafi i kujdesit shkojnë në një radhë që e shohin të gjithë pastruesit; njëri e merr dhe e kryen. Kërkesat personale të pastruesit mbeten si në J6.
+- **V-4:** "Kërko ndihmë tani" krijon kërkesë me prioritet të lartë që del e para te të gjitha infermieret, me paralajmërimin "Në emergjencë përdor zilen e shtratit ose thirr 112". Nuk zëvendëson sistemin fizik të thirrjes; pa afate automatike.
+- **N3:** njoftime push përmes Expo. Teksti është i përgjithshëm (pa emra, kode pacientësh, dhoma ose të dhëna klinike), sepse shfaqet në lock screen. Kërkon development build, `eas init`, deploy të funksionit `dergo-njoftimet` dhe Database Webhook: të gjitha veprime cloud që kërkojnë miratim.
+- **E bllokuar (N4):** harta e brendshme e spitalit kërkon planimetri reale; nuk sajohen.
 
 ---
 
@@ -398,6 +410,6 @@ Ti nuk je vetëm gjenerues kodi.
 
 Ti je përgjegjës për të kuptuar problemin, për të propozuar zgjidhje të arsyeshme, për të zhvilluar funksionalitete të testueshme dhe për të dokumentuar rezultatet.
 
-**HospitalFlow One duhet të mbetet një aplikacion mobil i thjeshtë dhe praktik. Fokusi është te kërkesat për pastrim (M0–M3) dhe te bashkëpunimi Infermier–Mjek (M5). Çdo zgjerim tjetër nga `README.md` kërkon miratim.**
+**HospitalFlow One duhet të mbetet një aplikacion mobil i thjeshtë dhe praktik. Fokusi është te kërkesat për pastrim (M0–M3), te bashkëpunimi Infermier–Mjek (M5) dhe te zgjerimet e miratuara M6–M15. Dokumentimi nga mjeku (M15) është demo pa validim klinik. Çdo zgjerim tjetër nga `README.md` kërkon miratim.**
 
 Puno gradualisht, verifiko çdo rezultat dhe mos e ngatërro projektin me HospitalFlow Enterprise.

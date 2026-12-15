@@ -39,7 +39,15 @@ import {
 } from '../lokacionet/api';
 import { SkaneriIVendit } from '../lokacionet/SkaneriIVendit';
 import { oraEData, useEtiketat } from '../kujdesi/etiketat';
-import { Butoni, Gabim, njofto } from '../kujdesi/ui';
+import { Butoni, Gabim, njofto, useKonfirmim } from '../kujdesi/ui';
+import {
+  kerkoNdihmeUrgjente,
+  merrRaportetEMia,
+  merrTerapiteEMia,
+  pershkrimiIUrdhrit,
+  type RaportiIPacientit,
+  type TerapiaEPacientit,
+} from '../dokumentimi/api';
 import {
   anuloKerkesenTime,
   dergoKerkesen,
@@ -280,6 +288,10 @@ function Paneli({
   const [dukeDerguar, setDukeDerguar] = useState<LlojiIPacientit | null>(null);
   const [deshtuar, setDeshtuar] = useState<LlojiIPacientit | null>(null);
   const [shenimi, setShenimi] = useState('');
+  const [dukeUrgjent, setDukeUrgjent] = useState(false);
+  const [raportet, setRaportet] = useState<RaportiIPacientit[]>([]);
+  const [terapite, setTerapite] = useState<TerapiaEPacientit[]>([]);
+  const { pyet, dritarja } = useKonfirmim();
   // Nje celes per cdo kerkese logjike: ruhet derisa serveri ta konfirmoje,
   // qe "Provo perseri" pas nje deshtimi rrjeti te mos e dyfishoje.
   const celesat = useRef<Partial<Record<LlojiIPacientit, string>>>({});
@@ -293,11 +305,13 @@ function Paneli({
 
   const ngarko = useCallback(async () => {
     try {
-      const [sh, k, n, f] = await Promise.all([
+      const [sh, k, n, f, r, te] = await Promise.all([
         merrShtratinTim(),
         merrKerkesatEMia(),
         merrNjoftimet().catch(() => [] as NjoftimiIPacientit[]),
         merrFtesatEMia().catch(() => [] as Ftesa[]),
+        merrRaportetEMia().catch(() => [] as RaportiIPacientit[]),
+        merrTerapiteEMia().catch(() => [] as TerapiaEPacientit[]),
       ]);
       if (!sh) {
         // Pacienti u shkarkua ose lidhja u mbyll nga stafi.
@@ -307,6 +321,8 @@ function Paneli({
       setKerkesat(k);
       setNjoftimet(n);
       setFtesat(f);
+      setRaportet(r);
+      setTerapite(te);
       setKoha(Date.now());
       if (skedaRef.current === 'njoftimet') shenoSiTePara();
     } catch {
@@ -361,6 +377,22 @@ function Paneli({
       }
     } finally {
       setDukeDerguar(null);
+    }
+  };
+
+  // V-4: nje kerkese urgjente per te gjitha infermieret; nuk zevendeson zilen e shtratit ose 112.
+  const kerkoUrgjent = async () => {
+    const po = await pyet({ titulli: t('m15_urgent_q'), teksti: t('m15_urgent_body'), po: t('m15_send'), jo: t('m5_no') });
+    if (!po) return;
+    setDukeUrgjent(true);
+    try {
+      await kerkoNdihmeUrgjente();
+      njofto(t('m15_urgent_sent'), t('m15_urgent_warn'));
+    } catch (e) {
+      njofto(t('m5_something_wrong'), `${e instanceof Error ? e.message : ''}\n${t('m15_urgent_warn')}`);
+    } finally {
+      setDukeUrgjent(false);
+      await ngarko();
     }
   };
 
@@ -455,6 +487,29 @@ function Paneli({
           ))}
         </View>
       ) : null}
+
+      <View style={[s.req, { borderColor: c.danger, gap: 8 }]}>
+        {kerkesat.some((k) => k.lloji === 'urgjent' && eshteAktive(k.statusi)) ? (
+          <Text style={[s.reqTitle, { color: c.danger }]} accessibilityRole="alert">
+            {t('m15_urgent_open')}
+          </Text>
+        ) : (
+          <Pressable
+            onPress={() => void kerkoUrgjent()}
+            disabled={dukeUrgjent}
+            accessibilityRole="button"
+            accessibilityLabel={`${t('m15_urgent_btn')}. ${t('m15_urgent_warn')}`}
+            style={({ pressed }) => [
+              { backgroundColor: c.danger, borderRadius: 14, paddingVertical: aksesueshem ? 20 : 15, alignItems: 'center' },
+              (pressed || dukeUrgjent) && s.pressed,
+            ]}
+          >
+            <Text style={{ color: '#FFFFFF', fontSize: aksesueshem ? 20 : 17, fontWeight: '800' }}>{t('m15_urgent_btn')}</Text>
+          </Pressable>
+        )}
+        <Text style={s.muted}>{t('m15_urgent_warn')}</Text>
+      </View>
+      {dritarja}
 
       {emergjenca}
 
@@ -551,6 +606,32 @@ function Paneli({
         <Text style={s.bedTitle}>{vendi}</Text>
         {shtrati.infermierja ? <Text style={s.muted}>{t('m10_your_nurse', { emri: shtrati.infermierja })}</Text> : null}
         {shtrati.mjeku ? <Text style={s.muted}>{t('m10_your_doctor', { emri: shtrati.mjeku })}</Text> : null}
+      </View>
+      <View style={s.req}>
+        <Text style={s.section}>{t('m15_my_docs')}</Text>
+        {raportet.length === 0 && terapite.length === 0 ? <Text style={s.muted}>{t('m15_nothing_shared')}</Text> : null}
+        {raportet.map((r) => (
+          <View key={r.id} style={{ gap: 4, marginTop: 6 }}>
+            <Text style={s.reqTitle}>
+              {t('m15_reports')}
+              {r.konfirmuar_me ? ` · ${oraEData(r.konfirmuar_me)}` : ''}
+            </Text>
+            {r.diagnoza ? <Text style={s.muted}>{`${t('m15_diag_f')}: ${r.diagnoza}`}</Text> : null}
+            {r.plani ? <Text style={s.muted}>{`${t('m15_plan_f')}: ${r.plani}`}</Text> : null}
+            {r.mjeku ? <Text style={s.muted}>{t('m15_by_doctor', { emri: r.mjeku })}</Text> : null}
+          </View>
+        ))}
+        {terapite.map((u) => (
+          <View key={u.id} style={{ gap: 4, marginTop: 6 }}>
+            <Text style={s.reqTitle}>{pershkrimiIUrdhrit(u)}</Text>
+            <Text style={s.muted}>
+              {u.cdo_ore ? t('m15_every_n', { n: u.cdo_ore }) : t('m15_once')}
+              {u.statusi === 'NDERPRERE' ? ` · ${t('m15_stopped')}` : ''}
+              {u.udhezimet ? ` · ${u.udhezimet}` : ''}
+            </Text>
+          </View>
+        ))}
+        {raportet.length > 0 || terapite.length > 0 ? <Text style={s.muted}>{t('m15_patient_hint')}</Text> : null}
       </View>
       <View style={[s.req, s.switchRow]}>
         <View style={s.flex}>
