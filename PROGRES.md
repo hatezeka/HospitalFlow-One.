@@ -113,7 +113,7 @@ Kodi, vendimet dhe rezultatet u kontrolluan nga ekipi. Detajet: `MODELI.md`, sek
 | Tastiera në telefon | Not Tested |
 | TypeScript | Passed |
 
-## M7–M11 - Siguria e pilotit, anulimi, rifreskimi live, pacienti dhe kartela (branch `feature/hospitalflow-one-pilot-hata`)
+## M7–M12 - Siguria e pilotit, anulimi, rifreskimi live, pacienti, kartela dhe plotësimet K1b (branch `feature/hospitalflow-one-pilot-hata`)
 
 - **M7:** mbyll krijimin e kërkesave nga roli `PATIENT` në server dhe shton kufizime për të dhënat e pastrimit dhe të termineve. Detajet: `supabase/README.md`.
 - **M8:** anulimi i kërkesave (me arsye të detyrueshme, në historik) dhe i termineve (ora lirohet).
@@ -128,20 +128,28 @@ Kodi, vendimet dhe rezultatet u kontrolluan nga ekipi. Detajet: `MODELI.md`, sek
   - **Skeda "Detyrat" e infermieres:** radha e detyrave, renditur sipas vonesës, prioritetit dhe afatit.
   - **Dorëzimi i ndërrimit:** përmbledhja nga të dhënat; pranimi transferon pacientët dhe detyrat.
   - Pa diagnoza, terapi apo vlerësim automatik.
+- **M12 (K1b):**
+  - **Kartela:** seksioni "Shënimet" (shënime infermierore pa redaktim, korrigjim me shënim të ri); kontrollet e përsëritura "çdo N orë"; "Kërko asistencë" nga kartela (edhe për mjekun); "Shkruaj për këtë" lidh mesazhin me detyrën ose kërkesën.
+  - **Infermierja:** kërkesat nga pacientët e ekipit të saj dalin të parat, me filtrin "Nga pacientët e mi".
+  - **Kryeinfermierja:** karta "Kërkesa me vonesë" dhe ekrani "Rregullat e eskalimit" (të fikura si parazgjedhje; vetëm shfaqin, nuk thërrasin askënd).
+  - **Mjeku:** karta "Detyrat që kam dërguar", me statusin dhe arsyen kur nuk u kryen.
+  - **Pacienti:** katër skeda (Kryefaqja, Kërkesat, Njoftimet, Profili); njoftimet vijnë vetëm nga veprimet e stafit; "Mënyra e aksesueshme" (tekst +30 %, kontrast, vetëm katër butona), e ruajtur në pajisje.
 - Asnjëra nuk është aplikuar ende në projektin live. Kërkojnë aprovim.
 
 | Testi | Rezultati |
 |---|---|
-| Testet e databazës T01–T22 (Postgres lokal, migrimet dy herë) | Passed (15.12.2026) |
+| Testet e databazës T01–T27 (Postgres lokal, migrimet dy herë) | Passed (15.12.2026) |
 | Hook-u i rifreskimit live (Jest, me klient Supabase të simuluar) | Passed |
 | Rregullat e anulimit në aplikacion (Jest) | Passed |
-| TypeScript, Jest (71/71), ESLint (0 gabime) | Passed |
+| TypeScript, Jest (75/75), ESLint (0 gabime) | Passed |
 | Bundle-i web me konfigurim sintetik | Passed |
 | Anulimi nga ekrani, kundër një projekti Supabase me M8 | Not Tested |
 | Rifreskimi live midis dy telefonave, kundër një projekti Supabase me M9 | Not Tested |
 | Hyrja anonime e pacientit dhe lidhja me kod, kundër një projekti Supabase me M10 | Not Tested |
 | Ekranet e pacientit dhe "Pacientët" në telefon | Not Tested |
 | Kartela, radha e detyrave dhe dorëzimi në telefon, kundër një projekti Supabase me M11 | Not Tested |
+| Shënimet, kontrollet e përsëritura, eskalimi, karta e mjekut dhe skedat e pacientit në telefon, kundër një projekti Supabase me M12 | Not Tested |
+| Mënyra e aksesueshme me tekst sistemi të zmadhuar (fontScale 2.0) | Not Tested |
 
 ## Hapi tjetër
 

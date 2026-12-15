@@ -8,6 +8,7 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -34,11 +35,19 @@ import {
   HAPAT,
   hapiIStatusit,
   kodiIPlote,
+  lexoAksesueshmerine,
+  lexoNjoftimetEPara,
   lidhuMeKodin,
+  LLOJET_E_THJESHTA,
   merrKerkesatEMia,
+  merrNjoftimet,
   merrShtratinTim,
+  numriIPalexuarave,
   renditKerkesat,
+  ruajAksesueshmerine,
+  ruajNjoftimetEPara,
   type KerkesaEPacientit,
+  type NjoftimiIPacientit,
   type LlojiIPacientit,
   type ShtratiIm,
 } from './api';
@@ -72,6 +81,12 @@ export default function PacientiApp({ onDil }: { onDil: () => void }) {
 function Permbajtja({ onDil }: { onDil: () => void }) {
   const { c } = useTema();
   const s = useMemo(() => krijoStilet(c), [c]);
+  // Mënyra e aksesueshme ruhet vetem ne kete pajisje.
+  const [aksesueshem, setAksesueshem] = useState(() => lexoAksesueshmerine());
+  const ndryshoAksesueshmerine = (po: boolean) => {
+    setAksesueshem(po);
+    ruajAksesueshmerine(po);
+  };
   const { t } = useGjuha();
 
   // undefined = duke lexuar, null = pa lidhje me shtrat
@@ -125,7 +140,13 @@ function Permbajtja({ onDil }: { onDil: () => void }) {
         ) : shtrati === null ? (
           <Lidhja onULidh={() => void lexoShtratin()} />
         ) : (
-          <Paneli shtrati={shtrati} onUShkeput={() => setShtrati(null)} />
+          <Paneli
+            shtrati={shtrati}
+            onUShkeput={() => setShtrati(null)}
+            aksesueshem={aksesueshem}
+            onAksesueshem={ndryshoAksesueshmerine}
+            onDil={onDil}
+          />
         )}
       </View>
     </SafeAreaView>
@@ -200,16 +221,35 @@ function Lidhja({ onULidh }: { onULidh: () => void }) {
 }
 
 // ---------------------------------------------------------------
-// Paneli: kerkesat me nje prekje dhe statusi i tyre
+// Paneli: kater skeda (Kryefaqja, Kerkesat, Njoftimet, Profili)
 // ---------------------------------------------------------------
 
-function Paneli({ shtrati, onUShkeput }: { shtrati: ShtratiIm; onUShkeput: () => void }) {
+type Skeda = 'kreu' | 'kerkesat' | 'njoftimet' | 'profili';
+
+function Paneli({
+  shtrati,
+  onUShkeput,
+  aksesueshem,
+  onAksesueshem,
+  onDil,
+}: {
+  shtrati: ShtratiIm;
+  onUShkeput: () => void;
+  aksesueshem: boolean;
+  onAksesueshem: (po: boolean) => void;
+  onDil: () => void;
+}) {
   const { c } = useTema();
-  const s = useMemo(() => krijoStilet(c), [c]);
+  const s = useMemo(() => krijoStilet(c, aksesueshem), [c, aksesueshem]);
   const { t } = useGjuha();
   const { kohaMePare } = useEtiketat();
 
+  const [skeda, setSkeda] = useState<Skeda>('kreu');
   const [kerkesat, setKerkesat] = useState<KerkesaEPacientit[]>([]);
+  const [njoftimet, setNjoftimet] = useState<NjoftimiIPacientit[]>([]);
+  // Koha kur pacienti pa njoftimet heren e fundit (ruhet ne pajisje).
+  const [pareMe, setPareMe] = useState<string | null>(() => lexoNjoftimetEPara());
+  const [eRejaPas, setERejaPas] = useState<string | null>(null);
   const [rifreskim, setRifreskim] = useState(false);
   const [dukeDerguar, setDukeDerguar] = useState<LlojiIPacientit | null>(null);
   const [deshtuar, setDeshtuar] = useState<LlojiIPacientit | null>(null);
@@ -217,22 +257,35 @@ function Paneli({ shtrati, onUShkeput }: { shtrati: ShtratiIm; onUShkeput: () =>
   // Nje celes per cdo kerkese logjike: ruhet derisa serveri ta konfirmoje,
   // qe "Provo perseri" pas nje deshtimi rrjeti te mos e dyfishoje.
   const celesat = useRef<Partial<Record<LlojiIPacientit, string>>>({});
+  const skedaRef = useRef<Skeda>('kreu');
+
+  const shenoSiTePara = useCallback(() => {
+    const tani = new Date().toISOString();
+    setPareMe(tani);
+    ruajNjoftimetEPara(tani);
+  }, []);
 
   const ngarko = useCallback(async () => {
     try {
-      const [sh, k] = await Promise.all([merrShtratinTim(), merrKerkesatEMia()]);
+      const [sh, k, n] = await Promise.all([
+        merrShtratinTim(),
+        merrKerkesatEMia(),
+        merrNjoftimet().catch(() => [] as NjoftimiIPacientit[]),
+      ]);
       if (!sh) {
         // Pacienti u shkarkua ose lidhja u mbyll nga stafi.
         onUShkeput();
         return;
       }
       setKerkesat(k);
+      setNjoftimet(n);
+      if (skedaRef.current === 'njoftimet') shenoSiTePara();
     } catch {
       // Rifreskim ne sfond: gabimi nuk e nderpret ekranin.
     } finally {
       setRifreskim(false);
     }
-  }, [onUShkeput]);
+  }, [onUShkeput, shenoSiTePara]);
 
   useEffect(() => {
     void ngarko();
@@ -245,6 +298,16 @@ function Paneli({ shtrati, onUShkeput }: { shtrati: ShtratiIm; onUShkeput: () =>
       abonimi?.remove();
     };
   }, [ngarko]);
+
+  const hapSkeden = (sk: Skeda) => {
+    if (sk === 'njoftimet' && skedaRef.current !== 'njoftimet') {
+      // Njoftimet pas shikimit te fundit theksohen nje here.
+      setERejaPas(pareMe);
+      shenoSiTePara();
+    }
+    skedaRef.current = sk;
+    setSkeda(sk);
+  };
 
   const dergo = async (lloji: LlojiIPacientit) => {
     const celesi = celesat.current[lloji] ?? celesIRi();
@@ -281,43 +344,68 @@ function Paneli({ shtrati, onUShkeput }: { shtrati: ShtratiIm; onUShkeput: () =>
   };
 
   const renditura = renditKerkesat(kerkesat);
+  const aktive = renditura.filter((k) => eshteAktive(k.statusi));
+  const paLexuara = numriIPalexuarave(njoftimet, pareMe);
+  const butonat = aksesueshem ? BUTONAT.filter((b) => LLOJET_E_THJESHTA.includes(b.lloji)) : BUTONAT;
 
-  return (
-    <ScrollView
-      contentContainerStyle={s.content}
-      keyboardShouldPersistTaps="handled"
-      refreshControl={
-        <RefreshControl
-          refreshing={rifreskim}
-          onRefresh={() => {
-            setRifreskim(true);
-            void ngarko();
-          }}
-        />
-      }
-    >
+  const kartaEKerkeses = (k: KerkesaEPacientit) => {
+    const hapi = hapiIStatusit(k.statusi);
+    return (
+      <View key={k.id} style={[s.req, !eshteAktive(k.statusi) && s.reqDone]}>
+        <View style={s.reqHead}>
+          <Text style={s.reqTitle}>{t(`m10_t_${k.lloji}` as CelesiM5)}</Text>
+          <Text style={s.hint}>{kohaMePare(k.krijuar_me)}</Text>
+        </View>
+        {k.shenimi ? <Text style={s.muted}>{k.shenimi}</Text> : null}
+        {hapi < 0 ? (
+          <Text style={[s.muted, { color: c.textFaint }]}>{t('m10_st_ANULUAR')}</Text>
+        ) : (
+          <View style={s.steps} accessibilityLabel={t(`m10_st_${k.statusi}` as CelesiM5)}>
+            {HAPAT.map((h, i) => (
+              <View key={h} style={s.step}>
+                <View style={[s.stepBar, { backgroundColor: i <= hapi ? c.accent : c.borderSoft }]} />
+                <Text style={[s.stepText, i <= hapi && { color: c.text, fontWeight: '700' }]}>
+                  {t(`m10_st_${h}` as CelesiM5)}
+                </Text>
+              </View>
+            ))}
+          </View>
+        )}
+        {k.infermierja && hapi >= 1 ? <Text style={s.hint}>{t('m10_accepted_by', { emri: k.infermierja })}</Text> : null}
+        {k.statusi === 'DERGUAR' ? (
+          <Pressable onPress={() => void anulo(k)} accessibilityRole="button" hitSlop={8}>
+            <Text style={s.cancel}>{t('m10_cancel_req')}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  };
+
+  const vendi = `${t('m10_room_n', { n: shtrati.dhoma })}${shtrati.shtrati ? ` · ${t('m10_bed_n', { n: shtrati.shtrati })}` : ''}`;
+  const emergjenca = (
+    <View style={s.emergency} accessibilityRole="alert">
+      <Ikona emri="info" ngjyra={c.warning} madhesia={16} />
+      <Text style={s.emergencyText}>{t('m10_emergency')}</Text>
+    </View>
+  );
+
+  const kreu = (
+    <>
       <View style={s.bedCard}>
         <View style={[s.bedIcon, { backgroundColor: c.accentSoft }]}>
           <Ikona emri="carcafe" ngjyra={c.accent} madhesia={22} />
         </View>
         <View style={s.flex}>
-          <Text style={s.bedTitle}>
-            {t('m10_room_n', { n: shtrati.dhoma })}
-            {shtrati.shtrati ? ` · ${t('m10_bed_n', { n: shtrati.shtrati })}` : ''}
-          </Text>
+          <Text style={s.bedTitle}>{vendi}</Text>
           {shtrati.infermierja ? <Text style={s.muted}>{t('m10_your_nurse', { emri: shtrati.infermierja })}</Text> : null}
-          {shtrati.mjeku ? <Text style={s.muted}>{t('m10_your_doctor', { emri: shtrati.mjeku })}</Text> : null}
         </View>
       </View>
 
-      <View style={s.emergency} accessibilityRole="alert">
-        <Ikona emri="info" ngjyra={c.warning} madhesia={16} />
-        <Text style={s.emergencyText}>{t('m10_emergency')}</Text>
-      </View>
+      {emergjenca}
 
       <Text style={s.section}>{t('m10_what_need')}</Text>
       <View style={s.grid}>
-        {BUTONAT.map((b) => {
+        {butonat.map((b) => {
           const duke = dukeDerguar === b.lloji;
           return (
             <Pressable
@@ -330,11 +418,7 @@ function Paneli({ shtrati, onUShkeput }: { shtrati: ShtratiIm; onUShkeput: () =>
               accessibilityState={{ busy: duke, disabled: dukeDerguar !== null }}
             >
               <View style={[s.tileIcon, { backgroundColor: c.accentSoft }]}>
-                {duke ? (
-                  <ActivityIndicator color={c.accent} />
-                ) : (
-                  <Ikona emri={b.ikona} ngjyra={c.accent} madhesia={26} />
-                )}
+                {duke ? <ActivityIndicator color={c.accent} /> : <Ikona emri={b.ikona} ngjyra={c.accent} madhesia={aksesueshem ? 34 : 26} />}
               </View>
               <Text style={s.tileText}>{t(`m10_t_${b.lloji}` as CelesiM5)}</Text>
             </Pressable>
@@ -349,63 +433,149 @@ function Paneli({ shtrati, onUShkeput }: { shtrati: ShtratiIm; onUShkeput: () =>
         </View>
       ) : null}
 
-      <TextInput
-        style={s.note}
-        value={shenimi}
-        onChangeText={setShenimi}
-        placeholder={t('m10_note_ph')}
-        placeholderTextColor={c.placeholder}
-        maxLength={300}
-        multiline
-      />
-      <Text style={s.hint}>{t('m10_note_hint')}</Text>
+      {!aksesueshem ? (
+        <>
+          <TextInput
+            style={s.note}
+            value={shenimi}
+            onChangeText={setShenimi}
+            placeholder={t('m10_note_ph')}
+            placeholderTextColor={c.placeholder}
+            maxLength={300}
+            multiline
+          />
+          <Text style={s.hint}>{t('m10_note_hint')}</Text>
+        </>
+      ) : null}
 
+      {aktive.length > 0 ? (
+        <>
+          <View style={s.reqHead}>
+            <Text style={s.section}>{t('m12_active_requests')}</Text>
+            <Pressable onPress={() => hapSkeden('kerkesat')} accessibilityRole="button" hitSlop={8}>
+              <Text style={s.link}>{t('m12_see_all')}</Text>
+            </Pressable>
+          </View>
+          {aktive.slice(0, 2).map(kartaEKerkeses)}
+        </>
+      ) : null}
+    </>
+  );
+
+  const listaEKerkesave = (
+    <>
       <Text style={s.section}>{t('m10_my_requests')}</Text>
-      {renditura.length === 0 ? (
-        <Text style={s.muted}>{t('m10_no_requests')}</Text>
-      ) : (
-        renditura.map((k) => {
-          const hapi = hapiIStatusit(k.statusi);
-          const aktive = eshteAktive(k.statusi);
-          return (
-            <View key={k.id} style={[s.req, !aktive && s.reqDone]}>
-              <View style={s.reqHead}>
-                <Text style={s.reqTitle}>{t(`m10_t_${k.lloji}` as CelesiM5)}</Text>
-                <Text style={s.hint}>{kohaMePare(k.krijuar_me)}</Text>
-              </View>
-              {k.shenimi ? <Text style={s.muted}>{k.shenimi}</Text> : null}
-              {hapi < 0 ? (
-                <Text style={[s.muted, { color: c.textFaint }]}>{t('m10_st_ANULUAR')}</Text>
-              ) : (
-                <View style={s.steps} accessibilityLabel={t(`m10_st_${k.statusi}` as CelesiM5)}>
-                  {HAPAT.map((h, i) => (
-                    <View key={h} style={s.step}>
-                      <View style={[s.stepBar, { backgroundColor: i <= hapi ? c.accent : c.borderSoft }]} />
-                      <Text style={[s.stepText, i <= hapi && { color: c.text, fontWeight: '700' }]}>
-                        {t(`m10_st_${h}` as CelesiM5)}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              )}
-              {k.infermierja && hapi >= 1 ? (
-                <Text style={s.hint}>{t('m10_accepted_by', { emri: k.infermierja })}</Text>
-              ) : null}
-              {k.statusi === 'DERGUAR' ? (
-                <Pressable onPress={() => void anulo(k)} accessibilityRole="button" hitSlop={8}>
-                  <Text style={s.cancel}>{t('m10_cancel_req')}</Text>
-                </Pressable>
-              ) : null}
+      {renditura.length === 0 ? <Text style={s.muted}>{t('m10_no_requests')}</Text> : renditura.map(kartaEKerkeses)}
+    </>
+  );
+
+  const kufiriIRi = eRejaPas ? new Date(eRejaPas).getTime() : 0;
+  const listaENjoftimeve = (
+    <>
+      <Text style={s.section}>{t('m12_tab_notifications')}</Text>
+      {njoftimet.length === 0 ? <Text style={s.muted}>{t('m12_notif_none')}</Text> : null}
+      {njoftimet.map((n) => {
+        const iRi = new Date(n.ndodhur_me).getTime() > kufiriIRi;
+        return (
+          <View key={n.id} style={[s.req, iRi && s.notifNew]}>
+            <View style={s.reqHead}>
+              <Text style={s.reqTitle}>{t(`m10_t_${n.lloji}` as CelesiM5)}</Text>
+              <Text style={s.hint}>{kohaMePare(n.ndodhur_me)}</Text>
             </View>
+            <Text style={s.muted}>{t(`m12_notif_${n.statusi}`, { emri: n.nga ?? t('m12_staff') })}</Text>
+          </View>
+        );
+      })}
+    </>
+  );
+
+  const profili = (
+    <>
+      <View style={s.req}>
+        <Text style={s.section}>{t('m12_my_stay')}</Text>
+        <Text style={s.bedTitle}>{vendi}</Text>
+        {shtrati.infermierja ? <Text style={s.muted}>{t('m10_your_nurse', { emri: shtrati.infermierja })}</Text> : null}
+        {shtrati.mjeku ? <Text style={s.muted}>{t('m10_your_doctor', { emri: shtrati.mjeku })}</Text> : null}
+      </View>
+      <View style={[s.req, s.switchRow]}>
+        <View style={s.flex}>
+          <Text style={s.reqTitle}>{t('m12_a11y')}</Text>
+          <Text style={s.muted}>{t('m12_a11y_body')}</Text>
+        </View>
+        <Switch
+          value={aksesueshem}
+          onValueChange={onAksesueshem}
+          accessibilityLabel={t('m12_a11y')}
+          trackColor={{ true: c.accent, false: c.border }}
+        />
+      </View>
+      {emergjenca}
+      <Butoni titulli={t('m10_sign_out')} lloji="rrezik" onPress={onDil} />
+    </>
+  );
+
+  const SKEDAT: { celesi: Skeda; label: CelesiM5; ikona: EmriIkones; numri?: number }[] = [
+    { celesi: 'kreu', label: 'm12_tab_home', ikona: 'shtepi' },
+    { celesi: 'kerkesat', label: 'm12_tab_requests', ikona: 'historia', numri: aktive.length },
+    { celesi: 'njoftimet', label: 'm12_tab_notifications', ikona: 'pergjigje', numri: skeda === 'njoftimet' ? 0 : paLexuara },
+    { celesi: 'profili', label: 'm12_tab_profile', ikona: 'pacient' },
+  ];
+
+  return (
+    <View style={s.flex}>
+      <ScrollView
+        style={s.flex}
+        contentContainerStyle={s.content}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={rifreskim}
+            onRefresh={() => {
+              setRifreskim(true);
+              void ngarko();
+            }}
+          />
+        }
+      >
+        {{ kreu, kerkesat: listaEKerkesave, njoftimet: listaENjoftimeve, profili }[skeda]}
+      </ScrollView>
+      <View style={s.tabBar} accessibilityRole="tablist">
+        {SKEDAT.map((x) => {
+          const aktiv = skeda === x.celesi;
+          return (
+            <Pressable
+              key={x.celesi}
+              style={s.tab}
+              onPress={() => hapSkeden(x.celesi)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: aktiv }}
+              accessibilityLabel={`${t(x.label)}${x.numri ? ` (${x.numri})` : ''}`}
+            >
+              <View>
+                <Ikona emri={x.ikona} ngjyra={aktiv ? c.accent : c.textMuted} madhesia={aksesueshem ? 26 : 22} />
+                {x.numri ? (
+                  <View style={s.badge}>
+                    <Text style={s.badgeText}>{x.numri > 9 ? '9+' : x.numri}</Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text style={[s.tabText, aktiv && { color: c.accent }]} numberOfLines={1}>
+                {t(x.label)}
+              </Text>
+            </Pressable>
           );
-        })
-      )}
-    </ScrollView>
+        })}
+      </View>
+    </View>
   );
 }
 
-const krijoStilet = (c: Ngjyrat) =>
-  StyleSheet.create({
+const krijoStilet = (c: Ngjyrat, a11y = false) => {
+  // Menyra e aksesueshme: tekst +30 %, kontrast me i larte, kufij me te trashe.
+  const f = (n: number) => (a11y ? Math.round(n * 1.3) : n);
+  const kufiri = a11y ? c.text : c.borderSoft;
+  const iZbehur = a11y ? c.text : c.textMuted;
+  return StyleSheet.create({
     screen: {
       flex: 1,
       backgroundColor: c.loginBg,
@@ -424,7 +594,7 @@ const krijoStilet = (c: Ngjyrat) =>
       paddingVertical: 12,
     },
     brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    brandText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+    brandText: { color: '#FFFFFF', fontSize: f(16), fontWeight: '700' },
     brandOne: { fontWeight: '400' },
     topActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     iconBtn: {
@@ -454,24 +624,24 @@ const krijoStilet = (c: Ngjyrat) =>
       backgroundColor: c.accentSoft,
       marginTop: 12,
     },
-    title: { color: c.text, fontSize: 22, fontWeight: '800', textAlign: 'center' },
-    muted: { color: c.textMuted, fontSize: 14, lineHeight: 20 },
-    mutedCenter: { color: c.textMuted, fontSize: 14.5, lineHeight: 21, textAlign: 'center' },
-    hint: { color: c.textFaint, fontSize: 12.5 },
-    error: { color: c.danger, fontSize: 14, textAlign: 'center' },
+    title: { color: c.text, fontSize: f(22), fontWeight: '800', textAlign: 'center' },
+    muted: { color: iZbehur, fontSize: f(14), lineHeight: 20 },
+    mutedCenter: { color: c.textMuted, fontSize: f(14.5), lineHeight: 21, textAlign: 'center' },
+    hint: { color: c.textFaint, fontSize: f(12.5) },
+    error: { color: c.danger, fontSize: f(14), textAlign: 'center' },
     codeInput: {
       backgroundColor: c.surface,
       borderRadius: 14,
       borderWidth: 1.5,
       borderColor: c.border,
       paddingVertical: 16,
-      fontSize: 30,
+      fontSize: f(30),
       fontWeight: '800',
       letterSpacing: 4,
       textAlign: 'center',
       color: c.text,
     },
-    emergencySmall: { color: c.textMuted, fontSize: 12.5, textAlign: 'center', lineHeight: 18, marginTop: 6 },
+    emergencySmall: { color: c.textMuted, fontSize: f(12.5), textAlign: 'center', lineHeight: 18, marginTop: 6 },
     bedCard: {
       flexDirection: 'row',
       gap: 12,
@@ -479,11 +649,11 @@ const krijoStilet = (c: Ngjyrat) =>
       backgroundColor: c.surface,
       borderRadius: 18,
       padding: 16,
-      borderWidth: 1,
-      borderColor: c.borderSoft,
+      borderWidth: a11y ? 2 : 1,
+      borderColor: kufiri,
     },
     bedIcon: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-    bedTitle: { color: c.text, fontSize: 18, fontWeight: '800', marginBottom: 2 },
+    bedTitle: { color: c.text, fontSize: f(18), fontWeight: '800', marginBottom: 2 },
     emergency: {
       flexDirection: 'row',
       gap: 8,
@@ -492,51 +662,78 @@ const krijoStilet = (c: Ngjyrat) =>
       borderRadius: 12,
       padding: 12,
     },
-    emergencyText: { flex: 1, color: c.text, fontSize: 13.5, lineHeight: 19 },
-    section: { color: c.text, fontSize: 16, fontWeight: '800', marginTop: 6 },
+    emergencyText: { flex: 1, color: c.text, fontSize: f(13.5), lineHeight: 19 },
+    section: { color: c.text, fontSize: f(16), fontWeight: '800', marginTop: 6 },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
     tile: {
-      flexBasis: '47%',
+      flexBasis: a11y ? '100%' : '47%',
       flexGrow: 1,
-      minHeight: 112,
+      minHeight: a11y ? 150 : 112,
       backgroundColor: c.surface,
       borderRadius: 18,
-      borderWidth: 1,
-      borderColor: c.borderSoft,
+      borderWidth: a11y ? 2 : 1,
+      borderColor: kufiri,
       padding: 14,
       alignItems: 'center',
       justifyContent: 'center',
       gap: 10,
     },
     tileIcon: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-    tileText: { color: c.text, fontSize: 15, fontWeight: '700', textAlign: 'center' },
+    tileText: { color: c.text, fontSize: f(15), fontWeight: '700', textAlign: 'center' },
     failed: { backgroundColor: c.dangerSoft, borderRadius: 12, padding: 12, gap: 10 },
-    failedText: { color: c.text, fontSize: 14 },
+    failedText: { color: c.text, fontSize: f(14) },
     note: {
       backgroundColor: c.surface,
       borderRadius: 12,
-      borderWidth: 1,
+      borderWidth: a11y ? 2 : 1,
       borderColor: c.border,
       padding: 12,
       minHeight: 56,
-      fontSize: 15,
+      fontSize: f(15),
       color: c.text,
       textAlignVertical: 'top',
     },
     req: {
       backgroundColor: c.surface,
       borderRadius: 14,
-      borderWidth: 1,
-      borderColor: c.borderSoft,
+      borderWidth: a11y ? 2 : 1,
+      borderColor: kufiri,
       padding: 14,
       gap: 8,
     },
     reqDone: { opacity: 0.65 },
     reqHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    reqTitle: { color: c.text, fontSize: 15, fontWeight: '700' },
+    reqTitle: { color: c.text, fontSize: f(15), fontWeight: '700' },
     steps: { flexDirection: 'row', gap: 6 },
     step: { flex: 1, gap: 4 },
     stepBar: { height: 5, borderRadius: 3 },
-    stepText: { color: c.textMuted, fontSize: 12 },
-    cancel: { color: c.danger, fontSize: 13.5, fontWeight: '700' },
+    stepText: { color: c.textMuted, fontSize: f(12) },
+    cancel: { color: c.danger, fontSize: f(13.5), fontWeight: '700' },
+    link: { color: c.accent, fontSize: f(14), fontWeight: '700' },
+    notifNew: { borderColor: c.accent, backgroundColor: c.accentSoft },
+    switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    tabBar: {
+      flexDirection: 'row',
+      borderTopWidth: a11y ? 2 : 1,
+      borderTopColor: kufiri,
+      backgroundColor: c.surface,
+      paddingTop: 6,
+      paddingBottom: 8,
+    },
+    tab: { flex: 1, alignItems: 'center', gap: 3, minHeight: a11y ? 60 : 50, justifyContent: 'center' },
+    tabText: { color: iZbehur, fontSize: f(11.5), fontWeight: '700' },
+    badge: {
+      position: 'absolute',
+      top: -5,
+      right: -10,
+      minWidth: 18,
+      height: 18,
+      borderRadius: 9,
+      paddingHorizontal: 4,
+      backgroundColor: c.danger,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    badgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   });
+};

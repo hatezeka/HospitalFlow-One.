@@ -25,6 +25,7 @@ Supabase (Postgres + RLS + funksione RPC) është backend-i i vetëm i aplikacio
 | `20261217000000_m9_realtime.sql` | Rifreskimi live (shih më poshtë) | **Jo.** Kërkon aprovim të veçantë. |
 | `20261218000000_m10_pacienti.sql` | Moduli i pacientit (shih më poshtë) | **Jo.** Kërkon aprovim të veçantë dhe aktivizimin e hyrjes anonime. |
 | `20261219000000_m11_kartela.sql` | Kartela e pacientit dhe puna e infermieres (shih më poshtë) | **Jo.** Kërkon aprovim të veçantë; aplikohet pas M10. |
+| `20261220000000_m12_k1b.sql` | Plotësimet K1b: shënimet infermierore, kontrollet e përsëritura, përparësia e ekipit, eskalimi sipas protokollit, mjeku, njoftimet e pacientit (shih më poshtë) | **Jo.** Kërkon aprovim të veçantë; aplikohet pas M11. |
 
 ### M7: çfarë mbyll
 - **`krijo_kerkese` nuk pranon më `PATIENT`.** Çdo llogari e re merr `PATIENT`, prandaj pa këtë ndryshim kushdo që regjistrohet mund të krijojë kërkesa. Parametri `p_pacienti` injorohet.
@@ -119,6 +120,23 @@ Nuk shtohet backend i dytë.
 - **Realtime:** `detyrat_e_kujdesit`, `mesazhet_e_kujdesit` dhe `shenjat_vitale` shtohen në publikim. Për këtë arsye u përditësua testi T13.
 - **Pa diagnoza, pa terapi, pa raport mjekësor.** `AGENTS.md` i ndalon; janë Faza K2 dhe kërkojnë vendim të ekipit.
 
+### M12: plotësimet K1b
+- **Shënimet infermierore** (`shenimet_infermierore`):
+  - vetëm infermierja shkruan (Vëzhgim / Ndryshim gjendjeje / Tjetër, 3–2000 shkronja); mjeku i ekipit lexon; pacienti jo;
+  - shënimi nuk ndryshohet dhe nuk fshihet; gabimi korrigjohet me shënim të ri që i referohet të vjetrit.
+- **Kontrollet e përsëritura** (`kontrollet_e_perseritura`, Smart Round):
+  - mjeku ose infermierja cakton "çdo N orë" (1–24); detyra e parë krijohet menjëherë me afat pas N orësh;
+  - `gjenero_kontrollet()` krijon detyrën e radhës kur hapet kartela ose radha, vetëm nëse nuk ka një të hapur (indeks unik; pa cron, pa punë në sfond);
+  - "Ndalo" anulon detyrën që s'është pranuar ende; shkarkimi i ndal të gjitha.
+- **Përparësia e ekipit** (`hospitalizimet_e_ekipit_tim()`): kërkesat e reja nga pacientët e ekipit tim dalin të parat te infermierja, me filtrin "Nga pacientët e mi". RLS nuk ndryshon: të gjitha infermieret i shohin ende.
+- **Eskalimi sipas protokollit** (`rregullat_e_eskalimit`):
+  - kryeinfermierja vendos afatin (5–720 min) për çdo kategori; **të gjitha të fikura si parazgjedhje**, derisa spitali të japë protokollin;
+  - `kerkesat_e_vonuara()` vetëm i tregon kryeinfermieres kërkesat në pritje përtej afatit; asgjë nuk ndryshohet dhe askush nuk thirret automatikisht.
+- **Mjeku:** `detyrat_e_mia_te_derguara()` (karta në kryefaqe) dhe `kerko_asistence()` nga kartela; dhoma dhe shtrati merren nga hospitalizimi.
+- **Njoftimet e pacientit** (`njoftimet_e_mia_si_pacient()`): nxirren nga historiku i statuseve të kërkesave të veta; vetëm pranimi, fillimi, përfundimi dhe mbyllja nga stafi. Eskalimi te mjeku nuk shfaqet.
+- **Realtime:** `shenimet_infermierore` shtohet në publikim (T13 u përditësua).
+- **Testet:** T23–T27.
+
 - **Kusht në Supabase:** Authentication → Providers → Anonymous sign-ins duhet aktivizuar. Pa të, butoni "Jam pacient" shfaq një mesazh dhe asgjë tjetër nuk ndryshon. Rekomandohet edhe CAPTCHA ose rate limit për hyrjet anonime.
 
 ## Testet lokale të databazës
@@ -164,5 +182,5 @@ Kërkon aprovim të veçantë për çdo projekt. Asnjëherë nuk eksperimentohet
 1. **Staging (projekt i ri):** aplikohen të gjitha migrimet sipas rendit, pastaj krijohen llogaritë `@test.hf` dhe ekzekutohet `seed/`.
 2. **Projekti live:**
    - Fillimisht bëhet backup.
-   - Pastaj aplikohen vetëm `20261215000000_m7_siguria_pilotit.sql`, `20261216000000_m8_anulimi.sql`, `20261217000000_m9_realtime.sql`, `20261218000000_m10_pacienti.sql` dhe `20261219000000_m11_kartela.sql`, sipas këtij rendi.
+   - Pastaj aplikohen vetëm `20261215000000_m7_siguria_pilotit.sql`, `20261216000000_m8_anulimi.sql`, `20261217000000_m9_realtime.sql`, `20261218000000_m10_pacienti.sql`, `20261219000000_m11_kartela.sql` dhe `20261220000000_m12_k1b.sql`, sipas këtij rendi.
    - Në fund kontrollohen pyetjet më lart dhe hyrja e tre roleve në aplikacion.

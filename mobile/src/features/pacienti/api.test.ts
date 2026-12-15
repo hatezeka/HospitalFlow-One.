@@ -4,6 +4,9 @@ import {
   hapiIStatusit,
   kodiIPacientitIVlefshem,
   kodiIPlote,
+  LLOJET,
+  LLOJET_E_THJESHTA,
+  numriIPalexuarave,
   renditKerkesat,
   type KerkesaEPacientit,
 } from './api';
@@ -67,5 +70,20 @@ describe('kodiIPacientitIVlefshem', () => {
     expect(kodiIPacientitIVlefshem('Artan Krasniqi')).toBe(false);
     expect(kodiIPacientitIVlefshem('')).toBe(false);
     expect(kodiIPacientitIVlefshem('-A')).toBe(false);
+  });
+});
+
+describe('njoftimet dhe menyra e aksesueshme (M12)', () => {
+  const n = (ndodhur_me: string) => ({ ndodhur_me });
+  it('numeron vetem njoftimet pas shikimit te fundit', () => {
+    const lista = [n('2026-12-15T10:00:00Z'), n('2026-12-15T10:05:00Z'), n('2026-12-15T10:10:00Z')];
+    expect(numriIPalexuarave(lista, null)).toBe(3);
+    expect(numriIPalexuarave(lista, '2026-12-15T10:05:00Z')).toBe(1);
+    expect(numriIPalexuarave(lista, '2026-12-15T11:00:00Z')).toBe(0);
+  });
+  it('menyra e aksesueshme ka kater butona, te gjithe nga lista e plote, me thirrjen e infermieres', () => {
+    expect(LLOJET_E_THJESHTA).toHaveLength(4);
+    expect(LLOJET_E_THJESHTA.every((l) => (LLOJET as readonly string[]).includes(l))).toBe(true);
+    expect(LLOJET_E_THJESHTA).toContain('ndihme');
   });
 });

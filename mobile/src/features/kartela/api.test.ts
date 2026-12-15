@@ -1,4 +1,4 @@
-import { disponueshmeriaAktuale, eshteVonuar, fillimiINderrimit, renditRadhen, validoMatjen, type HyrjaEMatjes } from './api';
+import { disponueshmeriaAktuale, eshteVonuar, fillimiINderrimit, renditRadhen, validoMatjen, teEkipitTeParat, type HyrjaEMatjes } from './api';
 
 jest.mock('../../../lib/supabase', () => ({ supabase: {} }));
 
@@ -78,5 +78,17 @@ describe('disponueshmeriaAktuale', () => {
     expect(disponueshmeriaAktuale('I_LIRE', '2026-12-15T10:00:00Z', TANI)).toBe('I_LIRE');
     expect(disponueshmeriaAktuale('I_LIRE', '2026-12-14T20:00:00Z', TANI)).toBeNull();
     expect(disponueshmeriaAktuale(null, null, TANI)).toBeNull();
+  });
+});
+
+describe('teEkipitTeParat (Smart Routing)', () => {
+  const k = (id: string, h: string | null) => ({ id, hospitalizimi_id: h });
+  it('kerkesat e pacienteve te ekipit dalin te parat, renditja brenda grupit ruhet', () => {
+    const lista = [k('a', 'h9'), k('b', 'h1'), k('c', null), k('d', 'h2'), k('e', 'h1')];
+    expect(teEkipitTeParat(lista, new Set(['h1', 'h2'])).map((x) => x.id)).toEqual(['b', 'd', 'e', 'a', 'c']);
+  });
+  it('pa ekip lista mbetet e njejte dhe asnje kerkese nuk humbet', () => {
+    const lista = [k('a', 'h9'), k('b', null)];
+    expect(teEkipitTeParat(lista, new Set()).map((x) => x.id)).toEqual(['a', 'b']);
   });
 });

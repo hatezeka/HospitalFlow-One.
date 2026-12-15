@@ -43,6 +43,8 @@ export type Kerkesa = {
   infermieri_id: string | null;
   krijuar_me: string;
   perditesuar_me: string;
+  /** M10: pacienti i shtruar, kur kerkesa lidhet me nje hospitalizim. */
+  hospitalizimi_id?: string | null;
 };
 
 export type Eskalimi = {

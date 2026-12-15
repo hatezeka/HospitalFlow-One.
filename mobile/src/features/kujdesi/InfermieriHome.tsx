@@ -7,6 +7,7 @@ import { useGjuha } from '@/i18n/gjuha';
 import { useTema } from '@/tema/tema';
 
 import { merrKerkesat, type Kerkesa } from './api';
+import { merrEkipinTim, teEkipitTeParat } from '../kartela/api';
 import { useNdryshimeLive } from './useNdryshimeLive';
 import { useEtiketat } from './etiketat';
 import { inicialetE } from './Pasqyra';
@@ -52,13 +53,18 @@ export default function InfermieriHome({
   const [duke, setDuke] = useState(true);
   const [gabim, setGabim] = useState<string | null>(null);
   const [skeda, setSkeda] = useState<Skeda>('te_reja');
+  // Smart Routing: pacientet ku jam ne ekipin e kujdesit.
+  const [ekipi, setEkipi] = useState<ReadonlySet<string>>(new Set());
+  const [vetemTeMiat, setVetemTeMiat] = useState(false);
 
   const ngarko = useCallback(async (heshtur = false) => {
     // Rifreskimi live (heshtur) nuk e fsheh ekranin pas ngarkimit dhe nuk e zevendeson me gabim.
     if (!heshtur) setDuke(true);
     setGabim(null);
     try {
-      setKerkesat(await merrKerkesat());
+      const [k, e] = await Promise.all([merrKerkesat(), merrEkipinTim().catch(() => [] as string[])]);
+      setKerkesat(k);
+      setEkipi(new Set(e));
     } catch (e) {
       if (!heshtur) setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
     } finally {
@@ -71,6 +77,8 @@ export default function InfermieriHome({
   }, [ngarko]);
 
   useNdryshimeLive([{ tabela: 'service_requests' }], () => void ngarko(true));
+
+  const ngaEkipi = (k: Kerkesa) => !!k.hospitalizimi_id && ekipi.has(k.hospitalizimi_id);
 
   // Statistikat llogariten nga te dhenat reale (AC-22).
   const teReja = kerkesat.filter((k) => k.statusi === 'PENDING');
@@ -89,12 +97,17 @@ export default function InfermieriHome({
       skeda === 'te_reja' ? teReja : skeda === 'te_miat' ? teMiat : perfunduara;
     if (skeda === 'perfunduara') return zgjedhur;
     // Renditja: prioriteti i larte i pari, pastaj me te vjetrat (NU-04).
-    return [...zgjedhur].sort(
+    const renditur = [...zgjedhur].sort(
       (a, b) =>
         RENDI_I_PRIORITETIT[a.prioriteti] - RENDI_I_PRIORITETIT[b.prioriteti] ||
         a.krijuar_me.localeCompare(b.krijuar_me)
     );
-  }, [skeda, teReja, teMiat, perfunduara]);
+    if (skeda !== 'te_reja') return renditur;
+    // Te rejat nga pacientet e ekipit tim dalin te parat; te tjerat mbeten te dukshme.
+    const sipasEkipit = teEkipitTeParat(renditur, ekipi);
+    return vetemTeMiat ? sipasEkipit.filter((k) => !!k.hospitalizimi_id && ekipi.has(k.hospitalizimi_id)) : sipasEkipit;
+  }, [skeda, teReja, teMiat, perfunduara, ekipi, vetemTeMiat]);
+  const teRejaNgaEkipi = teReja.filter(ngaEkipi).length;
 
   return (
     <View style={stilet.container}>
@@ -145,6 +158,25 @@ export default function InfermieriHome({
         ]}
       />
 
+      {skeda === 'te_reja' && ekipi.size > 0 ? (
+        <View style={b.filterRow}>
+          <Pressable
+            onPress={() => setVetemTeMiat((v) => !v)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: vetemTeMiat }}
+            style={[
+              b.filter,
+              { borderColor: vetemTeMiat ? c.accent : c.border, backgroundColor: vetemTeMiat ? c.accentSoft : c.surface },
+            ]}
+          >
+            <Ikona emri="carcafe" ngjyra={vetemTeMiat ? c.accent : c.textMuted} madhesia={14} />
+            <Text style={[b.filterText, { color: vetemTeMiat ? c.accent : c.textMuted }]}>
+              {t('m12_my_patients')} ({teRejaNgaEkipi})
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       {duke ? (
         <DukeNgarkuar />
       ) : gabim ? (
@@ -184,6 +216,7 @@ export default function InfermieriHome({
                 etiketat={
                   <>
                     <Etiketa label={p.label} fg={p.fg} bg={p.bg} />
+                    {ngaEkipi(item) ? <Etiketa label={t('m12_my_patient')} fg={c.accent} bg={c.accentSoft} /> : null}
                     <Etiketa
                       label={emriIPrioritetit(item.prioriteti)}
                       fg={larte ? c.danger : c.textMuted}
@@ -217,4 +250,15 @@ const b = StyleSheet.create({
   bannerIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   bannerTitle: { fontSize: 15, fontWeight: '700' },
   bannerSub: { fontSize: 13, marginTop: 2 },
+  filterRow: { flexDirection: 'row', paddingHorizontal: 16, paddingTop: 6 },
+  filter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  filterText: { fontSize: 13, fontWeight: '700' },
 });

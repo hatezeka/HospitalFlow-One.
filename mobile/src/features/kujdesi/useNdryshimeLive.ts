@@ -10,7 +10,8 @@ export type TabelaLive =
   | 'appointments'
   | 'detyrat_e_kujdesit'
   | 'mesazhet_e_kujdesit'
-  | 'shenjat_vitale';
+  | 'shenjat_vitale'
+  | 'shenimet_infermierore';
 
 /** Nje tabele dhe, sipas deshires, nje filter Realtime (p.sh. `id=eq.<uuid>`). */
 export type BurimiLive = { tabela: TabelaLive; filtri?: string };

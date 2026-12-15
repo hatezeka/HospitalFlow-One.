@@ -25,6 +25,8 @@ Aplikacioni është vetëm për **stafin e klinikës**: infermieret, mjekët dhe
 | Kërkesat: dhoma, shtrati, lloji, përshkrimi, prioriteti, statusi | Funksioni kryesor i aplikacionit |
 | Pacienti (M10): vetëm një kod regjistri (p.sh. `PAC-014`), dhoma, shtrati, data e pranimit dhe e shkarkimit, ekipi i kujdesit | Lidhja e kërkesave të pacientit me shtratin dhe me stafin përgjegjës |
 | Kartela (M11): detyrat e kujdesit, mesazhet mjek–infermier, shenjat vitale të regjistruara nga infermierja, dorëzimi i ndërrimit dhe statusi i disponueshmërisë së stafit | Koordinimi i kujdesit për pacientin konkret. Vetëm stafi i autorizuar i sheh; pacienti jo. Në zhvillim vetëm të dhëna sintetike |
+| Shënimet infermierore dhe kontrollet e përsëritura (M12) | Dokumentimi i vëzhgimeve të infermieres (fakte, jo diagnoza). Nuk ndryshohen dhe nuk fshihen; korrigjimi bëhet me shënim të ri. Vetëm stafi i autorizuar i sheh; pacienti jo |
+| Preferencat e pacientit në pajisje (M12) | Mënyra e aksesueshme dhe koha e shikimit të fundit të njoftimeve ruhen vetëm në telefon, pa të dhëna personale |
 | Historia e statuseve: kush e ndryshoi statusin dhe kur | Gjurmueshmëria e punës |
 
 **Nuk mbledhim të dhëna identifikuese të pacientëve.** Aplikacioni nuk ka fusha për emrin, numrin personal apo diagnozën. Kodi i pacientit pranon vetëm shkronja, shifra, `-` dhe `_` (pa hapësira), që të mos shkruhet emri. Stafit dhe pacientit u kërkohet të mos shkruajnë të dhëna personale në shënime. Në zhvillim dhe testim përdoren vetëm të dhëna sintetike.

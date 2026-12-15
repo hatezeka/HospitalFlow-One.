@@ -9,7 +9,7 @@ import type { CelesiM5 } from '@/i18n/tekstiM5';
 import { oraEData, useEtiketat } from '../kujdesi/etiketat';
 import { Butoni, DukeNgarkuar, Etiketa, Gabim, KokaEDetajit, njofto } from '../kujdesi/ui';
 import { useNdryshimeLive } from '../kujdesi/useNdryshimeLive';
-import { eshteVonuar, mbyllDetyren, merrRadhen, pranoDetyren, renditRadhen, type DetyraNeRadhe } from './api';
+import { eshteVonuar, gjeneroKontrollet, mbyllDetyren, merrRadhen, pranoDetyren, renditRadhen, type DetyraNeRadhe } from './api';
 import { ZgjedhesiIDisponueshmerise } from './Disponueshmeria';
 import { useStiletEKarteles } from './stilet';
 
@@ -41,6 +41,8 @@ export default function RadhaEDetyrave({
     async (heshtur = false) => {
       if (!heshtur) setGabim(null);
       try {
+        // Smart Round: kontrollet e perseritura te radhes krijohen kur hapet radha (pa cron).
+        await gjeneroKontrollet().catch(() => 0);
         setLista(await merrRadhen());
         setKoha(Date.now());
       } catch (e) {

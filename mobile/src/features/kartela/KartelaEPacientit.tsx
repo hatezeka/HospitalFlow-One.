@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -6,7 +6,7 @@ import { Ikona } from '@/components/Ikona';
 import { useGjuha } from '@/i18n/gjuha';
 import type { CelesiM5 } from '@/i18n/tekstiM5';
 
-import type { StatusiKerkeses } from '../kujdesi/api';
+import { celesIRi, type StatusiKerkeses } from '../kujdesi/api';
 import { oraEData, useEtiketat } from '../kujdesi/etiketat';
 import { Butoni, DukeNgarkuar, Etiketa, Gabim, KokaEDetajit, njofto, useKonfirmim } from '../kujdesi/ui';
 import { useNdryshimeLive } from '../kujdesi/useNdryshimeLive';
@@ -15,33 +15,47 @@ import {
   disponueshmeriaAktuale,
   dergoMesazh,
   eshteVonuar,
+  gjeneroKontrollet,
+  INTERVALET_E_KONTROLLIT,
+  kerkoAsistence,
   konfirmoMesazhin,
   krijoDetyren,
+  krijoKontrollin,
+  LLOJET_E_SHENIMIT,
   mbyllDetyren,
   merrDetyrat,
   merrHistorine,
   merrKartelen,
   merrKerkesat,
+  merrKontrollet,
   merrMatjet,
   merrMesazhet,
+  merrShenimet,
+  ndaloKontrollin,
   pranoDetyren,
   regjistroShenjat,
   renditRadhen,
+  shkruajShenimin,
   validoMatjen,
   type Detyra,
   type HyrjaEMatjes,
   type Kartela,
   type KerkesaEKarteles,
+  type KontrolliIPerseritur,
+  type LidhjaEMesazhit,
   type LlojiIDetyres,
+  type LlojiIShenimit,
   type Matja,
   type Mesazhi,
   type NgjarjaEHistorise,
+  type ShenimiInfermieror,
 } from './api';
 import { useStiletEKarteles } from './stilet';
 
-type Seksioni = 'detyrat' | 'komunikimi' | 'shenjat' | 'kerkesat' | 'historiku';
+type Seksioni = 'detyrat' | 'shenimet' | 'komunikimi' | 'shenjat' | 'kerkesat' | 'historiku';
 const SEKSIONET: { celesi: Seksioni; emri: CelesiM5 }[] = [
   { celesi: 'detyrat', emri: 'm11_sec_tasks' },
+  { celesi: 'shenimet', emri: 'm12_sec_notes' },
   { celesi: 'komunikimi', emri: 'm11_sec_chat' },
   { celesi: 'shenjat', emri: 'm11_sec_vitals' },
   { celesi: 'kerkesat', emri: 'm11_sec_requests' },
@@ -68,7 +82,7 @@ export default function KartelaEPacientit({
 }) {
   const { s, c } = useStiletEKarteles();
   const { t } = useGjuha();
-  const { statusiKerkeses, emriIKategorise, kohaMePare } = useEtiketat();
+  const { statusiKerkeses, emriIKategorise, kohaMePare, kategorite } = useEtiketat();
   const { pyet, dritarja } = useKonfirmim();
 
   const [kartela, setKartela] = useState<Kartela | null>(null);
@@ -77,6 +91,8 @@ export default function KartelaEPacientit({
   const [matjet, setMatjet] = useState<Matja[]>([]);
   const [kerkesat, setKerkesat] = useState<KerkesaEKarteles[]>([]);
   const [historia, setHistoria] = useState<NgjarjaEHistorise[]>([]);
+  const [shenimet, setShenimet] = useState<ShenimiInfermieror[]>([]);
+  const [kontrollet, setKontrollet] = useState<KontrolliIPerseritur[]>([]);
   const [duke, setDuke] = useState(true);
   const [rifreskim, setRifreskim] = useState(false);
   const [gabim, setGabim] = useState<string | null>(null);
@@ -94,18 +110,33 @@ export default function KartelaEPacientit({
   const [mesazhi, setMesazhi] = useState('');
   const [mesazhRendesishem, setMesazhRendesishem] = useState(false);
   const [matja, setMatja] = useState<HyrjaEMatjes>(MATJA_BOSH);
+  const [perseritje, setPerseritje] = useState<number | null>(null);
+  const [shenimi, setShenimi] = useState('');
+  const [llojiIShenimit, setLlojiIShenimit] = useState<LlojiIShenimit>('VEZHGIM');
+  const [korrigjon, setKorrigjon] = useState<ShenimiInfermieror | null>(null);
+  const [lidhja, setLidhja] = useState<(LidhjaEMesazhit & { teksti: string }) | null>(null);
+  const [asistenca, setAsistenca] = useState(false);
+  const [kategoriaA, setKategoriaA] = useState('asistence');
+  const [pershkrimiA, setPershkrimiA] = useState('');
+  const [aRendesishem, setARendesishem] = useState(false);
+  // Celesi mbetet i njejte derisa serveri ta pranoje kerkesen (pa dyfishim pas gabimi rrjeti).
+  const celesiA = useRef<string | null>(null);
 
   const ngarko = useCallback(
     async (heshtur = false) => {
       if (!heshtur) setGabim(null);
       try {
-        const [k, d, m, v, r, h] = await Promise.all([
+        // Smart Round: detyra e radhes e kontrolleve te perseritura krijohet ketu, pa cron.
+        await gjeneroKontrollet().catch(() => 0);
+        const [k, d, m, v, r, h, sh, ko] = await Promise.all([
           merrKartelen(hospitalizimiId),
           merrDetyrat(hospitalizimiId),
           merrMesazhet(hospitalizimiId),
           merrMatjet(hospitalizimiId),
           merrKerkesat(hospitalizimiId),
           merrHistorine(hospitalizimiId),
+          merrShenimet(hospitalizimiId),
+          merrKontrollet(hospitalizimiId),
         ]);
         setKartela(k);
         setDetyrat(d);
@@ -113,6 +144,8 @@ export default function KartelaEPacientit({
         setMatjet(v);
         setKerkesat(r);
         setHistoria(h);
+        setShenimet(sh);
+        setKontrollet(ko);
         setKoha(Date.now());
       } catch (e) {
         if (!heshtur) setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
@@ -135,6 +168,7 @@ export default function KartelaEPacientit({
       { tabela: 'mesazhet_e_kujdesit', filtri },
       { tabela: 'shenjat_vitale', filtri },
       { tabela: 'service_requests', filtri },
+      { tabela: 'shenimet_infermierore', filtri },
     ],
     () => void ngarko(true)
   );
@@ -174,23 +208,40 @@ export default function KartelaEPacientit({
   );
   const mbyllura = detyrat.filter((d) => d.statusi !== 'KRIJUAR' && d.statusi !== 'PRANUAR');
 
+  const ePerseritur = lloji === 'KONTROLL' && perseritje !== null;
   const krijo = () =>
     veprim(
       'krijo',
       async () => {
-        await krijoDetyren({
-          hospitalizimi: hospitalizimiId,
-          pershkrimi,
-          prioriteti: eLarte ? 'larte' : 'normal',
-          afati: afatiOre ? new Date(Date.now() + afatiOre * 3600000).toISOString() : null,
-          lloji,
-        });
+        if (ePerseritur) {
+          await krijoKontrollin(hospitalizimiId, pershkrimi, perseritje, eLarte ? 'larte' : 'normal');
+        } else {
+          await krijoDetyren({
+            hospitalizimi: hospitalizimiId,
+            pershkrimi,
+            prioriteti: eLarte ? 'larte' : 'normal',
+            afati: afatiOre ? new Date(Date.now() + afatiOre * 3600000).toISOString() : null,
+            lloji,
+          });
+        }
         setPershkrimi('');
         setAfatiOre(null);
+        setPerseritje(null);
         setELarte(false);
       },
-      t('m11_task_created')
+      ePerseritur ? t('m12_check_created', { n: perseritje }) : t('m11_task_created')
     );
+
+  const shkruajPer = (l: LidhjaEMesazhit & { teksti: string }) => {
+    setLidhja(l);
+    setSeksioni('komunikimi');
+  };
+  const lidhjaPer = (shkruaj: () => void) =>
+    aktive ? (
+      <Pressable onPress={shkruaj} accessibilityRole="button" hitSlop={6}>
+        <Text style={s.link}>{t('m12_write_about')}</Text>
+      </Pressable>
+    ) : null;
 
   const kartaEDetyres = (d: Detyra) => {
     const eHapur = d.statusi === 'KRIJUAR' || d.statusi === 'PRANUAR';
@@ -274,6 +325,7 @@ export default function KartelaEPacientit({
             <Text style={s.danger}>{t('m11_cancel')}</Text>
           </Pressable>
         ) : null}
+        {eHapur && arsyejaPer !== d.id ? lidhjaPer(() => shkruajPer({ detyra: d.id, teksti: d.pershkrimi })) : null}
       </View>
     );
   };
@@ -304,22 +356,74 @@ export default function KartelaEPacientit({
             maxLength={500}
             multiline
           />
-          {!eshteMjek ? (
-            <View style={s.wrap}>
-              {(['DETYRE', 'KONTROLL'] as const).map((l) => chip(lloji === l, t(`m11_kind_${l}`), () => setLloji(l), l))}
-            </View>
-          ) : null}
+          <View style={s.wrap}>
+            {(['DETYRE', 'KONTROLL'] as const).map((l) =>
+              chip(
+                lloji === l,
+                t(`m11_kind_${l}`),
+                () => {
+                  setLloji(l);
+                  if (l === 'DETYRE') setPerseritje(null);
+                },
+                l
+              )
+            )}
+          </View>
           <View style={s.wrap}>
             {chip(!eLarte, t('m11_prio_normal'), () => setELarte(false))}
             {chip(eLarte, t('m11_prio_larte'), () => setELarte(true))}
           </View>
-          <Text style={s.label}>{t('m11_due')}</Text>
-          <View style={s.wrap}>
-            {[null, 1, 4, 8].map((h) =>
-              chip(afatiOre === h, h ? t('m11_due_h', { n: h }) : t('m11_due_none'), () => setAfatiOre(h), String(h))
-            )}
-          </View>
+          {lloji === 'KONTROLL' ? (
+            <>
+              <Text style={s.label}>{t('m12_repeat')}</Text>
+              <View style={s.wrap}>
+                {[null, ...INTERVALET_E_KONTROLLIT].map((h) =>
+                  chip(perseritje === h, h ? t('m12_every_h', { n: h }) : t('m12_repeat_no'), () => setPerseritje(h), `p${h}`)
+                )}
+              </View>
+            </>
+          ) : null}
+          {!ePerseritur ? (
+            <>
+              <Text style={s.label}>{t('m11_due')}</Text>
+              <View style={s.wrap}>
+                {[null, 1, 4, 8].map((h) =>
+                  chip(afatiOre === h, h ? t('m11_due_h', { n: h }) : t('m11_due_none'), () => setAfatiOre(h), String(h))
+                )}
+              </View>
+            </>
+          ) : null}
           <Butoni titulli={t('m11_create_task')} duke={zene === 'krijo'} onPress={() => void krijo()} />
+        </View>
+      ) : null}
+      {kontrollet.some((k) => k.aktiv) ? (
+        <View style={s.card}>
+          <Text style={s.title}>{t('m12_checks_active')}</Text>
+          {kontrollet
+            .filter((k) => k.aktiv)
+            .map((k) => (
+              <View key={k.id} style={s.row}>
+                <View style={s.flex}>
+                  <Text style={s.body}>{k.pershkrimi}</Text>
+                  <Text style={s.faint}>{t('m12_every_h', { n: k.cdo_ore })}</Text>
+                </View>
+                <Pressable
+                  onPress={async () => {
+                    const po = await pyet({
+                      titulli: t('m12_check_stop'),
+                      teksti: `${k.pershkrimi}\n${t('m12_check_stop_body')}`,
+                      po: t('m12_check_stop'),
+                      jo: t('m6_cx_keep'),
+                    });
+                    if (po) void veprim(k.id, () => ndaloKontrollin(k.id), t('m12_check_stopped'));
+                  }}
+                  accessibilityRole="button"
+                  hitSlop={6}
+                >
+                  <Text style={s.danger}>{t('m12_check_stop')}</Text>
+                </Pressable>
+              </View>
+            ))}
         </View>
       ) : null}
       {hapura.length === 0 ? <Text style={s.muted}>{t('m11_no_tasks')}</Text> : hapura.map(kartaEDetyres)}
@@ -328,6 +432,14 @@ export default function KartelaEPacientit({
   );
 
   // ---------------- Komunikimi ----------------
+  const teksiILidhjes = (m: Mesazhi) => {
+    if (m.detyra_id) return detyrat.find((d) => d.id === m.detyra_id)?.pershkrimi ?? null;
+    if (m.kerkesa_id) {
+      const r = kerkesat.find((k) => k.id === m.kerkesa_id);
+      return r ? emriIKategorise(r.kategoria) : null;
+    }
+    return null;
+  };
   const seksioniIKomunikimit = (
     <>
       {mesazhet.length === 0 ? <Text style={s.muted}>{t('m11_msg_none')}</Text> : null}
@@ -340,6 +452,7 @@ export default function KartelaEPacientit({
               {(emriI(m.derguesi_id) ?? t(m.nga_mjeku ? 'm11_from_doctor' : 'm11_from_nurse'))} · {oraEData(m.krijuar_me)}
             </Text>
             {m.prioriteti === 'larte' ? <Etiketa label={t('m11_msg_important')} fg={c.danger} bg={c.dangerSoft} /> : null}
+            {teksiILidhjes(m) ? <Text style={s.faint}>↳ {t('m12_msg_about', { teksti: teksiILidhjes(m) ?? '' })}</Text> : null}
             <Text style={s.body}>{m.teksti}</Text>
             {m.konfirmuar_me ? (
               <Text style={s.faint}>
@@ -355,6 +468,16 @@ export default function KartelaEPacientit({
       })}
       {aktive ? (
         <View style={s.card}>
+          {lidhja ? (
+            <View style={s.row}>
+              <Text style={[s.muted, s.flex]} numberOfLines={2}>
+                ↳ {t('m12_msg_about', { teksti: lidhja.teksti })}
+              </Text>
+              <Pressable onPress={() => setLidhja(null)} accessibilityRole="button" accessibilityLabel={t('m5_no')} hitSlop={8}>
+                <Text style={s.danger}>✕</Text>
+              </Pressable>
+            </View>
+          ) : null}
           <TextInput
             style={[s.input, s.textArea]}
             value={mesazhi}
@@ -372,9 +495,13 @@ export default function KartelaEPacientit({
                 duke={zene === 'mesazh'}
                 onPress={() =>
                   void veprim('mesazh', async () => {
-                    await dergoMesazh(hospitalizimiId, mesazhi, mesazhRendesishem);
+                    await dergoMesazh(hospitalizimiId, mesazhi, mesazhRendesishem, {
+                      detyra: lidhja?.detyra,
+                      kerkesa: lidhja?.kerkesa,
+                    });
                     setMesazhi('');
                     setMesazhRendesishem(false);
+                    setLidhja(null);
                   })
                 }
               />
@@ -496,8 +623,60 @@ export default function KartelaEPacientit({
 
   // ---------------- Kerkesat ----------------
   const etiketaEStatusit = (statusi: string) => statusiKerkeses(c)[statusi as StatusiKerkeses];
+  const dergoAsistencen = () =>
+    veprim(
+      'asistenca',
+      async () => {
+        celesiA.current ??= celesIRi();
+        await kerkoAsistence({
+          hospitalizimi: hospitalizimiId,
+          kategoria: kategoriaA,
+          pershkrimi: pershkrimiA,
+          iRendesishem: aRendesishem,
+          celesi: celesiA.current,
+        });
+        celesiA.current = null;
+        setPershkrimiA('');
+        setARendesishem(false);
+        setAsistenca(false);
+      },
+      t('m12_ask_help_sent')
+    );
+
   const seksioniIKerkesave = (
     <>
+      {aktive && !asistenca ? (
+        <Butoni titulli={t('m12_ask_help')} lloji="dytesor" onPress={() => setAsistenca(true)} />
+      ) : null}
+      {aktive && asistenca ? (
+        <View style={s.card}>
+          <Text style={s.title}>{t('m12_ask_help')}</Text>
+          <View style={s.wrap}>
+            {kategorite.map((k) => chip(kategoriaA === k.value, k.label, () => setKategoriaA(k.value), k.value))}
+          </View>
+          <TextInput
+            style={[s.input, s.textArea]}
+            value={pershkrimiA}
+            onChangeText={setPershkrimiA}
+            placeholder={t('m12_ask_help_ph')}
+            placeholderTextColor={c.placeholder}
+            maxLength={500}
+            multiline
+          />
+          <View style={s.wrap}>
+            {chip(!aRendesishem, t('m11_prio_normal'), () => setARendesishem(false))}
+            {chip(aRendesishem, t('m11_prio_larte'), () => setARendesishem(true))}
+          </View>
+          <View style={s.actions}>
+            <View style={s.flex}>
+              <Butoni titulli={t('m5_no')} lloji="dytesor" onPress={() => setAsistenca(false)} />
+            </View>
+            <View style={s.flex}>
+              <Butoni titulli={t('m11_msg_send')} duke={zene === 'asistenca'} onPress={() => void dergoAsistencen()} />
+            </View>
+          </View>
+        </View>
+      ) : null}
       {kerkesat.length === 0 ? <Text style={s.muted}>{t('m11_no_requests')}</Text> : null}
       {kerkesat.map((r) => {
         const p = etiketaEStatusit(r.statusi);
@@ -512,6 +691,81 @@ export default function KartelaEPacientit({
               {r.burimi === 'PACIENT' ? <Etiketa label={t('m10_from_patient')} fg={c.info} bg={c.infoSoft} /> : null}
             </View>
             <Text style={s.faint}>{kohaMePare(r.krijuar_me)}</Text>
+            {!['COMPLETED', 'CANCELLED'].includes(r.statusi)
+              ? lidhjaPer(() => shkruajPer({ kerkesa: r.id, teksti: emriIKategorise(r.kategoria) }))
+              : null}
+          </View>
+        );
+      })}
+    </>
+  );
+
+  // ---------------- Shenimet infermierore ----------------
+  const ruajShenimin = () =>
+    veprim(
+      'shenimi',
+      async () => {
+        await shkruajShenimin(hospitalizimiId, shenimi, llojiIShenimit, korrigjon?.id ?? null);
+        setShenimi('');
+        setKorrigjon(null);
+        setLlojiIShenimit('VEZHGIM');
+      },
+      t('m12_note_saved')
+    );
+  const korrigjuar = new Set(shenimet.map((n) => n.korrigjon_id).filter(Boolean));
+  const seksioniIShenimeve = (
+    <>
+      <Text style={s.faint}>{t('m12_notes_hint')}</Text>
+      {aktive && !eshteMjek ? (
+        <View style={s.card}>
+          <Text style={s.title}>{t('m12_note_new')}</Text>
+          {korrigjon ? (
+            <View style={s.row}>
+              <Text style={[s.muted, s.flex]}>{t('m12_note_correcting', { ora: oraEData(korrigjon.krijuar_me) })}</Text>
+              <Pressable onPress={() => setKorrigjon(null)} accessibilityRole="button" accessibilityLabel={t('m5_no')} hitSlop={8}>
+                <Text style={s.danger}>✕</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          <View style={s.wrap}>
+            {LLOJET_E_SHENIMIT.map((l) =>
+              chip(llojiIShenimit === l, t(`m12_nk_${l}`), () => setLlojiIShenimit(l), l)
+            )}
+          </View>
+          <TextInput
+            style={[s.input, s.textArea]}
+            value={shenimi}
+            onChangeText={setShenimi}
+            placeholder={t('m12_note_ph')}
+            placeholderTextColor={c.placeholder}
+            maxLength={2000}
+            multiline
+          />
+          <Butoni titulli={t('m12_note_save')} duke={zene === 'shenimi'} onPress={() => void ruajShenimin()} />
+        </View>
+      ) : null}
+      {shenimet.length === 0 ? <Text style={s.muted}>{t('m12_notes_none')}</Text> : null}
+      {shenimet.map((n) => {
+        const iKorrigjuari = n.korrigjon_id ? shenimet.find((x) => x.id === n.korrigjon_id) : undefined;
+        return (
+          <View key={n.id} style={[s.card, korrigjuar.has(n.id) && s.cardDone]}>
+            <View style={s.wrap}>
+              <Etiketa label={t(`m12_nk_${n.lloji}`)} fg={n.lloji === 'NDRYSHIM' ? c.warning : c.accent} bg={n.lloji === 'NDRYSHIM' ? c.warningSoft : c.accentSoft} />
+              {korrigjuar.has(n.id) ? <Etiketa label={t('m12_note_corrected')} fg={c.textMuted} bg={c.background} /> : null}
+            </View>
+            {iKorrigjuari ? (
+              <Text style={s.faint}>↳ {t('m12_note_corrects', { ora: oraEData(iKorrigjuari.krijuar_me) })}</Text>
+            ) : null}
+            <Text style={s.body}>{n.teksti}</Text>
+            <Text style={s.faint}>
+              {oraEData(n.krijuar_me)}
+              {emriI(n.autori_id) ? ` · ${emriI(n.autori_id)}` : ''}
+            </Text>
+            {aktive && !eshteMjek && korrigjon?.id !== n.id ? (
+              <Pressable onPress={() => setKorrigjon(n)} accessibilityRole="button" hitSlop={6}>
+                <Text style={s.link}>{t('m12_note_correct')}</Text>
+              </Pressable>
+            ) : null}
           </View>
         );
       })}
@@ -551,6 +805,7 @@ export default function KartelaEPacientit({
 
   const permbajtja = {
     detyrat: seksioniDetyrave,
+    shenimet: seksioniIShenimeve,
     komunikimi: seksioniIKomunikimit,
     shenjat: seksioniIShenjave,
     kerkesat: seksioniIKerkesave,

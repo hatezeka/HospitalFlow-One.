@@ -105,6 +105,59 @@ export function renditKerkesat(lista: readonly KerkesaEPacientit[]): KerkesaEPac
 }
 
 // ---------------------------------------------------------------
+// M12: njoftimet dhe menyra e aksesueshme
+// ---------------------------------------------------------------
+
+/** Njoftim = nje veprim real i stafit mbi nje kerkese te pacientit (pa detaje te brendshme). */
+export type NjoftimiIPacientit = {
+  id: number;
+  kerkesa_id: string;
+  lloji: LlojiIPacientit;
+  statusi: Exclude<StatusiPublik, 'DERGUAR'>;
+  ndodhur_me: string;
+  nga: string | null;
+};
+
+export async function merrNjoftimet(): Promise<NjoftimiIPacientit[]> {
+  return (await rpc<NjoftimiIPacientit[] | null>('njoftimet_e_mia_si_pacient')) ?? [];
+}
+
+/** Sa njoftime kane ndodhur pas heres se fundit qe pacienti hapi skeden. */
+export function numriIPalexuarave(lista: readonly Pick<NjoftimiIPacientit, 'ndodhur_me'>[], pareMe: string | null): number {
+  if (!pareMe) return lista.length;
+  const kufiri = new Date(pareMe).getTime();
+  return lista.filter((n) => new Date(n.ndodhur_me).getTime() > kufiri).length;
+}
+
+/** Ne menyren e aksesueshme shfaqen vetem kater butonat kryesore. */
+export const LLOJET_E_THJESHTA: readonly LlojiIPacientit[] = ['ndihme', 'uje', 'levizje', 'shqetesim'];
+
+const CELESI_A11Y = 'hf_pacienti_aksesueshem';
+const CELESI_PARE = 'hf_pacienti_njoftimet_pare';
+
+/** Preferencat ruhen vetem ne kete pajisje (pa te dhena personale). */
+function lexo(celesi: string): string | null {
+  try {
+    return globalThis.localStorage?.getItem(celesi) ?? null;
+  } catch {
+    return null;
+  }
+}
+function ruaj(celesi: string, vlera: string) {
+  try {
+    globalThis.localStorage?.setItem(celesi, vlera);
+  } catch {
+    // Vlen vetem per kete sesion.
+  }
+}
+export const lexoAksesueshmerine = () => lexo(CELESI_A11Y) === '1';
+export const ruajAksesueshmerine = (po: boolean) => ruaj(CELESI_A11Y, po ? '1' : '0');
+export const lexoNjoftimetEPara = () => lexo(CELESI_PARE);
+export const ruajNjoftimetEPara = (koha: string) => ruaj(CELESI_PARE, koha);
+
+// ---------------------------------------------------------------
+
+// ---------------------------------------------------------------
 // Stafi: pacientet e shtruar (infermierja menaxhon, mjeku lexon)
 // ---------------------------------------------------------------
 

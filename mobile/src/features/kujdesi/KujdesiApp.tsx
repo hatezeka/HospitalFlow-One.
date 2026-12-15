@@ -22,7 +22,9 @@ import {
 } from './FaqetEPasqyres';
 import { AgjendaESotme, OrariIMjekut, TerminIRi } from './Terminet';
 import PacientetEShtruar from '../pacienti/PacientetEShtruar';
+import { DetyratEDerguara } from '../kartela/DetyratEDerguara';
 import DorezimiINderrimit from '../kartela/DorezimiINderrimit';
+import { KerkesatEVonuara, RregullatEEskalimit } from '../kartela/Eskalimi';
 import KartelaEPacientit from '../kartela/KartelaEPacientit';
 import RadhaEDetyrave from '../kartela/RadhaEDetyrave';
 
@@ -41,7 +43,8 @@ type Pamja =
   | { lloji: 'eskalimi'; id: string }
   | { lloji: 'e_re'; sherbimi?: SherbimiIZgjedhur }
   | { lloji: 'kartela'; id: string }
-  | { lloji: 'dorezimi' };
+  | { lloji: 'dorezimi' }
+  | { lloji: 'rregullat' };
 
 /**
  * Hyrja e modulit Mjek & Infermier (M5). Zgjedh panelin sipas rolit
@@ -140,6 +143,7 @@ export default function KujdesiApp({
     }
 
     if (pamja.lloji === 'dorezimi') return <DorezimiINderrimit onKthehu={home} />;
+    if (pamja.lloji === 'rregullat') return <RregullatEEskalimit onKthehu={home} />;
 
     if (pamja.lloji === 'eskalimi') {
       return <DetajetEEskalimit eskalimiId={pamja.id} onKthehu={home} />;
@@ -193,7 +197,12 @@ export default function KujdesiApp({
           emri={emri}
           onHap={(id) => setPamja({ lloji: 'eskalimi', id })}
           onTerminePritje={setTerminePritje}
-          siper={<AgjendaESotme userId={userId} roli="mjek" onHap={() => setSkeda('orari')} />}
+          siper={
+            <>
+              <AgjendaESotme userId={userId} roli="mjek" onHap={() => setSkeda('orari')} />
+              <DetyratEDerguara onHap={(id) => setPamja({ lloji: 'kartela', id })} />
+            </>
+          }
           onDil={onDil}
         />
       );
@@ -206,7 +215,17 @@ export default function KujdesiApp({
         emri={emri}
         onHap={(id) => setPamja({ lloji: 'kerkesa', id })}
         onKerkeseERe={() => setPamja({ lloji: 'e_re' })}
-        siper={<AgjendaESotme userId={userId} roli="infermiere" onHap={() => setSkeda('termin')} />}
+        siper={
+          <>
+            <AgjendaESotme userId={userId} roli="infermiere" onHap={() => setSkeda('termin')} />
+            {roli === 'HEAD_NURSE' ? (
+              <KerkesatEVonuara
+                onHap={(id) => setPamja({ lloji: 'kerkesa', id })}
+                onRregullat={() => setPamja({ lloji: 'rregullat' })}
+              />
+            ) : null}
+          </>
+        }
         onDil={onDil}
       />
     );

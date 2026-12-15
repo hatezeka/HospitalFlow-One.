@@ -65,6 +65,8 @@ export type Mesazhi = {
   krijuar_me: string;
   konfirmuar_nga: string | null;
   konfirmuar_me: string | null;
+  kerkesa_id: string | null;
+  detyra_id: string | null;
 };
 
 export type Matja = {
@@ -171,8 +173,16 @@ export const mbyllDetyren = (id: string, kryer: boolean, shenim: string | null) 
   rpc<Detyra>('mbyll_detyren', { p_detyra: id, p_kryer: kryer, p_shenim: shenim });
 export const anuloDetyren = (id: string) => rpc<Detyra>('anulo_detyren', { p_detyra: id });
 
-export const dergoMesazh = (h: string, teksti: string, iRendesishem: boolean) =>
-  rpc<Mesazhi>('dergo_mesazh', { p_hospitalizimi: h, p_teksti: teksti, p_prioriteti: iRendesishem ? 'larte' : 'normal' });
+/** Mesazhi mund te lidhet me nje kerkese ose detyre te ketij pacienti. */
+export type LidhjaEMesazhit = { kerkesa?: string; detyra?: string };
+export const dergoMesazh = (h: string, teksti: string, iRendesishem: boolean, lidhja: LidhjaEMesazhit = {}) =>
+  rpc<Mesazhi>('dergo_mesazh', {
+    p_hospitalizimi: h,
+    p_teksti: teksti,
+    p_prioriteti: iRendesishem ? 'larte' : 'normal',
+    p_kerkesa: lidhja.kerkesa ?? null,
+    p_detyra: lidhja.detyra ?? null,
+  });
 export const konfirmoMesazhin = (id: string) => rpc<Mesazhi>('konfirmo_mesazhin', { p_mesazhi: id });
 
 export const regjistroShenjat = (h: string, v: VleratEMatjes) =>
@@ -295,4 +305,123 @@ export function disponueshmeriaAktuale(
 ): Disponueshmeria | null {
   if (!statusi || !perditesuar) return null;
   return tani - new Date(perditesuar).getTime() > 12 * 3600 * 1000 ? null : statusi;
+}
+
+// ---------------------------------------------------------------
+// M12 / K1b: shenimet, kontrollet e perseritura, perparesia e ekipit,
+// eskalimi sipas protokollit, mjeku, asistenca nga kartela
+// ---------------------------------------------------------------
+
+export type LlojiIShenimit = 'VEZHGIM' | 'NDRYSHIM' | 'TJETER';
+export const LLOJET_E_SHENIMIT: readonly LlojiIShenimit[] = ['VEZHGIM', 'NDRYSHIM', 'TJETER'];
+
+export type ShenimiInfermieror = {
+  id: string;
+  hospitalizimi_id: string;
+  autori_id: string;
+  lloji: LlojiIShenimit;
+  teksti: string;
+  korrigjon_id: string | null;
+  krijuar_me: string;
+};
+
+export type KontrolliIPerseritur = {
+  id: string;
+  hospitalizimi_id: string;
+  pershkrimi: string;
+  prioriteti: PrioritetiIDetyres;
+  cdo_ore: number;
+  deri_me: string | null;
+  aktiv: boolean;
+  krijuar_nga: string;
+  krijuar_me: string;
+};
+
+export type DetyraEDerguar = {
+  id: string;
+  hospitalizimi_id: string;
+  dhoma: string;
+  shtrati: string | null;
+  kodi: string;
+  lloji: LlojiIDetyres;
+  pershkrimi: string;
+  prioriteti: PrioritetiIDetyres;
+  afati: string | null;
+  statusi: StatusiIDetyres;
+  pranuar_nga_emri: string | null;
+  mbyllur_me: string | null;
+  shenimi_i_mbylljes: string | null;
+  krijuar_me: string;
+};
+
+export type RregulliIEskalimit = { kategoria: string; minuta: number; aktiv: boolean; perditesuar_me: string };
+
+export type KerkesaEVonuar = {
+  id: string;
+  kategoria: string;
+  dhoma: string;
+  shtrati: string | null;
+  burimi: 'STAF' | 'PACIENT';
+  krijuar_me: string;
+  afati_minuta: number;
+  vonesa_minuta: number;
+};
+
+/** Intervalet e lejuara te kontrolleve te perseritura (ore). */
+export const INTERVALET_E_KONTROLLIT = [2, 4, 6, 8, 12] as const;
+
+export const merrShenimet = (h: string) => lexo<ShenimiInfermieror>('shenimet_infermierore', h, 'krijuar_me');
+export const shkruajShenimin = (h: string, teksti: string, lloji: LlojiIShenimit, korrigjon: string | null) =>
+  rpc<ShenimiInfermieror>('shkruaj_shenimin', {
+    p_hospitalizimi: h,
+    p_teksti: teksti,
+    p_lloji: lloji,
+    p_korrigjon: korrigjon,
+  });
+
+export const merrKontrollet = (h: string) => lexo<KontrolliIPerseritur>('kontrollet_e_perseritura', h, 'krijuar_me');
+export const krijoKontrollin = (h: string, pershkrimi: string, cdoOre: number, prioriteti: PrioritetiIDetyres) =>
+  rpc<KontrolliIPerseritur>('krijo_kontrollin_e_perseritur', {
+    p_hospitalizimi: h,
+    p_pershkrimi: pershkrimi,
+    p_cdo_ore: cdoOre,
+    p_deri_me: null,
+    p_prioriteti: prioriteti,
+  });
+export const ndaloKontrollin = (id: string) => rpc<KontrolliIPerseritur>('ndalo_kontrollin', { p_kontrolli: id });
+/** Krijon detyren e radhes per kontrollet pa detyre te hapur (idempotent, pa cron). */
+export const gjeneroKontrollet = () => rpc<number>('gjenero_kontrollet');
+
+/** Hospitalizimet ku perdoruesi eshte ne ekipin e kujdesit. */
+export const merrEkipinTim = async () => (await rpc<string[]>('hospitalizimet_e_ekipit_tim')) ?? [];
+
+export const merrRregullat = async () => (await rpc<RregulliIEskalimit[]>('rregullat_e_eskalimit_lista')) ?? [];
+export const vendosRregullin = (kategoria: string, minuta: number, aktiv: boolean) =>
+  rpc<RregulliIEskalimit>('vendos_rregullin_e_eskalimit', { p_kategoria: kategoria, p_minuta: minuta, p_aktiv: aktiv });
+export const merrKerkesatEVonuara = async () => (await rpc<KerkesaEVonuar[]>('kerkesat_e_vonuara')) ?? [];
+
+export const merrDetyratEDerguara = async () => (await rpc<DetyraEDerguar[]>('detyrat_e_mia_te_derguara')) ?? [];
+
+export const kerkoAsistence = (p: {
+  hospitalizimi: string;
+  kategoria: string;
+  pershkrimi: string;
+  iRendesishem: boolean;
+  celesi: string;
+}) =>
+  rpc<{ id: string }>('kerko_asistence', {
+    p_hospitalizimi: p.hospitalizimi,
+    p_kategoria: p.kategoria,
+    p_pershkrimi: p.pershkrimi,
+    p_prioriteti: p.iRendesishem ? 'larte' : 'normal',
+    p_idempotence: p.celesi,
+  });
+
+/**
+ * Smart Routing: kerkesat nga pacientet e ekipit tim dalin te parat; renditja
+ * brenda secilit grup mbetet ajo qe erdhi. Askush nuk humb qasjen ne kerkese.
+ */
+export function teEkipitTeParat<T extends { hospitalizimi_id?: string | null }>(lista: readonly T[], ekipi: ReadonlySet<string>): T[] {
+  const imi = (k: T) => !!k.hospitalizimi_id && ekipi.has(k.hospitalizimi_id);
+  return [...lista.filter(imi), ...lista.filter((k) => !imi(k))];
 }
