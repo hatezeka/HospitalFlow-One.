@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Ikona } from '@/components/Ikona';
@@ -51,6 +51,7 @@ import {
   type ShenimiInfermieror,
 } from './api';
 import { useStiletEKarteles } from './stilet';
+import { merrShoqerimin, vendosShoqerimin } from '../lokacionet/api';
 
 type Seksioni = 'detyrat' | 'shenimet' | 'komunikimi' | 'shenjat' | 'kerkesat' | 'historiku';
 const SEKSIONET: { celesi: Seksioni; emri: CelesiM5 }[] = [
@@ -74,11 +75,14 @@ export default function KartelaEPacientit({
   userId,
   eshteMjek,
   onKthehu,
+  onFto,
 }: {
   hospitalizimiId: string;
   userId: string;
   eshteMjek: boolean;
   onKthehu: () => void;
+  /** Hap ftesen e re per kete pacient (N1); etiketa eshte kodi dhe dhoma, pa emer. */
+  onFto?: (etiketa: string) => void;
 }) {
   const { s, c } = useStiletEKarteles();
   const { t } = useGjuha();
@@ -93,6 +97,7 @@ export default function KartelaEPacientit({
   const [historia, setHistoria] = useState<NgjarjaEHistorise[]>([]);
   const [shenimet, setShenimet] = useState<ShenimiInfermieror[]>([]);
   const [kontrollet, setKontrollet] = useState<KontrolliIPerseritur[]>([]);
+  const [shoqerim, setShoqerim] = useState(false);
   const [duke, setDuke] = useState(true);
   const [rifreskim, setRifreskim] = useState(false);
   const [gabim, setGabim] = useState<string | null>(null);
@@ -146,6 +151,7 @@ export default function KartelaEPacientit({
         setHistoria(h);
         setShenimet(sh);
         setKontrollet(ko);
+        setShoqerim(await merrShoqerimin(hospitalizimiId).catch(() => false));
         setKoha(Date.now());
       } catch (e) {
         if (!heshtur) setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
@@ -863,6 +869,30 @@ export default function KartelaEPacientit({
                 </View>
               );
             })}
+            {aktive && onFto ? (
+              <Butoni titulli={t('m13_invite_patient')} lloji="dytesor" onPress={() => onFto(`${kartela.kodi} · ${vendi}`)} />
+            ) : null}
+            {aktive && !eshteMjek ? (
+              <View style={s.row}>
+                <View style={s.flex}>
+                  <Text style={s.body}>{t('m13_escort_on')}</Text>
+                  <Text style={s.faint}>{t('m13_escort_hint')}</Text>
+                </View>
+                <Switch
+                  value={shoqerim}
+                  onValueChange={(v) =>
+                    void veprim('shoqerim', async () => {
+                      setShoqerim(await vendosShoqerimin(hospitalizimiId, v));
+                    })
+                  }
+                  disabled={zene === 'shoqerim'}
+                  accessibilityLabel={t('m13_escort_on')}
+                  trackColor={{ true: c.accent, false: c.border }}
+                />
+              </View>
+            ) : eshteMjek && shoqerim ? (
+              <Etiketa label={t('m13_escort_on')} fg={c.info} bg={c.infoSoft} />
+            ) : null}
           </View>
 
           <View style={s.wrap}>

@@ -24,7 +24,20 @@ import { ButoniTemes } from '@/tema/ButoniTemes';
 import { TemaERolit, useTema, type Ngjyrat } from '@/tema/tema';
 
 import { celesIRi } from '../kujdesi/api';
-import { useEtiketat } from '../kujdesi/etiketat';
+import {
+  eshteEHapur,
+  hapatEUdhezimit,
+  hapFtesen,
+  kerkoShoqerim,
+  konfirmoFtesen,
+  merrFtesatEMia,
+  rrugaPaShkalle,
+  shenjoArritjen,
+  statusiEfektiv,
+  statusiIShoqerimit,
+  type Ftesa,
+} from '../lokacionet/api';
+import { oraEData, useEtiketat } from '../kujdesi/etiketat';
 import { Butoni, Gabim, njofto } from '../kujdesi/ui';
 import {
   anuloKerkesenTime,
@@ -70,15 +83,15 @@ const BUTONAT: { lloji: LlojiIPacientit; ikona: EmriIkones }[] = [
  * infermieres dhe pacienti dergon kerkesa jo-klinike me nje prekje.
  * Nuk zevendeson butonin fizik te thirrjes.
  */
-export default function PacientiApp({ onDil }: { onDil: () => void }) {
+export default function PacientiApp({ onDil, ftesaId }: { onDil: () => void; ftesaId?: string }) {
   return (
     <TemaERolit roli="infermiere">
-      <Permbajtja onDil={onDil} />
+      <Permbajtja onDil={onDil} ftesaId={ftesaId} />
     </TemaERolit>
   );
 }
 
-function Permbajtja({ onDil }: { onDil: () => void }) {
+function Permbajtja({ onDil, ftesaId }: { onDil: () => void; ftesaId?: string }) {
   const { c } = useTema();
   const s = useMemo(() => krijoStilet(c), [c]);
   // Mënyra e aksesueshme ruhet vetem ne kete pajisje.
@@ -146,6 +159,7 @@ function Permbajtja({ onDil }: { onDil: () => void }) {
             aksesueshem={aksesueshem}
             onAksesueshem={ndryshoAksesueshmerine}
             onDil={onDil}
+            ftesaId={ftesaId}
           />
         )}
       </View>
@@ -232,12 +246,14 @@ function Paneli({
   aksesueshem,
   onAksesueshem,
   onDil,
+  ftesaId,
 }: {
   shtrati: ShtratiIm;
   onUShkeput: () => void;
   aksesueshem: boolean;
   onAksesueshem: (po: boolean) => void;
   onDil: () => void;
+  ftesaId?: string;
 }) {
   const { c } = useTema();
   const s = useMemo(() => krijoStilet(c, aksesueshem), [c, aksesueshem]);
@@ -247,6 +263,10 @@ function Paneli({
   const [skeda, setSkeda] = useState<Skeda>('kreu');
   const [kerkesat, setKerkesat] = useState<KerkesaEPacientit[]>([]);
   const [njoftimet, setNjoftimet] = useState<NjoftimiIPacientit[]>([]);
+  const [ftesat, setFtesat] = useState<Ftesa[]>([]);
+  // Ftesa e hapur ne detaje (edhe nga link-u).
+  const [ftesaEHapur, setFtesaEHapur] = useState<string | null>(ftesaId ?? null);
+  const [koha, setKoha] = useState(() => Date.now());
   // Koha kur pacienti pa njoftimet heren e fundit (ruhet ne pajisje).
   const [pareMe, setPareMe] = useState<string | null>(() => lexoNjoftimetEPara());
   const [eRejaPas, setERejaPas] = useState<string | null>(null);
@@ -267,10 +287,11 @@ function Paneli({
 
   const ngarko = useCallback(async () => {
     try {
-      const [sh, k, n] = await Promise.all([
+      const [sh, k, n, f] = await Promise.all([
         merrShtratinTim(),
         merrKerkesatEMia(),
         merrNjoftimet().catch(() => [] as NjoftimiIPacientit[]),
+        merrFtesatEMia().catch(() => [] as Ftesa[]),
       ]);
       if (!sh) {
         // Pacienti u shkarkua ose lidhja u mbyll nga stafi.
@@ -279,6 +300,8 @@ function Paneli({
       }
       setKerkesat(k);
       setNjoftimet(n);
+      setFtesat(f);
+      setKoha(Date.now());
       if (skedaRef.current === 'njoftimet') shenoSiTePara();
     } catch {
       // Rifreskim ne sfond: gabimi nuk e nderpret ekranin.
@@ -307,6 +330,7 @@ function Paneli({
     }
     skedaRef.current = sk;
     setSkeda(sk);
+    setFtesaEHapur(null);
   };
 
   const dergo = async (lloji: LlojiIPacientit) => {
@@ -344,6 +368,7 @@ function Paneli({
   };
 
   const renditura = renditKerkesat(kerkesat);
+  const ftesatEHapura = ftesat.filter((f) => eshteEHapur(statusiEfektiv(f, koha)));
   const aktive = renditura.filter((k) => eshteAktive(k.statusi));
   const paLexuara = numriIPalexuarave(njoftimet, pareMe);
   const butonat = aksesueshem ? BUTONAT.filter((b) => LLOJET_E_THJESHTA.includes(b.lloji)) : BUTONAT;
@@ -400,6 +425,29 @@ function Paneli({
           {shtrati.infermierja ? <Text style={s.muted}>{t('m10_your_nurse', { emri: shtrati.infermierja })}</Text> : null}
         </View>
       </View>
+
+      {ftesatEHapura.length > 0 ? (
+        <View style={[s.req, s.notifNew]}>
+          <Text style={s.section}>{t('m13_where_go')}</Text>
+          {ftesatEHapura.map((f) => (
+            <Pressable
+              key={f.id}
+              onPress={() => setFtesaEHapur(f.id)}
+              accessibilityRole="button"
+              style={({ pressed }) => [s.reqHead, pressed && s.pressed]}
+            >
+              <View style={s.flex}>
+                <Text style={s.reqTitle}>{f.destinacioni}</Text>
+                <Text style={s.muted}>
+                  {t(`m13_q_${f.qellimi}`)}
+                  {f.ora_e_takimit ? ` · ${t('m13_at', { ora: oraEData(f.ora_e_takimit) })}` : ''}
+                </Text>
+              </View>
+              <Ikona emri="perpara" ngjyra={c.accent} madhesia={aksesueshem ? 26 : 20} />
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
 
       {emergjenca}
 
@@ -537,7 +585,19 @@ function Paneli({
           />
         }
       >
-        {{ kreu, kerkesat: listaEKerkesave, njoftimet: listaENjoftimeve, profili }[skeda]}
+        {ftesaEHapur ? (
+          <FtesaEPacientit
+            key={ftesaEHapur}
+            id={ftesaEHapur}
+            aksesueshem={aksesueshem}
+            onMbyll={() => {
+              setFtesaEHapur(null);
+              void ngarko();
+            }}
+          />
+        ) : (
+          { kreu, kerkesat: listaEKerkesave, njoftimet: listaENjoftimeve, profili }[skeda]
+        )}
       </ScrollView>
       <View style={s.tabBar} accessibilityRole="tablist">
         {SKEDAT.map((x) => {
@@ -567,6 +627,120 @@ function Paneli({
         })}
       </View>
     </View>
+  );
+}
+
+// ---------------------------------------------------------------
+// Ftesa: ku duhet te shkoje pacienti (N1). Pa harte, pa GPS.
+// ---------------------------------------------------------------
+
+function FtesaEPacientit({ id, aksesueshem, onMbyll }: { id: string; aksesueshem: boolean; onMbyll: () => void }) {
+  const { c } = useTema();
+  const s = useMemo(() => krijoStilet(c, aksesueshem), [c, aksesueshem]);
+  const { t } = useGjuha();
+  const [ftesa, setFtesa] = useState<Ftesa | null>(null);
+  const [gabim, setGabim] = useState<string | null>(null);
+  const [zene, setZene] = useState<string | null>(null);
+
+  useEffect(() => {
+    let aktiv = true;
+    // Hapja e shenon ftesen "te pare"; per ftese te huaj/te skaduar serveri thote "nuk u gjet".
+    hapFtesen(id)
+      .then((f) => {
+        if (aktiv) setFtesa(f);
+      })
+      .catch((e: unknown) => {
+        if (aktiv) setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
+      });
+    return () => {
+      aktiv = false;
+    };
+  }, [id, t]);
+
+  const veprim = async (emri: string, fn: () => Promise<unknown>) => {
+    setZene(emri);
+    try {
+      await fn();
+      setFtesa(await hapFtesen(id));
+    } catch (e) {
+      njofto(t('m5_something_wrong'), e instanceof Error ? e.message : '');
+    } finally {
+      setZene(null);
+    }
+  };
+
+  const mbrapa = (
+    <Pressable onPress={onMbyll} accessibilityRole="button" hitSlop={8}>
+      <Text style={s.link}>‹ {t('m11_back')}</Text>
+    </Pressable>
+  );
+
+  if (gabim) {
+    return (
+      <>
+        {mbrapa}
+        <Text style={s.muted}>{gabim}</Text>
+      </>
+    );
+  }
+  if (!ftesa) {
+    return <ActivityIndicator color={c.accent} />;
+  }
+
+  const hapur = eshteEHapur(ftesa.statusi);
+  const shoqerimi = statusiIShoqerimit(ftesa.shoqerimi_statusi);
+  return (
+    <>
+      {mbrapa}
+      <View style={s.req}>
+        <Text style={s.hint}>{t('m13_invitation')}</Text>
+        <Text style={s.bedTitle}>{ftesa.destinacioni}</Text>
+        <Text style={s.muted}>
+          {t(`m13_q_${ftesa.qellimi}`)}
+          {ftesa.ora_e_takimit ? ` · ${t('m13_at', { ora: oraEData(ftesa.ora_e_takimit) })}` : ''}
+        </Text>
+        {ftesa.derguesi ? <Text style={s.muted}>{t('m13_from', { emri: ftesa.derguesi })}</Text> : null}
+        {ftesa.shenimi ? <Text style={s.reqTitle}>{ftesa.shenimi}</Text> : null}
+      </View>
+
+      {ftesa.kerkon_shoqerim ? (
+        <View style={s.emergency}>
+          <Ikona emri="infermiere" ngjyra={c.warning} madhesia={18} />
+          <View style={s.flex}>
+            <Text style={s.emergencyText}>{t('m13_escort_coming')}</Text>
+            {shoqerimi ? (
+              <Text style={s.hint}>{t('m13_escort_status', { statusi: t(`m10_st_${shoqerimi}`) })}</Text>
+            ) : null}
+          </View>
+        </View>
+      ) : hapur ? (
+        <View style={s.req}>
+          <Text style={s.section}>{t('m13_steps')}</Text>
+          {hapatEUdhezimit(ftesa.rruga).map((h, i) => (
+            <View key={`${h.lloji}-${i}`} style={{ gap: 2 }}>
+              <Text style={s.reqTitle}>
+                {i + 1}. {h.emri}
+              </Text>
+              {h.udhezimet ? <Text style={s.muted}>{h.udhezimet}</Text> : null}
+            </View>
+          ))}
+          <Text style={s.hint}>{rrugaPaShkalle(ftesa.rruga) ? `♿ ${t('m13_step_free')}` : t('m13_has_steps')}</Text>
+        </View>
+      ) : null}
+
+      {ftesa.statusi === 'ARRITUR' ? <Text style={s.muted}>✓ {t('m13_arrived_done')}</Text> : null}
+      {hapur ? (
+        <>
+          {ftesa.statusi !== 'KONFIRMUAR' ? (
+            <Butoni titulli={t('m13_confirm')} lloji="dytesor" duke={zene === 'k'} onPress={() => void veprim('k', () => konfirmoFtesen(id))} />
+          ) : null}
+          {!ftesa.kerkon_shoqerim ? (
+            <Butoni titulli={t('m13_need_escort')} lloji="dytesor" duke={zene === 's'} onPress={() => void veprim('s', () => kerkoShoqerim(id))} />
+          ) : null}
+          <Butoni titulli={t('m13_arrived_btn')} duke={zene === 'a'} onPress={() => void veprim('a', () => shenjoArritjen(id))} />
+        </>
+      ) : null}
+    </>
   );
 }
 

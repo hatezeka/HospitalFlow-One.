@@ -27,6 +27,8 @@ import DorezimiINderrimit from '../kartela/DorezimiINderrimit';
 import { KerkesatEVonuara, RregullatEEskalimit } from '../kartela/Eskalimi';
 import KartelaEPacientit from '../kartela/KartelaEPacientit';
 import RadhaEDetyrave from '../kartela/RadhaEDetyrave';
+import FtesaERe from '../lokacionet/FtesaERe';
+import FtesatEStafit, { KartaEFtesave } from '../lokacionet/FtesatEStafit';
 
 /**
  * Rolet qe hapin modulin Mjek & Infermier. Pacienti (M10) ka aplikacionin e
@@ -44,7 +46,9 @@ type Pamja =
   | { lloji: 'e_re'; sherbimi?: SherbimiIZgjedhur }
   | { lloji: 'kartela'; id: string }
   | { lloji: 'dorezimi' }
-  | { lloji: 'rregullat' };
+  | { lloji: 'rregullat' }
+  | { lloji: 'ftesat'; hap?: string }
+  | { lloji: 'ftese_e_re'; hospitalizimi?: string; etiketa?: string };
 
 /**
  * Hyrja e modulit Mjek & Infermier (M5). Zgjedh panelin sipas rolit
@@ -56,11 +60,14 @@ export default function KujdesiApp({
   userId,
   email,
   onDil,
+  ftesaId,
 }: {
   roli: Roli;
   userId: string;
   email: string;
   onDil: () => void;
+  /** Ftesa e hapur nga link-u `hospitalflow://ftesa/<id>` (vetem id opake). */
+  ftesaId?: string;
 }) {
   const { c } = useTema();
   // Ne laptop ekranet qendrojne ne mes me gjeresi maksimale.
@@ -69,7 +76,9 @@ export default function KujdesiApp({
       <View style={{ flex: 1, width: '100%', maxWidth: 980 }}>{permbajtja}</View>
     </View>
   );
-  const [pamja, setPamja] = useState<Pamja>({ lloji: 'home' });
+  const [pamja, setPamja] = useState<Pamja>(() => (ftesaId ? { lloji: 'ftesat', hap: ftesaId } : { lloji: 'home' }));
+  // Kthimi nga ftesa e re: te kartela nese erdhi prej saj.
+  const [kartelaEFundit, setKartelaEFundit] = useState<string | null>(null);
   // Rritet pas cdo kthimi ne home, qe lista te lexohet perseri.
   const [rifresko, setRifresko] = useState(0);
 
@@ -138,8 +147,33 @@ export default function KujdesiApp({
           userId={userId}
           eshteMjek={roli === 'DOCTOR'}
           onKthehu={home}
+          onFto={(etiketa) => {
+            setKartelaEFundit(pamja.id);
+            setPamja({ lloji: 'ftese_e_re', hospitalizimi: pamja.id, etiketa });
+          }}
         />
       );
+    }
+
+    if (pamja.lloji === 'ftesat') {
+      return (
+        <FtesatEStafit
+          hapId={pamja.hap}
+          onKthehu={home}
+          onFtesaERe={() => {
+            setKartelaEFundit(null);
+            setPamja({ lloji: 'ftese_e_re' });
+          }}
+        />
+      );
+    }
+
+    if (pamja.lloji === 'ftese_e_re') {
+      const kthehu = () =>
+        kartelaEFundit && pamja.hospitalizimi
+          ? setPamja({ lloji: 'kartela', id: kartelaEFundit })
+          : setPamja({ lloji: 'ftesat' });
+      return <FtesaERe hospitalizimiId={pamja.hospitalizimi} etiketa={pamja.etiketa} onKthehu={kthehu} />;
     }
 
     if (pamja.lloji === 'dorezimi') return <DorezimiINderrimit onKthehu={home} />;
@@ -166,6 +200,7 @@ export default function KujdesiApp({
           key={rifresko}
           eshteMjek={roli === 'DOCTOR'}
           onHap={(id) => setPamja({ lloji: 'kartela', id })}
+          onFtesat={() => setPamja({ lloji: 'ftesat' })}
         />
       );
     }
@@ -200,6 +235,7 @@ export default function KujdesiApp({
           siper={
             <>
               <AgjendaESotme userId={userId} roli="mjek" onHap={() => setSkeda('orari')} />
+              <KartaEFtesave onHap={() => setPamja({ lloji: 'ftesat' })} />
               <DetyratEDerguara onHap={(id) => setPamja({ lloji: 'kartela', id })} />
             </>
           }
@@ -218,6 +254,7 @@ export default function KujdesiApp({
         siper={
           <>
             <AgjendaESotme userId={userId} roli="infermiere" onHap={() => setSkeda('termin')} />
+            <KartaEFtesave onHap={() => setPamja({ lloji: 'ftesat' })} />
             {roli === 'HEAD_NURSE' ? (
               <KerkesatEVonuara
                 onHap={(id) => setPamja({ lloji: 'kerkesa', id })}

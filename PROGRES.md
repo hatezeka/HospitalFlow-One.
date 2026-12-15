@@ -113,7 +113,7 @@ Kodi, vendimet dhe rezultatet u kontrolluan nga ekipi. Detajet: `MODELI.md`, sek
 | Tastiera në telefon | Not Tested |
 | TypeScript | Passed |
 
-## M7–M12 - Siguria e pilotit, anulimi, rifreskimi live, pacienti, kartela dhe plotësimet K1b (branch `feature/hospitalflow-one-pilot-hata`)
+## M7–M13 - Siguria e pilotit, anulimi, rifreskimi live, pacienti, kartela, plotësimet K1b dhe navigimi N1 (branch `feature/hospitalflow-one-pilot-hata`)
 
 - **M7:** mbyll krijimin e kërkesave nga roli `PATIENT` në server dhe shton kufizime për të dhënat e pastrimit dhe të termineve. Detajet: `supabase/README.md`.
 - **M8:** anulimi i kërkesave (me arsye të detyrueshme, në historik) dhe i termineve (ora lirohet).
@@ -134,14 +134,20 @@ Kodi, vendimet dhe rezultatet u kontrolluan nga ekipi. Detajet: `MODELI.md`, sek
   - **Kryeinfermierja:** karta "Kërkesa me vonesë" dhe ekrani "Rregullat e eskalimit" (të fikura si parazgjedhje; vetëm shfaqin, nuk thërrasin askënd).
   - **Mjeku:** karta "Detyrat që kam dërguar", me statusin dhe arsyen kur nuk u kryen.
   - **Pacienti:** katër skeda (Kryefaqja, Kërkesat, Njoftimet, Profili); njoftimet vijnë vetëm nga veprimet e stafit; "Mënyra e aksesueshme" (tekst +30 %, kontrast, vetëm katër butona), e ruajtur në pajisje.
+- **M13 (N1):**
+  - **Lokacionet:** hierarkia e spitalit me udhëzime tekstuale dhe "rrugë pa shkallë"; seed-i demo është spital fiktiv.
+  - **Ftesat:** "Fto pacientin" nga kartela dhe "Fto një koleg" nga ekrani "Ftesat" (te skeda "Pacientët"); karta e ftesave të hapura në kryefaqe; konfirmo, arrita/erdhi, anulo.
+  - **Pacienti:** karta "Ku duhet të shkoj?" me hapat; nëse nevojitet shoqërim, nuk i shfaqen udhëzimet për të shkuar vetëm dhe stafi e merr kërkesën.
+  - **Link-u** `hospitalflow://ftesa/<id>` hap ftesën pas hyrjes; serveri vendos kush e sheh.
+  - Pa GPS, pa QR, pa njoftime push (N2–N3 kërkojnë varësi dhe aprovim).
 - Asnjëra nuk është aplikuar ende në projektin live. Kërkojnë aprovim.
 
 | Testi | Rezultati |
 |---|---|
-| Testet e databazës T01–T27 (Postgres lokal, migrimet dy herë) | Passed (15.12.2026) |
+| Testet e databazës T01–T32 (Postgres lokal, migrimet dy herë, seed-i demo) | Passed (15.12.2026) |
 | Hook-u i rifreskimit live (Jest, me klient Supabase të simuluar) | Passed |
 | Rregullat e anulimit në aplikacion (Jest) | Passed |
-| TypeScript, Jest (75/75), ESLint (0 gabime) | Passed |
+| TypeScript, Jest (81/81), ESLint (0 gabime) | Passed |
 | Bundle-i web me konfigurim sintetik | Passed |
 | Anulimi nga ekrani, kundër një projekti Supabase me M8 | Not Tested |
 | Rifreskimi live midis dy telefonave, kundër një projekti Supabase me M9 | Not Tested |
@@ -150,6 +156,8 @@ Kodi, vendimet dhe rezultatet u kontrolluan nga ekipi. Detajet: `MODELI.md`, sek
 | Kartela, radha e detyrave dhe dorëzimi në telefon, kundër një projekti Supabase me M11 | Not Tested |
 | Shënimet, kontrollet e përsëritura, eskalimi, karta e mjekut dhe skedat e pacientit në telefon, kundër një projekti Supabase me M12 | Not Tested |
 | Mënyra e aksesueshme me tekst sistemi të zmadhuar (fontScale 2.0) | Not Tested |
+| Ftesat, "Ku duhet të shkoj?" dhe shoqërimi në telefon, kundër një projekti Supabase me M13 | Not Tested |
+| Hapja e link-ut `hospitalflow://ftesa/<id>` në telefon | Not Tested |
 
 ## Hapi tjetër
 

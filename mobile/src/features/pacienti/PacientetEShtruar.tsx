@@ -35,9 +35,12 @@ const oraE = (iso: string) => {
 export default function PacientetEShtruar({
   eshteMjek,
   onHap,
+  onFtesat,
 }: {
   eshteMjek: boolean;
   onHap: (hospitalizimiId: string) => void;
+  /** Ekrani i ftesave te lokacionit (N1). */
+  onFtesat?: () => void;
 }) {
   const { c } = useTema();
   const s = useMemo(() => krijoStilet(c), [c]);
@@ -172,6 +175,7 @@ export default function PacientetEShtruar({
         >
           <Text style={s.muted}>{eshteMjek ? t('m10_patients_sub_doctor') : t('m10_patients_sub_nurse')}</Text>
           {eshteMjek ? <ZgjedhesiIDisponueshmerise /> : null}
+          {onFtesat ? <Butoni titulli={t('m13_invitations')} lloji="dytesor" onPress={onFtesat} /> : null}
 
           {!eshteMjek ? (
             <View style={s.card}>

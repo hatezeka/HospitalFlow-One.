@@ -26,6 +26,7 @@ Aplikacioni është vetëm për **stafin e klinikës**: infermieret, mjekët dhe
 | Pacienti (M10): vetëm një kod regjistri (p.sh. `PAC-014`), dhoma, shtrati, data e pranimit dhe e shkarkimit, ekipi i kujdesit | Lidhja e kërkesave të pacientit me shtratin dhe me stafin përgjegjës |
 | Kartela (M11): detyrat e kujdesit, mesazhet mjek–infermier, shenjat vitale të regjistruara nga infermierja, dorëzimi i ndërrimit dhe statusi i disponueshmërisë së stafit | Koordinimi i kujdesit për pacientin konkret. Vetëm stafi i autorizuar i sheh; pacienti jo. Në zhvillim vetëm të dhëna sintetike |
 | Shënimet infermierore dhe kontrollet e përsëritura (M12) | Dokumentimi i vëzhgimeve të infermieres (fakte, jo diagnoza). Nuk ndryshohen dhe nuk fshihen; korrigjimi bëhet me shënim të ri. Vetëm stafi i autorizuar i sheh; pacienti jo |
+| Lokacionet dhe ftesat (M13) | Struktura e spitalit (ndërtesa, kate, reparte, dhoma) dhe ftesa për të shkuar në një vend të zgjedhur me dorë, me qëllimin, orën, statusin dhe historikun. Pacienti identifikohet me kod dhe dhomë, kurrë me emër. **Nuk ruhen koordinata dhe nuk ndiqet askush**; "Arrita" është shënim me dorë. Link-u mbart vetëm një id opake |
 | Preferencat e pacientit në pajisje (M12) | Mënyra e aksesueshme dhe koha e shikimit të fundit të njoftimeve ruhen vetëm në telefon, pa të dhëna personale |
 | Historia e statuseve: kush e ndryshoi statusin dhe kur | Gjurmueshmëria e punës |
 

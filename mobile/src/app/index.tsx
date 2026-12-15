@@ -23,6 +23,8 @@ import NewRequestScreen from '../components/NewRequestScreen';
 import { supabase } from '../../lib/supabase';
 import KujdesiApp, { ROLET_E_KUJDESIT } from '../features/kujdesi/KujdesiApp';
 import PacientiApp from '../features/pacienti/PacientiApp';
+import { eshteUuid } from '../features/lokacionet/api';
+import { useLocalSearchParams } from 'expo-router';
 import { ROLET_E_HYRJES, merrDhePastroRolin, perputhet } from '../components/auth/rolet';
 import { vendosGabiminEHyrjes } from '../components/auth/gabimiIHyrjes';
 import { useGjuha } from '@/i18n/gjuha';
@@ -65,6 +67,9 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const eGjere = width >= 900;
   const { t } = useGjuha();
+  // Ftesa nga link-u (N1): vetem nje uuid; cdo vlere tjeter injorohet.
+  const { ftesa } = useLocalSearchParams<{ ftesa?: string }>();
+  const ftesaId = eshteUuid(ftesa) ? ftesa : undefined;
 
   // Roli nga tabela user_roles: undefined = ende po lexohet, null = pa rol.
   const [roli, setRoli] = useState<Roli | null | undefined>(undefined);
@@ -334,13 +339,14 @@ export default function HomeScreen() {
         userId={session.user.id}
         email={session.user.email ?? ''}
         onDil={() => void handleLogout()}
+        ftesaId={ftesaId}
       />
     );
   }
 
   // Pacienti (M10): vetem panelin e vet; lidhja me shtratin verifikohet ne server.
   if (roli === 'PATIENT') {
-    return <PacientiApp onDil={() => void handleLogout()} />;
+    return <PacientiApp onDil={() => void handleLogout()} ftesaId={ftesaId} />;
   }
 
   // Pa rol te stafit: nuk hapet asnje panel (fail closed).

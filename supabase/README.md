@@ -7,7 +7,7 @@ Supabase (Postgres + RLS + funksione RPC) është backend-i i vetëm i aplikacio
 | Dosja | Përmbajtja |
 |---|---|
 | `migrations/` | Zinxhiri i plotë i skemës, sipas rendit. Krijon databazën nga zero dhe mund të riekzekutohet. |
-| `seed/` | Llogaritë demo dhe profilet sintetike (`@test.hf`). Nuk bëjnë asgjë nëse llogaritë nuk ekzistojnë. |
+| `seed/` | Llogaritë demo dhe profilet sintetike (`@test.hf`). Nuk bëjnë asgjë nëse llogaritë nuk ekzistojnë. `m13-01-lokacionet-demo.sql` krijon një spital **fiktiv** (1 ndërtesë, 3 kate, 5 reparte, 22 dhoma), pa asnjë plan real. |
 | `tests/` | Testet e databazës (RLS, RPC, kufizimet, konkurrenca) dhe runner-i. |
 | `m5-00-UDHEZIME.md` | Udhëzimet origjinale të M5 për projektin e ekipit. |
 
@@ -26,6 +26,7 @@ Supabase (Postgres + RLS + funksione RPC) është backend-i i vetëm i aplikacio
 | `20261218000000_m10_pacienti.sql` | Moduli i pacientit (shih më poshtë) | **Jo.** Kërkon aprovim të veçantë dhe aktivizimin e hyrjes anonime. |
 | `20261219000000_m11_kartela.sql` | Kartela e pacientit dhe puna e infermieres (shih më poshtë) | **Jo.** Kërkon aprovim të veçantë; aplikohet pas M10. |
 | `20261220000000_m12_k1b.sql` | Plotësimet K1b: shënimet infermierore, kontrollet e përsëritura, përparësia e ekipit, eskalimi sipas protokollit, mjeku, njoftimet e pacientit (shih më poshtë) | **Jo.** Kërkon aprovim të veçantë; aplikohet pas M11. |
+| `20261221000000_m13_lokacionet_ftesat.sql` | Lokacionet dhe ftesat (N1), shih më poshtë | **Jo.** Kërkon aprovim të veçantë; aplikohet pas M12. |
 
 ### M7: çfarë mbyll
 - **`krijo_kerkese` nuk pranon më `PATIENT`.** Çdo llogari e re merr `PATIENT`, prandaj pa këtë ndryshim kushdo që regjistrohet mund të krijojë kërkesa. Parametri `p_pacienti` injorohet.
@@ -137,6 +138,24 @@ Nuk shtohet backend i dytë.
 - **Realtime:** `shenimet_infermierore` shtohet në publikim (T13 u përditësua).
 - **Testet:** T23–T27.
 
+### M13: lokacionet dhe ftesat (N1)
+- **Lokacionet** (`lokacionet`): Spitali → Ndërtesa → Kati → Reparti → Dhoma → Shtrati.
+  - Trigger-i kontrollon që prindi të jetë niveli paraardhës. Udhëzimet tekstuale dhe flamuri "pa shkallë" ruhen për çdo nivel.
+  - Stafi e lexon strukturën; pacienti jo (vetëm destinacionin e ftesave të veta). Vetëm ADMIN shton ose çaktivizon vende (`shto_lokacionin`, `vendos_lokacionin_aktiv`); ende pa ekran.
+  - `hospitalizimet.dhoma_id` plotësohet vetë kur teksti i dhomës përputhet me saktësisht një dhomë aktive; teksti i vjetër ruhet. `service_requests.dhoma_id` merret nga hospitalizimi. `kerkesat_pastrimit` nuk preket.
+- **Ftesat** (`ftesat_e_lokacionit` + `ftesat_historia`):
+  - mjeku i ekipit ose infermierja → pacienti (vetëm kur pacienti ka telefon të lidhur); mjek ↔ infermiere;
+  - qëllimi (Konsultë / Ekzaminim / Takim me stafin / Tjetër), shënim ≤ 200, ora opsionale, skadim 15 min – 24 orë;
+  - statuset Dërguar → Parë → Konfirmuar → Arriti, ose Anuluar / Skaduar; çdo ndryshim në historik;
+  - skadimi llogaritet kur ftesa lexohet ose preket, **pa cron dhe pa punë në sfond**;
+  - "Arrita" / "Erdhi" shënohen me dorë (`MANUALE`); `QR_E_VERIFIKUAR` është rezervuar për N2;
+  - për çdo ftesë të huaj, të skaduar ose të anuluar serveri kthen të njëjtin gabim "nuk u gjet".
+- **Shoqërimi:** infermierja shënon "Ka nevojë për shoqërim"; atëherë çdo ftesë krijon vetë kërkesën "levizje" dhe pacienti nuk merr udhëzime për të shkuar vetëm. Pacienti mund ta kërkojë edhe vetë ("Më duhet shoqërim"). Një kërkesë për ftesë; anulimi i ftesës anulon shoqërimin në pritje; shkarkimi anulon ftesat e hapura.
+- **Link-u:** `hospitalflow://ftesa/<uuid>` mbart vetëm id-në opake.
+- **Pa GPS, pa koordinata, pa gjurmim.** Testi T32 kontrollon që asnjë kolonë nuk ruan pozicion.
+- **Realtime:** `ftesat_e_lokacionit` për stafin (T13 u përditësua); pacienti lexon me polling si në M10.
+- **Testet:** T28–T32.
+
 - **Kusht në Supabase:** Authentication → Providers → Anonymous sign-ins duhet aktivizuar. Pa të, butoni "Jam pacient" shfaq një mesazh dhe asgjë tjetër nuk ndryshon. Rekomandohet edhe CAPTCHA ose rate limit për hyrjet anonime.
 
 ## Testet lokale të databazës
@@ -182,5 +201,5 @@ Kërkon aprovim të veçantë për çdo projekt. Asnjëherë nuk eksperimentohet
 1. **Staging (projekt i ri):** aplikohen të gjitha migrimet sipas rendit, pastaj krijohen llogaritë `@test.hf` dhe ekzekutohet `seed/`.
 2. **Projekti live:**
    - Fillimisht bëhet backup.
-   - Pastaj aplikohen vetëm `20261215000000_m7_siguria_pilotit.sql`, `20261216000000_m8_anulimi.sql`, `20261217000000_m9_realtime.sql`, `20261218000000_m10_pacienti.sql`, `20261219000000_m11_kartela.sql` dhe `20261220000000_m12_k1b.sql`, sipas këtij rendi.
+   - Pastaj aplikohen vetëm `20261215000000_m7_siguria_pilotit.sql`, `20261216000000_m8_anulimi.sql`, `20261217000000_m9_realtime.sql`, `20261218000000_m10_pacienti.sql`, `20261219000000_m11_kartela.sql`, `20261220000000_m12_k1b.sql` dhe `20261221000000_m13_lokacionet_ftesat.sql`, sipas këtij rendi. Struktura e spitalit nuk krijohet nga migrimi: për demo ekzekutohet `seed/m13-01-lokacionet-demo.sql`; për spital real duhen të dhënat e tij (me aprovim).
    - Në fund kontrollohen pyetjet më lart dhe hyrja e tre roleve në aplikacion.
