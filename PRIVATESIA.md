@@ -27,12 +27,15 @@ Aplikacioni është vetëm për **stafin e klinikës**: infermieret, mjekët dhe
 | Kartela (M11): detyrat e kujdesit, mesazhet mjek–infermier, shenjat vitale të regjistruara nga infermierja, dorëzimi i ndërrimit dhe statusi i disponueshmërisë së stafit | Koordinimi i kujdesit për pacientin konkret. Vetëm stafi i autorizuar i sheh; pacienti jo. Në zhvillim vetëm të dhëna sintetike |
 | Shënimet infermierore dhe kontrollet e përsëritura (M12) | Dokumentimi i vëzhgimeve të infermieres (fakte, jo diagnoza). Nuk ndryshohen dhe nuk fshihen; korrigjimi bëhet me shënim të ri. Vetëm stafi i autorizuar i sheh; pacienti jo |
 | Lokacionet dhe ftesat (M13) | Struktura e spitalit (ndërtesa, kate, reparte, dhoma) dhe ftesa për të shkuar në një vend të zgjedhur me dorë, me qëllimin, orën, statusin dhe historikun. Pacienti identifikohet me kod dhe dhomë, kurrë me emër. **Nuk ruhen koordinata dhe nuk ndiqet askush**; "Arrita" është shënim me dorë. Link-u mbart vetëm një id opake |
+| Skanimi i QR-së së vendit (M14) | Kamera lexon vetëm tekstin e kodit QR në derë (një kod i rastësishëm si `LK-3F2B8C1E`, pa emër apo dhomë). Asnjë foto nuk ruhet ose dërgohet; serveri merr vetëm kodin. Kodet e panjohura regjistrohen vetëm me përdoruesin dhe kohën, për të kufizuar provimin e kodeve |
 | Preferencat e pacientit në pajisje (M12) | Mënyra e aksesueshme dhe koha e shikimit të fundit të njoftimeve ruhen vetëm në telefon, pa të dhëna personale |
 | Historia e statuseve: kush e ndryshoi statusin dhe kur | Gjurmueshmëria e punës |
 
 **Nuk mbledhim të dhëna identifikuese të pacientëve.** Aplikacioni nuk ka fusha për emrin, numrin personal apo diagnozën. Kodi i pacientit pranon vetëm shkronja, shifra, `-` dhe `_` (pa hapësira), që të mos shkruhet emri. Stafit dhe pacientit u kërkohet të mos shkruajnë të dhëna personale në shënime. Në zhvillim dhe testim përdoren vetëm të dhëna sintetike.
 
 **Nuk mbledhim:** vendndodhjen, kontaktet, fotot, mikrofonin, identifikues reklamash apo analitikë përdorimi.
+
+**Kamera (që nga M14):** kërkohet vetëm kur përdoruesi shtyp "Skano QR-në e vendit" dhe përdoret vetëm për të lexuar kodin. Leja e mikrofonit është çaktivizuar në konfigurim. Nëse kamera refuzohet, kodi i shtypur nën QR punon njësoj.
 
 ## 3. Ku ruhen të dhënat
 

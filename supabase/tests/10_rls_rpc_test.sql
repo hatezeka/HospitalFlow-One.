@@ -994,4 +994,51 @@ SELECT hf_test.pohim(
   'asnje kolone per koordinata ose pozicion');
 \echo 'T32 PASS'
 
+-- ---------------------------------------------------------------
+\echo 'T33 skanimi QR: arritje e verifikuar vetem per marresin, ne vend ose brenda tij; kode te panjohura te kufizuara'
+SELECT kodi_publik AS q_rtg FROM public.lokacionet WHERE id = :'rtg' \gset
+SELECT kodi_publik AS q_zyra FROM public.lokacionet WHERE id = :'zyra' \gset
+SELECT kodi_publik AS q_d102 FROM public.lokacionet WHERE id = :'d102' \gset
+SELECT kodi_publik AS q_d113 FROM public.lokacionet WHERE id = :'d113' \gset
+SELECT hf_test.pohim(:'q_rtg' ~ '^LK-[0-9A-F]{8}$', 'kodi publik eshte i rastesishem, pa emer apo dhome');
+SELECT hf_test.si('mjek1@t.hf');
+SELECT id AS f8 FROM public.dergo_ftesen(:'rtg', 'TAKIM_ME_STAF', NULL, :'inf2_id') \gset
+SELECT id AS f9 FROM public.dergo_ftesen(:'rep_int', 'TAKIM_ME_STAF', NULL, :'inf2_id') \gset
+SELECT id AS f10 FROM public.dergo_ftesen(:'zyra', 'TAKIM_ME_STAF', NULL, :'inf2_id') \gset
+-- Derguesi nuk e shenon dot me QR ftesen qe e dergoi vete.
+SELECT hf_test.pohim(NOT (public.skano_vendin(:'q_rtg') ->> 'verifikuar')::boolean, 'derguesi nuk verifikohet');
+RESET ROLE;
+UPDATE public.ftesat_e_lokacionit SET krijuar_me = now() - interval '3 hours', skadon_me = now() - interval '1 minute' WHERE id = :'f10';
+SELECT hf_test.si('inf2@t.hf');
+SELECT hf_test.pohim(
+  (SELECT r ->> 'ok' = 'true' AND r ->> 'vendi' = 'Zyra 201' AND NOT (r ->> 'verifikuar')::boolean AND jsonb_array_length(r -> 'rruga') = 5
+   FROM (SELECT public.skano_vendin(:'q_zyra') AS r) x),
+  'ftesa e skaduar nuk verifikohet; vendi tregohet');
+SELECT hf_test.pohim(
+  (SELECT (r ->> 'verifikuar')::boolean AND r -> 'ftesa' ->> 'id' = :'f8' AND r -> 'ftesa' ->> 'menyra_e_arritjes' = 'QR_E_VERIFIKUAR'
+   FROM (SELECT public.skano_vendin(lower(' ' || :'q_rtg' || ' ')) AS r) x),
+  'skanimi ne vend: ARRITUR me QR (kodi pa dallim germash/hapesirash)');
+SELECT hf_test.pohim(
+  (SELECT (r ->> 'verifikuar')::boolean AND r -> 'ftesa' ->> 'id' = :'f9' FROM (SELECT public.skano_vendin(:'q_d102') AS r) x),
+  'dhoma brenda repartit te destinacionit verifikon');
+SELECT hf_test.pohim(NOT (public.skano_vendin(:'q_rtg') ->> 'verifikuar')::boolean, 'skanimi i dyte nuk ndryshon asgje');
+SELECT hf_test.pohim(public.skano_vendin(:'q_d113') ->> 'arsyeja' = 'nuk_u_gjet', 'vendi joaktiv nuk njihet');
+SELECT hf_test.pritet_gabim('SELECT * FROM public.tentativat_e_skanimit', '42501');
+RESET ROLE;
+SELECT hf_test.pohim(
+  (SELECT statusi = 'ARRITUR' AND menyra_e_arritjes = 'QR_E_VERIFIKUAR' AND arritja_nga = :'inf2_id' FROM public.ftesat_e_lokacionit WHERE id = :'f8')
+  AND (SELECT statusi FROM public.ftesat_e_lokacionit WHERE id = :'f10') = 'SKADUAR',
+  'statuset ne databaze');
+SELECT hf_test.pohim(
+  (SELECT shenim FROM public.ftesat_historia WHERE ftesa_id = :'f8' AND statusi_ri = 'ARRITUR') = 'Skanuar QR në vend: Salla e rëntgenit',
+  'historiku tregon skanimin');
+SELECT hf_test.si('inf1@t.hf');
+SELECT public.skano_vendin('LK-' || n) FROM generate_series(10000000, 10000009) n;
+SELECT hf_test.pohim(public.skano_vendin(:'q_rtg') ->> 'arsyeja' = 'shume_tentativa', 'pas 10 kodeve te panjohura edhe kodi i sakte pret');
+RESET ROLE;
+SELECT hf_test.si('pastr1@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.skano_vendin(%L)', :'q_rtg'), '42501');
+RESET ROLE;
+\echo 'T33 PASS'
+
 \echo 'TE GJITHA TESTET KALUAN'

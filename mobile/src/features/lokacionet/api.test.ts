@@ -2,8 +2,10 @@ import {
   eshteUuid,
   femijet,
   hapatEUdhezimit,
+  kodiIVendit,
   lexoLinkunEFteses,
   linkuIFteses,
+  linkuIVendit,
   rrugaPaShkalle,
   statusiEfektiv,
   statusiIShoqerimit,
@@ -62,5 +64,24 @@ describe('rruga dhe hierarkia', () => {
     });
     const lista = [l('a', '110'), l('b', '102'), l('c', '9'), l('d', '105', false)];
     expect(femijet(lista, 'r').map((x) => x.kodi)).toEqual(['9', '102', '110']);
+  });
+});
+
+describe('QR e vendit (N2)', () => {
+  it('QR-ja mbart vetem kodin e rastesishem', () => {
+    expect(linkuIVendit('LK-3F2B8C1E')).toBe('hospitalflow://vend/LK-3F2B8C1E');
+  });
+  it('pranon link-un, kodin e shtypur me germa te vogla dhe hapesira', () => {
+    expect(kodiIVendit('hospitalflow://vend/LK-3F2B8C1E')).toBe('LK-3F2B8C1E');
+    expect(kodiIVendit('/vend/lk-3f2b8c1e?x=1')).toBe('LK-3F2B8C1E');
+    expect(kodiIVendit('  lk-3f2b8c1e ')).toBe('LK-3F2B8C1E');
+  });
+  it('refuzon cdo gje tjeter', () => {
+    expect(kodiIVendit('https://example.com/vend/LK-3F2B8C1E')).toBeNull();
+    expect(kodiIVendit('hospitalflow://vend/Dhoma-102')).toBeNull();
+    expect(kodiIVendit('LK-3F2B8C1')).toBeNull();
+    expect(kodiIVendit('LK-3F2B8C1EZ')).toBeNull();
+    expect(kodiIVendit('hospitalflow://ftesa/3f2b8c1e-9d4a-4c6b-8e2f-1a7d5b9c0e34')).toBeNull();
+    expect(kodiIVendit(undefined)).toBeNull();
   });
 });

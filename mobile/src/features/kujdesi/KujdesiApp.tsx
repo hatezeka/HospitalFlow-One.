@@ -29,6 +29,7 @@ import KartelaEPacientit from '../kartela/KartelaEPacientit';
 import RadhaEDetyrave from '../kartela/RadhaEDetyrave';
 import FtesaERe from '../lokacionet/FtesaERe';
 import FtesatEStafit, { KartaEFtesave } from '../lokacionet/FtesatEStafit';
+import EkraniISkanerit from '../lokacionet/SkaneriIVendit';
 
 /**
  * Rolet qe hapin modulin Mjek & Infermier. Pacienti (M10) ka aplikacionin e
@@ -48,6 +49,7 @@ type Pamja =
   | { lloji: 'dorezimi' }
   | { lloji: 'rregullat' }
   | { lloji: 'ftesat'; hap?: string }
+  | { lloji: 'skaneri'; kodi?: string }
   | { lloji: 'ftese_e_re'; hospitalizimi?: string; etiketa?: string };
 
 /**
@@ -61,6 +63,7 @@ export default function KujdesiApp({
   email,
   onDil,
   ftesaId,
+  vendKodi,
 }: {
   roli: Roli;
   userId: string;
@@ -68,6 +71,8 @@ export default function KujdesiApp({
   onDil: () => void;
   /** Ftesa e hapur nga link-u `hospitalflow://ftesa/<id>` (vetem id opake). */
   ftesaId?: string;
+  /** Kodi i vendit nga link-u `hospitalflow://vend/<kodi>` (N2). */
+  vendKodi?: string;
 }) {
   const { c } = useTema();
   // Ne laptop ekranet qendrojne ne mes me gjeresi maksimale.
@@ -76,7 +81,9 @@ export default function KujdesiApp({
       <View style={{ flex: 1, width: '100%', maxWidth: 980 }}>{permbajtja}</View>
     </View>
   );
-  const [pamja, setPamja] = useState<Pamja>(() => (ftesaId ? { lloji: 'ftesat', hap: ftesaId } : { lloji: 'home' }));
+  const [pamja, setPamja] = useState<Pamja>(() =>
+    vendKodi ? { lloji: 'skaneri', kodi: vendKodi } : ftesaId ? { lloji: 'ftesat', hap: ftesaId } : { lloji: 'home' }
+  );
   // Kthimi nga ftesa e re: te kartela nese erdhi prej saj.
   const [kartelaEFundit, setKartelaEFundit] = useState<string | null>(null);
   // Rritet pas cdo kthimi ne home, qe lista te lexohet perseri.
@@ -164,8 +171,13 @@ export default function KujdesiApp({
             setKartelaEFundit(null);
             setPamja({ lloji: 'ftese_e_re' });
           }}
+          onSkano={() => setPamja({ lloji: 'skaneri' })}
         />
       );
+    }
+
+    if (pamja.lloji === 'skaneri') {
+      return <EkraniISkanerit kodiFillestar={pamja.kodi} onKthehu={() => setPamja({ lloji: 'ftesat' })} />;
     }
 
     if (pamja.lloji === 'ftese_e_re') {

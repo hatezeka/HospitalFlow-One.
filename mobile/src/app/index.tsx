@@ -23,7 +23,7 @@ import NewRequestScreen from '../components/NewRequestScreen';
 import { supabase } from '../../lib/supabase';
 import KujdesiApp, { ROLET_E_KUJDESIT } from '../features/kujdesi/KujdesiApp';
 import PacientiApp from '../features/pacienti/PacientiApp';
-import { eshteUuid } from '../features/lokacionet/api';
+import { eshteUuid, kodiIVendit } from '../features/lokacionet/api';
 import { useLocalSearchParams } from 'expo-router';
 import { ROLET_E_HYRJES, merrDhePastroRolin, perputhet } from '../components/auth/rolet';
 import { vendosGabiminEHyrjes } from '../components/auth/gabimiIHyrjes';
@@ -68,8 +68,10 @@ export default function HomeScreen() {
   const eGjere = width >= 900;
   const { t } = useGjuha();
   // Ftesa nga link-u (N1): vetem nje uuid; cdo vlere tjeter injorohet.
-  const { ftesa } = useLocalSearchParams<{ ftesa?: string }>();
+  const { ftesa, vend } = useLocalSearchParams<{ ftesa?: string; vend?: string }>();
   const ftesaId = eshteUuid(ftesa) ? ftesa : undefined;
+  // QR e vendit (N2): vetem kod LK-XXXXXXXX.
+  const vendKodi = kodiIVendit(vend) ?? undefined;
 
   // Roli nga tabela user_roles: undefined = ende po lexohet, null = pa rol.
   const [roli, setRoli] = useState<Roli | null | undefined>(undefined);
@@ -340,13 +342,14 @@ export default function HomeScreen() {
         email={session.user.email ?? ''}
         onDil={() => void handleLogout()}
         ftesaId={ftesaId}
+        vendKodi={vendKodi}
       />
     );
   }
 
   // Pacienti (M10): vetem panelin e vet; lidhja me shtratin verifikohet ne server.
   if (roli === 'PATIENT') {
-    return <PacientiApp onDil={() => void handleLogout()} ftesaId={ftesaId} />;
+    return <PacientiApp onDil={() => void handleLogout()} ftesaId={ftesaId} vendKodi={vendKodi} />;
   }
 
   // Pa rol te stafit: nuk hapet asnje panel (fail closed).

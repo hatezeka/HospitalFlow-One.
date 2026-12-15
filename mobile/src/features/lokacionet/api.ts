@@ -37,6 +37,8 @@ export type Ftesa = {
   krijuar_me: string;
   skadon_me: string;
   arritur_me: string | null;
+  /** MANUALE ose QR_E_VERIFIKUAR (M14). */
+  menyra_e_arritjes?: 'MANUALE' | 'QR_E_VERIFIKUAR' | null;
   destinacioni: string;
   rruga: HapIRruges[];
   kerkon_shoqerim: boolean;
@@ -57,6 +59,8 @@ export type FtesaEDerguar = {
   arritur_me: string | null;
   kerkon_shoqerim: boolean;
   hospitalizimi_id: string | null;
+  /** Lexohet nga tabela (RLS: derguesi sheh rreshtat e vet). */
+  menyra_e_arritjes?: 'MANUALE' | 'QR_E_VERIFIKUAR' | null;
 };
 
 export type Kolegu = { id: string; emri: string | null; roli: 'NURSE' | 'HEAD_NURSE' | 'DOCTOR' };
@@ -104,7 +108,15 @@ export const dergoFtesen = (p: {
   });
 
 export const merrFtesatEMia = async () => (await rpc<Ftesa[]>('ftesat_e_mia')) ?? [];
-export const merrFtesatEDerguara = async () => (await rpc<FtesaEDerguar[]>('ftesat_e_derguara')) ?? [];
+export async function merrFtesatEDerguara(): Promise<FtesaEDerguar[]> {
+  const lista = (await rpc<FtesaEDerguar[]>('ftesat_e_derguara')) ?? [];
+  const arritura = lista.filter((f) => f.statusi === 'ARRITUR').map((f) => f.id);
+  if (arritura.length === 0) return lista;
+  // RLS: derguesi lexon rreshtat e vet; nese deshton, thjesht nuk shfaqet "me QR".
+  const { data } = await supabase.from('ftesat_e_lokacionit').select('id, menyra_e_arritjes').in('id', arritura);
+  const menyrat = new Map((data ?? []).map((r) => [r.id as string, r.menyra_e_arritjes as FtesaEDerguar['menyra_e_arritjes']]));
+  return lista.map((f) => ({ ...f, menyra_e_arritjes: menyrat.get(f.id) ?? null }));
+}
 export const hapFtesen = (id: string) => rpc<Ftesa>('hap_ftesen', { p_ftesa: id });
 export const konfirmoFtesen = (id: string) => rpc<Ftesa>('konfirmo_ftesen', { p_ftesa: id });
 export const shenjoArritjen = (id: string) => rpc<unknown>('shenjo_arritjen', { p_ftesa: id });
@@ -126,6 +138,29 @@ export function lexoLinkunEFteses(url: string): string | null {
   const m = /^(?:hospitalflow:\/\/|\/)ftesa\/([^/?#]+)\/?(?:[?#].*)?$/i.exec(url.trim());
   return m && eshteUuid(m[1]) ? m[1].toLowerCase() : null;
 }
+
+// --- N2: QR ne deren e vendit -------------------------------------------
+// QR-ja mbart vetem kodin publik te rastesishem (p.sh. LK-3F2B8C1E), asnje emer.
+
+const KODI_I_VENDIT = /^LK-[0-9A-F]{8}$/;
+
+export const linkuIVendit = (kodi: string) => `hospitalflow://vend/${kodi}`;
+
+/** Kodi i vendit nga permbajtja e QR-se, nga link-u ose nga teksti i shtypur; perndryshe null. */
+export function kodiIVendit(teksti: string | null | undefined): string | null {
+  if (!teksti) return null;
+  const t = teksti.trim();
+  const m = /^(?:hospitalflow:\/\/|\/)vend\/([^/?#]+)\/?(?:[?#].*)?$/i.exec(t);
+  const kodi = (m ? m[1] : t).toUpperCase();
+  return KODI_I_VENDIT.test(kodi) ? kodi : null;
+}
+
+export type RezultatiISkanimit =
+  | { ok: false; arsyeja: 'nuk_u_gjet' | 'shume_tentativa' }
+  | { ok: true; vendi: string; rruga: HapIRruges[]; verifikuar: boolean; ftesa: Ftesa | null };
+
+/** Dergon vetem tekstin e kodit; asnje foto. */
+export const skanoVendin = (kodi: string) => rpc<RezultatiISkanimit>('skano_vendin', { p_kodi: kodi });
 
 export const eshteEHapur = (s: StatusiIFteses) => s === 'DERGUAR' || s === 'PARE' || s === 'KONFIRMUAR';
 

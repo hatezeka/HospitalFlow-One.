@@ -44,7 +44,15 @@
         }
       ],
       "expo-sqlite",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "HospitalFlow One përdor kamerën vetëm për të skanuar kodin QR të vendit. Nuk ruhet dhe nuk dërgohet asnjë foto.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

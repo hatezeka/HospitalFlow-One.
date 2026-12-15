@@ -43,11 +43,14 @@ export default function FtesatEStafit({
   hapId,
   onKthehu,
   onFtesaERe,
+  onSkano,
 }: {
   /** Ftesa e hapur nga nje link: shenohet "e pare" dhe theksohet. */
   hapId?: string;
   onKthehu: () => void;
   onFtesaERe: () => void;
+  /** Skaneri i QR-se se vendit (N2). */
+  onSkano?: () => void;
 }) {
   const { s, c } = useStiletEKarteles();
   const { t } = useGjuha();
@@ -149,7 +152,11 @@ export default function FtesatEStafit({
         <View style={s.row}>
           <Ikona emri={f.eshte_pacient ? 'carcafe' : 'pacient'} ngjyra={c.textMuted} madhesia={16} />
           <Text style={[s.title, s.flex]}>{f.marresi ?? '—'}</Text>
-          <Etiketa label={t(`m13_st_${st}`)} fg={n.fg} bg={n.bg} />
+          <Etiketa
+            label={`${t(`m13_st_${st}`)}${st === 'ARRITUR' && f.menyra_e_arritjes === 'QR_E_VERIFIKUAR' ? ` · ${t('m14_by_qr')}` : ''}`}
+            fg={n.fg}
+            bg={n.bg}
+          />
         </View>
         <Text style={s.muted}>
           {f.destinacioni} · {t(`m13_q_${f.qellimi}`)}
@@ -202,6 +209,7 @@ export default function FtesatEStafit({
           }
         >
           <Butoni titulli={`＋  ${t('m13_invite_colleague')}`} lloji="dytesor" onPress={onFtesaERe} />
+          {onSkano ? <Butoni titulli={t('m14_scan')} lloji="dytesor" onPress={onSkano} /> : null}
           <Text style={s.section}>{t('m13_received')}</Text>
           {marra.length === 0 ? <Text style={s.muted}>{t('m13_none_received')}</Text> : marra.map(kartaEMarre)}
           <Text style={s.section}>{t('m13_sent')}</Text>

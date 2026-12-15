@@ -37,6 +37,7 @@ import {
   statusiIShoqerimit,
   type Ftesa,
 } from '../lokacionet/api';
+import { SkaneriIVendit } from '../lokacionet/SkaneriIVendit';
 import { oraEData, useEtiketat } from '../kujdesi/etiketat';
 import { Butoni, Gabim, njofto } from '../kujdesi/ui';
 import {
@@ -83,15 +84,15 @@ const BUTONAT: { lloji: LlojiIPacientit; ikona: EmriIkones }[] = [
  * infermieres dhe pacienti dergon kerkesa jo-klinike me nje prekje.
  * Nuk zevendeson butonin fizik te thirrjes.
  */
-export default function PacientiApp({ onDil, ftesaId }: { onDil: () => void; ftesaId?: string }) {
+export default function PacientiApp({ onDil, ftesaId, vendKodi }: { onDil: () => void; ftesaId?: string; vendKodi?: string }) {
   return (
     <TemaERolit roli="infermiere">
-      <Permbajtja onDil={onDil} ftesaId={ftesaId} />
+      <Permbajtja onDil={onDil} ftesaId={ftesaId} vendKodi={vendKodi} />
     </TemaERolit>
   );
 }
 
-function Permbajtja({ onDil, ftesaId }: { onDil: () => void; ftesaId?: string }) {
+function Permbajtja({ onDil, ftesaId, vendKodi }: { onDil: () => void; ftesaId?: string; vendKodi?: string }) {
   const { c } = useTema();
   const s = useMemo(() => krijoStilet(c), [c]);
   // Mënyra e aksesueshme ruhet vetem ne kete pajisje.
@@ -160,6 +161,7 @@ function Permbajtja({ onDil, ftesaId }: { onDil: () => void; ftesaId?: string })
             onAksesueshem={ndryshoAksesueshmerine}
             onDil={onDil}
             ftesaId={ftesaId}
+            vendKodi={vendKodi}
           />
         )}
       </View>
@@ -247,6 +249,7 @@ function Paneli({
   onAksesueshem,
   onDil,
   ftesaId,
+  vendKodi,
 }: {
   shtrati: ShtratiIm;
   onUShkeput: () => void;
@@ -254,6 +257,7 @@ function Paneli({
   onAksesueshem: (po: boolean) => void;
   onDil: () => void;
   ftesaId?: string;
+  vendKodi?: string;
 }) {
   const { c } = useTema();
   const s = useMemo(() => krijoStilet(c, aksesueshem), [c, aksesueshem]);
@@ -266,6 +270,8 @@ function Paneli({
   const [ftesat, setFtesat] = useState<Ftesa[]>([]);
   // Ftesa e hapur ne detaje (edhe nga link-u).
   const [ftesaEHapur, setFtesaEHapur] = useState<string | null>(ftesaId ?? null);
+  // QR e vendit e hapur me kameren e telefonit (N2).
+  const [vendiNgaLinku, setVendiNgaLinku] = useState<string | null>(vendKodi ?? null);
   const [koha, setKoha] = useState(() => Date.now());
   // Koha kur pacienti pa njoftimet heren e fundit (ruhet ne pajisje).
   const [pareMe, setPareMe] = useState<string | null>(() => lexoNjoftimetEPara());
@@ -331,6 +337,7 @@ function Paneli({
     skedaRef.current = sk;
     setSkeda(sk);
     setFtesaEHapur(null);
+    setVendiNgaLinku(null);
   };
 
   const dergo = async (lloji: LlojiIPacientit) => {
@@ -585,7 +592,14 @@ function Paneli({
           />
         }
       >
-        {ftesaEHapur ? (
+        {vendiNgaLinku ? (
+          <>
+            <Pressable onPress={() => setVendiNgaLinku(null)} accessibilityRole="button" hitSlop={8}>
+              <Text style={s.link}>‹ {t('m11_back')}</Text>
+            </Pressable>
+            <SkaneriIVendit kodiFillestar={vendiNgaLinku} onArritje={() => void ngarko()} />
+          </>
+        ) : ftesaEHapur ? (
           <FtesaEPacientit
             key={ftesaEHapur}
             id={ftesaEHapur}
@@ -641,6 +655,7 @@ function FtesaEPacientit({ id, aksesueshem, onMbyll }: { id: string; aksesueshem
   const [ftesa, setFtesa] = useState<Ftesa | null>(null);
   const [gabim, setGabim] = useState<string | null>(null);
   const [zene, setZene] = useState<string | null>(null);
+  const [skano, setSkano] = useState(false);
 
   useEffect(() => {
     let aktiv = true;
@@ -728,7 +743,12 @@ function FtesaEPacientit({ id, aksesueshem, onMbyll }: { id: string; aksesueshem
         </View>
       ) : null}
 
-      {ftesa.statusi === 'ARRITUR' ? <Text style={s.muted}>✓ {t('m13_arrived_done')}</Text> : null}
+      {ftesa.statusi === 'ARRITUR' ? (
+        <Text style={s.muted}>
+          ✓ {t('m13_arrived_done')}
+          {ftesa.menyra_e_arritjes === 'QR_E_VERIFIKUAR' ? ` (${t('m14_by_qr')})` : ''}
+        </Text>
+      ) : null}
       {hapur ? (
         <>
           {ftesa.statusi !== 'KONFIRMUAR' ? (
@@ -737,6 +757,16 @@ function FtesaEPacientit({ id, aksesueshem, onMbyll }: { id: string; aksesueshem
           {!ftesa.kerkon_shoqerim ? (
             <Butoni titulli={t('m13_need_escort')} lloji="dytesor" duke={zene === 's'} onPress={() => void veprim('s', () => kerkoShoqerim(id))} />
           ) : null}
+          {skano ? (
+            <SkaneriIVendit
+              onArritje={() => {
+                setSkano(false);
+                void hapFtesen(id).then(setFtesa, () => undefined);
+              }}
+            />
+          ) : (
+            <Butoni titulli={t('m14_scan')} lloji="dytesor" onPress={() => setSkano(true)} />
+          )}
           <Butoni titulli={t('m13_arrived_btn')} duke={zene === 'a'} onPress={() => void veprim('a', () => shenjoArritjen(id))} />
         </>
       ) : null}

@@ -113,7 +113,7 @@ Kodi, vendimet dhe rezultatet u kontrolluan nga ekipi. Detajet: `MODELI.md`, sek
 | Tastiera në telefon | Not Tested |
 | TypeScript | Passed |
 
-## M7–M13 - Siguria e pilotit, anulimi, rifreskimi live, pacienti, kartela, plotësimet K1b dhe navigimi N1 (branch `feature/hospitalflow-one-pilot-hata`)
+## M7–M14 - Siguria e pilotit, anulimi, rifreskimi live, pacienti, kartela, plotësimet K1b dhe navigimi N1–N2 (branch `feature/hospitalflow-one-pilot-hata`)
 
 - **M7:** mbyll krijimin e kërkesave nga roli `PATIENT` në server dhe shton kufizime për të dhënat e pastrimit dhe të termineve. Detajet: `supabase/README.md`.
 - **M8:** anulimi i kërkesave (me arsye të detyrueshme, në historik) dhe i termineve (ora lirohet).
@@ -139,15 +139,21 @@ Kodi, vendimet dhe rezultatet u kontrolluan nga ekipi. Detajet: `MODELI.md`, sek
   - **Ftesat:** "Fto pacientin" nga kartela dhe "Fto një koleg" nga ekrani "Ftesat" (te skeda "Pacientët"); karta e ftesave të hapura në kryefaqe; konfirmo, arrita/erdhi, anulo.
   - **Pacienti:** karta "Ku duhet të shkoj?" me hapat; nëse nevojitet shoqërim, nuk i shfaqen udhëzimet për të shkuar vetëm dhe stafi e merr kërkesën.
   - **Link-u** `hospitalflow://ftesa/<id>` hap ftesën pas hyrjes; serveri vendos kush e sheh.
-  - Pa GPS, pa QR, pa njoftime push (N2–N3 kërkojnë varësi dhe aprovim).
+  - Pa GPS dhe pa njoftime push (N3 kërkon shërbim cloud dhe aprovim).
+- **M14 (N2):**
+  - **Skanimi i QR-së në derë:** kamera (`expo-camera`, e aprovuar) ose kodi i shtypur nën QR. Nëse marrësi ka ftesë të hapur për atë vend, ose për një vend që e përmban, arritja shënohet "me QR".
+  - Pa ftesë, skanimi tregon vetëm ku je dhe rrugën; kodet e panjohura kufizohen (10 në 15 minuta).
+  - **Link-u** `hospitalflow://vend/<kodi>` lejon që QR-ja të hapet edhe me kamerën e telefonit.
+  - **Kufizim:** një QR statik mund të fotografohet. "Me QR" do të thotë se kodi u skanua, jo vendndodhja e telefonit.
+  - Etiketat QR nuk printohen ende nga aplikacioni: kodi publik lexohet nga tabela `lokacionet`, dhe printimi kërkon një gjenerues QR (varësi e re, me aprovim).
 - Asnjëra nuk është aplikuar ende në projektin live. Kërkojnë aprovim.
 
 | Testi | Rezultati |
 |---|---|
-| Testet e databazës T01–T32 (Postgres lokal, migrimet dy herë, seed-i demo) | Passed (15.12.2026) |
+| Testet e databazës T01–T33 (Postgres lokal, migrimet dy herë, seed-i demo) | Passed (15.12.2026) |
 | Hook-u i rifreskimit live (Jest, me klient Supabase të simuluar) | Passed |
 | Rregullat e anulimit në aplikacion (Jest) | Passed |
-| TypeScript, Jest (81/81), ESLint (0 gabime) | Passed |
+| TypeScript, Jest (84/84), ESLint (0 gabime) | Passed |
 | Bundle-i web me konfigurim sintetik | Passed |
 | Anulimi nga ekrani, kundër një projekti Supabase me M8 | Not Tested |
 | Rifreskimi live midis dy telefonave, kundër një projekti Supabase me M9 | Not Tested |
@@ -158,6 +164,8 @@ Kodi, vendimet dhe rezultatet u kontrolluan nga ekipi. Detajet: `MODELI.md`, sek
 | Mënyra e aksesueshme me tekst sistemi të zmadhuar (fontScale 2.0) | Not Tested |
 | Ftesat, "Ku duhet të shkoj?" dhe shoqërimi në telefon, kundër një projekti Supabase me M13 | Not Tested |
 | Hapja e link-ut `hospitalflow://ftesa/<id>` në telefon | Not Tested |
+| Skanimi me kamerë, leja e kamerës dhe refuzimi i saj në telefon (kërkon development build) | Not Tested |
+| Hapja e QR-së `hospitalflow://vend/<kodi>` me kamerën e telefonit | Not Tested |
 
 ## Hapi tjetër
 

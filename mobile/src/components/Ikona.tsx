@@ -39,6 +39,7 @@ export const IKONAT = {
   historia: ik('clock.arrow.circlepath', 'history'),
   kohe: ik('timer', 'timer'),
   kalendar: ik('calendar', 'calendar_month'),
+  qr: ik('qrcode.viewfinder', 'qr_code_scanner'),
   shtepi: ik('house', 'home'),
   dergo: ik('paperplane', 'send'),
   sp_kirurgji: ik('scissors', 'content_cut'),
