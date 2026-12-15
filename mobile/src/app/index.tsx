@@ -24,6 +24,7 @@ import { supabase } from '../../lib/supabase';
 import KujdesiApp, { ROLET_E_KUJDESIT } from '../features/kujdesi/KujdesiApp';
 import PacientiApp from '../features/pacienti/PacientiApp';
 import { eshteUuid, kodiIVendit } from '../features/lokacionet/api';
+import EtiketatQR from '../features/lokacionet/EtiketatQR';
 import { useLocalSearchParams } from 'expo-router';
 import { ROLET_E_HYRJES, merrDhePastroRolin, perputhet } from '../components/auth/rolet';
 import { vendosGabiminEHyrjes } from '../components/auth/gabimiIHyrjes';
@@ -730,11 +731,25 @@ export default function HomeScreen() {
             <Logo size={32} />
             <Text style={styles.brandText}>HospitalFlow</Text>
           </View>
-          <View style={[styles.navItem, styles.navItemActive]}>
+          <Pressable
+            style={[styles.navItem, skedaPastrimit !== 'etiketat' && styles.navItemActive]}
+            onPress={() => setSkedaPastrimit('kreu')}
+            accessibilityRole="button"
+          >
             <View style={[styles.navDot, { backgroundColor: c.accent }]} />
-            <Text style={[styles.navText, styles.navTextActive]}>{t('nav_requests')}</Text>
+            <Text style={[styles.navText, skedaPastrimit !== 'etiketat' && styles.navTextActive]}>{t('nav_requests')}</Text>
             <Text style={styles.navCount}>{loading ? '' : numrat.aktive}</Text>
-          </View>
+          </Pressable>
+          {roli === 'ADMIN' ? (
+            <Pressable
+              style={[styles.navItem, skedaPastrimit === 'etiketat' && styles.navItemActive]}
+              onPress={() => setSkedaPastrimit('etiketat')}
+              accessibilityRole="button"
+            >
+              <View style={[styles.navDot, { backgroundColor: c.accent }]} />
+              <Text style={[styles.navText, skedaPastrimit === 'etiketat' && styles.navTextActive]}>{t('m14_labels_tab')}</Text>
+            </Pressable>
+          ) : null}
           <View style={styles.flex} />
           <View style={styles.sidebarFooter}>
             <View style={styles.headerActions}>
@@ -755,9 +770,17 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {dritarjaEKonfirmimit}
-        <ScrollView style={styles.flex} contentContainerStyle={styles.desktopMain}>
-          {kokaETitullit}
+        {skedaPastrimit === 'etiketat' && roli === 'ADMIN' ? (
+          <View style={styles.flex}>
+            <TemaERolit roli="pastrim">
+              <EtiketatQR />
+            </TemaERolit>
+          </View>
+        ) : (
+          <>
+            {dritarjaEKonfirmimit}
+            <ScrollView style={styles.flex} contentContainerStyle={styles.desktopMain}>
+              {kokaETitullit}
           {kpi}
           {veprimeTeShpejta}
           {filtrat}
@@ -788,7 +811,9 @@ export default function HomeScreen() {
                   </View>
                 ))}
           </View>
-        </ScrollView>
+            </ScrollView>
+          </>
+        )}
       </View>
     );
   }
@@ -813,6 +838,10 @@ export default function HomeScreen() {
         {skedaPastrimit === 'pasqyra' ? (
           <TemaERolit roli="pastrim">
             <PasqyraEPastrimit numrat={numrat} dhomat={sipasDhomes} />
+          </TemaERolit>
+        ) : skedaPastrimit === 'etiketat' && roli === 'ADMIN' ? (
+          <TemaERolit roli="pastrim">
+            <EtiketatQR />
           </TemaERolit>
         ) : skedaPastrimit === 'profili' ? (
           <TemaERolit roli="pastrim">
@@ -880,6 +909,7 @@ export default function HomeScreen() {
           skedat={[
             { celesi: 'kreu', label: t('m6_tab_home'), ikona: 'shtepi' },
             { celesi: 'pasqyra', label: t('m6_tab_overview'), ikona: 'grafik' },
+            ...(roli === 'ADMIN' ? [{ celesi: 'etiketat', label: t('m14_labels_tab'), ikona: 'qr' as const }] : []),
             { celesi: 'profili', label: t('m6_tab_profile'), ikona: 'pacient' },
           ]}
         />

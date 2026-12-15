@@ -6,6 +6,7 @@ import {
   lexoLinkunEFteses,
   linkuIFteses,
   linkuIVendit,
+  pasardhesit,
   rrugaPaShkalle,
   statusiEfektiv,
   statusiIShoqerimit,
@@ -83,5 +84,24 @@ describe('QR e vendit (N2)', () => {
     expect(kodiIVendit('LK-3F2B8C1EZ')).toBeNull();
     expect(kodiIVendit('hospitalflow://ftesa/3f2b8c1e-9d4a-4c6b-8e2f-1a7d5b9c0e34')).toBeNull();
     expect(kodiIVendit(undefined)).toBeNull();
+  });
+});
+
+describe('etiketat QR', () => {
+  const l = (id: string, lloji: Lokacioni['lloji'], prind: string | null, kodi: string, aktiv = true): Lokacioni => ({
+    id, lloji, prind_id: prind, kodi, emri: kodi, udhezimet: null, aksesueshem: true, aktiv, kodi_publik: 'LK-' + id.padStart(8, '0'),
+  });
+  const lista = [
+    l('s', 'SPITALI', null, 'DEMO'),
+    l('k1', 'KATI', 's', '1'),
+    l('r', 'REPARTI', 'k1', 'INT'),
+    l('d2', 'DHOMA', 'r', '102'),
+    l('d1', 'DHOMA', 'r', '101'),
+    l('dx', 'DHOMA', 'r', '103', false),
+  ];
+  it('vendi dhe gjithe vendet aktive brenda tij, sipas pemes; spitali pa etikete', () => {
+    expect(pasardhesit(lista, 'r').map((x) => x.id)).toEqual(['r', 'd1', 'd2']);
+    expect(pasardhesit(lista, 's').map((x) => x.id)).toEqual(['k1', 'r', 'd1', 'd2']);
+    expect(pasardhesit(lista, 'dx')).toEqual([]);
   });
 });

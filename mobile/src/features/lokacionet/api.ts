@@ -17,6 +17,8 @@ export type Lokacioni = {
   udhezimet: string | null;
   aksesueshem: boolean;
   aktiv: boolean;
+  /** Kodi i rastesishem qe vihet ne QR (stafi e lexon; pacienti jo). */
+  kodi_publik?: string;
 };
 
 export type Qellimi = 'KONSULTE' | 'EKZAMINIM' | 'TAKIM_ME_STAF' | 'TJETER';
@@ -74,7 +76,7 @@ async function rpc<T>(emri: string, parametrat: Record<string, unknown> = {}): P
 export async function merrLokacionet(): Promise<Lokacioni[]> {
   const { data, error } = await supabase
     .from('lokacionet')
-    .select('id, lloji, prind_id, kodi, emri, udhezimet, aksesueshem, aktiv')
+    .select('id, lloji, prind_id, kodi, emri, udhezimet, aksesueshem, aktiv, kodi_publik')
     .eq('aktiv', true)
     .order('kodi')
     .limit(1000);
@@ -185,6 +187,19 @@ export function femijet(lista: readonly Lokacioni[], prind: string | null): Loka
 }
 
 /** Statusi i kerkeses se shoqerimit ne fjalet e pacientit (si ne M10). */
+/** Vendi dhe gjithe vendet brenda tij, sipas pemes (per etiketat QR). Spitali nuk merr etikete. */
+export function pasardhesit(lista: readonly Lokacioni[], id: string): Lokacioni[] {
+  const rrenja = lista.find((l) => l.id === id && l.aktiv);
+  if (!rrenja) return [];
+  const rezultati: Lokacioni[] = [];
+  const shko = (l: Lokacioni) => {
+    if (l.lloji !== 'SPITALI') rezultati.push(l);
+    femijet(lista, l.id).forEach(shko);
+  };
+  shko(rrenja);
+  return rezultati;
+}
+
 export function statusiIShoqerimit(s: string | null): 'DERGUAR' | 'PRANUAR' | 'NE_PROCES' | 'PERFUNDUAR' | 'ANULUAR' | null {
   switch (s) {
     case null:

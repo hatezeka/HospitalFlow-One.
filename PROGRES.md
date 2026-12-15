@@ -145,7 +145,10 @@ Kodi, vendimet dhe rezultatet u kontrolluan nga ekipi. Detajet: `MODELI.md`, sek
   - Pa ftesë, skanimi tregon vetëm ku je dhe rrugën; kodet e panjohura kufizohen (10 në 15 minuta).
   - **Link-u** `hospitalflow://vend/<kodi>` lejon që QR-ja të hapet edhe me kamerën e telefonit.
   - **Kufizim:** një QR statik mund të fotografohet. "Me QR" do të thotë se kodi u skanua, jo vendndodhja e telefonit.
-  - Etiketat QR nuk printohen ende nga aplikacioni: kodi publik lexohet nga tabela `lokacionet`, dhe printimi kërkon një gjenerues QR (varësi e re, me aprovim).
+  - **Etiketat QR për dyert** (`react-native-qrcode-svg` + `react-native-svg`, me aprovim): ADMIN ka skedën "Etiketat QR", dhe kryeinfermierja i hap nga "Ftesat".
+    - Zgjidhet një ndërtesë, kat, repart ose dhomë, dhe shfaqen etiketat për të dhe për çdo vend brenda tij: QR-ja, emri, rruga dhe kodi.
+    - Printimi bëhet nga versioni web me printimin e shfletuesit; në telefon etiketat vetëm shfaqen.
+  - **npm audit:** varësitë e reja shtojnë 4 gjetje "moderate" (26 → 30): ReDoS te `css-what`/`css-select` përmes `react-native-svg`. Aplikacioni nuk i jep CSS të përdoruesit, ndaj gjetjet nuk preken nga përdorimi ynë. Zgjidhja që propozon npm (`react-native-svg@10`) e prish Expo SDK 58, ndaj nuk u aplikua.
 - Asnjëra nuk është aplikuar ende në projektin live. Kërkojnë aprovim.
 
 | Testi | Rezultati |
@@ -153,7 +156,7 @@ Kodi, vendimet dhe rezultatet u kontrolluan nga ekipi. Detajet: `MODELI.md`, sek
 | Testet e databazës T01–T33 (Postgres lokal, migrimet dy herë, seed-i demo) | Passed (15.12.2026) |
 | Hook-u i rifreskimit live (Jest, me klient Supabase të simuluar) | Passed |
 | Rregullat e anulimit në aplikacion (Jest) | Passed |
-| TypeScript, Jest (84/84), ESLint (0 gabime) | Passed |
+| TypeScript, Jest (85/85), ESLint (0 gabime) | Passed |
 | Bundle-i web me konfigurim sintetik | Passed |
 | Anulimi nga ekrani, kundër një projekti Supabase me M8 | Not Tested |
 | Rifreskimi live midis dy telefonave, kundër një projekti Supabase me M9 | Not Tested |
@@ -166,6 +169,7 @@ Kodi, vendimet dhe rezultatet u kontrolluan nga ekipi. Detajet: `MODELI.md`, sek
 | Hapja e link-ut `hospitalflow://ftesa/<id>` në telefon | Not Tested |
 | Skanimi me kamerë, leja e kamerës dhe refuzimi i saj në telefon (kërkon development build) | Not Tested |
 | Hapja e QR-së `hospitalflow://vend/<kodi>` me kamerën e telefonit | Not Tested |
+| Etiketat QR: shfaqja me të dhëna reale, printimi nga shfletuesi dhe leximi i një etikete të printuar | Not Tested |
 
 ## Hapi tjetër
 

@@ -638,6 +638,13 @@ const sq = {
   m14_again: 'Skano përsëri',
   m14_by_qr: 'me QR',
   m14_honest: 'QR-ja tregon që kodi i vendit u skanua, jo vendndodhjen e telefonit.',
+  m14_labels: 'Etiketat QR për dyert',
+  m14_labels_tab: 'Etiketat QR',
+  m14_labels_for: 'Për cilin vend?',
+  m14_labels_hint: 'Zgjidh ndërtesën, katin, repartin ose dhomën: shfaqen etiketat për të dhe për çdo vend brenda tij. QR-ja përmban vetëm kodin e rastësishëm, emri shkruhet poshtë.',
+  m14_print: 'Printo {n} etiketa',
+  m14_print_web: 'Printimi bëhet nga versioni web i aplikacionit (shfletuesi).',
+  m14_too_many_labels: 'Shfaqen vetëm {n} të parat; zgjidh një vend më të ngushtë.',
 } as const;
 
 export type CelesiM5 = keyof typeof sq;
@@ -1278,6 +1285,13 @@ const en: Record<CelesiM5, string> = {
   m14_again: 'Scan again',
   m14_by_qr: 'by QR',
   m14_honest: 'The QR shows the place code was scanned, not where the phone is.',
+  m14_labels: 'QR labels for doors',
+  m14_labels_tab: 'QR labels',
+  m14_labels_for: 'For which place?',
+  m14_labels_hint: 'Pick a building, floor, department or room: labels appear for it and every place inside it. The QR holds only the random code; the name is printed below.',
+  m14_print: 'Print {n} labels',
+  m14_print_web: 'Printing is done from the web version of the app (browser).',
+  m14_too_many_labels: 'Only the first {n} are shown; pick a narrower place.',
 };
 
 export const TEKSTET_M5 = { sq, en } as const;

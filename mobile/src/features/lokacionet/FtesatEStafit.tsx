@@ -44,6 +44,7 @@ export default function FtesatEStafit({
   onKthehu,
   onFtesaERe,
   onSkano,
+  onEtiketat,
 }: {
   /** Ftesa e hapur nga nje link: shenohet "e pare" dhe theksohet. */
   hapId?: string;
@@ -51,6 +52,8 @@ export default function FtesatEStafit({
   onFtesaERe: () => void;
   /** Skaneri i QR-se se vendit (N2). */
   onSkano?: () => void;
+  /** Etiketat QR per dyert (vetem kryeinfermierja). */
+  onEtiketat?: () => void;
 }) {
   const { s, c } = useStiletEKarteles();
   const { t } = useGjuha();
@@ -210,6 +213,7 @@ export default function FtesatEStafit({
         >
           <Butoni titulli={`＋  ${t('m13_invite_colleague')}`} lloji="dytesor" onPress={onFtesaERe} />
           {onSkano ? <Butoni titulli={t('m14_scan')} lloji="dytesor" onPress={onSkano} /> : null}
+          {onEtiketat ? <Butoni titulli={t('m14_labels')} lloji="dytesor" onPress={onEtiketat} /> : null}
           <Text style={s.section}>{t('m13_received')}</Text>
           {marra.length === 0 ? <Text style={s.muted}>{t('m13_none_received')}</Text> : marra.map(kartaEMarre)}
           <Text style={s.section}>{t('m13_sent')}</Text>

@@ -30,6 +30,7 @@ import RadhaEDetyrave from '../kartela/RadhaEDetyrave';
 import FtesaERe from '../lokacionet/FtesaERe';
 import FtesatEStafit, { KartaEFtesave } from '../lokacionet/FtesatEStafit';
 import EkraniISkanerit from '../lokacionet/SkaneriIVendit';
+import EtiketatQR from '../lokacionet/EtiketatQR';
 
 /**
  * Rolet qe hapin modulin Mjek & Infermier. Pacienti (M10) ka aplikacionin e
@@ -50,6 +51,7 @@ type Pamja =
   | { lloji: 'rregullat' }
   | { lloji: 'ftesat'; hap?: string }
   | { lloji: 'skaneri'; kodi?: string }
+  | { lloji: 'etiketat' }
   | { lloji: 'ftese_e_re'; hospitalizimi?: string; etiketa?: string };
 
 /**
@@ -172,8 +174,13 @@ export default function KujdesiApp({
             setPamja({ lloji: 'ftese_e_re' });
           }}
           onSkano={() => setPamja({ lloji: 'skaneri' })}
+          onEtiketat={roli === 'HEAD_NURSE' ? () => setPamja({ lloji: 'etiketat' }) : undefined}
         />
       );
+    }
+
+    if (pamja.lloji === 'etiketat') {
+      return <EtiketatQR onKthehu={() => setPamja({ lloji: 'ftesat' })} />;
     }
 
     if (pamja.lloji === 'skaneri') {
