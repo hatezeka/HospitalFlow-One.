@@ -9,6 +9,7 @@ import { useTema, type Ngjyrat } from '@/tema/tema';
 
 import {
   SPECIALITETET,
+  anuloTerminin,
   kerkoTermin,
   merrEmrat,
   merrMjeketSipasSpecialitetit,
@@ -23,7 +24,8 @@ import {
   type Termini,
 } from './api';
 import { inicialetE } from './Pasqyra';
-import { Butoni, DukeNgarkuar, Gabim, KokaEDetajit, njofto } from './ui';
+import { mundTeAnulojeTerminin } from './anulimi';
+import { Butoni, DukeNgarkuar, Gabim, KokaEDetajit, njofto, useKonfirmim } from './ui';
 
 /**
  * M6 — Terminet mes infermieres dhe mjekut.
@@ -265,6 +267,7 @@ export function OrariIMjekut({ userId, onKthehu }: { userId: string; onKthehu?: 
   const [dita, setDita] = useState(celesiIDites(new Date()));
   const [zene, setZene] = useState<string | null>(null);
   const ditet = useMemo(() => ditetEArdhshme(7), []);
+  const { pyet, dritarja } = useKonfirmim();
 
   const ngarko = useCallback(async () => {
     setGabim(null);
@@ -311,6 +314,20 @@ export function OrariIMjekut({ userId, onKthehu }: { userId: string; onKthehu?: 
     }
   };
 
+  const anulo = async (x: Termini) => {
+    if (!(await pyet({ titulli: t('m6_cx_appt_q'), teksti: t('m6_cx_appt_body'), po: t('m6_cx_confirm'), jo: t('m6_cx_keep') }))) return;
+    setZene(x.id);
+    try {
+      await anuloTerminin(x.id);
+      njofto(t('m6_cx_appt_done'));
+    } catch (e) {
+      njofto(t('m5_something_wrong'), e instanceof Error ? e.message : '');
+    } finally {
+      setZene(null);
+      await ngarko();
+    }
+  };
+
   const emriI = (x: Termini) => emrat[x.infermieri_id] ?? t('m5_nurse');
 
   const rreshti = (ora: Date) => {
@@ -347,6 +364,12 @@ export function OrariIMjekut({ userId, onKthehu }: { userId: string; onKthehu?: 
               </View>
               <View style={{ flex: 1 }}>
                 <Butoni titulli={t('m6_accept')} duke={zene === x.id} onPress={() => vendos(x, true)} />
+              </View>
+            </View>
+          ) : mundTeAnulojeTerminin(x, userId, tani) ? (
+            <View style={s.actions}>
+              <View style={{ flex: 1 }}>
+                <Butoni titulli={t('m6_cx_appt')} lloji="dytesor" duke={zene === x.id} onPress={() => void anulo(x)} />
               </View>
             </View>
           ) : null}
@@ -423,6 +446,7 @@ export function OrariIMjekut({ userId, onKthehu }: { userId: string; onKthehu?: 
           ) : null}
         </ScrollView>
       )}
+      {dritarja}
     </SafeAreaView>
   );
 }
@@ -447,7 +471,11 @@ export function TerminIRi({ userId, onKthehu }: { userId: string; onKthehu?: () 
   const [arsyeja, setArsyeja] = useState('');
   const [verejtja, setVerejtja] = useState<string | null>(null);
   const [dergon, setDergon] = useState(false);
+  const [anulon, setAnulon] = useState<string | null>(null);
+  // Koha e ngarkimit te fundit: e mjaftueshme per butonin; serveri kontrollon perseri.
+  const [koha, setKoha] = useState(() => Date.now());
   const ditet = useMemo(() => ditetEArdhshme(7), []);
+  const { pyet, dritarja } = useKonfirmim();
 
   const ngarko = useCallback(async () => {
     setGabim(null);
@@ -455,6 +483,7 @@ export function TerminIRi({ userId, onKthehu }: { userId: string; onKthehu?: () 
       const [m, te] = await Promise.all([merrMjeketSipasSpecialitetit(), merrTerminet(fillimiISotit())]);
       setMjeket(m);
       setTeMiat(te.filter((x) => x.infermieri_id === userId));
+      setKoha(Date.now());
     } catch (e) {
       setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
     } finally {
@@ -504,6 +533,20 @@ export function TerminIRi({ userId, onKthehu }: { userId: string; onKthehu?: () 
       await ngarkoOret();
     } finally {
       setDergon(false);
+    }
+  };
+
+  const anulo = async (x: Termini) => {
+    if (!(await pyet({ titulli: t('m6_cx_appt_q'), teksti: t('m6_cx_appt_body'), po: t('m6_cx_confirm'), jo: t('m6_cx_keep') }))) return;
+    setAnulon(x.id);
+    try {
+      await anuloTerminin(x.id);
+      njofto(t('m6_cx_appt_done'));
+    } catch (e) {
+      njofto(t('m5_something_wrong'), e instanceof Error ? e.message : '');
+    } finally {
+      setAnulon(null);
+      await Promise.all([ngarko(), ngarkoOret()]);
     }
   };
 
@@ -682,7 +725,12 @@ export function TerminIRi({ userId, onKthehu }: { userId: string; onKthehu?: () 
                           {x.arsyeja}
                         </Text>
                       </View>
-                      <EtiketaEStatusit statusi={x.statusi} />
+                      <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                        <EtiketaEStatusit statusi={x.statusi} />
+                        {mundTeAnulojeTerminin(x, userId, koha) ? (
+                          <Butoni titulli={t('m6_cx_appt')} lloji="dytesor" duke={anulon === x.id} onPress={() => void anulo(x)} />
+                        ) : null}
+                      </View>
                     </View>
                   );
                 })}
@@ -691,6 +739,7 @@ export function TerminIRi({ userId, onKthehu }: { userId: string; onKthehu?: () 
           </Karta>
         </ScrollView>
       )}
+      {dritarja}
     </SafeAreaView>
   );
 }

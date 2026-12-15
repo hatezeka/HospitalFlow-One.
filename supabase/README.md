@@ -21,6 +21,7 @@ Supabase (Postgres + RLS + funksione RPC) është backend-i i vetëm i aplikacio
 | `20261125000000_m5_motori_kerkesave.sql` | Motori mjek ↔ infermier (M5) | Aplikuar më 26.11.2026 |
 | `20261214000000_m6_orari_terminet.sql` | Profilet, orari dhe terminet (M6) | Aplikuar sipas Issue #3. **Duhet verifikuar.** |
 | `20261215000000_m7_siguria_pilotit.sql` | Siguria për pilotin (shih më poshtë) | **Jo.** Kërkon aprovim të veçantë. |
+| `20261216000000_m8_anulimi.sql` | Anulimi i kërkesave dhe i termineve (shih më poshtë) | **Jo.** Kërkon aprovim të veçantë; aplikohet pas M7. |
 
 ### M7: çfarë mbyll
 - **`krijo_kerkese` nuk pranon më `PATIENT`.** Çdo llogari e re merr `PATIENT`, prandaj pa këtë ndryshim kushdo që regjistrohet mund të krijojë kërkesa. Parametri `p_pacienti` injorohet.
@@ -41,6 +42,22 @@ SELECT statusi, prioriteti, count(*) FROM public.kerkesat_pastrimit GROUP BY 1, 
 ```
 
 Validimi i kufizimeve (`ALTER TABLE ... VALIDATE CONSTRAINT ...`) dhe çdo pastrim i rreshtave të vjetër bëhen vetëm me aprovim.
+
+### M8: anulimi
+Statusi `CANCELLED` ekzistonte në skemë, por asnjë funksion nuk e përdorte. M8 nuk fshin asnjë rresht.
+
+- **`anulo_kerkesen(p_kerkesa, p_arsyeja)`:** arsyeja është e detyrueshme (3–300 shkronja) dhe ruhet në historik si „Anuluar: …“.
+  - Krijuesi anulon kërkesën vetëm kur është `PENDING`.
+  - Infermieri përgjegjës e anulon në `ACCEPTED`, `IN_PROGRESS` ose `FOLLOW_UP`.
+  - `HEAD_NURSE` e anulon në çdo status aktiv.
+  - Nuk anulohet kërkesa `COMPLETED` ose ajo me eskalim të hapur te mjeku.
+  - Thirrja e përsëritur nuk ndryshon asgjë.
+- **`anulo_terminin(p_termin)`:**
+  - Infermierja e anulon terminin e vet në `REQUESTED` ose `ACCEPTED`.
+  - Mjeku anulon vetëm terminin `ACCEPTED`; atë në pritje e refuzon.
+  - Termini që ka kaluar nuk anulohet.
+  - Ruhet kush e anuloi (`appointments.anuluar_nga`), dhe ora lirohet menjëherë.
+- Aplikacioni e shfaq butonin vetëm kur rregullat e lejojnë (`mobile/src/features/kujdesi/anulimi.ts`), por vendimin e merr gjithmonë serveri.
 
 ## Testet lokale të databazës
 
@@ -85,5 +102,5 @@ Kërkon aprovim të veçantë për çdo projekt. Asnjëherë nuk eksperimentohet
 1. **Staging (projekt i ri):** aplikohen të gjitha migrimet sipas rendit, pastaj krijohen llogaritë `@test.hf` dhe ekzekutohet `seed/`.
 2. **Projekti live:**
    - Fillimisht bëhet backup.
-   - Pastaj aplikohet vetëm `20261215000000_m7_siguria_pilotit.sql`.
+   - Pastaj aplikohen vetëm `20261215000000_m7_siguria_pilotit.sql` dhe `20261216000000_m8_anulimi.sql`, sipas këtij rendi.
    - Në fund kontrollohen pyetjet më lart dhe hyrja e tre roleve në aplikacion.

@@ -6,7 +6,9 @@ import { useGjuha } from '@/i18n/gjuha';
 import type { CelesiM5 } from '@/i18n/tekstiM5';
 import { useTema } from '@/tema/tema';
 
+import { mundTeAnulojeKerkesen } from './anulimi';
 import {
+  anuloKerkesen,
   eskaloTeMjeku,
   filloKerkesen,
   infermieriKonfirmon,
@@ -86,6 +88,11 @@ export default function DetajetEKerkeses({
   const [mjeku, setMjeku] = useState<string | null>(null);
   const [arsyeja, setArsyeja] = useState('');
 
+  // Formulari i anulimit (M8): nje prekje per arsyen, pastaj konfirmimi.
+  const [anulim, setAnulim] = useState(false);
+  const [arsyejaEAnulimit, setArsyejaEAnulimit] = useState<CelesiM5 | null>(null);
+  const [arsyeTjeter, setArsyeTjeter] = useState('');
+
   const eshteInfermier = roli === 'NURSE' || roli === 'HEAD_NURSE';
 
   const ngarko = useCallback(async () => {
@@ -118,6 +125,7 @@ export default function DetajetEKerkeses({
       await fn();
       njofto(t('m5_saved'), mesazhi);
       setEskalim(false);
+      setAnulim(false);
       await ngarko();
     } catch (e) {
       // Asnje sukses i rreme: tregojme gabimin dhe rifreskojme gjendjen reale.
@@ -153,6 +161,23 @@ export default function DetajetEKerkeses({
     );
   };
 
+  const dergoAnulimin = async () => {
+    const teksti = arsyeTjeter.trim() || (arsyejaEAnulimit ? t(arsyejaEAnulimit) : '');
+    if (teksti.length < 3) {
+      njofto(t('m6_cx_title'), t('m6_cx_reason_needed'));
+      return;
+    }
+    const po = await pyet({
+      titulli: t('m6_cx_title'),
+      teksti,
+      po: t('m6_cx_confirm'),
+      jo: t('m6_cx_keep'),
+    });
+    if (po) {
+      void kryej('anulo', () => anuloKerkesen(kerkesaId, teksti), t('m6_cx_done'));
+    }
+  };
+
   if (duke && !detajet) {
     return (
       <SafeAreaView edges={['bottom', 'left', 'right']} style={stilet.container}>
@@ -178,6 +203,7 @@ export default function DetajetEKerkeses({
   const pergjigjjaPaKonfirmim = pergjigjet.find(
     (pg) => !konfirmimet.some((k) => k.pergjigjja_id === pg.id)
   );
+  const mundAnulon = eshteInfermier && mundTeAnulojeKerkesen({ kerkesa, eskalimet, userId, roli });
 
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} style={stilet.container}>
@@ -344,6 +370,42 @@ export default function DetajetEKerkeses({
                   statusi: statusiEskalimit(c)[eskalimiAktiv.statusi].label.toLowerCase(),
                 })}
               </Text>
+            )}
+
+            {mundAnulon && !eskalim && !anulim && (
+              <Butoni titulli={t('m6_cx_request')} lloji="dytesor" onPress={() => setAnulim(true)} />
+            )}
+
+            {mundAnulon && anulim && (
+              <Seksioni titulli={t('m6_cx_title')}>
+                <Text style={stilet.label}>{t('m6_cx_pick')}</Text>
+                <Zgjedhjet
+                  vlera={arsyejaEAnulimit}
+                  opsionet={(['m6_cx_mistake', 'm6_cx_not_needed', 'm6_cx_duplicate'] as const).map((k) => ({
+                    value: k,
+                    label: t(k),
+                  }))}
+                  onNdrysho={setArsyejaEAnulimit}
+                />
+                <TextInput
+                  style={[stilet.input, { backgroundColor: c.background, marginTop: 10 }]}
+                  placeholder={t('m6_cx_other_ph')}
+                  placeholderTextColor={c.placeholder}
+                  value={arsyeTjeter}
+                  onChangeText={setArsyeTjeter}
+                  maxLength={300}
+                />
+                <Text style={[stilet.muted, { fontSize: 12, marginTop: 6 }]}>{t('m5_no_real_names')}</Text>
+                <View style={{ gap: 8, marginTop: 14 }}>
+                  <Butoni
+                    titulli={t('m6_cx_confirm')}
+                    lloji="rrezik"
+                    duke={veprimi === 'anulo'}
+                    onPress={() => void dergoAnulimin()}
+                  />
+                  <Butoni titulli={t('m6_cx_keep')} lloji="dytesor" onPress={() => setAnulim(false)} />
+                </View>
+              </Seksioni>
             )}
           </View>
         )}

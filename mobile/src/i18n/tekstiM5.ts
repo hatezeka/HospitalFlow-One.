@@ -326,6 +326,21 @@ const sq = {
   m5_doctor_intro: 'Këtu vijnë kërkesat që infermieret jua dërgojnë për vendim mjekësor. Hapni njërën → „Prano rishikimin“ → shkruani përgjigjen. Infermierja e sheh përgjigjen në panelin e saj.',
   m5_from_nurse: 'Nga {emri}',
   m5_send_short: 'Dërgo',
+  m6_cx_request: 'Anulo kërkesën',
+  m6_cx_title: 'Anulimi i kërkesës',
+  m6_cx_pick: 'Zgjidh arsyen',
+  m6_cx_mistake: 'U krijua gabimisht',
+  m6_cx_not_needed: 'Nuk nevojitet më',
+  m6_cx_duplicate: 'Dublikatë',
+  m6_cx_other_ph: 'Ose shkruaj një arsye tjetër…',
+  m6_cx_confirm: 'Po, anuloje',
+  m6_cx_keep: 'Jo, mbaje',
+  m6_cx_done: 'Kërkesa u anulua.',
+  m6_cx_reason_needed: 'Zgjidh ose shkruaj arsyen (të paktën 3 shkronja).',
+  m6_cx_appt: 'Anulo',
+  m6_cx_appt_q: 'Ta anulosh terminin?',
+  m6_cx_appt_body: 'Ora lirohet për të tjerët dhe pala tjetër e sheh terminin si të anuluar.',
+  m6_cx_appt_done: 'Termini u anulua.',
 } as const;
 
 export type CelesiM5 = keyof typeof sq;
@@ -654,6 +669,21 @@ const en: Record<CelesiM5, string> = {
   m5_doctor_intro: 'Requests that nurses send you for a medical decision arrive here. Open one → “Accept review” → write your reply. The nurse sees the reply in their panel.',
   m5_from_nurse: 'From {emri}',
   m5_send_short: 'Send',
+  m6_cx_request: 'Cancel request',
+  m6_cx_title: 'Cancel the request',
+  m6_cx_pick: 'Choose a reason',
+  m6_cx_mistake: 'Created by mistake',
+  m6_cx_not_needed: 'No longer needed',
+  m6_cx_duplicate: 'Duplicate',
+  m6_cx_other_ph: 'Or type another reason…',
+  m6_cx_confirm: 'Yes, cancel it',
+  m6_cx_keep: 'No, keep it',
+  m6_cx_done: 'The request was cancelled.',
+  m6_cx_reason_needed: 'Choose or type a reason (at least 3 characters).',
+  m6_cx_appt: 'Cancel',
+  m6_cx_appt_q: 'Cancel this appointment?',
+  m6_cx_appt_body: 'The slot becomes free for others and the other person sees the appointment as cancelled.',
+  m6_cx_appt_done: 'The appointment was cancelled.',
 };
 
 export const TEKSTET_M5 = { sq, en } as const;

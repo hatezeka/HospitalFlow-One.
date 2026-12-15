@@ -270,6 +270,10 @@ export const mjekuPergjigjet = (eskalimiId: string, kategoria: string, pergjigjj
 export const infermieriKonfirmon = (pergjigjjaId: string) =>
   rpc<Kerkesa>('infermieri_konfirmon', { p_pergjigjja: pergjigjjaId });
 
+/** Anulimi (M8): kush mund te anuloje dhe arsyeja verifikohen ne server. */
+export const anuloKerkesen = (kerkesaId: string, arsyeja: string) =>
+  rpc<Kerkesa>('anulo_kerkesen', { p_kerkesa: kerkesaId, p_arsyeja: arsyeja });
+
 /** Celes idempotence qe nje kerkese te mos dublikohet kur dergohet perseri. */
 export function celesIRi(): string {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -320,6 +324,8 @@ export type Termini = {
   statusi: StatusiTerminit;
   krijuar_me: string;
   vendosur_me: string | null;
+  /** M8: kush e anuloi terminin. */
+  anuluar_nga?: string | null;
 };
 
 /** Profili i perdoruesit. Kthen null nese migrimi M6 ende nuk eshte ekzekutuar. */
@@ -367,3 +373,6 @@ export const kerkoTermin = (mjekuId: string, fillonMe: string, arsyeja: string) 
 
 export const vendosTerminin = (terminId: string, pranon: boolean) =>
   rpc<null>('mjeku_vendos_terminin', { p_termin: terminId, p_pranon: pranon });
+
+/** Anulimi i terminit (M8): infermierja (ne pritje/pranuar) ose mjeku (pranuar). */
+export const anuloTerminin = (terminId: string) => rpc<null>('anulo_terminin', { p_termin: terminId });

@@ -243,4 +243,90 @@ SELECT hf_test.pritet_gabim($$SELECT public.assign_default_role()$$, '42501');
 RESET ROLE;
 \echo 'T10 PASS'
 
+-- ---------------------------------------------------------------
+\echo 'T11 anulimi i kerkeses: kush, kur, arsyeja, historiku, idempotenca'
+SELECT hf_test.perdorues('kryeinf@t.hf', 'HEAD_NURSE');
+SELECT hf_test.si('inf2@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.anulo_kerkesen(%L, %L)', :'req_inf1', 'Nuk duhet'), '42501');
+SELECT hf_test.pritet_gabim(format('SELECT public.anulo_kerkesen(%L, %L)', :'req_id', 'Kerkese e kryer'), 'P0001');
+RESET ROLE;
+SELECT hf_test.si('mjek2@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.anulo_kerkesen(%L, %L)', :'req_inf1', 'Mjek i huaj'), '42501');
+RESET ROLE;
+SELECT hf_test.si('inf1@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.anulo_kerkesen(%L, %L)', :'req_inf1', 'x'), 'P0001');
+SELECT hf_test.pohim(
+  (SELECT statusi FROM public.anulo_kerkesen(:'req_inf1', 'U krijua gabimisht')) = 'CANCELLED',
+  'krijuesi anulon kerkesen ne pritje');
+SELECT hf_test.pohim(
+  (SELECT statusi FROM public.anulo_kerkesen(:'req_inf1', 'U krijua gabimisht')) = 'CANCELLED',
+  'anulimi i perseritur nuk ndryshon asgje');
+SELECT hf_test.pohim(
+  (SELECT count(*) FROM public.task_status_history
+   WHERE kerkesa_id = :'req_inf1' AND statusi_ri = 'CANCELLED' AND shenim = 'Anuluar: U krijua gabimisht') = 1,
+  'nje rresht historiku me arsyen');
+RESET ROLE;
+SELECT hf_test.si('inf2@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.prano_kerkesen(%L)', :'req_inf1'), 'P0001');
+-- Me eskalim te hapur nuk anulohet.
+SELECT id AS req_esk FROM public.krijo_kerkese('koordinim_mjekesor', '502', 'T11 me eskalim', 'normal') \gset
+SELECT public.prano_kerkesen(:'req_esk');
+SELECT public.fillo_kerkesen(:'req_esk');
+SELECT public.eskalo_te_mjeku(:'req_esk', :'mjek1_id', 'Kerkon mendimin e mjekut');
+SELECT hf_test.pritet_gabim(format('SELECT public.anulo_kerkesen(%L, %L)', :'req_esk', 'Nuk nevojitet'), 'P0001');
+-- Infermieri pergjegjes anulon kerkesen ne proces.
+SELECT id AS req_ip FROM public.krijo_kerkese('pajisje', '503', 'T11 ne proces', 'normal') \gset
+SELECT public.prano_kerkesen(:'req_ip');
+SELECT public.fillo_kerkesen(:'req_ip');
+SELECT hf_test.pohim(
+  (SELECT statusi FROM public.anulo_kerkesen(:'req_ip', 'Nuk nevojitet më')) = 'CANCELLED',
+  'infermieri pergjegjes anulon');
+RESET ROLE;
+-- Kryeinfermierja anulon kerkesen e pranuar nga dikush tjeter.
+SELECT hf_test.si('inf1@t.hf');
+SELECT id AS req_kr FROM public.krijo_kerkese('sherbime', '504', 'T11 per kryeinfermieren', 'normal') \gset
+SELECT public.prano_kerkesen(:'req_kr');
+RESET ROLE;
+SELECT hf_test.si('inf2@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.anulo_kerkesen(%L, %L)', :'req_kr', 'Jo e imja'), '42501');
+RESET ROLE;
+SELECT hf_test.si('kryeinf@t.hf');
+SELECT hf_test.pohim(
+  (SELECT statusi FROM public.anulo_kerkesen(:'req_kr', 'Dublikatë')) = 'CANCELLED',
+  'kryeinfermierja anulon');
+RESET ROLE;
+\echo 'T11 PASS'
+
+-- ---------------------------------------------------------------
+\echo 'T12 anulimi i terminit: palet, statusi, ora lirohet'
+SELECT id AS ap_pranuar FROM public.appointments WHERE statusi = 'ACCEPTED' LIMIT 1 \gset
+SELECT hf_test.si('inf1@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.anulo_terminin(%L)', :'ap_pranuar'), '42501');
+RESET ROLE;
+SELECT hf_test.si('mjek1@t.hf');
+SELECT public.anulo_terminin(:'ap_pranuar');
+SELECT hf_test.pohim(
+  (SELECT statusi = 'CANCELLED' AND anuluar_nga = auth.uid() FROM public.appointments WHERE id = :'ap_pranuar'),
+  'mjeku anulon terminin e pranuar dhe gjurmohet kush e anuloi');
+RESET ROLE;
+SELECT hf_test.si('inf1@t.hf');
+SELECT hf_test.pohim(
+  (SELECT count(*) FROM public.oret_e_lira(:'mjek1_id', (:'slot'::timestamptz AT TIME ZONE 'Europe/Belgrade')::date)
+   WHERE fillon_me = :'slot'::timestamptz) = 1,
+  'ora e anuluar lirohet');
+SELECT public.kerko_termin(:'mjek1_id', :'slot', 'Termin i ri pas anulimit', NULL) AS ap_ri \gset
+RESET ROLE;
+SELECT hf_test.si('mjek1@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.anulo_terminin(%L)', :'ap_ri'), 'P0001');
+RESET ROLE;
+SELECT hf_test.si('inf1@t.hf');
+SELECT public.anulo_terminin(:'ap_ri');
+SELECT public.anulo_terminin(:'ap_ri');
+SELECT hf_test.pohim((SELECT statusi FROM public.appointments WHERE id = :'ap_ri') = 'CANCELLED',
+  'infermierja anulon kerkesen e saj; perseritja nuk ndryshon asgje');
+SELECT hf_test.pritet_gabim(
+  $$UPDATE public.appointments SET statusi = 'ACCEPTED'$$, '42501');
+RESET ROLE;
+\echo 'T12 PASS'
+
 \echo 'TE GJITHA TESTET KALUAN'
