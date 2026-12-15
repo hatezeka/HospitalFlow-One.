@@ -23,7 +23,8 @@ import NewRequestScreen from '../components/NewRequestScreen';
 import { supabase } from '../../lib/supabase';
 import KujdesiApp, { ROLET_E_KUJDESIT } from '../features/kujdesi/KujdesiApp';
 import PacientiApp from '../features/pacienti/PacientiApp';
-import { eshteUuid, kodiIVendit } from '../features/lokacionet/api';
+import { eshteUuid, gjejDhomen, kodiIVendit, rrugaNgaLista, rrugaPaShkalle } from '../features/lokacionet/api';
+import { useLokacionet } from '../features/lokacionet/useLokacionet';
 import EtiketatQR from '../features/lokacionet/EtiketatQR';
 import { useLocalSearchParams } from 'expo-router';
 import { ROLET_E_HYRJES, merrDhePastroRolin, perputhet } from '../components/auth/rolet';
@@ -68,6 +69,8 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const eGjere = width >= 900;
   const { t } = useGjuha();
+  // Struktura e spitalit per rrugen deri te dhoma (N1); pa perputhje, asgje nuk ndryshon.
+  const lokacionet = useLokacionet();
   // Ftesa nga link-u (N1): vetem nje uuid; cdo vlere tjeter injorohet.
   const { ftesa, vend } = useLocalSearchParams<{ ftesa?: string; vend?: string }>();
   const ftesaId = eshteUuid(ftesa) ? ftesa : undefined;
@@ -697,6 +700,27 @@ export default function HomeScreen() {
       </Pressable>
     );
 
+  // "Si të shkoj?": rruga me tekst deri te dhoma e kerkeses, vetem kur dhoma njihet ne strukture.
+  const udhezimi = (item: Kerkesa) => {
+    const dhoma = gjejDhomen(lokacionet, item.dhoma);
+    if (!dhoma) return null;
+    const rruga = rrugaNgaLista(lokacionet, dhoma);
+    const hapat = rruga
+      .map((l, i) => `${i + 1}. ${l.emri}${l.udhezimet ? ` — ${l.udhezimet}` : ''}`)
+      .concat(rrugaPaShkalle(rruga) ? [] : [t('m13_has_steps')])
+      .join('\n');
+    return (
+      <Pressable
+        onPress={() => njofto(t('m13_route_to', { dhoma: item.dhoma }), hapat)}
+        accessibilityRole="button"
+        accessibilityLabel={`${t('m13_how_to_get')} ${item.dhoma}`}
+        hitSlop={8}
+      >
+        <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>{t('m13_how_to_get')}</Text>
+      </Pressable>
+    );
+  };
+
   const statusi = (item: Kerkesa) => {
     const p = pamjaEStatusit(item);
     return (
@@ -798,7 +822,10 @@ export default function HomeScreen() {
               ? gjendja()
               : lista.map((item, i) => (
                   <View key={item.id} style={[styles.tr, i < lista.length - 1 && styles.trBorder]}>
-                    <Text style={[styles.td, styles.colRoom, styles.roomCell]}>{item.dhoma}</Text>
+                    <View style={styles.colRoom}>
+                      <Text style={[styles.td, styles.roomCell]}>{item.dhoma}</Text>
+                      {udhezimi(item)}
+                    </View>
                     <Text style={[styles.td, styles.colDesc]} numberOfLines={1}>
                       {item.pershkrimi}
                     </Text>
@@ -884,6 +911,7 @@ export default function HomeScreen() {
                 <View style={styles.mobileMeta}>
                   {statusi(item)}
                   {prioriteti(item)}
+                  {udhezimi(item)}
                   <View style={styles.flex} />
                   {butoniKryer(item)}
                 </View>
@@ -1156,7 +1184,7 @@ const krijoStilet = (c: Ngjyrat) =>
     thead: { backgroundColor: c.surfaceAlt, borderBottomWidth: 1, borderBottomColor: c.border, paddingVertical: 9 },
     th: { color: c.textFaint, fontSize: 12, fontWeight: '600' },
     td: { color: c.textMuted, fontSize: 14 },
-    colRoom: { width: 80 },
+    colRoom: { width: 110 },
     colDesc: { flex: 1 },
     colStatus: { width: 130 },
     colPrio: { width: 90 },

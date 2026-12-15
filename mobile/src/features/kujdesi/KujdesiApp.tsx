@@ -27,7 +27,7 @@ import DorezimiINderrimit from '../kartela/DorezimiINderrimit';
 import { KerkesatEVonuara, RregullatEEskalimit } from '../kartela/Eskalimi';
 import KartelaEPacientit from '../kartela/KartelaEPacientit';
 import RadhaEDetyrave from '../kartela/RadhaEDetyrave';
-import FtesaERe from '../lokacionet/FtesaERe';
+import FtesaERe, { type TerminiIZyres } from '../lokacionet/FtesaERe';
 import FtesatEStafit, { KartaEFtesave } from '../lokacionet/FtesatEStafit';
 import EkraniISkanerit from '../lokacionet/SkaneriIVendit';
 import EtiketatQR from '../lokacionet/EtiketatQR';
@@ -52,7 +52,7 @@ type Pamja =
   | { lloji: 'ftesat'; hap?: string }
   | { lloji: 'skaneri'; kodi?: string }
   | { lloji: 'etiketat' }
-  | { lloji: 'ftese_e_re'; hospitalizimi?: string; etiketa?: string };
+  | { lloji: 'ftese_e_re'; hospitalizimi?: string; etiketa?: string; termini?: TerminiIZyres };
 
 /**
  * Hyrja e modulit Mjek & Infermier (M5). Zgjedh panelin sipas rolit
@@ -189,10 +189,14 @@ export default function KujdesiApp({
 
     if (pamja.lloji === 'ftese_e_re') {
       const kthehu = () =>
-        kartelaEFundit && pamja.hospitalizimi
-          ? setPamja({ lloji: 'kartela', id: kartelaEFundit })
-          : setPamja({ lloji: 'ftesat' });
-      return <FtesaERe hospitalizimiId={pamja.hospitalizimi} etiketa={pamja.etiketa} onKthehu={kthehu} />;
+        pamja.termini
+          ? home()
+          : kartelaEFundit && pamja.hospitalizimi
+            ? setPamja({ lloji: 'kartela', id: kartelaEFundit })
+            : setPamja({ lloji: 'ftesat' });
+      return (
+        <FtesaERe hospitalizimiId={pamja.hospitalizimi} etiketa={pamja.etiketa} termini={pamja.termini} onKthehu={kthehu} />
+      );
     }
 
     if (pamja.lloji === 'dorezimi') return <DorezimiINderrimit onKthehu={home} />;
@@ -233,7 +237,19 @@ export default function KujdesiApp({
         />
       );
     }
-    if (roli === 'DOCTOR' && skeda === 'orari') return <OrariIMjekut key={rifresko} userId={userId} />;
+    if (roli === 'DOCTOR' && skeda === 'orari')
+      return (
+        <OrariIMjekut
+          key={rifresko}
+          userId={userId}
+          onFtoNeZyre={(x, emri) =>
+            setPamja({
+              lloji: 'ftese_e_re',
+              termini: { id: x.id, marresi: x.infermieri_id, emri, fillon: x.fillon_me, mbaron: x.mbaron_me },
+            })
+          }
+        />
+      );
     if (roli === 'DOCTOR' && skeda === 'pasqyra') return <PasqyraEMjekut key={rifresko} userId={userId} />;
     if (roli === 'DOCTOR' && skeda === 'aktiviteti') {
       return (

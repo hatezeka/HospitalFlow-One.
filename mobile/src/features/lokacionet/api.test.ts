@@ -1,4 +1,8 @@
 import {
+  afatiPerTerminin,
+  gjejDhomen,
+  repartiI,
+  rrugaNgaLista,
   eshteUuid,
   femijet,
   hapatEUdhezimit,
@@ -103,5 +107,48 @@ describe('etiketat QR', () => {
     expect(pasardhesit(lista, 'r').map((x) => x.id)).toEqual(['r', 'd1', 'd2']);
     expect(pasardhesit(lista, 's').map((x) => x.id)).toEqual(['k1', 'r', 'd1', 'd2']);
     expect(pasardhesit(lista, 'dx')).toEqual([]);
+  });
+});
+
+describe('dhoma, reparti dhe rruga nga struktura', () => {
+  const l = (id: string, lloji: Lokacioni['lloji'], prind: string | null, kodi: string, aktiv = true): Lokacioni => ({
+    id, lloji, prind_id: prind, kodi, emri: lloji + ' ' + kodi, udhezimet: null, aksesueshem: true, aktiv,
+  });
+  const lista = [
+    l('s', 'SPITALI', null, 'DEMO'),
+    l('a', 'NDERTESA', 's', 'A'),
+    l('k1', 'KATI', 'a', '1'),
+    l('int', 'REPARTI', 'k1', 'INT'),
+    l('kar', 'REPARTI', 'k1', 'KAR'),
+    l('d102', 'DHOMA', 'int', '102'),
+    l('d7a', 'DHOMA', 'int', '7'),
+    l('d7b', 'DHOMA', 'kar', '7'),
+    l('dx', 'DHOMA', 'kar', '199', false),
+  ];
+  it('dhoma gjendet vetem kur kodi eshte unik dhe aktiv (si ne server)', () => {
+    expect(gjejDhomen(lista, ' 102 ')?.id).toBe('d102');
+    expect(gjejDhomen(lista, '7')).toBeNull();
+    expect(gjejDhomen(lista, '199')).toBeNull();
+    expect(gjejDhomen(lista, '')).toBeNull();
+    expect(gjejDhomen(lista, 'Salla 5')).toBeNull();
+  });
+  it('rruga pa spitalin dhe reparti i dhomes', () => {
+    const d = gjejDhomen(lista, '102');
+    expect(rrugaNgaLista(lista, d!).map((x) => x.id)).toEqual(['a', 'k1', 'int', 'd102']);
+    expect(repartiI(lista, d)?.id).toBe('int');
+    expect(repartiI(lista, null)).toBeNull();
+  });
+});
+
+describe('afati i ftesës per terminin e zyres', () => {
+  const tani = new Date('2026-12-15T10:00:00Z').getTime();
+  it('mbulon terminin deri 30 min pas mbarimit, brenda 15 min – 24 ore', () => {
+    expect(afatiPerTerminin('2026-12-15T11:00:00Z', '2026-12-15T11:30:00Z', tani)).toBe(120);
+    expect(afatiPerTerminin('2026-12-15T09:50:00Z', '2026-12-15T10:05:00Z', tani)).toBe(35);
+    expect(afatiPerTerminin('2026-12-16T09:00:00Z', '2026-12-16T09:30:00Z', tani)).toBe(1440);
+  });
+  it('asnje ftese per termin te mbaruar ose pas me shume se 24 oresh', () => {
+    expect(afatiPerTerminin('2026-12-15T09:00:00Z', '2026-12-15T09:30:00Z', tani)).toBeNull();
+    expect(afatiPerTerminin('2026-12-16T11:00:00Z', '2026-12-16T11:30:00Z', tani)).toBeNull();
   });
 });

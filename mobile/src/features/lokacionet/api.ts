@@ -97,6 +97,8 @@ export const dergoFtesen = (p: {
   shenimi?: string | null;
   ora?: string | null;
   skadonPasMinutash?: number;
+  /** Termini mjek–infermiere (M6) per takimin ne zyre; serveri kontrollon qe u perket te dyve. */
+  termini?: string;
 }) =>
   rpc<{ id: string }>('dergo_ftesen', {
     p_destinacioni: p.destinacioni,
@@ -106,7 +108,7 @@ export const dergoFtesen = (p: {
     p_shenimi: p.shenimi ?? null,
     p_ora: p.ora ?? null,
     p_skadon_pas_minutash: p.skadonPasMinutash ?? 120,
-    p_termini: null,
+    p_termini: p.termini ?? null,
   });
 
 export const merrFtesatEMia = async () => (await rpc<Ftesa[]>('ftesat_e_mia')) ?? [];
@@ -198,6 +200,45 @@ export function pasardhesit(lista: readonly Lokacioni[], id: string): Lokacioni[
   };
   shko(rrenja);
   return rezultati;
+}
+
+/**
+ * Dhoma qe i perket tekstit te lire (p.sh. "102"), me te njejtin rregull si serveri (M13):
+ * vetem kur ka saktesisht nje dhome aktive me ate kod. Perndryshe null (teksti mbetet si eshte).
+ */
+export function gjejDhomen(lista: readonly Lokacioni[], teksti: string | null | undefined): Lokacioni | null {
+  const k = (teksti ?? '').trim().toLowerCase();
+  if (!k) return null;
+  const gjetur = lista.filter((l) => l.lloji === 'DHOMA' && l.aktiv && l.kodi.toLowerCase() === k);
+  return gjetur.length === 1 ? gjetur[0] : null;
+}
+
+/** Rruga nga lista lokale: nga ndertesa deri te vendi (pa spitalin). */
+export function rrugaNgaLista(lista: readonly Lokacioni[], vendi: Lokacioni): Lokacioni[] {
+  const rruga: Lokacioni[] = [];
+  let l: Lokacioni | undefined = vendi;
+  while (l && rruga.length < NIVELET.length) {
+    if (l.lloji !== 'SPITALI') rruga.unshift(l);
+    const prindi: string | null = l.prind_id;
+    l = lista.find((x) => x.id === prindi);
+  }
+  return rruga;
+}
+
+/** Reparti ku ndodhet vendi (ose vete vendi nese eshte repart). */
+export function repartiI(lista: readonly Lokacioni[], vendi: Lokacioni | null): Lokacioni | null {
+  return vendi ? (rrugaNgaLista(lista, vendi).find((l) => l.lloji === 'REPARTI') ?? null) : null;
+}
+
+/**
+ * Afati i ftesës per nje termin (minuta): deri 30 min pas mbarimit, brenda 15 min – 24 ore.
+ * null kur termini ka mbaruar ose fillon pas me shume se 24 oresh (ftesa nuk do ta mbulonte).
+ */
+export function afatiPerTerminin(fillon: string, mbaron: string, tani: number): number | null {
+  const f = Date.parse(fillon);
+  const m = Date.parse(mbaron);
+  if (!(m > tani) || f - tani > 24 * 3600000) return null;
+  return Math.min(1440, Math.max(15, Math.ceil((m - tani) / 60000) + 30));
 }
 
 export function statusiIShoqerimit(s: string | null): 'DERGUAR' | 'PRANUAR' | 'NE_PROCES' | 'PERFUNDUAR' | 'ANULUAR' | null {

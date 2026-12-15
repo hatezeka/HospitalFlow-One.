@@ -155,7 +155,7 @@ Nuk shtohet backend i dytë.
 - **Link-u:** `hospitalflow://ftesa/<uuid>` mbart vetëm id-në opake.
 - **Pa GPS, pa koordinata, pa gjurmim.** Testi T32 kontrollon që asnjë kolonë nuk ruan pozicion.
 - **Realtime:** `ftesat_e_lokacionit` për stafin (T13 u përditësua); pacienti lexon me polling si në M10.
-- **Testet:** T28–T32.
+- **Testet:** T28–T32, T34 (ftesa në zyrë për një termin: vetëm palët e terminit).
 
 ### M14: skanimi i QR-së së vendit (N2)
 - Çdo vend ka `kodi_publik` të rastësishëm (M13). QR-ja në derë mbart `hospitalflow://vend/<kodi_publik>`, pa emër dhe pa dhomë.

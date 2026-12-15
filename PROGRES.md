@@ -139,6 +139,10 @@ Kodi, vendimet dhe rezultatet u kontrolluan nga ekipi. Detajet: `MODELI.md`, sek
   - **Ftesat:** "Fto pacientin" nga kartela dhe "Fto një koleg" nga ekrani "Ftesat" (te skeda "Pacientët"); karta e ftesave të hapura në kryefaqe; konfirmo, arrita/erdhi, anulo.
   - **Pacienti:** karta "Ku duhet të shkoj?" me hapat; nëse nevojitet shoqërim, nuk i shfaqen udhëzimet për të shkuar vetëm dhe stafi e merr kërkesën.
   - **Link-u** `hospitalflow://ftesa/<id>` hap ftesën pas hyrjes; serveri vendos kush e sheh.
+  - **Plotësimet e N1** (vetëm në aplikacion, pa migrim të ri):
+    - **Reparti** i pacientit shfaqet pranë dhomës te "Pacientët" dhe te kartela, kur dhoma përputhet me strukturën.
+    - **"Si të shkoj?"** te lista e pastrimit tregon rrugën me tekst për dhomën e kërkesës. J6 nuk ndryshon: secili sheh vetëm kërkesat e veta.
+    - **"Fto në zyrë"** shfaqet te orari i mjekut, për një termin të pranuar që fillon brenda 24 orëve. Ftesa mban terminin dhe orën e tij.
   - Pa GPS dhe pa njoftime push (N3 kërkon shërbim cloud dhe aprovim).
 - **M14 (N2):**
   - **Skanimi i QR-së në derë:** kamera (`expo-camera`, e aprovuar) ose kodi i shtypur nën QR. Nëse marrësi ka ftesë të hapur për atë vend, ose për një vend që e përmban, arritja shënohet "me QR".
@@ -153,10 +157,10 @@ Kodi, vendimet dhe rezultatet u kontrolluan nga ekipi. Detajet: `MODELI.md`, sek
 
 | Testi | Rezultati |
 |---|---|
-| Testet e databazës T01–T33 (Postgres lokal, migrimet dy herë, seed-i demo) | Passed (15.12.2026) |
+| Testet e databazës T01–T34 (Postgres lokal, migrimet dy herë, seed-i demo) | Passed (15.12.2026) |
 | Hook-u i rifreskimit live (Jest, me klient Supabase të simuluar) | Passed |
 | Rregullat e anulimit në aplikacion (Jest) | Passed |
-| TypeScript, Jest (85/85), ESLint (0 gabime) | Passed |
+| TypeScript, Jest (89/89), ESLint (0 gabime) | Passed |
 | Bundle-i web me konfigurim sintetik | Passed |
 | Anulimi nga ekrani, kundër një projekti Supabase me M8 | Not Tested |
 | Rifreskimi live midis dy telefonave, kundër një projekti Supabase me M9 | Not Tested |

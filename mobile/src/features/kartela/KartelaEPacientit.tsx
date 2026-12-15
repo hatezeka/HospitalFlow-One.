@@ -51,7 +51,9 @@ import {
   type ShenimiInfermieror,
 } from './api';
 import { useStiletEKarteles } from './stilet';
-import { merrShoqerimin, vendosShoqerimin } from '../lokacionet/api';
+import { gjejDhomen, merrShoqerimin, repartiI, vendosShoqerimin } from '../lokacionet/api';
+import { prefiksiIRepartit } from '../lokacionet/etiketat';
+import { useLokacionet } from '../lokacionet/useLokacionet';
 
 type Seksioni = 'detyrat' | 'shenimet' | 'komunikimi' | 'shenjat' | 'kerkesat' | 'historiku';
 const SEKSIONET: { celesi: Seksioni; emri: CelesiM5 }[] = [
@@ -86,6 +88,7 @@ export default function KartelaEPacientit({
 }) {
   const { s, c } = useStiletEKarteles();
   const { t } = useGjuha();
+  const lokacionet = useLokacionet();
   const { statusiKerkeses, emriIKategorise, kohaMePare, kategorite } = useEtiketat();
   const { pyet, dritarja } = useKonfirmim();
 
@@ -205,7 +208,7 @@ export default function KartelaEPacientit({
     );
   }
 
-  const vendi = `${t('m10_room_n', { n: kartela.dhoma })}${kartela.shtrati ? ` · ${t('m10_bed_n', { n: kartela.shtrati })}` : ''}`;
+  const vendi = `${prefiksiIRepartit(repartiI(lokacionet, gjejDhomen(lokacionet, kartela.dhoma)))}${t('m10_room_n', { n: kartela.dhoma })}${kartela.shtrati ? ` · ${t('m10_bed_n', { n: kartela.shtrati })}` : ''}`;
 
   // ---------------- Detyrat ----------------
   const hapura = renditRadhen(

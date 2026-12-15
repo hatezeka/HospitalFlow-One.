@@ -1041,4 +1041,28 @@ SELECT hf_test.pritet_gabim(format('SELECT public.skano_vendin(%L)', :'q_rtg'), 
 RESET ROLE;
 \echo 'T33 PASS'
 
+-- ---------------------------------------------------------------
+\echo 'T34 ftesa ne zyre per nje termin mjek–infermiere (vetem per palet e terminit)'
+INSERT INTO public.appointments (mjeku_id, infermieri_id, fillon_me, mbaron_me, arsyeja, statusi)
+VALUES (:'mjek1_id', :'inf2_id', date_trunc('hour', now()) + interval '3 hours', date_trunc('hour', now()) + interval '3 hours 30 minutes', 'Plani i javës', 'ACCEPTED')
+RETURNING id AS ap1 \gset
+INSERT INTO public.appointments (mjeku_id, infermieri_id, fillon_me, mbaron_me, arsyeja, statusi)
+VALUES (:'mjek1_id', :'inf1_id', date_trunc('hour', now()) + interval '4 hours', date_trunc('hour', now()) + interval '4 hours 30 minutes', 'Konsultë', 'ACCEPTED')
+RETURNING id AS ap2 \gset
+SELECT hf_test.si('mjek1@t.hf');
+SELECT id AS f11 FROM public.dergo_ftesen(:'zyra', 'TAKIM_ME_STAF', NULL, :'inf2_id', NULL,
+  (SELECT fillon_me FROM public.appointments WHERE id = :'ap1'), 240, :'ap1') \gset
+SELECT hf_test.pritet_gabim(
+  format('SELECT public.dergo_ftesen(%L, %L, NULL, %L, NULL, NULL, 240, %L)', :'zyra', 'TAKIM_ME_STAF', :'inf2_id', :'ap2'), 'P0001');
+RESET ROLE;
+SELECT hf_test.pohim(
+  (SELECT termini_id = :'ap1' AND marresi_id = :'inf2_id' FROM public.ftesat_e_lokacionit WHERE id = :'f11'),
+  'ftesa ruan terminin dhe shkon te infermierja e terminit');
+SELECT hf_test.si('inf2@t.hf');
+SELECT hf_test.pohim(
+  (SELECT bool_or(e ->> 'id' = :'f11' AND e ->> 'destinacioni' = 'Zyra 201') FROM jsonb_array_elements(public.ftesat_e_mia()) e),
+  'infermierja e sheh ftesen per zyren');
+RESET ROLE;
+\echo 'T34 PASS'
+
 \echo 'TE GJITHA TESTET KALUAN'

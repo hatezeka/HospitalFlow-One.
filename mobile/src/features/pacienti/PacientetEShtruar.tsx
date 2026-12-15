@@ -8,6 +8,9 @@ import { useTema, type Ngjyrat } from '@/tema/tema';
 
 import { merrMjeket } from '../kujdesi/api';
 import { useEtiketat } from '../kujdesi/etiketat';
+import { gjejDhomen, repartiI } from '../lokacionet/api';
+import { prefiksiIRepartit } from '../lokacionet/etiketat';
+import { useLokacionet } from '../lokacionet/useLokacionet';
 import { Bosh, Butoni, DukeNgarkuar, Etiketa, Gabim, KokaEDetajit, njofto, useKonfirmim, Zgjedhjet } from '../kujdesi/ui';
 import { useNdryshimeLive } from '../kujdesi/useNdryshimeLive';
 import { ZgjedhesiIDisponueshmerise } from '../kartela/Disponueshmeria';
@@ -45,6 +48,8 @@ export default function PacientetEShtruar({
   const { c } = useTema();
   const s = useMemo(() => krijoStilet(c), [c]);
   const { t } = useGjuha();
+  // Reparti del nga struktura e spitalit kur dhoma perputhet (N1); perndryshe vetem dhoma.
+  const lokacionet = useLokacionet();
   const { pyet, dritarja } = useKonfirmim();
   const { kohaMePare } = useEtiketat();
 
@@ -150,7 +155,7 @@ export default function PacientetEShtruar({
   };
 
   const vendi = (p: PacientiIShtruar) =>
-    `${t('m10_room_n', { n: p.dhoma })}${p.shtrati ? ` · ${t('m10_bed_n', { n: p.shtrati })}` : ''}`;
+    `${prefiksiIRepartit(repartiI(lokacionet, gjejDhomen(lokacionet, p.dhoma)))}${t('m10_room_n', { n: p.dhoma })}${p.shtrati ? ` · ${t('m10_bed_n', { n: p.shtrati })}` : ''}`;
 
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} style={s.screen}>

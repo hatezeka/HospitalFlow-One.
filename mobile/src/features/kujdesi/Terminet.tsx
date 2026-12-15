@@ -25,6 +25,7 @@ import {
 } from './api';
 import { inicialetE } from './Pasqyra';
 import { mundTeAnulojeTerminin } from './anulimi';
+import { afatiPerTerminin } from '../lokacionet/api';
 import { useNdryshimeLive } from './useNdryshimeLive';
 import { Butoni, DukeNgarkuar, Gabim, KokaEDetajit, njofto, useKonfirmim } from './ui';
 
@@ -263,7 +264,16 @@ export function AgjendaESotme({
 // Faqja e mjekut: Orari im
 // ---------------------------------------------------------------
 
-export function OrariIMjekut({ userId, onKthehu }: { userId: string; onKthehu?: () => void }) {
+export function OrariIMjekut({
+  userId,
+  onKthehu,
+  onFtoNeZyre,
+}: {
+  userId: string;
+  onKthehu?: () => void;
+  /** N1: ftesa per infermieren ne zyre, per nje termin te pranuar brenda 24 oreve. */
+  onFtoNeZyre?: (termini: Termini, emri: string) => void;
+}) {
   const { s, c } = useS();
   const { t } = useGjuha();
   const [orari, setOrari] = useState<OrariIPunes[]>([]);
@@ -375,11 +385,18 @@ export function OrariIMjekut({ userId, onKthehu }: { userId: string; onKthehu?: 
                 <Butoni titulli={t('m6_accept')} duke={zene === x.id} onPress={() => vendos(x, true)} />
               </View>
             </View>
-          ) : mundTeAnulojeTerminin(x, userId, tani) ? (
+          ) : mundTeAnulojeTerminin(x, userId, tani) || (onFtoNeZyre && afatiPerTerminin(x.fillon_me, x.mbaron_me, tani) !== null) ? (
             <View style={s.actions}>
-              <View style={{ flex: 1 }}>
-                <Butoni titulli={t('m6_cx_appt')} lloji="dytesor" duke={zene === x.id} onPress={() => void anulo(x)} />
-              </View>
+              {mundTeAnulojeTerminin(x, userId, tani) ? (
+                <View style={{ flex: 1 }}>
+                  <Butoni titulli={t('m6_cx_appt')} lloji="dytesor" duke={zene === x.id} onPress={() => void anulo(x)} />
+                </View>
+              ) : null}
+              {onFtoNeZyre && afatiPerTerminin(x.fillon_me, x.mbaron_me, tani) !== null ? (
+                <View style={{ flex: 1 }}>
+                  <Butoni titulli={t('m13_invite_office')} onPress={() => onFtoNeZyre(x, emriI(x))} />
+                </View>
+              ) : null}
             </View>
           ) : null}
         </View>
