@@ -22,6 +22,7 @@ import LoginScreen from '../components/auth/LoginScreen';
 import NewRequestScreen from '../components/NewRequestScreen';
 import { supabase } from '../../lib/supabase';
 import KujdesiApp, { ROLET_E_KUJDESIT } from '../features/kujdesi/KujdesiApp';
+import PacientiApp from '../features/pacienti/PacientiApp';
 import { ROLET_E_HYRJES, merrDhePastroRolin, perputhet } from '../components/auth/rolet';
 import { vendosGabiminEHyrjes } from '../components/auth/gabimiIHyrjes';
 import { useGjuha } from '@/i18n/gjuha';
@@ -335,6 +336,11 @@ export default function HomeScreen() {
         onDil={() => void handleLogout()}
       />
     );
+  }
+
+  // Pacienti (M10): vetem panelin e vet; lidhja me shtratin verifikohet ne server.
+  if (roli === 'PATIENT') {
+    return <PacientiApp onDil={() => void handleLogout()} />;
   }
 
   // Pa rol te stafit: nuk hapet asnje panel (fail closed).

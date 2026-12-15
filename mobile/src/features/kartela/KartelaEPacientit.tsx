@@ -1,0 +1,631 @@
+import { useCallback, useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Ikona } from '@/components/Ikona';
+import { useGjuha } from '@/i18n/gjuha';
+import type { CelesiM5 } from '@/i18n/tekstiM5';
+
+import type { StatusiKerkeses } from '../kujdesi/api';
+import { oraEData, useEtiketat } from '../kujdesi/etiketat';
+import { Butoni, DukeNgarkuar, Etiketa, Gabim, KokaEDetajit, njofto, useKonfirmim } from '../kujdesi/ui';
+import { useNdryshimeLive } from '../kujdesi/useNdryshimeLive';
+import {
+  anuloDetyren,
+  disponueshmeriaAktuale,
+  dergoMesazh,
+  eshteVonuar,
+  konfirmoMesazhin,
+  krijoDetyren,
+  mbyllDetyren,
+  merrDetyrat,
+  merrHistorine,
+  merrKartelen,
+  merrKerkesat,
+  merrMatjet,
+  merrMesazhet,
+  pranoDetyren,
+  regjistroShenjat,
+  renditRadhen,
+  validoMatjen,
+  type Detyra,
+  type HyrjaEMatjes,
+  type Kartela,
+  type KerkesaEKarteles,
+  type LlojiIDetyres,
+  type Matja,
+  type Mesazhi,
+  type NgjarjaEHistorise,
+} from './api';
+import { useStiletEKarteles } from './stilet';
+
+type Seksioni = 'detyrat' | 'komunikimi' | 'shenjat' | 'kerkesat' | 'historiku';
+const SEKSIONET: { celesi: Seksioni; emri: CelesiM5 }[] = [
+  { celesi: 'detyrat', emri: 'm11_sec_tasks' },
+  { celesi: 'komunikimi', emri: 'm11_sec_chat' },
+  { celesi: 'shenjat', emri: 'm11_sec_vitals' },
+  { celesi: 'kerkesat', emri: 'm11_sec_requests' },
+  { celesi: 'historiku', emri: 'm11_sec_history' },
+];
+
+const MATJA_BOSH: HyrjaEMatjes = { ta_sistolike: '', ta_diastolike: '', pulsi: '', temperatura: '', spo2: '', frymemarrja: '', shenimi: '' };
+
+/**
+ * Kartela e pacientit (Patient Workspace): nje vend per detyrat, komunikimin
+ * mjek–infermier, shenjat vitale, kerkesat dhe historikun. Pa diagnoza, pa
+ * terapi dhe pa vleresim automatik te vlerave.
+ */
+export default function KartelaEPacientit({
+  hospitalizimiId,
+  userId,
+  eshteMjek,
+  onKthehu,
+}: {
+  hospitalizimiId: string;
+  userId: string;
+  eshteMjek: boolean;
+  onKthehu: () => void;
+}) {
+  const { s, c } = useStiletEKarteles();
+  const { t } = useGjuha();
+  const { statusiKerkeses, emriIKategorise, kohaMePare } = useEtiketat();
+  const { pyet, dritarja } = useKonfirmim();
+
+  const [kartela, setKartela] = useState<Kartela | null>(null);
+  const [detyrat, setDetyrat] = useState<Detyra[]>([]);
+  const [mesazhet, setMesazhet] = useState<Mesazhi[]>([]);
+  const [matjet, setMatjet] = useState<Matja[]>([]);
+  const [kerkesat, setKerkesat] = useState<KerkesaEKarteles[]>([]);
+  const [historia, setHistoria] = useState<NgjarjaEHistorise[]>([]);
+  const [duke, setDuke] = useState(true);
+  const [rifreskim, setRifreskim] = useState(false);
+  const [gabim, setGabim] = useState<string | null>(null);
+  const [seksioni, setSeksioni] = useState<Seksioni>('detyrat');
+  const [zene, setZene] = useState<string | null>(null);
+  const [koha, setKoha] = useState(() => Date.now());
+
+  // Formularet
+  const [pershkrimi, setPershkrimi] = useState('');
+  const [lloji, setLloji] = useState<LlojiIDetyres>('DETYRE');
+  const [eLarte, setELarte] = useState(false);
+  const [afatiOre, setAfatiOre] = useState<number | null>(null);
+  const [arsyejaPer, setArsyejaPer] = useState<string | null>(null);
+  const [arsyeja, setArsyeja] = useState('');
+  const [mesazhi, setMesazhi] = useState('');
+  const [mesazhRendesishem, setMesazhRendesishem] = useState(false);
+  const [matja, setMatja] = useState<HyrjaEMatjes>(MATJA_BOSH);
+
+  const ngarko = useCallback(
+    async (heshtur = false) => {
+      if (!heshtur) setGabim(null);
+      try {
+        const [k, d, m, v, r, h] = await Promise.all([
+          merrKartelen(hospitalizimiId),
+          merrDetyrat(hospitalizimiId),
+          merrMesazhet(hospitalizimiId),
+          merrMatjet(hospitalizimiId),
+          merrKerkesat(hospitalizimiId),
+          merrHistorine(hospitalizimiId),
+        ]);
+        setKartela(k);
+        setDetyrat(d);
+        setMesazhet(m);
+        setMatjet(v);
+        setKerkesat(r);
+        setHistoria(h);
+        setKoha(Date.now());
+      } catch (e) {
+        if (!heshtur) setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
+      } finally {
+        setDuke(false);
+        setRifreskim(false);
+      }
+    },
+    [hospitalizimiId, t]
+  );
+
+  useEffect(() => {
+    void ngarko();
+  }, [ngarko]);
+
+  const filtri = `hospitalizimi_id=eq.${hospitalizimiId}`;
+  useNdryshimeLive(
+    [
+      { tabela: 'detyrat_e_kujdesit', filtri },
+      { tabela: 'mesazhet_e_kujdesit', filtri },
+      { tabela: 'shenjat_vitale', filtri },
+      { tabela: 'service_requests', filtri },
+    ],
+    () => void ngarko(true)
+  );
+
+  const veprim = async (id: string, fn: () => Promise<unknown>, sukses?: string) => {
+    setZene(id);
+    try {
+      await fn();
+      if (sukses) njofto(sukses);
+    } catch (e) {
+      njofto(t('m5_something_wrong'), e instanceof Error ? e.message : '');
+    } finally {
+      setZene(null);
+      await ngarko(true);
+    }
+  };
+
+  const emriI = (id: string | null) => kartela?.ekipi.find((e) => e.stafi_id === id)?.emri ?? null;
+  const aktive = kartela?.statusi === 'AKTIV';
+
+  if (duke) return <DukeNgarkuar />;
+  if (gabim || !kartela) {
+    return (
+      <SafeAreaView edges={['bottom']} style={s.screen}>
+        <KokaEDetajit titulli={t('m11_chart')} onKthehu={onKthehu} />
+        <Gabim mesazhi={gabim ?? t('m5_load_failed')} onProvo={() => void ngarko()} />
+      </SafeAreaView>
+    );
+  }
+
+  const vendi = `${t('m10_room_n', { n: kartela.dhoma })}${kartela.shtrati ? ` · ${t('m10_bed_n', { n: kartela.shtrati })}` : ''}`;
+
+  // ---------------- Detyrat ----------------
+  const hapura = renditRadhen(
+    detyrat.filter((d) => d.statusi === 'KRIJUAR' || d.statusi === 'PRANUAR'),
+    koha
+  );
+  const mbyllura = detyrat.filter((d) => d.statusi !== 'KRIJUAR' && d.statusi !== 'PRANUAR');
+
+  const krijo = () =>
+    veprim(
+      'krijo',
+      async () => {
+        await krijoDetyren({
+          hospitalizimi: hospitalizimiId,
+          pershkrimi,
+          prioriteti: eLarte ? 'larte' : 'normal',
+          afati: afatiOre ? new Date(Date.now() + afatiOre * 3600000).toISOString() : null,
+          lloji,
+        });
+        setPershkrimi('');
+        setAfatiOre(null);
+        setELarte(false);
+      },
+      t('m11_task_created')
+    );
+
+  const kartaEDetyres = (d: Detyra) => {
+    const eHapur = d.statusi === 'KRIJUAR' || d.statusi === 'PRANUAR';
+    const vonuar = eshteVonuar(d, koha);
+    const mundPranoj = !eshteMjek && d.statusi === 'KRIJUAR' && (!d.caktuar_te || d.caktuar_te === userId);
+    const mundMbyll = !eshteMjek && d.statusi === 'PRANUAR' && d.pranuar_nga === userId;
+    const mundAnuloj = eHapur && d.krijuar_nga === userId;
+    return (
+      <View key={d.id} style={[s.card, !eHapur && s.cardDone, vonuar && s.cardUrgent]}>
+        <Text style={s.body}>{d.pershkrimi}</Text>
+        <View style={s.wrap}>
+          <Etiketa label={t(`m11_ts_${d.statusi}` as CelesiM5)} fg={c.accent} bg={c.accentSoft} />
+          <Etiketa label={t(`m11_kind_${d.lloji}` as CelesiM5)} fg={c.textMuted} bg={c.background} />
+          {d.prioriteti === 'larte' ? <Etiketa label={t('m11_prio_larte')} fg={c.danger} bg={c.dangerSoft} /> : null}
+          {vonuar ? <Etiketa label={t('m11_overdue')} fg={c.danger} bg={c.dangerSoft} /> : null}
+          {d.afati && eHapur ? <Etiketa label={t('m11_due_at', { ora: oraEData(d.afati) })} fg={c.textMuted} bg={c.background} /> : null}
+        </View>
+        <Text style={s.faint}>
+          {kohaMePare(d.krijuar_me)}
+          {emriI(d.krijuar_nga) ? ` · ${t('m11_by', { emri: emriI(d.krijuar_nga) ?? '' })}` : ''}
+        </Text>
+        {d.shenimi_i_mbylljes ? <Text style={s.muted}>{d.shenimi_i_mbylljes}</Text> : null}
+        {arsyejaPer === d.id ? (
+          <>
+            <TextInput
+              style={s.input}
+              value={arsyeja}
+              onChangeText={setArsyeja}
+              placeholder={t('m11_reason_ph')}
+              placeholderTextColor={c.placeholder}
+              maxLength={300}
+            />
+            <View style={s.actions}>
+              <View style={s.flex}>
+                <Butoni titulli={t('m5_no')} lloji="dytesor" onPress={() => setArsyejaPer(null)} />
+              </View>
+              <View style={s.flex}>
+                <Butoni
+                  titulli={t('m11_not_done')}
+                  lloji="rrezik"
+                  duke={zene === d.id}
+                  onPress={() =>
+                    void veprim(d.id, async () => {
+                      await mbyllDetyren(d.id, false, arsyeja);
+                      setArsyejaPer(null);
+                      setArsyeja('');
+                    })
+                  }
+                />
+              </View>
+            </View>
+          </>
+        ) : mundPranoj || mundMbyll ? (
+          <View style={s.actions}>
+            {mundPranoj ? (
+              <View style={s.flex}>
+                <Butoni titulli={t('m11_accept')} duke={zene === d.id} onPress={() => void veprim(d.id, () => pranoDetyren(d.id))} />
+              </View>
+            ) : null}
+            {mundMbyll ? (
+              <>
+                <View style={s.flex}>
+                  <Butoni titulli={t('m11_not_done')} lloji="dytesor" onPress={() => setArsyejaPer(d.id)} />
+                </View>
+                <View style={s.flex}>
+                  <Butoni titulli={t('m11_done')} duke={zene === d.id} onPress={() => void veprim(d.id, () => mbyllDetyren(d.id, true, null))} />
+                </View>
+              </>
+            ) : null}
+          </View>
+        ) : null}
+        {mundAnuloj && arsyejaPer !== d.id ? (
+          <Pressable
+            onPress={async () => {
+              const po = await pyet({ titulli: t('m11_cancel'), teksti: d.pershkrimi, po: t('m6_cx_confirm'), jo: t('m6_cx_keep') });
+              if (po) void veprim(d.id, () => anuloDetyren(d.id));
+            }}
+            accessibilityRole="button"
+            hitSlop={6}
+          >
+            <Text style={s.danger}>{t('m11_cancel')}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  };
+
+  const chip = (aktiv: boolean, teksti: string, onPress: () => void, key?: string) => (
+    <Pressable
+      key={key ?? teksti}
+      style={[s.chip, aktiv && s.chipOn]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: aktiv }}
+    >
+      <Text style={[s.chipText, aktiv && s.chipTextOn]}>{teksti}</Text>
+    </Pressable>
+  );
+
+  const seksioniDetyrave = (
+    <>
+      {aktive ? (
+        <View style={s.card}>
+          <Text style={s.title}>{t('m11_new_task')}</Text>
+          <TextInput
+            style={[s.input, s.textArea]}
+            value={pershkrimi}
+            onChangeText={setPershkrimi}
+            placeholder={t('m11_task_ph')}
+            placeholderTextColor={c.placeholder}
+            maxLength={500}
+            multiline
+          />
+          {!eshteMjek ? (
+            <View style={s.wrap}>
+              {(['DETYRE', 'KONTROLL'] as const).map((l) => chip(lloji === l, t(`m11_kind_${l}`), () => setLloji(l), l))}
+            </View>
+          ) : null}
+          <View style={s.wrap}>
+            {chip(!eLarte, t('m11_prio_normal'), () => setELarte(false))}
+            {chip(eLarte, t('m11_prio_larte'), () => setELarte(true))}
+          </View>
+          <Text style={s.label}>{t('m11_due')}</Text>
+          <View style={s.wrap}>
+            {[null, 1, 4, 8].map((h) =>
+              chip(afatiOre === h, h ? t('m11_due_h', { n: h }) : t('m11_due_none'), () => setAfatiOre(h), String(h))
+            )}
+          </View>
+          <Butoni titulli={t('m11_create_task')} duke={zene === 'krijo'} onPress={() => void krijo()} />
+        </View>
+      ) : null}
+      {hapura.length === 0 ? <Text style={s.muted}>{t('m11_no_tasks')}</Text> : hapura.map(kartaEDetyres)}
+      {mbyllura.map(kartaEDetyres)}
+    </>
+  );
+
+  // ---------------- Komunikimi ----------------
+  const seksioniIKomunikimit = (
+    <>
+      {mesazhet.length === 0 ? <Text style={s.muted}>{t('m11_msg_none')}</Text> : null}
+      {mesazhet.map((m) => {
+        const imi = m.derguesi_id === userId;
+        const mundKonfirmoj = !imi && !m.konfirmuar_me && m.nga_mjeku !== eshteMjek;
+        return (
+          <View key={m.id} style={[s.bubble, imi ? s.bubbleMine : s.bubbleOther]}>
+            <Text style={s.faint}>
+              {(emriI(m.derguesi_id) ?? t(m.nga_mjeku ? 'm11_from_doctor' : 'm11_from_nurse'))} · {oraEData(m.krijuar_me)}
+            </Text>
+            {m.prioriteti === 'larte' ? <Etiketa label={t('m11_msg_important')} fg={c.danger} bg={c.dangerSoft} /> : null}
+            <Text style={s.body}>{m.teksti}</Text>
+            {m.konfirmuar_me ? (
+              <Text style={s.faint}>
+                ✓ {t('m11_msg_acked', { emri: emriI(m.konfirmuar_nga) ?? '', ora: oraEData(m.konfirmuar_me) })}
+              </Text>
+            ) : mundKonfirmoj ? (
+              <Butoni titulli={t('m11_msg_ack')} duke={zene === m.id} onPress={() => void veprim(m.id, () => konfirmoMesazhin(m.id))} />
+            ) : (
+              <Text style={s.faint}>{t('m11_msg_waiting')}</Text>
+            )}
+          </View>
+        );
+      })}
+      {aktive ? (
+        <View style={s.card}>
+          <TextInput
+            style={[s.input, s.textArea]}
+            value={mesazhi}
+            onChangeText={setMesazhi}
+            placeholder={t('m11_msg_ph')}
+            placeholderTextColor={c.placeholder}
+            maxLength={1000}
+            multiline
+          />
+          <View style={s.row}>
+            {chip(mesazhRendesishem, t('m11_msg_important'), () => setMesazhRendesishem((v) => !v))}
+            <View style={s.flex}>
+              <Butoni
+                titulli={t('m11_msg_send')}
+                duke={zene === 'mesazh'}
+                onPress={() =>
+                  void veprim('mesazh', async () => {
+                    await dergoMesazh(hospitalizimiId, mesazhi, mesazhRendesishem);
+                    setMesazhi('');
+                    setMesazhRendesishem(false);
+                  })
+                }
+              />
+            </View>
+          </View>
+        </View>
+      ) : null}
+    </>
+  );
+
+  // ---------------- Shenjat vitale ----------------
+  const ruajMatjen = () => {
+    const r = validoMatjen(matja);
+    if (!r.ok) {
+      const g = r.gabimi;
+      const fushat: Record<string, CelesiM5> = {
+        ta_sistolike: 'm11_bp',
+        ta_diastolike: 'm11_bp',
+        pulsi: 'm11_pulse',
+        temperatura: 'm11_temp',
+        spo2: 'm11_spo2',
+        frymemarrja: 'm11_resp',
+      };
+      njofto(g.lloji === 'err_number' ? t('m11_err_number', { fusha: t(fushat[g.fusha] ?? 'm11_note') }) : t(`m11_${g.lloji}`));
+      return;
+    }
+    void veprim(
+      'matja',
+      async () => {
+        await regjistroShenjat(hospitalizimiId, r.vlerat);
+        setMatja(MATJA_BOSH);
+      },
+      t('m11_saved')
+    );
+  };
+
+  const fusha = (k: keyof HyrjaEMatjes, label: CelesiM5, dhjetore = false) => (
+    <View style={s.flex}>
+      <Text style={s.label}>{t(label)}</Text>
+      <TextInput
+        style={s.input}
+        value={matja[k]}
+        onChangeText={(v) => setMatja((m) => ({ ...m, [k]: v }))}
+        keyboardType={dhjetore ? 'decimal-pad' : 'number-pad'}
+        maxLength={5}
+      />
+    </View>
+  );
+
+  const pershkrimiIMatjes = (m: Matja) =>
+    [
+      m.ta_sistolike !== null ? `TA ${m.ta_sistolike}/${m.ta_diastolike}` : null,
+      m.pulsi !== null ? `P ${m.pulsi}` : null,
+      m.temperatura !== null ? `T ${m.temperatura}°C` : null,
+      m.spo2 !== null ? `SpO₂ ${m.spo2}%` : null,
+      m.frymemarrja !== null ? `FR ${m.frymemarrja}` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
+  const seksioniIShenjave = (
+    <>
+      <Text style={s.faint}>{t('m11_vitals_hint')}</Text>
+      {aktive && !eshteMjek ? (
+        <View style={s.card}>
+          <Text style={s.title}>{t('m11_vitals_new')}</Text>
+          <Text style={s.label}>{t('m11_bp')}</Text>
+          <View style={s.row}>
+            <TextInput
+              style={[s.input, s.flex]}
+              value={matja.ta_sistolike}
+              onChangeText={(v) => setMatja((m) => ({ ...m, ta_sistolike: v }))}
+              keyboardType="number-pad"
+              maxLength={3}
+              accessibilityLabel={`${t('m11_bp')} 1`}
+            />
+            <Text style={s.title}>/</Text>
+            <TextInput
+              style={[s.input, s.flex]}
+              value={matja.ta_diastolike}
+              onChangeText={(v) => setMatja((m) => ({ ...m, ta_diastolike: v }))}
+              keyboardType="number-pad"
+              maxLength={3}
+              accessibilityLabel={`${t('m11_bp')} 2`}
+            />
+          </View>
+          <View style={s.row}>
+            {fusha('pulsi', 'm11_pulse')}
+            {fusha('temperatura', 'm11_temp', true)}
+          </View>
+          <View style={s.row}>
+            {fusha('spo2', 'm11_spo2')}
+            {fusha('frymemarrja', 'm11_resp')}
+          </View>
+          <Text style={s.label}>{t('m11_note')}</Text>
+          <TextInput
+            style={s.input}
+            value={matja.shenimi}
+            onChangeText={(v) => setMatja((m) => ({ ...m, shenimi: v }))}
+            maxLength={300}
+          />
+          <View style={s.gap} />
+          <Butoni titulli={t('m11_save')} duke={zene === 'matja'} onPress={ruajMatjen} />
+        </View>
+      ) : null}
+      {matjet.length === 0 ? <Text style={s.muted}>{t('m11_vitals_none')}</Text> : null}
+      {matjet.map((m) => (
+        <View key={m.id} style={s.card}>
+          <Text style={s.title}>{pershkrimiIMatjes(m)}</Text>
+          <Text style={s.faint}>
+            {oraEData(m.matur_me)}
+            {emriI(m.matur_nga) ? ` · ${emriI(m.matur_nga)}` : ''}
+          </Text>
+          {m.shenimi ? <Text style={s.muted}>{m.shenimi}</Text> : null}
+        </View>
+      ))}
+    </>
+  );
+
+  // ---------------- Kerkesat ----------------
+  const etiketaEStatusit = (statusi: string) => statusiKerkeses(c)[statusi as StatusiKerkeses];
+  const seksioniIKerkesave = (
+    <>
+      {kerkesat.length === 0 ? <Text style={s.muted}>{t('m11_no_requests')}</Text> : null}
+      {kerkesat.map((r) => {
+        const p = etiketaEStatusit(r.statusi);
+        return (
+          <View key={r.id} style={s.card}>
+            <Text style={s.title}>{emriIKategorise(r.kategoria)}</Text>
+            <Text style={s.muted} numberOfLines={3}>
+              {r.pershkrimi}
+            </Text>
+            <View style={s.wrap}>
+              {p ? <Etiketa label={p.label} fg={p.fg} bg={p.bg} /> : null}
+              {r.burimi === 'PACIENT' ? <Etiketa label={t('m10_from_patient')} fg={c.info} bg={c.infoSoft} /> : null}
+            </View>
+            <Text style={s.faint}>{kohaMePare(r.krijuar_me)}</Text>
+          </View>
+        );
+      })}
+    </>
+  );
+
+  // ---------------- Historiku ----------------
+  const detajiIHistorise = (h: NgjarjaEHistorise) => {
+    switch (h.lloji) {
+      case 'KERKESE':
+        return `${emriIKategorise(h.teksti ?? '')} · ${etiketaEStatusit(h.statusi ?? '')?.label ?? h.statusi ?? ''}`;
+      case 'DETYRE':
+        return `${h.teksti ?? ''} · ${t(`m11_ts_${h.statusi}` as CelesiM5)}`;
+      case 'MESAZH':
+        return `${t(h.statusi === 'MJEKU' ? 'm11_from_doctor' : 'm11_from_nurse')}: ${h.teksti ?? ''}`;
+      case 'EKIPI':
+        return t(h.statusi === 'MJEK' ? 'm10_doctor' : 'm10_nurse');
+      default:
+        return h.teksti ?? '';
+    }
+  };
+  const seksioniIHistorise = (
+    <>
+      {historia.length === 0 ? <Text style={s.muted}>{t('m11_no_history')}</Text> : null}
+      {historia.map((h, i) => (
+        <View key={`${h.koha}-${i}`} style={s.row}>
+          <Text style={[s.faint, { width: 78 }]}>{oraEData(h.koha)}</Text>
+          <View style={s.flex}>
+            <Text style={s.title}>{t(`m11_h_${h.lloji}` as CelesiM5)}</Text>
+            {detajiIHistorise(h) ? <Text style={s.muted}>{detajiIHistorise(h)}</Text> : null}
+            {h.aktori ? <Text style={s.faint}>{h.aktori}</Text> : null}
+          </View>
+        </View>
+      ))}
+    </>
+  );
+
+  const permbajtja = {
+    detyrat: seksioniDetyrave,
+    komunikimi: seksioniIKomunikimit,
+    shenjat: seksioniIShenjave,
+    kerkesat: seksioniIKerkesave,
+    historiku: seksioniIHistorise,
+  }[seksioni];
+
+  const numri: Partial<Record<Seksioni, number>> = {
+    detyrat: kartela.detyra_te_hapura,
+    komunikimi: kartela.mesazhe_pa_konfirmuar,
+    kerkesat: kartela.kerkesa_te_hapura,
+  };
+
+  return (
+    <SafeAreaView edges={['bottom', 'left', 'right']} style={s.screen}>
+      <KokaEDetajit titulli={`${t('m11_chart')} · ${vendi}`} onKthehu={onKthehu} />
+      <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          contentContainerStyle={s.content}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={
+            <RefreshControl
+              refreshing={rifreskim}
+              onRefresh={() => {
+                setRifreskim(true);
+                void ngarko(true);
+              }}
+            />
+          }
+        >
+          <View style={s.card}>
+            <View style={s.row}>
+              <View style={s.icon}>
+                <Ikona emri="carcafe" ngjyra={c.accent} madhesia={20} />
+              </View>
+              <View style={s.flex}>
+                <Text style={s.bigTitle}>{vendi}</Text>
+                <Text style={s.muted}>
+                  {kartela.kodi} · {kohaMePare(kartela.hapur_me)}
+                  {aktive ? '' : ` · ${t('m11_h_SHKARKIM')}`}
+                </Text>
+              </View>
+            </View>
+            <Text style={s.label}>{t('m11_team')}</Text>
+            {kartela.ekipi.map((e) => {
+              const d = disponueshmeriaAktuale(e.disponueshmeria, e.perditesuar_me, koha);
+              return (
+                <View key={e.stafi_id} style={s.row}>
+                  <Ikona emri={e.lloji === 'MJEK' ? 'mjeku' : 'infermiere'} ngjyra={c.textMuted} madhesia={16} />
+                  <Text style={[s.body, s.flex]}>{e.emri ?? '—'}</Text>
+                  <Etiketa
+                    label={d ? t(`m11_av_${d}` as CelesiM5) : t('m11_av_unknown')}
+                    fg={d === 'I_LIRE' ? c.success : d === 'I_ZENE' ? c.warning : c.textMuted}
+                    bg={d === 'I_LIRE' ? c.successSoft : d === 'I_ZENE' ? c.warningSoft : c.background}
+                  />
+                </View>
+              );
+            })}
+          </View>
+
+          <View style={s.wrap}>
+            {SEKSIONET.map((x) =>
+              chip(
+                seksioni === x.celesi,
+                `${t(x.emri)}${numri[x.celesi] ? ` (${numri[x.celesi]})` : ''}`,
+                () => setSeksioni(x.celesi),
+                x.celesi
+              )
+            )}
+          </View>
+
+          {permbajtja}
+        </ScrollView>
+      </KeyboardAvoidingView>
+      {dritarja}
+    </SafeAreaView>
+  );
+
+}

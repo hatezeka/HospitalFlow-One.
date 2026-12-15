@@ -4,7 +4,13 @@ import { AppState } from 'react-native';
 import { konfigurimiSupabase, supabase } from '../../../lib/supabase';
 
 /** Tabelat qe migrimi M9 i shton ne publikimin `supabase_realtime`. */
-export type TabelaLive = 'service_requests' | 'task_escalations' | 'appointments';
+export type TabelaLive =
+  | 'service_requests'
+  | 'task_escalations'
+  | 'appointments'
+  | 'detyrat_e_kujdesit'
+  | 'mesazhet_e_kujdesit'
+  | 'shenjat_vitale';
 
 /** Nje tabele dhe, sipas deshires, nje filter Realtime (p.sh. `id=eq.<uuid>`). */
 export type BurimiLive = { tabela: TabelaLive; filtri?: string };

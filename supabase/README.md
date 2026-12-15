@@ -23,6 +23,8 @@ Supabase (Postgres + RLS + funksione RPC) është backend-i i vetëm i aplikacio
 | `20261215000000_m7_siguria_pilotit.sql` | Siguria për pilotin (shih më poshtë) | **Jo.** Kërkon aprovim të veçantë. |
 | `20261216000000_m8_anulimi.sql` | Anulimi i kërkesave dhe i termineve (shih më poshtë) | **Jo.** Kërkon aprovim të veçantë; aplikohet pas M7. |
 | `20261217000000_m9_realtime.sql` | Rifreskimi live (shih më poshtë) | **Jo.** Kërkon aprovim të veçantë. |
+| `20261218000000_m10_pacienti.sql` | Moduli i pacientit (shih më poshtë) | **Jo.** Kërkon aprovim të veçantë dhe aktivizimin e hyrjes anonime. |
+| `20261219000000_m11_kartela.sql` | Kartela e pacientit dhe puna e infermieres (shih më poshtë) | **Jo.** Kërkon aprovim të veçantë; aplikohet pas M10. |
 
 ### M7: çfarë mbyll
 - **`krijo_kerkese` nuk pranon më `PATIENT`.** Çdo llogari e re merr `PATIENT`, prandaj pa këtë ndryshim kushdo që regjistrohet mund të krijojë kërkesa. Parametri `p_pacienti` injorohet.
@@ -70,6 +72,55 @@ Statusi `CANCELLED` ekzistonte në skemë, por asnjë funksion nuk e përdorte. 
   - kur aplikacioni kthehet në plan të parë.
 - Të dhënat lexohen gjithmonë nga serveri, jo nga ngjarja. Pa M9 mbetet rifreskimi me dorë.
 
+### M10: moduli i pacientit
+Dizajni është marrë nga moduli i pacientit në branch-in `feature/hospitalflow-one-frontend-cloud` dhe është përshtatur për Supabase:
+- `patients` → `pacientet`;
+- `encounters` + `encounter_locations` → `hospitalizimet`;
+- `care_team_assignments` → `ekipi_i_kujdesit`;
+- `patient_account_links` → `lidhjet_e_pacientit`.
+
+Nuk shtohet backend i dytë.
+- **Tabelat e reja:** `pacientet` (vetëm kod regjistri), `hospitalizimet` (dhoma, shtrati, një aktiv për pacient dhe për shtrat), `ekipi_i_kujdesit` (një mjek aktiv), `lidhjet_e_pacientit`, `kodet_e_lidhjes` (vetëm hash SHA-256, 10 min, një përdorim) dhe `tentativat_e_lidhjes`. Klienti nuk ka asnjë të drejtë direkte mbi to; gjithçka kalon përmes RPC.
+- **Infermierja (NURSE/HEAD_NURSE):** `prano_pacientin`, `cakto_mjekun`, `krijo_kodin_e_lidhjes`, `shkarko_pacientin`. Shkarkimi mbyll lidhjen, ekipin, kodet dhe kërkesat e pacientit që janë ende në pritje.
+- **Stafi:** `pacientet_e_shtruar`. Infermieret shohin të gjithë të shtruarit; mjeku vetëm ata ku është mjeku përgjegjës.
+- **Pacienti (PATIENT):**
+  - `lidhu_me_kodin` (5 tentativa të gabuara në 15 min);
+  - `pacienti_im`;
+  - `pacienti_kerkon` (6 lloje jo-klinike, idempotente, pa dyfishim, maksimumi 5 të hapura);
+  - `kerkesat_e_mia_si_pacient` (vetëm statusi publik);
+  - `pacienti_anulon` (vetëm në pritje).
+- Kërkesat e pacientit hyjnë në `service_requests` me `burimi = 'PACIENT'`. Infermierja i trajton njësoj si të tjerat (prano → fillo → përfundo → eskalo).
+- **Ndryshime në politika:**
+  - `m5_sr_leximi`: PATIENT nuk lexon më `service_requests` direkt.
+  - `j6_krijimi`: vetëm CLEANER/ADMIN krijojnë kërkesa pastrimi, sepse llogaritë anonime marrin rolin PATIENT.
+### M11: kartela e pacientit (K1)
+- **Detyrat** (`detyrat_e_kujdesit` + `detyrat_historia`):
+  - mjeku i ekipit ose infermierja krijon një detyrë ose një kontroll të planifikuar;
+  - infermierja e pranon, pastaj e shënon "U krye" ose "Nuk u krye" (me arsye të detyrueshme);
+  - krijuesi e anulon;
+  - çdo ndryshim ruhet në histori.
+- **Komunikimi** (`mesazhet_e_kujdesit`):
+  - mesazhet janë të lidhura me hospitalizimin (dhe opsionalisht me kërkesën ose detyrën), me prioritet;
+  - pranimin e konfirmon vetëm pala tjetër (mjeku ↔ infermierja), jo dërguesi.
+- **Shenjat vitale** (`shenjat_vitale`):
+  - vetëm infermierja i regjistron, mjeku i lexon;
+  - serveri kontrollon vetëm kufijtë fizikë kundër gabimeve të shtypjes;
+  - **nuk ka pragje alarmi**, sepse ato janë vendim klinik.
+- **Disponueshmëria** (`disponueshmeria`): I lirë / I zënë / Në pushim. E vendos vetë personi; nuk është vendndodhje.
+- **Dorëzimi i ndërrimit** (`dorezimet_e_nderrimit`):
+  - serveri e ndërton përmbledhjen vetëm nga të dhënat e regjistruara (pa AI); klienti nuk e dërgon atë;
+  - infermierja shton shënimin dhe e konfirmon;
+  - kur infermierja e ndërrimit tjetër e pranon, pacientët e ekipit dhe detyrat e hapura kalojnë te ajo, me shënim në histori.
+- **Qasja:**
+  - Infermieret lexojnë të gjitha kartelat (si në M5); mjeku vetëm kur është në ekipin e kujdesit.
+  - Pacienti dhe `anon` nuk lexojnë asgjë.
+  - Leximi bëhet me RLS (për Realtime); shkrimi vetëm me RPC.
+  - Shkarkimi mbyll detyrat e hapura me trigger.
+- **Realtime:** `detyrat_e_kujdesit`, `mesazhet_e_kujdesit` dhe `shenjat_vitale` shtohen në publikim. Për këtë arsye u përditësua testi T13.
+- **Pa diagnoza, pa terapi, pa raport mjekësor.** `AGENTS.md` i ndalon; janë Faza K2 dhe kërkojnë vendim të ekipit.
+
+- **Kusht në Supabase:** Authentication → Providers → Anonymous sign-ins duhet aktivizuar. Pa të, butoni "Jam pacient" shfaq një mesazh dhe asgjë tjetër nuk ndryshon. Rekomandohet edhe CAPTCHA ose rate limit për hyrjet anonime.
+
 ## Testet lokale të databazës
 
 Testet ekzekutohen vetëm në një Postgres **lokal dhe të përkohshëm**. Runner-i refuzon çdo host tjetër.
@@ -113,5 +164,5 @@ Kërkon aprovim të veçantë për çdo projekt. Asnjëherë nuk eksperimentohet
 1. **Staging (projekt i ri):** aplikohen të gjitha migrimet sipas rendit, pastaj krijohen llogaritë `@test.hf` dhe ekzekutohet `seed/`.
 2. **Projekti live:**
    - Fillimisht bëhet backup.
-   - Pastaj aplikohen vetëm `20261215000000_m7_siguria_pilotit.sql`, `20261216000000_m8_anulimi.sql` dhe `20261217000000_m9_realtime.sql`, sipas këtij rendi.
+   - Pastaj aplikohen vetëm `20261215000000_m7_siguria_pilotit.sql`, `20261216000000_m8_anulimi.sql`, `20261217000000_m9_realtime.sql`, `20261218000000_m10_pacienti.sql` dhe `20261219000000_m11_kartela.sql`, sipas këtij rendi.
    - Në fund kontrollohen pyetjet më lart dhe hyrja e tre roleve në aplikacion.

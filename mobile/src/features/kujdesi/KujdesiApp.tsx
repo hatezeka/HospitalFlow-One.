@@ -21,11 +21,15 @@ import {
   type SkedaEShiritit,
 } from './FaqetEPasqyres';
 import { AgjendaESotme, OrariIMjekut, TerminIRi } from './Terminet';
+import PacientetEShtruar from '../pacienti/PacientetEShtruar';
+import DorezimiINderrimit from '../kartela/DorezimiINderrimit';
+import KartelaEPacientit from '../kartela/KartelaEPacientit';
+import RadhaEDetyrave from '../kartela/RadhaEDetyrave';
 
 /**
- * Rolet qe hapin modulin Mjek & Infermier. Vetem stafi: aplikacioni nuk ka
- * llogari pacientesh dhe nuk ruan te dhena pacienti. Ekrani i pastrimit
- * (kerkesat_pastrimit) mbetet per personelin e pastrimit.
+ * Rolet qe hapin modulin Mjek & Infermier. Pacienti (M10) ka aplikacionin e
+ * vet (`features/pacienti`) dhe njihet vetem me kod regjistri, pa emer.
+ * Ekrani i pastrimit (kerkesat_pastrimit) mbetet per personelin e pastrimit.
  */
 export const ROLET_E_KUJDESIT: readonly Roli[] = ['NURSE', 'HEAD_NURSE', 'DOCTOR'];
 
@@ -35,7 +39,9 @@ type Pamja =
   | { lloji: 'home' }
   | { lloji: 'kerkesa'; id: string }
   | { lloji: 'eskalimi'; id: string }
-  | { lloji: 'e_re'; sherbimi?: SherbimiIZgjedhur };
+  | { lloji: 'e_re'; sherbimi?: SherbimiIZgjedhur }
+  | { lloji: 'kartela'; id: string }
+  | { lloji: 'dorezimi' };
 
 /**
  * Hyrja e modulit Mjek & Infermier (M5). Zgjedh panelin sipas rolit
@@ -88,12 +94,15 @@ export default function KujdesiApp({
       ? [
           { celesi: 'kreu', label: t('m6_tab_home'), ikona: 'shtepi' },
           { celesi: 'orari', label: t('m6_tab_schedule'), ikona: 'kalendar', numri: terminePritje },
+          { celesi: 'pacientet', label: t('m10_tab_patients'), ikona: 'carcafe' },
           { celesi: 'pasqyra', label: t('m6_tab_overview'), ikona: 'grafik' },
           { celesi: 'aktiviteti', label: t('m6_tab_activity'), ikona: 'historia' },
           { celesi: 'profili', label: t('m6_tab_profile'), ikona: 'pacient' },
         ]
       : [
           { celesi: 'kreu', label: t('m6_tab_home'), ikona: 'shtepi' },
+          { celesi: 'pacientet', label: t('m10_tab_patients'), ikona: 'carcafe' },
+          { celesi: 'detyrat', label: t('m11_tab_tasks'), ikona: 'kryer' },
           { celesi: 'termin', label: t('m6_tab_book'), ikona: 'kalendar' },
           { celesi: 'ndihma', label: t('m6_tab_help'), ikona: 'info' },
           { celesi: 'profili', label: t('m6_tab_profile'), ikona: 'pacient' },
@@ -119,6 +128,19 @@ export default function KujdesiApp({
       return <DetajetEKerkeses kerkesaId={pamja.id} userId={userId} roli={roli} onKthehu={home} />;
     }
 
+    if (pamja.lloji === 'kartela') {
+      return (
+        <KartelaEPacientit
+          hospitalizimiId={pamja.id}
+          userId={userId}
+          eshteMjek={roli === 'DOCTOR'}
+          onKthehu={home}
+        />
+      );
+    }
+
+    if (pamja.lloji === 'dorezimi') return <DorezimiINderrimit onKthehu={home} />;
+
     if (pamja.lloji === 'eskalimi') {
       return <DetajetEEskalimit eskalimiId={pamja.id} onKthehu={home} />;
     }
@@ -131,6 +153,25 @@ export default function KujdesiApp({
           inicialet={inicialetE(emri, roli === 'DOCTOR' ? 'MJ' : 'IN')}
           specialiteti={specialiteti ? t(`m6_sp_${specialiteti}` as CelesiM5) : null}
           onDil={onDil}
+        />
+      );
+    }
+    if (skeda === 'pacientet') {
+      return (
+        <PacientetEShtruar
+          key={rifresko}
+          eshteMjek={roli === 'DOCTOR'}
+          onHap={(id) => setPamja({ lloji: 'kartela', id })}
+        />
+      );
+    }
+    if (roli !== 'DOCTOR' && skeda === 'detyrat') {
+      return (
+        <RadhaEDetyrave
+          key={rifresko}
+          userId={userId}
+          onHapKartelen={(id) => setPamja({ lloji: 'kartela', id })}
+          onDorezimi={() => setPamja({ lloji: 'dorezimi' })}
         />
       );
     }

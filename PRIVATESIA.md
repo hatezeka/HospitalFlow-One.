@@ -7,7 +7,14 @@ HospitalFlow One është aplikacion mobil për stafin e një klinike. Me të, st
 
 ## 1. Kush e përdor aplikacionin
 
-Aplikacioni është vetëm për **stafin e klinikës**: infermieret, mjekët dhe personelin e pastrimit. Llogaritë i krijon klinika. Nuk ka regjistrim publik dhe nuk ka llogari për pacientë.
+Aplikacioni është vetëm për **stafin e klinikës**: infermieret, mjekët dhe personelin e pastrimit. Llogaritë e stafit i krijon klinika. Nuk ka regjistrim publik.
+
+**Pacienti i shtruar (M10)** mund ta përdorë aplikacionin pa email dhe pa fjalëkalim:
+- Hyn me një llogari anonime (pa emër, pa email).
+- Infermierja i jep një kod 8-shifror që vlen 10 minuta dhe përdoret vetëm një herë. Kodi e lidh telefonin me shtratin. Në server ruhet vetëm hash-i i kodit.
+- Pacienti sheh vetëm dhomën dhe shtratin e vet, emrin e shkurtër të infermieres dhe të mjekut, dhe statusin e kërkesave të veta (Regjistruar, Pranuar, Në proces, Përfunduar), sipas veprimeve të konfirmuara të stafit. Nuk sheh eskalimet, përgjigjet e mjekut apo shënimet e stafit.
+- Kur pacienti shkarkohet, lidhja mbyllet dhe telefoni nuk ka më qasje.
+- Aplikacioni nuk e zëvendëson butonin e thirrjes pranë shtratit.
 
 ## 2. Çka mbledhim
 
@@ -16,9 +23,11 @@ Aplikacioni është vetëm për **stafin e klinikës**: infermieret, mjekët dhe
 | Email-i i llogarisë së stafit | Për hyrjen në aplikacion |
 | Roli (infermiere, mjek, staf) | Që secili të shohë vetëm atë që i takon |
 | Kërkesat: dhoma, shtrati, lloji, përshkrimi, prioriteti, statusi | Funksioni kryesor i aplikacionit |
+| Pacienti (M10): vetëm një kod regjistri (p.sh. `PAC-014`), dhoma, shtrati, data e pranimit dhe e shkarkimit, ekipi i kujdesit | Lidhja e kërkesave të pacientit me shtratin dhe me stafin përgjegjës |
+| Kartela (M11): detyrat e kujdesit, mesazhet mjek–infermier, shenjat vitale të regjistruara nga infermierja, dorëzimi i ndërrimit dhe statusi i disponueshmërisë së stafit | Koordinimi i kujdesit për pacientin konkret. Vetëm stafi i autorizuar i sheh; pacienti jo. Në zhvillim vetëm të dhëna sintetike |
 | Historia e statuseve: kush e ndryshoi statusin dhe kur | Gjurmueshmëria e punës |
 
-**Nuk mbledhim të dhëna pacientësh.** Aplikacioni nuk ka fusha për emrin, diagnozën apo të dhëna të tjera të pacientit. Stafit i kërkohet të mos i shkruajë ato në përshkrim.
+**Nuk mbledhim të dhëna identifikuese të pacientëve.** Aplikacioni nuk ka fusha për emrin, numrin personal apo diagnozën. Kodi i pacientit pranon vetëm shkronja, shifra, `-` dhe `_` (pa hapësira), që të mos shkruhet emri. Stafit dhe pacientit u kërkohet të mos shkruajnë të dhëna personale në shënime. Në zhvillim dhe testim përdoren vetëm të dhëna sintetike.
 
 **Nuk mbledhim:** vendndodhjen, kontaktet, fotot, mikrofonin, identifikues reklamash apo analitikë përdorimi.
 

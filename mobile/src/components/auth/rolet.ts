@@ -7,7 +7,7 @@ import type { CelesiM5 } from '@/i18n/tekstiM5';
  * nga `user_roles`; zgjedhja perdoret vetem per te kontrolluar qe llogaria
  * perputhet me rolin e zgjedhur.
  */
-export type RoliIHyrjes = 'mjek' | 'infermiere' | 'staf';
+export type RoliIHyrjes = 'mjek' | 'infermiere' | 'staf' | 'pacient';
 
 export const ROLET_E_HYRJES: {
   value: RoliIHyrjes;
@@ -19,6 +19,8 @@ export const ROLET_E_HYRJES: {
   { value: 'infermiere', emri: 'm5_rl_nurse', pershkrimi: 'm5_rl_nurse_d', ikona: 'infermiere', rolet: ['NURSE', 'HEAD_NURSE'] },
   { value: 'mjek', emri: 'm5_rl_doctor', pershkrimi: 'm5_rl_doctor_d', ikona: 'mjeku', rolet: ['DOCTOR'] },
   { value: 'staf', emri: 'm5_rl_staff', ikona: 'staf', rolet: ['CLEANER', 'ADMIN'] },
+  // M10: pacienti hyn pa email (llogari anonime) dhe lidhet me kodin e infermieres.
+  { value: 'pacient', emri: 'm10_im_patient', ikona: 'pacient', rolet: ['PATIENT'] },
 ];
 
 const CELESI = 'hf_roli_zgjedhur';

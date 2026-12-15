@@ -35,7 +35,7 @@ export default function LoginScreen() {
   const { c: baza, eErret } = useTema();
   // Pasi zgjidhet roli, ekrani merr ngjyren e tij (blu, teal ose qelibar).
   const c = useMemo(() => {
-    const harta: Record<RoliIHyrjes, RoliINgjyres> = { infermiere: 'infermiere', mjek: 'mjek', staf: 'pastrim' };
+    const harta: Record<RoliIHyrjes, RoliINgjyres> = { infermiere: 'infermiere', mjek: 'mjek', staf: 'pastrim', pacient: 'infermiere' };
     return roliHyrjes ? { ...baza, ...ngjyratERolit(harta[roliHyrjes], eErret) } : baza;
   }, [baza, eErret, roliHyrjes]);
   const styles = useMemo(() => krijoStilet(c), [c]);
@@ -66,6 +66,25 @@ export default function LoginScreen() {
     } catch (error) {
       // Pa error.message: vetem nje mesazh i perkthyer sipas arsyes.
       vendosGabiminEHyrjes(t(MESAZHI_I_GABIMIT[arsyejaEGabimit(error, false)]));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Pacienti: llogari anonime pa te dhena personale. Roli PATIENT jepet nga
+  // trigger-i i projektit; lidhja me shtratin behet me kodin e infermieres.
+  const hyrjaEPacientit = async () => {
+    setLoading(true);
+    vendosGabiminEHyrjes(null);
+    try {
+      ruajRolinEZgjedhur('pacient');
+      const { error } = await supabase.auth.signInAnonymously();
+      if (error) throw error;
+    } catch (error) {
+      const m = error instanceof Error ? error.message : '';
+      vendosGabiminEHyrjes(
+        /anonymous/i.test(m) ? t('m10_patient_disabled') : t(MESAZHI_I_GABIMIT[arsyejaEGabimit(error, false)])
+      );
     } finally {
       setLoading(false);
     }
@@ -127,6 +146,14 @@ export default function LoginScreen() {
               <Ikona emri="staf" ngjyra={c.textMuted} madhesia={15} />
               <Text style={styles.staffText}>{t('m5_rl_staff')}</Text>
             </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              style={styles.staffLink}
+              onPress={() => setRoliHyrjes('pacient')}
+            >
+              <Ikona emri="pacient" ngjyra={c.textMuted} madhesia={15} />
+              <Text style={styles.staffText}>{t('m10_im_patient')}</Text>
+            </Pressable>
           </View>
           ) : (
           <View style={styles.form}>
@@ -143,6 +170,13 @@ export default function LoginScreen() {
                 <Text style={styles.showText}>{t('m5_change_role')}</Text>
               </Pressable>
             </View>
+            {roliZgjedhur.value === 'pacient' ? (
+              <>
+                <Text style={styles.formTitle}>{t('m10_patient_intro_title')}</Text>
+                <Text style={styles.roleSub}>{t('m10_patient_intro_body')}</Text>
+              </>
+            ) : (
+            <>
             <Text style={styles.formTitle}>
               {t('m5_sign_in_as', { roli: t(roliZgjedhur.emri).toLowerCase() })}
             </Text>
@@ -182,6 +216,8 @@ export default function LoginScreen() {
                 </Text>
               </Pressable>
             </View>
+            </>
+            )}
 
             {gabimi ? (
               <View
@@ -208,14 +244,14 @@ export default function LoginScreen() {
                 pressed && styles.pressed,
                 loading && styles.disabled,
               ]}
-              onPress={() => void handleSubmit()}
+              onPress={() => void (roliZgjedhur.value === 'pacient' ? hyrjaEPacientit() : handleSubmit())}
               disabled={loading}
             >
               {loading ? (
                 <ActivityIndicator color={c.onAccent} />
               ) : (
                 <Text style={styles.buttonText}>
-                  {t('login_btn')}
+                  {roliZgjedhur.value === 'pacient' ? t('m10_continue') : t('login_btn')}
                 </Text>
               )}
             </Pressable>
