@@ -113,20 +113,23 @@ Kodi, vendimet dhe rezultatet u kontrolluan nga ekipi. Detajet: `MODELI.md`, sek
 | Tastiera në telefon | Not Tested |
 | TypeScript | Passed |
 
-## M7–M8 - Siguria e pilotit dhe anulimi (branch `feature/hospitalflow-one-pilot-hata`)
+## M7–M9 - Siguria e pilotit, anulimi dhe rifreskimi live (branch `feature/hospitalflow-one-pilot-hata`)
 
 - **M7:** mbyll krijimin e kërkesave nga roli `PATIENT` në server dhe shton kufizime për të dhënat e pastrimit dhe të termineve. Detajet: `supabase/README.md`.
 - **M8:** anulimi i kërkesave (me arsye të detyrueshme, në historik) dhe i termineve (ora lirohet).
   - Butoni shfaqet vetëm kur rregullat e lejojnë; vendimin përfundimtar e merr serveri.
-- Asnjë nga të dyja nuk është aplikuar ende në projektin live. Kërkojnë aprovim.
+- **M9:** panelet e infermieres dhe të mjekut, detajet dhe terminet rifreskohen vetë kur ndryshon diçka (Supabase Realtime, me RLS).
+- Asnjëra nuk është aplikuar ende në projektin live. Kërkojnë aprovim.
 
 | Testi | Rezultati |
 |---|---|
-| Testet e databazës T01–T12 (Postgres lokal, migrimet dy herë) | Passed (15.12.2026) |
+| Testet e databazës T01–T13 (Postgres lokal, migrimet dy herë) | Passed (15.12.2026) |
+| Hook-u i rifreskimit live (Jest, me klient Supabase të simuluar) | Passed |
 | Rregullat e anulimit në aplikacion (Jest) | Passed |
-| TypeScript, Jest (49/49), ESLint (0 gabime) | Passed |
+| TypeScript, Jest (56/56), ESLint (0 gabime) | Passed |
 | Bundle-i web me konfigurim sintetik | Passed |
 | Anulimi nga ekrani, kundër një projekti Supabase me M8 | Not Tested |
+| Rifreskimi live midis dy telefonave, kundër një projekti Supabase me M9 | Not Tested |
 
 ## Hapi tjetër
 

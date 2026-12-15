@@ -16,6 +16,7 @@ import {
   type Eskalimi,
   type StatusiEskalimit,
 } from './api';
+import { useNdryshimeLive } from './useNdryshimeLive';
 import { KATEGORITE_E_PERGJIGJES, oraEData, useEtiketat } from './etiketat';
 import {
   Butoni,
@@ -71,8 +72,9 @@ export default function DetajetEEskalimit({
   const [kategoria, setKategoria] = useState<KategoriaPergjigjes | null>(null);
   const [pergjigjja, setPergjigjja] = useState('');
 
-  const ngarko = useCallback(async () => {
-    setDuke(true);
+  const ngarko = useCallback(async (heshtur = false) => {
+    // Rifreskimi live (heshtur) nuk e fsheh ekranin pas ngarkimit dhe nuk e zevendeson me gabim.
+    if (!heshtur) setDuke(true);
     setGabim(null);
     try {
       const te = await merrEskalimet();
@@ -83,7 +85,7 @@ export default function DetajetEEskalimit({
       setDetajet(d);
       setEmrat(await merrEmrat([e.infermieri_id, ...d.historia.map((h) => h.aktori_id)]));
     } catch (err) {
-      setGabim(err instanceof Error ? err.message : t('m5_load_failed'));
+      if (!heshtur) setGabim(err instanceof Error ? err.message : t('m5_load_failed'));
     } finally {
       setDuke(false);
     }
@@ -92,6 +94,15 @@ export default function DetajetEEskalimit({
   useEffect(() => {
     void ngarko();
   }, [ngarko]);
+
+  // Infermierja konfirmon pergjigjen ose kerkesa ndryshon: ekrani rifreskohet vete.
+  useNdryshimeLive(
+    [
+      { tabela: 'task_escalations', filtri: `id=eq.${eskalimiId}` },
+      ...(eskalimi ? [{ tabela: 'service_requests' as const, filtri: `id=eq.${eskalimi.kerkesa_id}` }] : []),
+    ],
+    () => void ngarko(true)
+  );
 
   const kryej = async (emri: string, fn: () => Promise<unknown>, mesazhi: string) => {
     setVeprimi(emri);

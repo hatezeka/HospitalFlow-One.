@@ -5,6 +5,7 @@ import { useGjuha } from '@/i18n/gjuha';
 import { useTema } from '@/tema/tema';
 
 import { merrEmrat, merrEskalimet, merrTerminet, type EskalimiMeKerkese, type StatusiEskalimit } from './api';
+import { useNdryshimeLive } from './useNdryshimeLive';
 import { useEtiketat } from './etiketat';
 import { inicialetE } from './Pasqyra';
 import {
@@ -55,8 +56,9 @@ export default function MjekuHome({
   const [skeda, setSkeda] = useState<Skeda>('te_reja');
   const [emrat, setEmrat] = useState<Record<string, string>>({});
 
-  const ngarko = useCallback(async () => {
-    setDuke(true);
+  const ngarko = useCallback(async (heshtur = false) => {
+    // Rifreskimi live (heshtur) nuk e fsheh ekranin pas ngarkimit dhe nuk e zevendeson me gabim.
+    if (!heshtur) setDuke(true);
     setGabim(null);
     try {
       // RLS i kthen mjekut vetem eskalimet qe i jane derguar atij.
@@ -71,7 +73,7 @@ export default function MjekuHome({
         .then((te) => onTerminePritje(te.filter((x) => x.mjeku_id === userId && x.statusi === 'REQUESTED').length))
         .catch(() => onTerminePritje(0));
     } catch (e) {
-      setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
+      if (!heshtur) setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
     } finally {
       setDuke(false);
     }
@@ -80,6 +82,14 @@ export default function MjekuHome({
   useEffect(() => {
     void ngarko();
   }, [ngarko]);
+
+  useNdryshimeLive(
+    [
+      { tabela: 'task_escalations', filtri: `mjeku_id=eq.${userId}` },
+      { tabela: 'appointments', filtri: `mjeku_id=eq.${userId}` },
+    ],
+    () => void ngarko(true)
+  );
 
   const numero = (s: Skeda) => eskalimet.filter((e) => SKEDAT[s].includes(e.statusi)).length;
   const lista = eskalimet.filter((e) => SKEDAT[skeda].includes(e.statusi));

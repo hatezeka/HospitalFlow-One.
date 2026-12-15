@@ -25,6 +25,7 @@ import {
 } from './api';
 import { inicialetE } from './Pasqyra';
 import { mundTeAnulojeTerminin } from './anulimi';
+import { useNdryshimeLive } from './useNdryshimeLive';
 import { Butoni, DukeNgarkuar, Gabim, KokaEDetajit, njofto, useKonfirmim } from './ui';
 
 /**
@@ -192,6 +193,12 @@ export function AgjendaESotme({
   const { t } = useGjuha();
   const [terminet, setTerminet] = useState<Termini[] | null>(null);
   const [emrat, setEmrat] = useState<Record<string, string>>({});
+  const [versioni, setVersioni] = useState(0);
+
+  useNdryshimeLive(
+    [{ tabela: 'appointments', filtri: `${roli === 'mjek' ? 'mjeku_id' : 'infermieri_id'}=eq.${userId}` }],
+    () => setVersioni((v) => v + 1)
+  );
 
   useEffect(() => {
     let aktiv = true;
@@ -217,7 +224,7 @@ export function AgjendaESotme({
     return () => {
       aktiv = false;
     };
-  }, [userId, roli]);
+  }, [userId, roli, versioni]);
 
   if (!terminet) return null;
   const tani = Date.now();
@@ -269,7 +276,7 @@ export function OrariIMjekut({ userId, onKthehu }: { userId: string; onKthehu?: 
   const ditet = useMemo(() => ditetEArdhshme(7), []);
   const { pyet, dritarja } = useKonfirmim();
 
-  const ngarko = useCallback(async () => {
+  const ngarko = useCallback(async (heshtur = false) => {
     setGabim(null);
     try {
       const [o, te] = await Promise.all([merrOrarin(userId), merrTerminet(fillimiISotit())]);
@@ -278,7 +285,7 @@ export function OrariIMjekut({ userId, onKthehu }: { userId: string; onKthehu?: 
       setTerminet(teMjekut);
       setEmrat(await merrEmrat(teMjekut.map((x) => x.infermieri_id)));
     } catch (e) {
-      setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
+      if (!heshtur) setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
     } finally {
       setDuke(false);
     }
@@ -287,6 +294,8 @@ export function OrariIMjekut({ userId, onKthehu }: { userId: string; onKthehu?: 
   useEffect(() => {
     void ngarko();
   }, [ngarko]);
+
+  useNdryshimeLive([{ tabela: 'appointments', filtri: `mjeku_id=eq.${userId}` }], () => void ngarko(true));
 
   const aktive = terminet.filter((x) => x.statusi === 'REQUESTED' || x.statusi === 'ACCEPTED');
   const neP = aktive.filter((x) => x.statusi === 'REQUESTED');
@@ -477,7 +486,7 @@ export function TerminIRi({ userId, onKthehu }: { userId: string; onKthehu?: () 
   const ditet = useMemo(() => ditetEArdhshme(7), []);
   const { pyet, dritarja } = useKonfirmim();
 
-  const ngarko = useCallback(async () => {
+  const ngarko = useCallback(async (heshtur = false) => {
     setGabim(null);
     try {
       const [m, te] = await Promise.all([merrMjeketSipasSpecialitetit(), merrTerminet(fillimiISotit())]);
@@ -485,7 +494,7 @@ export function TerminIRi({ userId, onKthehu }: { userId: string; onKthehu?: () 
       setTeMiat(te.filter((x) => x.infermieri_id === userId));
       setKoha(Date.now());
     } catch (e) {
-      setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
+      if (!heshtur) setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
     } finally {
       setDuke(false);
     }
@@ -494,6 +503,8 @@ export function TerminIRi({ userId, onKthehu }: { userId: string; onKthehu?: () 
   useEffect(() => {
     void ngarko();
   }, [ngarko]);
+
+  useNdryshimeLive([{ tabela: 'appointments', filtri: `infermieri_id=eq.${userId}` }], () => void ngarko(true));
 
   const ngarkoOret = useCallback(async () => {
     if (!mjekuId) return;

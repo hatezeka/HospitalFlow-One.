@@ -7,6 +7,7 @@ import { useGjuha } from '@/i18n/gjuha';
 import { useTema } from '@/tema/tema';
 
 import { merrEmrat, merrEskalimet, type EskalimiMeKerkese } from './api';
+import { useNdryshimeLive } from './useNdryshimeLive';
 import { useEtiketat } from './etiketat';
 import { Aktiviteti, Hapat, Progresi, RreshtiIPasqyres, Seksion, kohezgjatja } from './Pasqyra';
 import { useSesioni } from '@/providers/sesioni';
@@ -25,15 +26,16 @@ function useEskalimetEMia(userId: string) {
   const [duke, setDuke] = useState(true);
   const [gabim, setGabim] = useState<string | null>(null);
 
-  const ngarko = useCallback(async () => {
-    setDuke(true);
+  const ngarko = useCallback(async (heshtur = false) => {
+    // Rifreskimi live (heshtur) nuk e fsheh ekranin pas ngarkimit dhe nuk e zevendeson me gabim.
+    if (!heshtur) setDuke(true);
     setGabim(null);
     try {
       const te = (await merrEskalimet()).filter((e) => e.mjeku_id === userId);
       setEskalimet(te);
       setEmrat(await merrEmrat(te.map((e) => e.infermieri_id)));
     } catch (e) {
-      setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
+      if (!heshtur) setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
     } finally {
       setDuke(false);
     }
@@ -42,6 +44,8 @@ function useEskalimetEMia(userId: string) {
   useEffect(() => {
     void ngarko();
   }, [ngarko]);
+
+  useNdryshimeLive([{ tabela: 'task_escalations', filtri: `mjeku_id=eq.${userId}` }], () => void ngarko(true));
 
   return { eskalimet, emrat, duke, gabim, ngarko };
 }

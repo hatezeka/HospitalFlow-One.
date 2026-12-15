@@ -7,6 +7,7 @@ import type { CelesiM5 } from '@/i18n/tekstiM5';
 import { useTema } from '@/tema/tema';
 
 import { mundTeAnulojeKerkesen } from './anulimi';
+import { useNdryshimeLive } from './useNdryshimeLive';
 import {
   anuloKerkesen,
   eskaloTeMjeku,
@@ -95,8 +96,9 @@ export default function DetajetEKerkeses({
 
   const eshteInfermier = roli === 'NURSE' || roli === 'HEAD_NURSE';
 
-  const ngarko = useCallback(async () => {
-    setDuke(true);
+  const ngarko = useCallback(async (heshtur = false) => {
+    // Rifreskimi live (heshtur) nuk e fsheh ekranin pas ngarkimit dhe nuk e zevendeson me gabim.
+    if (!heshtur) setDuke(true);
     setGabim(null);
     try {
       const d = await merrDetajet(kerkesaId);
@@ -109,7 +111,7 @@ export default function DetajetEKerkeses({
         ])
       );
     } catch (e) {
-      setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
+      if (!heshtur) setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
     } finally {
       setDuke(false);
     }
@@ -118,6 +120,15 @@ export default function DetajetEKerkeses({
   useEffect(() => {
     void ngarko();
   }, [ngarko]);
+
+  // Mjeku pranon / pergjigjet, ose nje infermier tjeter e merr kerkesen: ekrani rifreskohet vete.
+  useNdryshimeLive(
+    [
+      { tabela: 'service_requests', filtri: `id=eq.${kerkesaId}` },
+      { tabela: 'task_escalations', filtri: `kerkesa_id=eq.${kerkesaId}` },
+    ],
+    () => void ngarko(true)
+  );
 
   const kryej = async (emri: string, fn: () => Promise<unknown>, mesazhi: string) => {
     setVeprimi(emri);

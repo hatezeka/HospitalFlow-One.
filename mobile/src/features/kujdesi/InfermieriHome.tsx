@@ -7,6 +7,7 @@ import { useGjuha } from '@/i18n/gjuha';
 import { useTema } from '@/tema/tema';
 
 import { merrKerkesat, type Kerkesa } from './api';
+import { useNdryshimeLive } from './useNdryshimeLive';
 import { useEtiketat } from './etiketat';
 import { inicialetE } from './Pasqyra';
 import {
@@ -52,13 +53,14 @@ export default function InfermieriHome({
   const [gabim, setGabim] = useState<string | null>(null);
   const [skeda, setSkeda] = useState<Skeda>('te_reja');
 
-  const ngarko = useCallback(async () => {
-    setDuke(true);
+  const ngarko = useCallback(async (heshtur = false) => {
+    // Rifreskimi live (heshtur) nuk e fsheh ekranin pas ngarkimit dhe nuk e zevendeson me gabim.
+    if (!heshtur) setDuke(true);
     setGabim(null);
     try {
       setKerkesat(await merrKerkesat());
     } catch (e) {
-      setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
+      if (!heshtur) setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
     } finally {
       setDuke(false);
     }
@@ -67,6 +69,8 @@ export default function InfermieriHome({
   useEffect(() => {
     void ngarko();
   }, [ngarko]);
+
+  useNdryshimeLive([{ tabela: 'service_requests' }], () => void ngarko(true));
 
   // Statistikat llogariten nga te dhenat reale (AC-22).
   const teReja = kerkesat.filter((k) => k.statusi === 'PENDING');

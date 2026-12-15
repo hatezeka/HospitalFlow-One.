@@ -329,4 +329,17 @@ SELECT hf_test.pritet_gabim(
 RESET ROLE;
 \echo 'T12 PASS'
 
+-- ---------------------------------------------------------------
+\echo 'T13 realtime: vetem tabelat e rrjedhes jane ne publikim'
+SELECT hf_test.pohim(
+  (SELECT array_agg(tablename::text ORDER BY tablename) FROM pg_publication_tables
+   WHERE pubname = 'supabase_realtime')
+  = ARRAY['appointments', 'service_requests', 'task_escalations'],
+  'publikimi permban sakte tri tabelat');
+-- Realtime respekton RLS: ajo qe klienti merr live nuk mund te jete me shume se SELECT-i i tij.
+SELECT hf_test.anonim();
+SELECT hf_test.pritet_gabim('SELECT count(*) FROM public.task_escalations', '42501');
+RESET ROLE;
+\echo 'T13 PASS'
+
 \echo 'TE GJITHA TESTET KALUAN'

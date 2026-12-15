@@ -22,6 +22,7 @@ Supabase (Postgres + RLS + funksione RPC) është backend-i i vetëm i aplikacio
 | `20261214000000_m6_orari_terminet.sql` | Profilet, orari dhe terminet (M6) | Aplikuar sipas Issue #3. **Duhet verifikuar.** |
 | `20261215000000_m7_siguria_pilotit.sql` | Siguria për pilotin (shih më poshtë) | **Jo.** Kërkon aprovim të veçantë. |
 | `20261216000000_m8_anulimi.sql` | Anulimi i kërkesave dhe i termineve (shih më poshtë) | **Jo.** Kërkon aprovim të veçantë; aplikohet pas M7. |
+| `20261217000000_m9_realtime.sql` | Rifreskimi live (shih më poshtë) | **Jo.** Kërkon aprovim të veçantë. |
 
 ### M7: çfarë mbyll
 - **`krijo_kerkese` nuk pranon më `PATIENT`.** Çdo llogari e re merr `PATIENT`, prandaj pa këtë ndryshim kushdo që regjistrohet mund të krijojë kërkesa. Parametri `p_pacienti` injorohet.
@@ -58,6 +59,16 @@ Statusi `CANCELLED` ekzistonte në skemë, por asnjë funksion nuk e përdorte. 
   - Termini që ka kaluar nuk anulohet.
   - Ruhet kush e anuloi (`appointments.anuluar_nga`), dhe ora lirohet menjëherë.
 - Aplikacioni e shfaq butonin vetëm kur rregullat e lejojnë (`mobile/src/features/kujdesi/anulimi.ts`), por vendimin e merr gjithmonë serveri.
+
+### M9: rifreskimi live
+- Shton `service_requests`, `task_escalations` dhe `appointments` në publikimin `supabase_realtime`. Nuk jep asnjë të drejtë të re.
+- Realtime i dërgon klientit vetëm rreshtat që RLS e lejon t'i lexojë. `anon` nuk ka `SELECT` në këto tabela (M7).
+- Pa publikimin (p.sh. në një Postgres pa Supabase), migrimi nuk bën asgjë.
+- Aplikacioni (`mobile/src/features/kujdesi/useNdryshimeLive.ts`) rifreskohet vetë:
+  - kur ndryshon një rresht;
+  - pas rilidhjes;
+  - kur aplikacioni kthehet në plan të parë.
+- Të dhënat lexohen gjithmonë nga serveri, jo nga ngjarja. Pa M9 mbetet rifreskimi me dorë.
 
 ## Testet lokale të databazës
 
@@ -102,5 +113,5 @@ Kërkon aprovim të veçantë për çdo projekt. Asnjëherë nuk eksperimentohet
 1. **Staging (projekt i ri):** aplikohen të gjitha migrimet sipas rendit, pastaj krijohen llogaritë `@test.hf` dhe ekzekutohet `seed/`.
 2. **Projekti live:**
    - Fillimisht bëhet backup.
-   - Pastaj aplikohen vetëm `20261215000000_m7_siguria_pilotit.sql` dhe `20261216000000_m8_anulimi.sql`, sipas këtij rendi.
+   - Pastaj aplikohen vetëm `20261215000000_m7_siguria_pilotit.sql`, `20261216000000_m8_anulimi.sql` dhe `20261217000000_m9_realtime.sql`, sipas këtij rendi.
    - Në fund kontrollohen pyetjet më lart dhe hyrja e tre roleve në aplikacion.
