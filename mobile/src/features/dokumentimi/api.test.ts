@@ -53,9 +53,12 @@ describe('radha e perbashket e pastrimit (V-2)', () => {
     expect(veprimiIPastruesit({ statusi: 'ne_pritje' }, uid)).toBe('personale');
   });
 
-  it('merre → kryeje vetem nga ai qe e mori; te tjeret e shohin te marre', () => {
+  it('merre → fillo → kryeje vetem nga ai qe e mori; te tjeret e shohin te marre', () => {
     expect(veprimiIPastruesit({ burimi: 'PACIENT', statusi: 'ne_pritje', marre_nga: null }, uid)).toBe('merre');
-    expect(veprimiIPastruesit({ burimi: 'STAF', statusi: 'ne_proces', marre_nga: uid }, uid)).toBe('kryeje');
+    expect(veprimiIPastruesit({ burimi: 'STAF', statusi: 'ne_proces', marre_nga: uid, filluar_me: null }, uid)).toBe('fillo');
+    expect(
+      veprimiIPastruesit({ burimi: 'STAF', statusi: 'ne_proces', marre_nga: uid, filluar_me: '2026-12-16T08:00:00Z' }, uid)
+    ).toBe('kryeje');
     expect(veprimiIPastruesit({ burimi: 'STAF', statusi: 'ne_proces', marre_nga: 'u2' }, uid)).toBe('e_marre');
     expect(veprimiIPastruesit({ burimi: 'PACIENT', statusi: 'perfunduar', marre_nga: uid }, uid)).toBe('asnje');
   });

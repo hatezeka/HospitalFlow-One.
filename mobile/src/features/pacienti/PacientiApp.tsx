@@ -92,15 +92,36 @@ const BUTONAT: { lloji: LlojiIPacientit; ikona: EmriIkones }[] = [
  * infermieres dhe pacienti dergon kerkesa jo-klinike me nje prekje.
  * Nuk zevendeson butonin fizik te thirrjes.
  */
-export default function PacientiApp({ onDil, ftesaId, vendKodi }: { onDil: () => void; ftesaId?: string; vendKodi?: string }) {
+export default function PacientiApp({
+  onDil,
+  ftesaId,
+  vendKodi,
+  hapKerkesat,
+}: {
+  onDil: () => void;
+  ftesaId?: string;
+  vendKodi?: string;
+  /** Njoftimi "Kërkesa u pranua/u krye" (A2) hap skeden e kerkesave. */
+  hapKerkesat?: boolean;
+}) {
   return (
     <TemaERolit roli="infermiere">
-      <Permbajtja onDil={onDil} ftesaId={ftesaId} vendKodi={vendKodi} />
+      <Permbajtja onDil={onDil} ftesaId={ftesaId} vendKodi={vendKodi} hapKerkesat={hapKerkesat} />
     </TemaERolit>
   );
 }
 
-function Permbajtja({ onDil, ftesaId, vendKodi }: { onDil: () => void; ftesaId?: string; vendKodi?: string }) {
+function Permbajtja({
+  onDil,
+  ftesaId,
+  vendKodi,
+  hapKerkesat,
+}: {
+  onDil: () => void;
+  ftesaId?: string;
+  vendKodi?: string;
+  hapKerkesat?: boolean;
+}) {
   const { c } = useTema();
   const s = useMemo(() => krijoStilet(c), [c]);
   // Mënyra e aksesueshme ruhet vetem ne kete pajisje.
@@ -170,6 +191,7 @@ function Permbajtja({ onDil, ftesaId, vendKodi }: { onDil: () => void; ftesaId?:
             onDil={onDil}
             ftesaId={ftesaId}
             vendKodi={vendKodi}
+            hapKerkesat={hapKerkesat}
           />
         )}
       </View>
@@ -258,6 +280,7 @@ function Paneli({
   onDil,
   ftesaId,
   vendKodi,
+  hapKerkesat,
 }: {
   shtrati: ShtratiIm;
   onUShkeput: () => void;
@@ -266,13 +289,14 @@ function Paneli({
   onDil: () => void;
   ftesaId?: string;
   vendKodi?: string;
+  hapKerkesat?: boolean;
 }) {
   const { c } = useTema();
   const s = useMemo(() => krijoStilet(c, aksesueshem), [c, aksesueshem]);
   const { t } = useGjuha();
   const { kohaMePare } = useEtiketat();
 
-  const [skeda, setSkeda] = useState<Skeda>('kreu');
+  const [skeda, setSkeda] = useState<Skeda>(hapKerkesat ? 'kerkesat' : 'kreu');
   const [kerkesat, setKerkesat] = useState<KerkesaEPacientit[]>([]);
   const [njoftimet, setNjoftimet] = useState<NjoftimiIPacientit[]>([]);
   const [ftesat, setFtesat] = useState<Ftesa[]>([]);

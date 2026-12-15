@@ -1199,7 +1199,7 @@ SELECT hf_test.pohim(
   AND NOT EXISTS (SELECT 1 FROM public.njoftimet_push WHERE titulli = 'Pastrim i ri' AND marresi_id = :'pastr2_id'),
   'njoftohen vetem pastruesit me pajisje');
 SELECT hf_test.si('pastr1@t.hf');
-SELECT hf_test.pohim((SELECT count(*) FROM public.kerkesat_pastrimit WHERE burimi <> 'PASTRUES') = 1, 'pastruesi 1 e sheh');
+SELECT hf_test.pohim((SELECT count(*) FROM public.kerkesat_pastrimit WHERE id = :'kp1') = 1, 'pastruesi 1 e sheh');
 UPDATE public.kerkesat_pastrimit SET statusi = 'perfunduar' WHERE id = :'kp1';
 SELECT hf_test.pritet_gabim(
   $$INSERT INTO public.kerkesat_pastrimit (dhoma, pershkrimi, burimi) VALUES ('108', 'x', 'STAF')$$, '42501');
@@ -1317,5 +1317,93 @@ SELECT hf_test.pohim(
   AND NOT EXISTS (SELECT 1 FROM public.pajisjet_push WHERE token = 'ExponentPushToken[pac3-pajisja-0001]'),
   'njoftimi i vjeter skadon (nuk dergohet); token-i i pavlefshem hiqet');
 \echo 'T38 PASS'
+
+-- ---------------------------------------------------------------
+\echo 'T39 M16: njoftimi kur mjeku pergjigjet; statusi i dhomes dhe lirimi i dhomes'
+SELECT hf_test.si('inf1@t.hf');
+SELECT public.regjistro_pajisjen('ExponentPushToken[inf1-pajisja-0001]', 'android');
+SELECT id AS req_m16 FROM public.krijo_kerkese('koordinim_mjekesor', '601', 'T39 per mjekun', 'normal') \gset
+SELECT public.prano_kerkesen(:'req_m16');
+SELECT public.fillo_kerkesen(:'req_m16');
+SELECT id AS esk_m16 FROM public.eskalo_te_mjeku(:'req_m16', :'mjek1_id', 'Kerkoj mendimin tend') \gset
+RESET ROLE;
+SELECT hf_test.si('mjek1@t.hf');
+SELECT public.mjeku_pranon_eskalimin(:'esk_m16');
+SELECT public.mjeku_pergjigjet(:'esk_m16', 'vazhdim_infermieror', 'Vazhdo kujdesin standard');
+RESET ROLE;
+SELECT hf_test.pohim(
+  (SELECT count(*) FROM public.njoftimet_push
+   WHERE titulli = 'Përgjigje nga mjeku' AND marresi_id = :'inf1_id' AND te_dhenat ->> 'id' = :'req_m16' AND te_dhenat ->> 'lloji' = 'kerkese') = 1
+  AND NOT EXISTS (SELECT 1 FROM public.njoftimet_push WHERE titulli = 'Përgjigje nga mjeku' AND marresi_id = :'mjek1_id')
+  AND NOT EXISTS (SELECT 1 FROM public.njoftimet_push WHERE titulli = 'Përgjigje nga mjeku' AND teksti ~ '601'),
+  'infermierja njoftohet kur mjeku pergjigjet; teksti pa dhome');
+
+SELECT hf_test.si('admin1@t.hf');
+SELECT id AS d114 FROM public.shto_lokacionin(:'rep_int', 'DHOMA', '114', 'Dhoma 114') \gset
+RESET ROLE;
+SELECT hf_test.si('inf1@t.hf');
+SELECT hf_test.pohim((SELECT statusi = 'E_GATSHME' AND pacientet = 0 AND pastrimi_id IS NULL AND reparti IS NOT NULL
+                      FROM public.dhomat_me_status() WHERE id = :'d114'), 'dhoma e re: e gatshme');
+SELECT id AS h6 FROM public.prano_pacientin('PAC-006', '114', NULL) \gset
+SELECT kodi AS kodi6 FROM public.krijo_kodin_e_lidhjes(:'h6') \gset
+SELECT hf_test.pohim((SELECT statusi = 'E_ZENE' AND pacientet = 1 FROM public.dhomat_me_status() WHERE id = :'d114'), 'pas pranimit: e zene');
+SELECT hf_test.pohim((SELECT statusi FROM public.dhomat_me_status() WHERE id = :'d102') = 'E_ZENE', 'dhoma 102 (PAC-004): e zene');
+RESET ROLE;
+SELECT hf_test.si('pac3@t.hf');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.dhomat_me_status()$$, '42501');
+SELECT hf_test.pohim(public.lidhu_me_kodin(:'kodi6') ->> 'ok' = 'true', 'pac3 lidhet me dhomen 114');
+SELECT (public.pacienti_kerkon('pastrim') ->> 'id') AS sr_m16 \gset
+RESET ROLE;
+SELECT id AS kp_m16 FROM public.kerkesat_pastrimit WHERE kerkesa_e_kujdesit_id = :'sr_m16' \gset
+SELECT hf_test.pohim((SELECT dhoma_id FROM public.kerkesat_pastrimit WHERE id = :'kp_m16') = :'d114', 'pastrimi merr dhomen nga pacienti');
+SELECT hf_test.si('pastr1@t.hf');
+SELECT hf_test.pohim((SELECT statusi = 'PER_PASTRIM' AND pacientet = 1 AND NOT marre FROM public.dhomat_me_status() WHERE id = :'d114'),
+  'kerkesa e hapur: per pastrim');
+SELECT hf_test.pritet_gabim(format('SELECT public.fillo_pastrimin(%L)', :'kp_m16'), 'P0002');
+SELECT public.merr_pastrimin(:'kp_m16');
+SELECT hf_test.pohim((SELECT statusi = 'PER_PASTRIM' AND marre AND imja FROM public.dhomat_me_status() WHERE id = :'d114'), 'e marre, ende pa filluar');
+SELECT hf_test.pohim((SELECT filluar_me IS NOT NULL FROM public.fillo_pastrimin(:'kp_m16')), 'pastruesi e fillon');
+SELECT public.fillo_pastrimin(:'kp_m16') AS perseritja \gset
+SELECT hf_test.pohim((SELECT statusi = 'NE_PASTRIM' FROM public.dhomat_me_status() WHERE id = :'d114'), 'ne pastrim');
+SELECT hf_test.pritet_gabim(format('UPDATE public.kerkesat_pastrimit SET dhoma_id = %L WHERE id = %L', :'d102', :'kp_m16'), '42501');
+RESET ROLE;
+SELECT hf_test.pohim((SELECT dhoma_id FROM public.kerkesat_pastrimit WHERE id = :'kp_m16') = :'d114', 'klienti nuk e ndryshon dhomen e lidhur');
+SELECT hf_test.pohim((SELECT statusi FROM public.service_requests WHERE id = :'sr_m16') = 'IN_PROGRESS', 'pacienti e sheh ne proces');
+SELECT hf_test.si('pastr2@t.hf');
+SELECT hf_test.pohim((SELECT marre AND NOT imja FROM public.dhomat_me_status() WHERE id = :'d114'), 'pastruesi tjeter e sheh te marre nga koleg');
+SELECT hf_test.pritet_gabim(format('SELECT public.fillo_pastrimin(%L)', :'kp_m16'), 'P0002');
+RESET ROLE;
+SELECT hf_test.si('pastr1@t.hf');
+SELECT public.perfundo_pastrimin(:'kp_m16');
+SELECT hf_test.pohim((SELECT statusi = 'E_ZENE' FROM public.dhomat_me_status() WHERE id = :'d114'), 'pastruar, pacienti ende aty: e zene');
+RESET ROLE;
+SELECT hf_test.pohim(
+  (SELECT statusi FROM public.service_requests WHERE id = :'sr_m16') = 'COMPLETED'
+  AND (SELECT count(*) FROM public.task_status_history WHERE kerkesa_id = :'sr_m16' AND shenim IN ('Pastrimi filloi', 'Pastrimi u krye')) = 2,
+  'kerkesa e pacientit: ne proces → e kryer, me histori');
+
+SELECT hf_test.si('inf1@t.hf');
+SELECT public.shkarko_pacientin(:'h6');
+SELECT hf_test.pohim((SELECT statusi = 'PER_PASTRIM' AND pacientet = 0 FROM public.dhomat_me_status() WHERE id = :'d114'), 'shkarkimi: dhoma per pastrim');
+SELECT hf_test.pohim((public.kerko_pastrimin('114') ->> 'ekzistonte')::boolean, 'shkarkimi nuk dyfishon pastrimin');
+RESET ROLE;
+SELECT id AS kp_shk FROM public.kerkesat_pastrimit WHERE hospitalizimi_id = :'h6' AND pershkrimi = 'Pastrim pas shkarkimit' \gset
+SELECT hf_test.pohim(
+  (SELECT burimi = 'STAF' AND pronari_id = :'inf1_id' AND dhoma_id = :'d114' FROM public.kerkesat_pastrimit WHERE id = :'kp_shk')
+  AND (SELECT count(*) FROM public.kerkesat_pastrimit WHERE hospitalizimi_id = :'h6' AND statusi <> 'perfunduar') = 1,
+  'nje kerkese pastrimi pas shkarkimit');
+SELECT coalesce(max(id), 0) AS np_para FROM public.njoftimet_push \gset
+SELECT hf_test.si('pastr2@t.hf');
+SELECT public.merr_pastrimin(:'kp_shk');
+SELECT public.perfundo_pastrimin(:'kp_shk');
+SELECT hf_test.pohim((SELECT statusi = 'E_GATSHME' AND pastrimi_id IS NULL FROM public.dhomat_me_status() WHERE id = :'d114'),
+  'pastruar pas shkarkimit: e gatshme');
+RESET ROLE;
+SELECT hf_test.pohim(
+  (SELECT filluar_me IS NOT NULL FROM public.kerkesat_pastrimit WHERE id = :'kp_shk')
+  AND (SELECT count(*) FROM public.njoftimet_push WHERE id > :'np_para' AND titulli = 'Pastrimi u krye' AND marresi_id = :'inf1_id' AND te_dhenat ->> 'lloji' = 'dhomat') = 1
+  AND NOT EXISTS (SELECT 1 FROM public.njoftimet_push WHERE titulli = 'Pastrimi u krye' AND teksti ~ '114'),
+  'kush e kerkoi njoftohet kur dhoma pastrohet; pa numer dhome');
+\echo 'T39 PASS'
 
 \echo 'TE GJITHA TESTET KALUAN'

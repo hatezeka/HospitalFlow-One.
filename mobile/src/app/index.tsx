@@ -41,8 +41,9 @@ import { ButoniTemes } from '@/tema/ButoniTemes';
 import { Ikona, type EmriIkones } from '@/components/Ikona';
 import { Logo } from '@/components/Logo';
 import { merrRolin, type Roli } from '../features/kujdesi/api';
-import { merrPastrimin, perfundoPastrimin, veprimiIPastruesit } from '../features/dokumentimi/api';
-import { hiqPushin, usePushNjoftimet } from '../features/njoftimet/push';
+import { filloPastrimin, merrPastrimin, perfundoPastrimin, veprimiIPastruesit } from '../features/dokumentimi/api';
+import DhomatMeStatus from '../features/dhomat/DhomatMeStatus';
+import { hapjaNgaParametrat, hiqPushin, usePushNjoftimet } from '../features/njoftimet/push';
 
 type Kerkesa = {
   id: string;
@@ -54,6 +55,8 @@ type Kerkesa = {
   /** M15: PASTRUES = kerkese personale (J6); PACIENT/STAF = radha e perbashket. */
   burimi?: string;
   marre_nga?: string | null;
+  /** M16: pastruesi shtypi "Fillo pastrimin". */
+  filluar_me?: string | null;
 };
 
 export default function HomeScreen() {
@@ -77,7 +80,16 @@ export default function HomeScreen() {
   // Struktura e spitalit per rrugen deri te dhoma (N1); pa perputhje, asgje nuk ndryshon.
   const lokacionet = useLokacionet();
   // Ftesa nga link-u (N1): vetem nje uuid; cdo vlere tjeter injorohet.
-  const { ftesa, vend } = useLocalSearchParams<{ ftesa?: string; vend?: string }>();
+  const { ftesa, vend, hap, id: hapId, n: hapN } = useLocalSearchParams<{
+    ftesa?: string;
+    vend?: string;
+    hap?: string;
+    id?: string;
+    n?: string;
+  }>();
+  // Ekrani nga njoftimi (A2): vetem lloj i njohur dhe id uuid; qasjen e vendos serveri kur ekrani lexohet.
+  const hapja = hapjaNgaParametrat(hap, hapId) ?? undefined;
+  const celesiIHapjes = `${ftesa ?? ''}|${vend ?? ''}|${hap ?? ''}|${hapId ?? ''}|${hapN ?? ''}`;
   const ftesaId = eshteUuid(ftesa) ? ftesa : undefined;
   // QR e vendit (N2): vetem kod LK-XXXXXXXX.
   const vendKodi = kodiIVendit(vend) ?? undefined;
@@ -145,7 +157,14 @@ export default function HomeScreen() {
   const [emriProfilit, setEmriProfilit] = useState<string | null>(null);
   const [rregullimet, setRregullimet] = useState(false);
   // Faqja e zgjedhur ne shiritin poshte te personelit te pastrimit.
-  const [skedaPastrimit, setSkedaPastrimit] = useState('kreu');
+  const [skedaPastrimit, setSkedaPastrimit] = useState(() => (hapja?.lloji === 'dhomat' ? 'dhomat' : 'kreu'));
+  // Njoftim i ri ndersa aplikacioni eshte hapur: pastruesi kalon te radha ose te dhomat.
+  const [hapjaEFundit, setHapjaEFundit] = useState(celesiIHapjes);
+  if (hapjaEFundit !== celesiIHapjes) {
+    setHapjaEFundit(celesiIHapjes);
+    if (hapja?.lloji === 'dhomat') setSkedaPastrimit('dhomat');
+    else if (hapja?.lloji === 'pastrim') setSkedaPastrimit('kreu');
+  }
   useEffect(() => {
     if (!session) {
       setEmriProfilit(null);
@@ -216,7 +235,7 @@ export default function HomeScreen() {
       const { data, error: supabaseError } = await supabase
         .from('kerkesat_pastrimit')
         .select(
-          'id, dhoma, pershkrimi, prioriteti, statusi, created_at, burimi, marre_nga'
+          'id, dhoma, pershkrimi, prioriteti, statusi, created_at, burimi, marre_nga, filluar_me'
         )
         .order('created_at', { ascending: false });
 
@@ -246,7 +265,8 @@ export default function HomeScreen() {
     if (session && kaQasjeNePastrim) {
       void merrKerkesat();
     }
-  }, [session, kaQasjeNePastrim, merrKerkesat]);
+    // celesiIHapjes: njoftimi i prekur e rilexon radhen.
+  }, [session, kaQasjeNePastrim, merrKerkesat, celesiIHapjes]);
 
   // Dalja nga llogaria
   const handleLogout = async () => {
@@ -351,13 +371,14 @@ export default function HomeScreen() {
   if (roli && eshteRolKujdesi) {
     return (
       <KujdesiApp
-        key={`${ftesaId ?? ''}|${vendKodi ?? ''}`}
+        key={celesiIHapjes}
         roli={roli}
         userId={session.user.id}
         email={session.user.email ?? ''}
         onDil={() => void handleLogout()}
         ftesaId={ftesaId}
         vendKodi={vendKodi}
+        hapja={hapja}
       />
     );
   }
@@ -366,10 +387,11 @@ export default function HomeScreen() {
   if (roli === 'PATIENT') {
     return (
       <PacientiApp
-        key={`${ftesaId ?? ''}|${vendKodi ?? ''}`}
+        key={celesiIHapjes}
         onDil={() => void handleLogout()}
         ftesaId={ftesaId}
         vendKodi={vendKodi}
+        hapKerkesat={hapja?.lloji === 'kerkesat_e_mia'}
       />
     );
   }
@@ -727,6 +749,22 @@ export default function HomeScreen() {
         </Pressable>
       );
     }
+    if (v === 'fillo') {
+      return (
+        <Pressable
+          style={({ pressed }) => [styles.doneButton, pressed && styles.pressed]}
+          onPress={() => void veprimPerbashket(item.id, () => filloPastrimin(item.id))}
+          disabled={dukeKryer === item.id}
+          accessibilityRole="button"
+        >
+          {dukeKryer === item.id ? (
+            <ActivityIndicator size="small" color={c.accent} />
+          ) : (
+            <Text style={[styles.doneButtonText, { color: c.accent }]}>{t('m16_start')}</Text>
+          )}
+        </Pressable>
+      );
+    }
     if (v === 'e_marre') return <Text style={styles.timeCell}>{t('m15_taken_other')}</Text>;
     if (v === 'asnje') return null;
     return butoniPersonal(item);
@@ -930,7 +968,11 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.container} edges={[]}>
       <View style={styles.flex}>
-        {skedaPastrimit === 'pasqyra' ? (
+        {skedaPastrimit === 'dhomat' ? (
+          <TemaERolit roli="pastrim">
+            <DhomatMeStatus userId={session.user.id} pastruesi />
+          </TemaERolit>
+        ) : skedaPastrimit === 'pasqyra' ? (
           <TemaERolit roli="pastrim">
             <PasqyraEPastrimit numrat={numrat} dhomat={sipasDhomes} />
           </TemaERolit>
@@ -1002,9 +1044,14 @@ export default function HomeScreen() {
       <TemaERolit roli="pastrim">
         <ShiritiPoshte
           aktive={skedaPastrimit}
-          onZgjidh={setSkedaPastrimit}
+          onZgjidh={(k) => {
+            setSkedaPastrimit(k);
+            // Pas punes te dhomat, radha lexohet perseri.
+            if (k === 'kreu') void merrKerkesat();
+          }}
           skedat={[
             { celesi: 'kreu', label: t('m6_tab_home'), ikona: 'shtepi' },
+            { celesi: 'dhomat', label: t('m16_tab_rooms'), ikona: 'carcafe' },
             { celesi: 'pasqyra', label: t('m6_tab_overview'), ikona: 'grafik' },
             ...(roli === 'ADMIN' ? [{ celesi: 'etiketat', label: t('m14_labels_tab'), ikona: 'qr' as const }] : []),
             { celesi: 'profili', label: t('m6_tab_profile'), ikona: 'pacient' },

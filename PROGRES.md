@@ -203,6 +203,24 @@ Vendimet e ekipit (15.12.2026): V-1 "Dokumentim nga mjeku", V-2 "Radhë e përba
 | Raporti, terapia, radha e pastrimit dhe butoni urgjent në telefon, kundër një projekti Supabase me M15 | Not Tested |
 | Njoftimet push në telefon (kërkon `eas init`, development build, deploy të funksionit dhe webhook: të gjitha me aprovim) | Not Tested |
 
+## M16 - Njoftimet hapin ekranin e duhur, përgjigjja e mjekut, statusi i dhomës (A1–A3)
+
+Miratuar nga përdoruesi më 16.12.2026 ("Po, fillo A1–A3"), si vazhdim i M15.
+
+- **A1:** infermierja merr njoftim push kur mjeku i përgjigjet kërkesës së saj.
+- **A2:** prekja e njoftimit hap ekranin përkatës: kërkesën (infermierja), eskalimin (mjeku), radhën e detyrave, kërkesat e pacientit, radhën e pastrimit ose dhomat. Njoftimi mbart vetëm llojin dhe një id; ekrani i lexon të dhënat nga serveri, ku RLS/RPC vendos qasjen.
+- **A3:**
+  - Ekrani i ri "Dhomat": për pastrim / në pastrim / e zënë / e gatshme, me filtra dhe vetëm numrin e pacientëve.
+  - Infermierja e hap nga karta në kryefaqe; pastruesi ka skedën "Dhomat".
+  - Pastruesi: Merre → **Fillo pastrimin** → U krye. Shkarkimi e çon vetë dhomën në radhën e pastrimit. Kush e kërkoi njoftohet kur dhoma pastrohet.
+
+| Testi | Rezultati |
+|---|---|
+| Testet e databazës T01–T39 (Postgres lokal, migrimet dy herë) | Passed (16.12.2026) |
+| TypeScript, Jest (105/105), ESLint (0 gabime, 28 paralajmërime) | Passed |
+| Bundle-i web me konfigurim sintetik | Passed |
+| Ekrani "Dhomat", "Fillo pastrimin" dhe hapja nga njoftimi në telefon, kundër Supabase me M16 | Not Tested |
+
 ## Hapi tjetër
 
 - Check-off-i i J6 në klasë: dy telefona, dy llogari, secila sheh vetëm të vetat.

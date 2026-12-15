@@ -137,18 +137,22 @@ export const kerkoPastrimin = (p: { dhoma?: string; pershkrimi?: string; hospita
 
 export const merrPastrimin = (id: string) => rpc<unknown>('merr_pastrimin', { p_id: id });
 export const perfundoPastrimin = (id: string) => rpc<unknown>('perfundo_pastrimin', { p_id: id });
+/** M16: pastruesi qe e mori shenon fillimin (dhoma kalon "ne pastrim"). */
+export const filloPastrimin = (id: string) => rpc<unknown>('fillo_pastrimin', { p_id: id });
 
 export type BurimiIPastrimit = 'PASTRUES' | 'PACIENT' | 'STAF';
 
 /** Cfare veprimi i takon pastruesit per nje kerkese te radhes se perbashket. */
 export function veprimiIPastruesit(
-  k: { burimi?: string | null; statusi: string; marre_nga?: string | null },
+  k: { burimi?: string | null; statusi: string; marre_nga?: string | null; filluar_me?: string | null },
   userId: string
-): 'personale' | 'merre' | 'kryeje' | 'e_marre' | 'asnje' {
+): 'personale' | 'merre' | 'fillo' | 'kryeje' | 'e_marre' | 'asnje' {
   if (!k.burimi || k.burimi === 'PASTRUES') return 'personale';
   if (k.statusi === 'perfunduar') return 'asnje';
   if (!k.marre_nga) return k.statusi === 'ne_pritje' ? 'merre' : 'asnje';
-  return k.marre_nga === userId ? 'kryeje' : 'e_marre';
+  if (k.marre_nga !== userId) return 'e_marre';
+  // M16: Merre → Fillo pastrimin → U krye.
+  return k.filluar_me ? 'kryeje' : 'fillo';
 }
 
 // ---------------- V-4: ndihma urgjente ----------------

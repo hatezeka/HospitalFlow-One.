@@ -241,6 +241,14 @@ Miratuar nga ekipi më 15.12.2026 (vendimet V-1, V-2, V-4, N3). Specifikimi: `su
 - **N3:** njoftime push përmes Expo. Teksti është i përgjithshëm (pa emra, kode pacientësh, dhoma ose të dhëna klinike), sepse shfaqet në lock screen. Kërkon development build, `eas init`, deploy të funksionit `dergo-njoftimet` dhe Database Webhook: të gjitha veprime cloud që kërkojnë miratim.
 - **E bllokuar (N4):** harta e brendshme e spitalit kërkon planimetri reale; nuk sajohen.
 
+### M16 — Njoftimet që hapin ekranin, përgjigjja e mjekut, statusi i dhomës
+
+Miratuar nga ekipi më 16.12.2026 (A1–A3). Specifikimi: `supabase/README.md`, seksioni M16.
+
+- **A1:** njoftim push te infermierja kur mjeku përgjigjet.
+- **A2:** prekja e njoftimit hap ekranin përkatës; njoftimi mbart vetëm llojin dhe id-në, qasjen e vendos serveri.
+- **A3:** statusi i dhomës (e zënë → për pastrim → në pastrim → e gatshme) vetëm nga veprimet e konfirmuara të stafit: pranimi, shkarkimi, Merre → Fillo pastrimin → U krye. Pa sensorë dhe pa simulim. Inspektimi pas pastrimit (D-8) kërkon vendim të spitalit.
+
 ---
 
 ## 7. Rrjedha kryesore e biznesit
@@ -410,6 +418,6 @@ Ti nuk je vetëm gjenerues kodi.
 
 Ti je përgjegjës për të kuptuar problemin, për të propozuar zgjidhje të arsyeshme, për të zhvilluar funksionalitete të testueshme dhe për të dokumentuar rezultatet.
 
-**HospitalFlow One duhet të mbetet një aplikacion mobil i thjeshtë dhe praktik. Fokusi është te kërkesat për pastrim (M0–M3), te bashkëpunimi Infermier–Mjek (M5) dhe te zgjerimet e miratuara M6–M15. Dokumentimi nga mjeku (M15) është demo pa validim klinik. Çdo zgjerim tjetër nga `README.md` kërkon miratim.**
+**HospitalFlow One duhet të mbetet një aplikacion mobil i thjeshtë dhe praktik. Fokusi është te kërkesat për pastrim (M0–M3), te bashkëpunimi Infermier–Mjek (M5) dhe te zgjerimet e miratuara M6–M16. Dokumentimi nga mjeku (M15) është demo pa validim klinik. Çdo zgjerim tjetër nga `README.md` kërkon miratim.**
 
 Puno gradualisht, verifiko çdo rezultat dhe mos e ngatërro projektin me HospitalFlow Enterprise.

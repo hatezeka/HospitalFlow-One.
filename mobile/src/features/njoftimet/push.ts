@@ -31,12 +31,51 @@ export function projectIdIEAS(): string | null {
   return extra?.eas?.projectId ?? Constants.easConfig?.projectId ?? null;
 }
 
-/** Ku te hapet aplikacioni kur preket njoftimi: vetem ftesat kane ekran te vetin; id duhet te jete uuid. */
-export function destinacioniINjoftimit(teDhenat: unknown): { ftesa: string } | null {
+/**
+ * Ekrani qe hapet nga njoftimi ose nga link-u (A2). Mban vetem llojin dhe nje id opake:
+ * ekrani e lexon perseri nga serveri, ku RLS/RPC vendos nese perdoruesi ka qasje.
+ */
+export type Hapja =
+  | { lloji: 'kerkese'; id: string }
+  | { lloji: 'eskalim'; id: string }
+  | { lloji: 'detyrat' }
+  | { lloji: 'kerkesat_e_mia' }
+  | { lloji: 'pastrim' }
+  | { lloji: 'dhomat' };
+
+const ME_ID = ['kerkese', 'eskalim'] as const;
+const PA_ID = ['detyrat', 'kerkesat_e_mia', 'pastrim', 'dhomat'] as const;
+/** Llojet qe dergon serveri (M15/M16) → ekrani ne aplikacion. */
+const NGA_SERVERI: Record<string, Hapja['lloji']> = {
+  kerkese: 'kerkese',
+  eskalim: 'eskalim',
+  detyre: 'detyrat',
+  kerkesa_ime: 'kerkesat_e_mia',
+  pastrim: 'pastrim',
+  dhomat: 'dhomat',
+};
+
+/** Lexon parametrat e URL-se `?hap=...&id=...`; cdo vlere tjeter injorohet. */
+export function hapjaNgaParametrat(hap: unknown, id?: unknown): Hapja | null {
+  if (typeof hap !== 'string') return null;
+  if ((ME_ID as readonly string[]).includes(hap)) {
+    return typeof id === 'string' && eshteUuid(id)
+      ? ({ lloji: hap as (typeof ME_ID)[number], id: id.toLowerCase() } as Hapja)
+      : null;
+  }
+  return (PA_ID as readonly string[]).includes(hap) ? ({ lloji: hap } as Hapja) : null;
+}
+
+/** Ku te hapet aplikacioni kur preket njoftimi: parametrat e URL-se, ose null. */
+export function destinacioniINjoftimit(teDhenat: unknown): Record<string, string> | null {
   if (!teDhenat || typeof teDhenat !== 'object') return null;
   const { lloji, id } = teDhenat as { lloji?: unknown; id?: unknown };
-  if (lloji === 'ftesa' && typeof id === 'string' && eshteUuid(id)) return { ftesa: id.toLowerCase() };
-  return null;
+  if (typeof lloji !== 'string') return null;
+  if (lloji === 'ftesa') return typeof id === 'string' && eshteUuid(id) ? { ftesa: id.toLowerCase() } : null;
+  const hap = Object.prototype.hasOwnProperty.call(NGA_SERVERI, lloji) ? NGA_SERVERI[lloji] : undefined;
+  const hapja = hap ? hapjaNgaParametrat(hap, id) : null;
+  if (!hapja) return null;
+  return 'id' in hapja ? { hap: hapja.lloji, id: hapja.id } : { hap: hapja.lloji };
 }
 
 function konfiguro() {
@@ -121,7 +160,8 @@ function hapNjoftimin(pergjigja: Notifications.NotificationResponse | null) {
   if (tePerpunuara.has(id)) return;
   tePerpunuara.add(id);
   const destinacioni = destinacioniINjoftimit(pergjigja.notification.request.content.data);
-  if (destinacioni) router.navigate({ pathname: '/', params: destinacioni });
+  // `n`: e njejta kerkese e prekur dy here e rihap ekranin.
+  if (destinacioni) router.navigate({ pathname: '/', params: { ...destinacioni, n: String(Date.now()) } });
 }
 
 /** Regjistron pajisjen kur dihet perdoruesi me rol; prekja e njoftimit hap ekranin perkates. */

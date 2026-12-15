@@ -31,6 +31,8 @@ import FtesaERe, { type TerminiIZyres } from '../lokacionet/FtesaERe';
 import FtesatEStafit, { KartaEFtesave } from '../lokacionet/FtesatEStafit';
 import EkraniISkanerit from '../lokacionet/SkaneriIVendit';
 import EtiketatQR from '../lokacionet/EtiketatQR';
+import DhomatMeStatus, { KartaEDhomave } from '../dhomat/DhomatMeStatus';
+import type { Hapja } from '../njoftimet/push';
 
 /**
  * Rolet qe hapin modulin Mjek & Infermier. Pacienti (M10) ka aplikacionin e
@@ -52,6 +54,7 @@ type Pamja =
   | { lloji: 'ftesat'; hap?: string }
   | { lloji: 'skaneri'; kodi?: string }
   | { lloji: 'etiketat' }
+  | { lloji: 'dhomat' }
   | { lloji: 'ftese_e_re'; hospitalizimi?: string; etiketa?: string; termini?: TerminiIZyres };
 
 /**
@@ -66,6 +69,7 @@ export default function KujdesiApp({
   onDil,
   ftesaId,
   vendKodi,
+  hapja,
 }: {
   roli: Roli;
   userId: string;
@@ -75,6 +79,8 @@ export default function KujdesiApp({
   ftesaId?: string;
   /** Kodi i vendit nga link-u `hospitalflow://vend/<kodi>` (N2). */
   vendKodi?: string;
+  /** Ekrani nga njoftimi push (A2); te dhenat i lexon ekrani me RLS. */
+  hapja?: Hapja;
 }) {
   const { c } = useTema();
   // Ne laptop ekranet qendrojne ne mes me gjeresi maksimale.
@@ -84,7 +90,17 @@ export default function KujdesiApp({
     </View>
   );
   const [pamja, setPamja] = useState<Pamja>(() =>
-    vendKodi ? { lloji: 'skaneri', kodi: vendKodi } : ftesaId ? { lloji: 'ftesat', hap: ftesaId } : { lloji: 'home' }
+    vendKodi
+      ? { lloji: 'skaneri', kodi: vendKodi }
+      : ftesaId
+        ? { lloji: 'ftesat', hap: ftesaId }
+        : hapja?.lloji === 'kerkese'
+          ? { lloji: 'kerkesa', id: hapja.id }
+          : hapja?.lloji === 'eskalim'
+            ? { lloji: 'eskalimi', id: hapja.id }
+            : hapja?.lloji === 'dhomat'
+              ? { lloji: 'dhomat' }
+              : { lloji: 'home' }
   );
   // Kthimi nga ftesa e re: te kartela nese erdhi prej saj.
   const [kartelaEFundit, setKartelaEFundit] = useState<string | null>(null);
@@ -107,7 +123,7 @@ export default function KujdesiApp({
     };
   }, [roli]);
   // Faqja e zgjedhur ne shiritin poshte.
-  const [skeda, setSkeda] = useState('kreu');
+  const [skeda, setSkeda] = useState(() => (hapja?.lloji === 'detyrat' && roli !== 'DOCTOR' ? 'detyrat' : 'kreu'));
   const [terminePritje, setTerminePritje] = useState(0);
   const { t } = useGjuha();
   const skedat: SkedaEShiritit[] =
@@ -200,6 +216,7 @@ export default function KujdesiApp({
     }
 
     if (pamja.lloji === 'dorezimi') return <DorezimiINderrimit onKthehu={home} />;
+    if (pamja.lloji === 'dhomat') return <DhomatMeStatus userId={userId} onKthehu={home} />;
     if (pamja.lloji === 'rregullat') return <RregullatEEskalimit onKthehu={home} />;
 
     if (pamja.lloji === 'eskalimi') {
@@ -290,6 +307,7 @@ export default function KujdesiApp({
           <>
             <AgjendaESotme userId={userId} roli="infermiere" onHap={() => setSkeda('termin')} />
             <KartaEFtesave onHap={() => setPamja({ lloji: 'ftesat' })} />
+            <KartaEDhomave onHap={() => setPamja({ lloji: 'dhomat' })} />
             {roli === 'HEAD_NURSE' ? (
               <KerkesatEVonuara
                 onHap={(id) => setPamja({ lloji: 'kerkesa', id })}
