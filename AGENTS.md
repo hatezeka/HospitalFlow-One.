@@ -249,6 +249,26 @@ Miratuar nga ekipi më 16.12.2026 (A1–A3). Specifikimi: `supabase/README.md`, 
 - **A2:** prekja e njoftimit hap ekranin përkatës; njoftimi mbart vetëm llojin dhe id-në, qasjen e vendos serveri.
 - **A3:** statusi i dhomës (e zënë → për pastrim → në pastrim → e gatshme) vetëm nga veprimet e konfirmuara të stafit: pranimi, shkarkimi, Merre → Fillo pastrimin → U krye. Pa sensorë dhe pa simulim. Inspektimi pas pastrimit (D-8) kërkon vendim të spitalit.
 
+### M17 — QR e dhomës, refuzimi, ricaktimi, lëshimi, realtime, 12 gjuhë, repartet
+
+Miratuar nga ekipi më 16.12.2026 ("fillo me te gjitha"). Specifikimi: `supabase/README.md`, seksioni M17.
+
+- **A4:** skanimi i QR-së në derën e dhomës ose të shtratit hap statusin e asaj dhome (stafi). QR mbetet kod i rastësishëm, pa të dhëna.
+- **A5:** mjeku e kthen eskalimin me arsye; kryeinfermierja ricakton kërkesën ose detyrën; pastruesi e lëshon pastrimin që e mori.
+- **A6:** radha e pastrimit dhe dhomat rifreskohen live (Supabase Realtime, me RLS).
+- **A7:** tekstet klinike në 12 gjuhët e tjera, **përkthim automatik që kërkon rishikim nga folës amtarë** para përdorimit real.
+- **A8:** reparti i stafit dhe statusi "Jashtë shërbimit"; filtri "Reparti im" te dhomat.
+
+### M18 — Pjesët DEMO që presin të dhëna reale
+
+Kërkesë e ekipit më 16.12.2026: aty ku mungojnë të dhënat reale, krijohet DEMO që rrjedha të njihet, dhe zëvendësohet më vonë. Specifikimi: `supabase/README.md`, seksioni M18.
+
+- Çdo vlerë DEMO ka `demo = true` dhe aplikacioni e shfaq me etiketën **DEMO**. Vlera reale e vendosur nga stafi e heq vetë shenjën.
+- **Afatet e protokollit:** vlera shembulli te rregullat e eskalimit (seed, vetëm në projektin demo). Nuk janë protokoll spitalor.
+- **Inspektimi pas pastrimit (D-8):** cilësim i spitalit, i fikur si parazgjedhje; kur ndizet, dhoma kalon "Për inspektim" dhe infermierja e konfirmon ose e kthen për ripastrim.
+- **Planimetria (N4):** skemë DEMO e katit (dhomat në rresht përgjatë korridorit) me ngjyrën e statusit. Nuk është planimetri reale; zëvendësohet nga administratori me pozicionet reale.
+- **Nuk simulohen pajisje ose sensorë (IoT).** Statuset vijnë vetëm nga veprimet e stafit.
+
 ---
 
 ## 7. Rrjedha kryesore e biznesit
@@ -418,6 +438,6 @@ Ti nuk je vetëm gjenerues kodi.
 
 Ti je përgjegjës për të kuptuar problemin, për të propozuar zgjidhje të arsyeshme, për të zhvilluar funksionalitete të testueshme dhe për të dokumentuar rezultatet.
 
-**HospitalFlow One duhet të mbetet një aplikacion mobil i thjeshtë dhe praktik. Fokusi është te kërkesat për pastrim (M0–M3), te bashkëpunimi Infermier–Mjek (M5) dhe te zgjerimet e miratuara M6–M16. Dokumentimi nga mjeku (M15) është demo pa validim klinik. Çdo zgjerim tjetër nga `README.md` kërkon miratim.**
+**HospitalFlow One duhet të mbetet një aplikacion mobil i thjeshtë dhe praktik. Fokusi është te kërkesat për pastrim (M0–M3), te bashkëpunimi Infermier–Mjek (M5) dhe te zgjerimet e miratuara M6–M18. Vlerat DEMO të M18 nuk janë të dhëna reale dhe duhet zëvendësuar para përdorimit real. Dokumentimi nga mjeku (M15) është demo pa validim klinik. Çdo zgjerim tjetër nga `README.md` kërkon miratim.**
 
 Puno gradualisht, verifiko çdo rezultat dhe mos e ngatërro projektin me HospitalFlow Enterprise.

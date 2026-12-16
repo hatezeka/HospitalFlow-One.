@@ -11,6 +11,7 @@ describe('statusi i dhomave (M16)', () => {
       E_ZENE: 2,
       PER_PASTRIM: 1,
       NE_PASTRIM: 0,
+      PER_INSPEKTIM: 0,
       E_GATSHME: 0,
     });
   });
@@ -33,5 +34,32 @@ describe('statusi i dhomave (M16)', () => {
       '101',
       '110',
     ]);
+  });
+});
+
+describe('dhomat e repartit (M17)', () => {
+  it('vetem dhomat me repartin si prind', () => {
+    const { dhomatERepartit } = jest.requireActual('./api') as typeof import('./api');
+    const lok = [
+      { id: 'd1', prind_id: 'rA' },
+      { id: 'd2', prind_id: 'rB' },
+      { id: 'd3', prind_id: 'rA' },
+    ];
+    expect(dhomatERepartit([{ id: 'd1' }, { id: 'd2' }, { id: 'd3' }, { id: 'd4' }], lok, 'rA').map((d) => d.id)).toEqual(['d1', 'd3']);
+  });
+});
+
+describe('M18: inspektimi', () => {
+  const { eshtePastrimIHapur, numeroStatuset, renditDhomat } = jest.requireActual('./api') as typeof import('./api');
+  it('vetem pastrimi i hapur ka veprime te pastruesit', () => {
+    expect(eshtePastrimIHapur({ statusi: 'PER_PASTRIM', pastrimi_id: 'a' })).toBe(true);
+    expect(eshtePastrimIHapur({ statusi: 'NE_PASTRIM', pastrimi_id: 'a' })).toBe(true);
+    expect(eshtePastrimIHapur({ statusi: 'PER_INSPEKTIM', pastrimi_id: 'a' })).toBe(false);
+    expect(eshtePastrimIHapur({ statusi: 'PER_PASTRIM', pastrimi_id: null })).toBe(false);
+  });
+  it('per inspektim numerohet dhe renditet pas pastrimeve, para te zenave', () => {
+    const d = (kodi: string, statusi: 'E_ZENE' | 'PER_INSPEKTIM' | 'NE_PASTRIM') => ({ kodi, statusi, prioriteti: null, kerkuar_me: null, reparti: null });
+    expect(numeroStatuset([d('1', 'PER_INSPEKTIM')]).PER_INSPEKTIM).toBe(1);
+    expect(renditDhomat([d('1', 'E_ZENE'), d('2', 'PER_INSPEKTIM'), d('3', 'NE_PASTRIM')]).map((x) => x.kodi)).toEqual(['3', '2', '1']);
   });
 });

@@ -216,8 +216,34 @@ Nuk shtohet backend i dytë.
 - `fillo_pastrimin`: vetëm ai që e mori; kërkesa e pacientit kalon `IN_PROGRESS` me historik. `perfundo_pastrimin` shënon edhe fillimin nëse mungon dhe njofton atë që e kërkoi (stafi).
 - Shkarkimi nga infermierja krijon vetë "Pastrim pas shkarkimit" për dhomën, pa dyfishim.
 - `dhomat_me_status()`: stafi i kujdesit, pastruesit dhe ADMIN. Kthen vetëm numrin e pacientëve, kurrë kush janë.
-- Pa realtime për radhën e pastrimit: lista rifreskohet me tërheqje poshtë, pas veprimeve dhe nga njoftimi.
+- Pa realtime për radhën e pastrimit: lista rifreskohet me tërheqje poshtë, pas veprimeve dhe nga njoftimi (M17 e shton).
 - **Testet:** T39.
+
+### M17: QR e dhomës, refuzimi, ricaktimi, lëshimi, realtime, repartet (A4–A8)
+
+- **A4.** `dhoma_nga_qr(kodi)`: stafi (jo pacienti). QR e dhomës ose e shtratit → statusi i dhomës nga `dhomat_me_status()`. Kufizim: 10 kode të panjohura në 15 minuta, si në M14.
+- **A5.**
+  - `mjeku_refuzon_eskalimin(eskalimi, arsyeja)`: vetëm mjeku i eskalimit, nga `PENDING_REVIEW` ose `ACCEPTED`. Arsyeja 5–300 shkronja. Eskalimi → `REFUZUAR`, kërkesa `ESCALATED` → `IN_PROGRESS` me historik; infermierja njoftohet.
+  - `ricakto_kerkesen` dhe `ricakto_detyren`: vetëm `HEAD_NURSE`, te një infermiere. Shkruhet historiku dhe infermierja e re njoftohet. `infermieret_per_ricaktim()` kthen vetëm emrin, disponueshmërinë dhe repartin.
+  - `lesho_pastrimin(id)`: vetëm pastruesi që e mori, ndërsa është `ne_proces`. Kthehet `ne_pritje`; kërkesa e pacientit kthehet `PENDING`; pastruesit njoftohen.
+- **A6.** `kerkesat_pastrimit` dhe `hospitalizimet` në publikimin Realtime. RLS zbatohet edhe në Realtime.
+- **A8.** `staff_profiles.reparti_id`. Statusi `JASHTE_SHERBIMIT`. `cakto_repartin` (`HEAD_NURSE`/`ADMIN`, vetëm `REPARTI` aktiv ose bosh). `stafi_me_repartet()`, `reparti_im()`.
+- **Testet:** T40 (dhe T13: lista e tabelave Realtime).
+
+### M18: pjesët DEMO (afatet, inspektimi D-8, planimetria N4)
+
+Rregulli: çdo vlerë DEMO ka `demo = true`; vlera reale e vendosur nga stafi e bën `false`, dhe seed-et nuk e prekin më. Asnjë pajisje nuk simulohet.
+
+- **Afatet.** `rregullat_e_eskalimit.demo`. `vendos_rregullin_e_eskalimit` e heq shenjën. Seed-i `seed/m18-01-afatet-dhe-inspektimi-demo.sql` vepron **vetëm** kur ka llogari demo `@test.hf`.
+- **Inspektimi pas pastrimit (D-8).**
+  - `cilesimet_e_spitalit` (`inspektimi_pas_pastrimit`), i fikur si parazgjedhje. `cilesimet_e_spitalit_lista()` për stafin; `vendos_cilesimin` për `HEAD_NURSE`/`ADMIN`.
+  - Kur është i ndezur, pastrimi i një dhome (jo kërkesë personale) që kryhet merr `kerkon_inspektim`. `dhomat_me_status()` kthen `PER_INSPEKTIM` (i njëjti lloj kthimi si në M16).
+  - `inspekto_dhomen(pastrimi, ok, shenim)`: `NURSE`/`HEAD_NURSE`/`ADMIN`. "Ripastro" kërkon shënim dhe krijon pastrim urgjent `STAF`; pastruesit njoftohen pa numër dhome. E dyta herë nuk e ndryshon të parën.
+  - Fushat e inspektimit nuk ndryshohen nga klienti dhe nuk mund të vendosen në krijim.
+- **Planimetria (N4).**
+  - `planimetria`: pozicioni i dhomës në përqindje të katit (0–100). `katet_me_planimetri()` dhe `planimetria_e_katit(kati)` për stafin, pa të dhëna pacientësh. `vendos_pozicionin`: vetëm `ADMIN`, heq DEMO-n.
+  - Seed-i `seed/m18-02-planimetria-demo.sql` i vendos dhomat në dy rreshta përgjatë korridorit. **Nuk është planimetria e një spitali real.**
+- **Testet:** T41.
 
 ## Testet lokale të databazës
 

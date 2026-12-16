@@ -16,12 +16,15 @@ import {
   merrDetajet,
   merrEmrat,
   merrMjeket,
+  mundTeRicaktohet,
   perfundoKerkesen,
   pranoKerkesen,
+  ricaktoKerkesen,
   type DetajetEKerkeses as Detajet,
   type Roli,
   type StatusiKerkeses,
 } from './api';
+import { useRicaktimi } from './Ricaktimi';
 import { oraEData, useEtiketat } from './etiketat';
 import {
   Butoni,
@@ -76,6 +79,7 @@ export default function DetajetEKerkeses({
     emriIPrioritetit,
   } = useEtiketat();
   const { pyet, dritarja } = useKonfirmim();
+  const ricaktimi = useRicaktimi();
   const stilet = useStilet();
   const [detajet, setDetajet] = useState<Detajet | null>(null);
   const [emrat, setEmrat] = useState<Record<string, string>>({});
@@ -266,6 +270,12 @@ export default function DetajetEKerkeses({
               <Rreshti label={t('m5_sent')} vlera={oraEData(e.krijuar_me)} />
               <Text style={[stilet.muted, { marginTop: 8 }]}>{t('m5_reason')}</Text>
               <Text style={stilet.body}>{e.arsyeja}</Text>
+              {e.statusi === 'REFUZUAR' && e.arsyeja_e_refuzimit ? (
+                <View style={{ marginTop: 12 }}>
+                  <Text style={stilet.muted}>{t('m17_declined_title')}</Text>
+                  <Text style={stilet.body}>{e.arsyeja_e_refuzimit}</Text>
+                </View>
+              ) : null}
               {pg.map((x) => {
                 const konfirmuar = konfirmimet.find((k) => k.pergjigjja_id === x.id);
                 return (
@@ -383,6 +393,18 @@ export default function DetajetEKerkeses({
               </Text>
             )}
 
+            {roli === 'HEAD_NURSE' && mundTeRicaktohet(kerkesa.statusi) && !eskalim && !anulim ? (
+              <Butoni
+                titulli={t('m17_reassign')}
+                lloji="dytesor"
+                duke={veprimi === 'ricakto'}
+                onPress={async () => {
+                  const id = await ricaktimi.zgjidh(kerkesa.infermieri_id);
+                  if (id) void kryej('ricakto', () => ricaktoKerkesen(kerkesa.id, id), t('m17_reassigned'));
+                }}
+              />
+            ) : null}
+
             {mundAnulon && !eskalim && !anulim && (
               <Butoni titulli={t('m6_cx_request')} lloji="dytesor" onPress={() => setAnulim(true)} />
             )}
@@ -426,6 +448,7 @@ export default function DetajetEKerkeses({
         </Seksioni>
       </ScrollView>
       {dritarja}
+      {ricaktimi.dritarja}
     </SafeAreaView>
   );
 }

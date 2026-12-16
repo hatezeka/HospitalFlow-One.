@@ -221,6 +221,38 @@ Miratuar nga përdoruesi më 16.12.2026 ("Po, fillo A1–A3"), si vazhdim i M15.
 | Bundle-i web me konfigurim sintetik | Passed |
 | Ekrani "Dhomat", "Fillo pastrimin" dhe hapja nga njoftimi në telefon, kundër Supabase me M16 | Not Tested |
 
+## M17 - QR e dhomës, refuzimi, ricaktimi, lëshimi, realtime, gjuhët, repartet (A4–A8)
+
+Miratuar nga përdoruesi më 16.12.2026 ("fillo me te gjitha").
+
+- **A4:** "Skano QR-në e dhomës" te ekrani "Dhomat" (infermierja, pastruesi, ADMIN). Link-u i QR-së hap dhomën edhe për pastruesin.
+- **A5:**
+  - Mjeku: "Nuk mund ta marr" me arsye; eskalimi merr statusin "Nuk u mor" dhe kërkesa i kthehet infermieres.
+  - Kryeinfermierja: "Ricakto" te kërkesa dhe te radha e detyrave.
+  - Pastruesi: "Lësho" te radha dhe te dhomat.
+- **A6:** radha e pastrimit dhe dhomat rifreskohen vetë (Realtime).
+- **A7:** tekstet klinike (M5–M16) në 12 gjuhë: de, fr, it, es, pt, tr, sr, hr, mk, el, ru, zh. **Përkthim automatik, pa rishikim nga folës amtarë.** U rregullua edhe një gabim i vjetër: çelësat `m7_`–`m16_` ktheheshin bosh në çdo gjuhë.
+- **A8:** "Jashtë shërbimit" te statusi im; ekrani "Stafi dhe repartet" (kryeinfermierja, ADMIN); filtri "Reparti im".
+
+## M18 - Pjesët DEMO: afatet, inspektimi pas pastrimit, planimetria
+
+Kërkesë e përdoruesit më 16.12.2026: DEMO aty ku mungojnë të dhënat reale, që rrjedha të njihet; zëvendësohen më vonë. Çdo vlerë DEMO shfaqet me etiketën **DEMO**.
+
+- **Afatet:** seed-i `m18-01` vendos afate shembulli (10–60 min) vetëm në projektin demo. Ruajtja nga kryeinfermierja e heq DEMO-n.
+- **Inspektimi (D-8):** "Për inspektim" → "Në rregull" ose "Ripastro" (me shënim; krijon pastrim urgjent dhe njofton pastruesit). I fikur si parazgjedhje; kryeinfermierja e ndez ose e fik.
+- **Planimetria (N4):** "Skema e katit" te dhomat, me ngjyrën e statusit. Seed-i `m18-02` e vendos çdo dhomë në rresht përgjatë korridorit. Nuk është planimetri reale.
+- **IoT:** nuk u simulua asgjë (rregull i ekipit).
+
+| Testi | Rezultati |
+|---|---|
+| Testet e databazës T01–T41 (Postgres lokal, migrimet dy herë, seed-et) | Passed (16.12.2026) |
+| TypeScript, Jest (115/115), ESLint (0 gabime, 28 paralajmërime) | Passed |
+| Bundle-i web me konfigurim sintetik | Passed |
+| Paketa e projektit prove (`prove-supabase/`, 17 migrime + seed) në databazë të re | Passed |
+| Përkthimet: të gjithë çelësat dhe `{vendet}` si në anglisht (test automatik) | Passed |
+| Cilësia gjuhësore e përkthimeve (folës amtarë) | Not Tested |
+| QR, refuzimi, ricaktimi, lëshimi, realtime, skema dhe inspektimi në telefon, kundër Supabase me M17–M18 | Not Tested |
+
 ## Hapi tjetër
 
 - Check-off-i i J6 në klasë: dy telefona, dy llogari, secila sheh vetëm të vetat.

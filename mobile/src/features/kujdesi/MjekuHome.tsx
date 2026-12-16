@@ -25,7 +25,7 @@ type Skeda = 'te_reja' | 'ne_rishikim' | 'pergjigjur';
 const SKEDAT: Record<Skeda, StatusiEskalimit[]> = {
   te_reja: ['PENDING_REVIEW'],
   ne_rishikim: ['ACCEPTED'],
-  pergjigjur: ['RESPONDED', 'ACKNOWLEDGED'],
+  pergjigjur: ['RESPONDED', 'ACKNOWLEDGED', 'REFUZUAR'],
 };
 
 /** Paneli i mjekut (DOC-01, DOC-13). */

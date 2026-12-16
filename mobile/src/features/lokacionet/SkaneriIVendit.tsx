@@ -26,10 +26,8 @@ export function SkaneriIVendit({
 }) {
   const { s, c } = useStiletEKarteles();
   const { t } = useGjuha();
-  const [leja, kerkoLejen] = useCameraPermissions();
   const [rezultati, setRezultati] = useState<RezultatiISkanimit | null>(null);
   const [duke, setDuke] = useState(false);
-  const [teksti, setTeksti] = useState('');
   // Kamera lexon disa here ne sekonde: vetem skanimi i pare dergohet.
   const zene = useRef(false);
 
@@ -64,7 +62,6 @@ export function SkaneriIVendit({
 
   const perseri = () => {
     setRezultati(null);
-    setTeksti('');
     zene.current = false;
   };
 
@@ -98,9 +95,21 @@ export function SkaneriIVendit({
     );
   }
 
+  return <LexuesiIQR duke={duke} onKod={(k) => void kontrollo(k)} />;
+}
+
+/**
+ * Kamera + kodi i shtypur per QR-ne e vendit (N2), i perbashket per skanerin e ftesave dhe te dhomave (M17).
+ * Kamera lexon vetem tekstin; asnje foto nuk ruhet ose dergohet.
+ */
+export function LexuesiIQR({ duke, onKod, udhezimi }: { duke: boolean; onKod: (teksti: string) => void; udhezimi?: string }) {
+  const { s, c } = useStiletEKarteles();
+  const { t } = useGjuha();
+  const [leja, kerkoLejen] = useCameraPermissions();
+  const [teksti, setTeksti] = useState('');
   return (
     <View style={s.card}>
-      <Text style={s.muted}>{t('m14_scan_hint')}</Text>
+      <Text style={s.muted}>{udhezimi ?? t('m14_scan_hint')}</Text>
       {leja === null ? (
         <ActivityIndicator color={c.accent} />
       ) : leja.granted ? (
@@ -109,7 +118,7 @@ export function SkaneriIVendit({
             style={{ flex: 1 }}
             facing="back"
             barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-            onBarcodeScanned={duke ? undefined : (r: BarcodeScanningResult) => void kontrollo(r.data)}
+            onBarcodeScanned={duke ? undefined : (r: BarcodeScanningResult) => onKod(r.data)}
           />
         </View>
       ) : leja.canAskAgain ? (
@@ -130,7 +139,7 @@ export function SkaneriIVendit({
         autoCorrect={false}
         maxLength={60}
       />
-      <Butoni titulli={t('m14_check')} lloji="dytesor" duke={duke} onPress={() => void kontrollo(teksti)} />
+      <Butoni titulli={t('m14_check')} lloji="dytesor" duke={duke} onPress={() => onKod(teksti)} />
     </View>
   );
 }

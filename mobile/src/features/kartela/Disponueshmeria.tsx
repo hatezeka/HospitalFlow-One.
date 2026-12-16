@@ -7,7 +7,7 @@ import { njofto } from '../kujdesi/ui';
 import { merrDisponueshmerine, vendosDisponueshmerine, type Disponueshmeria } from './api';
 import { useStiletEKarteles } from './stilet';
 
-const STATUSET: Disponueshmeria[] = ['I_LIRE', 'I_ZENE', 'NE_PUSHIM'];
+const STATUSET: Disponueshmeria[] = ['I_LIRE', 'I_ZENE', 'NE_PUSHIM', 'JASHTE_SHERBIMIT'];
 
 /** Smart Availability: statusi qe personi e vendos vete. Nuk eshte vendndodhje. */
 export function ZgjedhesiIDisponueshmerise() {

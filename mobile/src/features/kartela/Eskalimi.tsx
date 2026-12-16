@@ -133,6 +133,7 @@ export function RregullatEEskalimit({ onKthehu }: { onKthehu: () => void }) {
       ) : (
         <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
           <Text style={s.muted}>{t('m12_rules_hint')}</Text>
+          {Object.values(rregullat).some((r) => r.demo) ? <Text style={s.faint}>{t('m18_rules_demo')}</Text> : null}
           {KATEGORITE.map(({ value }) => {
             const r = rregullat[value];
             const aktiv = r?.aktiv ?? false;
@@ -140,6 +141,7 @@ export function RregullatEEskalimit({ onKthehu }: { onKthehu: () => void }) {
               <View key={value} style={s.card}>
                 <View style={s.row}>
                   <Text style={[s.title, s.flex]}>{emriIKategorise(value)}</Text>
+                  {r?.demo ? <Etiketa label="DEMO" fg={c.warning} bg={c.warningSoft} /> : null}
                   <Etiketa
                     label={t(aktiv ? 'm12_rule_on' : 'm12_rule_off')}
                     fg={aktiv ? c.success : c.textMuted}

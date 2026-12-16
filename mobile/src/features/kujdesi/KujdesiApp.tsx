@@ -32,6 +32,7 @@ import FtesatEStafit, { KartaEFtesave } from '../lokacionet/FtesatEStafit';
 import EkraniISkanerit from '../lokacionet/SkaneriIVendit';
 import EtiketatQR from '../lokacionet/EtiketatQR';
 import DhomatMeStatus, { KartaEDhomave } from '../dhomat/DhomatMeStatus';
+import StafiDheRepartet, { KartaEStafit } from '../stafi/StafiDheRepartet';
 import type { Hapja } from '../njoftimet/push';
 
 /**
@@ -55,6 +56,7 @@ type Pamja =
   | { lloji: 'skaneri'; kodi?: string }
   | { lloji: 'etiketat' }
   | { lloji: 'dhomat' }
+  | { lloji: 'stafi' }
   | { lloji: 'ftese_e_re'; hospitalizimi?: string; etiketa?: string; termini?: TerminiIZyres };
 
 /**
@@ -216,7 +218,16 @@ export default function KujdesiApp({
     }
 
     if (pamja.lloji === 'dorezimi') return <DorezimiINderrimit onKthehu={home} />;
-    if (pamja.lloji === 'dhomat') return <DhomatMeStatus userId={userId} onKthehu={home} />;
+    if (pamja.lloji === 'dhomat') {
+      return (
+        <DhomatMeStatus
+          onKthehu={home}
+          inspektues={roli === 'NURSE' || roli === 'HEAD_NURSE'}
+          menaxher={roli === 'HEAD_NURSE'}
+        />
+      );
+    }
+    if (pamja.lloji === 'stafi') return <StafiDheRepartet onKthehu={home} />;
     if (pamja.lloji === 'rregullat') return <RregullatEEskalimit onKthehu={home} />;
 
     if (pamja.lloji === 'eskalimi') {
@@ -251,6 +262,7 @@ export default function KujdesiApp({
           userId={userId}
           onHapKartelen={(id) => setPamja({ lloji: 'kartela', id })}
           onDorezimi={() => setPamja({ lloji: 'dorezimi' })}
+          kryeinfermiere={roli === 'HEAD_NURSE'}
         />
       );
     }
@@ -314,6 +326,7 @@ export default function KujdesiApp({
                 onRregullat={() => setPamja({ lloji: 'rregullat' })}
               />
             ) : null}
+            {roli === 'HEAD_NURSE' ? <KartaEStafit onHap={() => setPamja({ lloji: 'stafi' })} /> : null}
           </>
         }
         onDil={onDil}

@@ -9,6 +9,8 @@ import type { CelesiM5 } from '@/i18n/tekstiM5';
 import { oraEData, useEtiketat } from '../kujdesi/etiketat';
 import { Butoni, DukeNgarkuar, Etiketa, Gabim, KokaEDetajit, njofto } from '../kujdesi/ui';
 import { useNdryshimeLive } from '../kujdesi/useNdryshimeLive';
+import { ricaktoDetyren } from '../kujdesi/api';
+import { useRicaktimi } from '../kujdesi/Ricaktimi';
 import { eshteVonuar, gjeneroKontrollet, mbyllDetyren, merrRadhen, pranoDetyren, renditRadhen, type DetyraNeRadhe } from './api';
 import { ZgjedhesiIDisponueshmerise } from './Disponueshmeria';
 import { useStiletEKarteles } from './stilet';
@@ -21,8 +23,11 @@ export default function RadhaEDetyrave({
   userId,
   onHapKartelen,
   onDorezimi,
+  kryeinfermiere = false,
 }: {
   userId: string;
+  /** M17: kryeinfermierja mund ta ricaktoje nje detyre te hapur. */
+  kryeinfermiere?: boolean;
   onHapKartelen: (hospitalizimiId: string) => void;
   onDorezimi: () => void;
 }) {
@@ -36,6 +41,7 @@ export default function RadhaEDetyrave({
   const [vetemTeMiat, setVetemTeMiat] = useState(true);
   const [zene, setZene] = useState<string | null>(null);
   const [koha, setKoha] = useState(() => Date.now());
+  const ricaktimi = useRicaktimi();
 
   const ngarko = useCallback(
     async (heshtur = false) => {
@@ -155,17 +161,32 @@ export default function RadhaEDetyrave({
                   {kohaMePare(d.krijuar_me)}
                   {d.krijuar_nga_emri ? ` · ${t('m11_by', { emri: d.krijuar_nga_emri })}` : ''}
                 </Text>
-                {mundPranoj || mundKryej ? (
+                {mundPranoj || mundKryej || kryeinfermiere ? (
                   <View style={s.actions}>
-                    <View style={s.flex}>
-                      <Butoni
-                        titulli={mundPranoj ? t('m11_accept') : t('m11_done')}
-                        duke={zene === d.id}
-                        onPress={() =>
-                          void veprim(d.id, () => (mundPranoj ? pranoDetyren(d.id) : mbyllDetyren(d.id, true, null)))
-                        }
-                      />
-                    </View>
+                    {kryeinfermiere ? (
+                      <View style={s.flex}>
+                        <Butoni
+                          titulli={t('m17_reassign')}
+                          lloji="dytesor"
+                          duke={zene === d.id + ':r'}
+                          onPress={async () => {
+                            const id = await ricaktimi.zgjidh(d.caktuar_te ?? d.pranuar_nga);
+                            if (id) void veprim(d.id + ':r', () => ricaktoDetyren(d.id, id));
+                          }}
+                        />
+                      </View>
+                    ) : null}
+                    {mundPranoj || mundKryej ? (
+                      <View style={s.flex}>
+                        <Butoni
+                          titulli={mundPranoj ? t('m11_accept') : t('m11_done')}
+                          duke={zene === d.id}
+                          onPress={() =>
+                            void veprim(d.id, () => (mundPranoj ? pranoDetyren(d.id) : mbyllDetyren(d.id, true, null)))
+                          }
+                        />
+                      </View>
+                    ) : null}
                   </View>
                 ) : null}
               </Pressable>
@@ -173,6 +194,7 @@ export default function RadhaEDetyrave({
           })}
         </ScrollView>
       )}
+      {ricaktimi.dritarja}
     </SafeAreaView>
   );
 }

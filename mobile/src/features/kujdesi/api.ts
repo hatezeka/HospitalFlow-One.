@@ -26,7 +26,9 @@ export type StatusiEskalimit =
   | 'PENDING_REVIEW'
   | 'ACCEPTED'
   | 'RESPONDED'
-  | 'ACKNOWLEDGED';
+  | 'ACKNOWLEDGED'
+  /** M17: mjeku nuk e mori (me arsye); kerkesa kthehet te infermierja. */
+  | 'REFUZUAR';
 
 export type Prioriteti = 'ulet' | 'normal' | 'larte';
 
@@ -59,6 +61,8 @@ export type Eskalimi = {
   statusi: StatusiEskalimit;
   krijuar_me: string;
   pranuar_me: string | null;
+  refuzuar_me?: string | null;
+  arsyeja_e_refuzimit?: string | null;
 };
 
 export type EskalimiMeKerkese = Eskalimi & { kerkesa: Kerkesa | null };
@@ -263,6 +267,28 @@ export const eskaloTeMjeku = (kerkesaId: string, mjekuId: string, arsyeja: strin
 
 export const mjekuPranon = (eskalimiId: string) =>
   rpc<Eskalimi>('mjeku_pranon_eskalimin', { p_eskalimi: eskalimiId });
+
+/** M17: mjeku nuk mund ta marre eskalimin (p.sh. s'eshte ne turn); arsyeja 5–300 shkronja. */
+export const mjekuRefuzon = (eskalimiId: string, arsyeja: string) =>
+  rpc<Eskalimi>('mjeku_refuzon_eskalimin', { p_eskalimi: eskalimiId, p_arsyeja: arsyeja });
+
+/** M17: kryeinfermierja ia kalon kerkesen ose detyren nje infermiereje tjeter. */
+export const ricaktoKerkesen = (kerkesaId: string, infermierjaId: string) =>
+  rpc<Kerkesa>('ricakto_kerkesen', { p_kerkesa: kerkesaId, p_infermierja: infermierjaId });
+export const ricaktoDetyren = (detyraId: string, infermierjaId: string) =>
+  rpc<unknown>('ricakto_detyren', { p_detyra: detyraId, p_infermierja: infermierjaId });
+export type InfermierjaPerRicaktim = {
+  user_id: string;
+  emri: string;
+  roli: string;
+  disponueshmeria: string | null;
+  reparti: string | null;
+};
+export const infermieretPerRicaktim = async () =>
+  (await rpc<InfermierjaPerRicaktim[] | null>('infermieret_per_ricaktim', {})) ?? [];
+/** Kerkesat qe kryeinfermierja mund t'i ricaktoje (si serveri). */
+export const mundTeRicaktohet = (statusi: StatusiKerkeses) =>
+  statusi === 'ACCEPTED' || statusi === 'IN_PROGRESS' || statusi === 'FOLLOW_UP';
 
 export const mjekuPergjigjet = (eskalimiId: string, kategoria: string, pergjigjja: string) =>
   rpc<Pergjigjja>('mjeku_pergjigjet', {

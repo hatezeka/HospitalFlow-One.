@@ -12,6 +12,7 @@ import {
   merrEskalimet,
   mjekuPergjigjet,
   mjekuPranon,
+  mjekuRefuzon,
   type DetajetEKerkeses,
   type Eskalimi,
   type StatusiEskalimit,
@@ -39,6 +40,7 @@ const HAPI_TJETER: Record<StatusiEskalimit, CelesiM5> = {
   ACCEPTED: 'm5_nx_d_accepted',
   RESPONDED: 'm5_nx_d_responded',
   ACKNOWLEDGED: 'm5_nx_d_ack',
+  REFUZUAR: 'm17_nx_declined',
 };
 
 type KategoriaPergjigjes = (typeof KATEGORITE_E_PERGJIGJES)[number]['value'];
@@ -71,6 +73,9 @@ export default function DetajetEEskalimit({
 
   const [kategoria, setKategoria] = useState<KategoriaPergjigjes | null>(null);
   const [pergjigjja, setPergjigjja] = useState('');
+  // M17: "Nuk mund ta marr" me arsye (p.sh. jashte turnit).
+  const [refuzon, setRefuzon] = useState(false);
+  const [arsyeja, setArsyeja] = useState('');
 
   const ngarko = useCallback(async (heshtur = false) => {
     // Rifreskimi live (heshtur) nuk e fsheh ekranin pas ngarkimit dhe nuk e zevendeson me gabim.
@@ -139,6 +144,22 @@ export default function DetajetEEskalimit({
       () => mjekuPergjigjet(eskalimiId, kategoria, pergjigjja.trim()),
       t('m5_reply_sent')
     );
+  };
+
+  const dergoRefuzimin = async () => {
+    if (arsyeja.trim().length < 5) {
+      njofto(t('m17_decline_reason'), t('m17_decline_min'));
+      return;
+    }
+    const po = await pyet({
+      titulli: t('m17_decline_q'),
+      teksti: t('m17_decline_q_body'),
+      po: t('m17_decline_send'),
+      jo: t('m5_no'),
+    });
+    if (!po) return;
+    setRefuzon(false);
+    void kryej('refuzo', () => mjekuRefuzon(eskalimiId, arsyeja.trim()), t('m17_declined_ok'));
   };
 
   if (duke && !eskalimi) {
@@ -241,6 +262,42 @@ export default function DetajetEEskalimit({
             </View>
           </Seksioni>
         )}
+
+        {eskalimi.statusi === 'PENDING_REVIEW' || eskalimi.statusi === 'ACCEPTED' ? (
+          refuzon ? (
+            <Seksioni titulli={t('m17_decline_title')}>
+              <Text style={stilet.muted}>{t('m17_decline_hint')}</Text>
+              <TextInput
+                style={[stilet.input, stilet.textArea, { backgroundColor: c.background }]}
+                placeholder={t('m17_decline_ph')}
+                placeholderTextColor={c.placeholder}
+                value={arsyeja}
+                onChangeText={setArsyeja}
+                multiline
+                maxLength={300}
+              />
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+                <View style={{ flex: 1 }}>
+                  <Butoni titulli={t('m5_cancel')} lloji="dytesor" onPress={() => setRefuzon(false)} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Butoni titulli={t('m17_decline_send')} lloji="rrezik" duke={veprimi === 'refuzo'} onPress={() => void dergoRefuzimin()} />
+                </View>
+              </View>
+            </Seksioni>
+          ) : (
+            <View style={{ marginBottom: 16 }}>
+              <Butoni titulli={t('m17_decline')} lloji="dytesor" onPress={() => setRefuzon(true)} />
+            </View>
+          )
+        ) : null}
+
+        {eskalimi.statusi === 'REFUZUAR' && eskalimi.arsyeja_e_refuzimit ? (
+          <Seksioni titulli={t('m17_declined_title')}>
+            <Text style={stilet.body}>{eskalimi.arsyeja_e_refuzimit}</Text>
+            {eskalimi.refuzuar_me ? <Text style={[stilet.muted, { fontSize: 12, marginTop: 6 }]}>{oraEData(eskalimi.refuzuar_me)}</Text> : null}
+          </Seksioni>
+        ) : null}
 
         <Seksioni titulli={t('m5_history')}>
           <Historiku historia={historia} emrat={emrat} />

@@ -42,7 +42,10 @@ import { Ikona, type EmriIkones } from '@/components/Ikona';
 import { Logo } from '@/components/Logo';
 import { merrRolin, type Roli } from '../features/kujdesi/api';
 import { filloPastrimin, merrPastrimin, perfundoPastrimin, veprimiIPastruesit } from '../features/dokumentimi/api';
+import { leshoPastrimin } from '../features/dhomat/api';
+import { useNdryshimeLive } from '../features/kujdesi/useNdryshimeLive';
 import DhomatMeStatus from '../features/dhomat/DhomatMeStatus';
+import StafiDheRepartet from '../features/stafi/StafiDheRepartet';
 import { hapjaNgaParametrat, hiqPushin, usePushNjoftimet } from '../features/njoftimet/push';
 
 type Kerkesa = {
@@ -157,12 +160,12 @@ export default function HomeScreen() {
   const [emriProfilit, setEmriProfilit] = useState<string | null>(null);
   const [rregullimet, setRregullimet] = useState(false);
   // Faqja e zgjedhur ne shiritin poshte te personelit te pastrimit.
-  const [skedaPastrimit, setSkedaPastrimit] = useState(() => (hapja?.lloji === 'dhomat' ? 'dhomat' : 'kreu'));
+  const [skedaPastrimit, setSkedaPastrimit] = useState(() => (hapja?.lloji === 'dhomat' || vendKodi ? 'dhomat' : 'kreu'));
   // Njoftim i ri ndersa aplikacioni eshte hapur: pastruesi kalon te radha ose te dhomat.
   const [hapjaEFundit, setHapjaEFundit] = useState(celesiIHapjes);
   if (hapjaEFundit !== celesiIHapjes) {
     setHapjaEFundit(celesiIHapjes);
-    if (hapja?.lloji === 'dhomat') setSkedaPastrimit('dhomat');
+    if (hapja?.lloji === 'dhomat' || vendKodi) setSkedaPastrimit('dhomat');
     else if (hapja?.lloji === 'pastrim') setSkedaPastrimit('kreu');
   }
   useEffect(() => {
@@ -227,9 +230,10 @@ export default function HomeScreen() {
   }, []);
 
   // Leximi i kerkesave nga Supabase
-  const merrKerkesat = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  // heshtur (rifreskim live): pa spinner dhe pa e zevendesuar listen me gabim.
+  const merrKerkesat = useCallback(async (heshtur = false) => {
+    if (!heshtur) setLoading(true);
+    if (!heshtur) setError(null);
 
     try {
       const { data, error: supabaseError } = await supabase
@@ -249,7 +253,7 @@ export default function HomeScreen() {
 
       setKerkesat(data ?? []);
     } catch (err) {
-      setError(
+      if (!heshtur) setError(
         err instanceof Error
           ? err.message
           : 'Nuk u arrit lidhja me databazen.'
@@ -267,6 +271,9 @@ export default function HomeScreen() {
     }
     // celesiIHapjes: njoftimi i prekur e rilexon radhen.
   }, [session, kaQasjeNePastrim, merrKerkesat, celesiIHapjes]);
+
+  // A6 (M17): radha e perbashket rifreskohet vete kur nje koleg e merr, e leshon ose e kryen nje pastrim.
+  useNdryshimeLive([{ tabela: 'kerkesat_pastrimit' }], () => void merrKerkesat(true), !!session && kaQasjeNePastrim);
 
   // Dalja nga llogaria
   const handleLogout = async () => {
@@ -751,24 +758,47 @@ export default function HomeScreen() {
     }
     if (v === 'fillo') {
       return (
-        <Pressable
-          style={({ pressed }) => [styles.doneButton, pressed && styles.pressed]}
-          onPress={() => void veprimPerbashket(item.id, () => filloPastrimin(item.id))}
-          disabled={dukeKryer === item.id}
-          accessibilityRole="button"
-        >
-          {dukeKryer === item.id ? (
-            <ActivityIndicator size="small" color={c.accent} />
-          ) : (
-            <Text style={[styles.doneButtonText, { color: c.accent }]}>{t('m16_start')}</Text>
-          )}
-        </Pressable>
+        <View style={{ alignItems: 'flex-end', gap: 6 }}>
+          <Pressable
+            style={({ pressed }) => [styles.doneButton, pressed && styles.pressed]}
+            onPress={() => void veprimPerbashket(item.id, () => filloPastrimin(item.id))}
+            disabled={dukeKryer === item.id}
+            accessibilityRole="button"
+          >
+            {dukeKryer === item.id ? (
+              <ActivityIndicator size="small" color={c.accent} />
+            ) : (
+              <Text style={[styles.doneButtonText, { color: c.accent }]}>{t('m16_start')}</Text>
+            )}
+          </Pressable>
+          {butoniLesho(item)}
+        </View>
       );
     }
     if (v === 'e_marre') return <Text style={styles.timeCell}>{t('m15_taken_other')}</Text>;
     if (v === 'asnje') return null;
+    if (v === 'kryeje') {
+      return (
+        <View style={{ alignItems: 'flex-end', gap: 6 }}>
+          {butoniPersonal(item)}
+          {butoniLesho(item)}
+        </View>
+      );
+    }
     return butoniPersonal(item);
   };
+
+  // M17 (A5): pastruesi qe e mori e kthen ne radhe, qe ta marre nje koleg.
+  const butoniLesho = (item: Kerkesa) => (
+    <Pressable
+      onPress={() => void veprimPerbashket(item.id, () => leshoPastrimin(item.id))}
+      disabled={dukeKryer === item.id}
+      accessibilityRole="button"
+      hitSlop={6}
+    >
+      <Text style={{ color: c.textMuted, fontSize: 12.5, fontWeight: '600' }}>{t('m17_release')}</Text>
+    </Pressable>
+  );
 
   // Burimi i kerkeses ne radhen e perbashket (pa emer pacienti).
   const burimiIKerkeses = (item: Kerkesa) =>
@@ -860,25 +890,31 @@ export default function HomeScreen() {
             <Logo size={32} />
             <Text style={styles.brandText}>HospitalFlow</Text>
           </View>
-          <Pressable
-            style={[styles.navItem, skedaPastrimit !== 'etiketat' && styles.navItemActive]}
-            onPress={() => setSkedaPastrimit('kreu')}
-            accessibilityRole="button"
-          >
-            <View style={[styles.navDot, { backgroundColor: c.accent }]} />
-            <Text style={[styles.navText, skedaPastrimit !== 'etiketat' && styles.navTextActive]}>{t('nav_requests')}</Text>
-            <Text style={styles.navCount}>{loading ? '' : numrat.aktive}</Text>
-          </Pressable>
-          {roli === 'ADMIN' ? (
-            <Pressable
-              style={[styles.navItem, skedaPastrimit === 'etiketat' && styles.navItemActive]}
-              onPress={() => setSkedaPastrimit('etiketat')}
-              accessibilityRole="button"
-            >
-              <View style={[styles.navDot, { backgroundColor: c.accent }]} />
-              <Text style={[styles.navText, skedaPastrimit === 'etiketat' && styles.navTextActive]}>{t('m14_labels_tab')}</Text>
-            </Pressable>
-          ) : null}
+          {[
+            { celesi: 'kreu', label: t('nav_requests'), numri: loading ? '' : String(numrat.aktive) },
+            { celesi: 'dhomat', label: t('m16_tab_rooms') },
+            ...(roli === 'ADMIN'
+              ? [
+                  { celesi: 'etiketat', label: t('m14_labels_tab') },
+                  { celesi: 'stafi', label: t('m17_staff_tab') },
+                ]
+              : []),
+          ].map((x) => {
+            // 'pasqyra' dhe 'profili' (vetem telefon) ne laptop shfaqen si kerkesat.
+            const aktiv = x.celesi === 'kreu' ? !SKEDAT_E_LAPTOPIT.includes(skedaPastrimit) : skedaPastrimit === x.celesi;
+            return (
+              <Pressable
+                key={x.celesi}
+                style={[styles.navItem, aktiv && styles.navItemActive]}
+                onPress={() => setSkedaPastrimit(x.celesi)}
+                accessibilityRole="button"
+              >
+                <View style={[styles.navDot, { backgroundColor: c.accent }]} />
+                <Text style={[styles.navText, aktiv && styles.navTextActive]}>{x.label}</Text>
+                {'numri' in x ? <Text style={styles.navCount}>{x.numri}</Text> : null}
+              </Pressable>
+            );
+          })}
           <View style={styles.flex} />
           <View style={styles.sidebarFooter}>
             <View style={styles.headerActions}>
@@ -899,10 +935,22 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {skedaPastrimit === 'etiketat' && roli === 'ADMIN' ? (
+        {skedaPastrimit === 'dhomat' ? (
+          <View style={styles.flex}>
+            <TemaERolit roli="pastrim">
+              <DhomatMeStatus pastruesi inspektues={roli === 'ADMIN'} menaxher={roli === 'ADMIN'} kodiQR={vendKodi} />
+            </TemaERolit>
+          </View>
+        ) : skedaPastrimit === 'etiketat' && roli === 'ADMIN' ? (
           <View style={styles.flex}>
             <TemaERolit roli="pastrim">
               <EtiketatQR />
+            </TemaERolit>
+          </View>
+        ) : skedaPastrimit === 'stafi' && roli === 'ADMIN' ? (
+          <View style={styles.flex}>
+            <TemaERolit roli="pastrim">
+              <StafiDheRepartet />
             </TemaERolit>
           </View>
         ) : (
@@ -970,7 +1018,7 @@ export default function HomeScreen() {
       <View style={styles.flex}>
         {skedaPastrimit === 'dhomat' ? (
           <TemaERolit roli="pastrim">
-            <DhomatMeStatus userId={session.user.id} pastruesi />
+            <DhomatMeStatus pastruesi inspektues={roli === 'ADMIN'} menaxher={roli === 'ADMIN'} kodiQR={vendKodi} />
           </TemaERolit>
         ) : skedaPastrimit === 'pasqyra' ? (
           <TemaERolit roli="pastrim">
@@ -979,6 +1027,10 @@ export default function HomeScreen() {
         ) : skedaPastrimit === 'etiketat' && roli === 'ADMIN' ? (
           <TemaERolit roli="pastrim">
             <EtiketatQR />
+          </TemaERolit>
+        ) : skedaPastrimit === 'stafi' && roli === 'ADMIN' ? (
+          <TemaERolit roli="pastrim">
+            <StafiDheRepartet />
           </TemaERolit>
         ) : skedaPastrimit === 'profili' ? (
           <TemaERolit roli="pastrim">
@@ -1053,7 +1105,12 @@ export default function HomeScreen() {
             { celesi: 'kreu', label: t('m6_tab_home'), ikona: 'shtepi' },
             { celesi: 'dhomat', label: t('m16_tab_rooms'), ikona: 'carcafe' },
             { celesi: 'pasqyra', label: t('m6_tab_overview'), ikona: 'grafik' },
-            ...(roli === 'ADMIN' ? [{ celesi: 'etiketat', label: t('m14_labels_tab'), ikona: 'qr' as const }] : []),
+            ...(roli === 'ADMIN'
+              ? [
+                  { celesi: 'etiketat', label: t('m14_labels_tab'), ikona: 'qr' as const },
+                  { celesi: 'stafi', label: t('m17_staff_tab'), ikona: 'staf' as const },
+                ]
+              : []),
             { celesi: 'profili', label: t('m6_tab_profile'), ikona: 'pacient' },
           ]}
         />
@@ -1063,6 +1120,9 @@ export default function HomeScreen() {
 }
 
 type Filtri = 'aktive' | 'urgjente' | 'ne_pritje' | 'kryer' | 'te_gjitha';
+
+// Faqet qe kane ekran te vetin ne laptop; te tjerat shfaqin tabelen e kerkesave.
+const SKEDAT_E_LAPTOPIT = ['dhomat', 'etiketat', 'stafi'];
 
 // Ne web perdoret window.alert per gabimet; ne telefon Alert.
 function njofto(titulli: string, teksti: string) {

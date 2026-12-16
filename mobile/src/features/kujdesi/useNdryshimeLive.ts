@@ -12,7 +12,10 @@ export type TabelaLive =
   | 'mesazhet_e_kujdesit'
   | 'shenjat_vitale'
   | 'shenimet_infermierore'
-  | 'ftesat_e_lokacionit';
+  | 'ftesat_e_lokacionit'
+  // M17 (A6): radha e pastrimit dhe dhomat (pranimi/shkarkimi).
+  | 'kerkesat_pastrimit'
+  | 'hospitalizimet';
 
 /** Nje tabele dhe, sipas deshires, nje filter Realtime (p.sh. `id=eq.<uuid>`). */
 export type BurimiLive = { tabela: TabelaLive; filtri?: string };

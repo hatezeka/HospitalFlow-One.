@@ -6,7 +6,7 @@ import { supabase } from '../../../lib/supabase';
  * Aplikacioni dokumenton; nuk vlereson vlerat dhe nuk merr vendime klinike.
  */
 
-export type Disponueshmeria = 'I_LIRE' | 'I_ZENE' | 'NE_PUSHIM';
+export type Disponueshmeria = 'I_LIRE' | 'I_ZENE' | 'NE_PUSHIM' | 'JASHTE_SHERBIMIT';
 export type StatusiIDetyres = 'KRIJUAR' | 'PRANUAR' | 'KRYER' | 'NUK_U_KRYE' | 'ANULUAR';
 export type LlojiIDetyres = 'DETYRE' | 'KONTROLL';
 export type PrioritetiIDetyres = 'ulet' | 'normal' | 'larte';
@@ -354,7 +354,8 @@ export type DetyraEDerguar = {
   krijuar_me: string;
 };
 
-export type RregulliIEskalimit = { kategoria: string; minuta: number; aktiv: boolean; perditesuar_me: string };
+/** demo (M18): vlere DEMO nga seed-i, jo nga protokolli i spitalit; ruajtja nga stafi e heq. */
+export type RregulliIEskalimit = { kategoria: string; minuta: number; aktiv: boolean; perditesuar_me: string; demo?: boolean };
 
 export type KerkesaEVonuar = {
   id: string;

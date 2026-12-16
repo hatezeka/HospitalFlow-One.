@@ -30,7 +30,9 @@ Aplikacioni është vetëm për **stafin e klinikës**: infermieret, mjekët dhe
 | Skanimi i QR-së së vendit (M14) | Kamera lexon vetëm tekstin e kodit QR në derë (një kod i rastësishëm si `LK-3F2B8C1E`, pa emër apo dhomë). Asnjë foto nuk ruhet ose dërgohet; serveri merr vetëm kodin. Kodet e panjohura regjistrohen vetëm me përdoruesin dhe kohën, për të kufizuar provimin e kodeve |
 | Raporti mjekësor dhe urdhri i terapisë (M15) | Tekst i shkruar **vetëm nga mjeku** i ekipit (anamneza, ekzaminimi, diagnoza, plani; preparati, doza, rruga). Aplikacioni nuk sugjeron dhe nuk kontrollon asgjë. Raporti i konfirmuar nuk ndryshon. E sheh stafi i autorizuar; pacienti vetëm atë që mjeku i ndan. **Demo, pa validim klinik; vetëm të dhëna sintetike** |
 | Statusi i dhomës (M16) | Për pastrim / në pastrim / e zënë / e gatshme, nga veprimet e stafit. Shfaq vetëm numrin e pacientëve në dhomë, kurrë emrat ose kodet e tyre |
-| Token-i i njoftimeve push (M15) || Token-i i njoftimeve push (M15) | Një identifikues i pajisjes nga Expo, i lidhur me llogarinë. Hiqet kur përdoruesi del. Njoftimet kanë tekst të përgjithshëm (p.sh. "Kërkesë e re"), pa emra, kode pacientësh, dhoma apo të dhëna klinike |
+| Stafi, repartet dhe ricaktimi (M17) | Reparti ku punon personi dhe statusi që e vendos vetë (përfshirë "Jashtë shërbimit"). Arsyeja kur mjeku nuk e merr një eskalim, pa emra realë. Nuk është vendndodhje dhe nuk ndiqet askush |
+| Inspektimi pas pastrimit dhe skema e katit (M18) | Kush e inspektoi dhomën, kur dhe shënimi (pa emra pacientësh). Skema tregon vetëm dhomat dhe statusin e tyre, jo njerëz. Vlerat DEMO shënohen qartë dhe nuk janë të dhëna reale |
+| Token-i i njoftimeve push (M15) | Një identifikues i pajisjes nga Expo, i lidhur me llogarinë. Hiqet kur përdoruesi del. Njoftimet kanë tekst të përgjithshëm (p.sh. "Kërkesë e re"), pa emra, kode pacientësh, dhoma apo të dhëna klinike |
 | Preferencat e pacientit në pajisje (M12) | Mënyra e aksesueshme dhe koha e shikimit të fundit të njoftimeve ruhen vetëm në telefon, pa të dhëna personale |
 | Historia e statuseve: kush e ndryshoi statusin dhe kur | Gjurmueshmëria e punës |
 

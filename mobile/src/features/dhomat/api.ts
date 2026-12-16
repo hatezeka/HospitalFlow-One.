@@ -5,7 +5,7 @@ import { supabase } from '../../../lib/supabase';
  * pranimi/shkarkimi i pacientit nga infermierja dhe Merre → Fillo → U krye nga pastruesi.
  * Asgje nuk llogaritet ne telefon dhe asgje nuk simulohet.
  */
-export type StatusiIDhomes = 'E_ZENE' | 'PER_PASTRIM' | 'NE_PASTRIM' | 'E_GATSHME';
+export type StatusiIDhomes = 'E_ZENE' | 'PER_PASTRIM' | 'NE_PASTRIM' | 'PER_INSPEKTIM' | 'E_GATSHME';
 
 export type DhomaMeStatus = {
   id: string;
@@ -15,6 +15,7 @@ export type DhomaMeStatus = {
   /** Vetem numri; kush jane pacientet nuk kthehet. */
   pacientet: number;
   statusi: StatusiIDhomes;
+  /** Pastrimi i hapur; per PER_INSPEKTIM: pastrimi i kryer qe pret inspektim (M18). */
   pastrimi_id: string | null;
   prioriteti: string | null;
   marre: boolean | null;
@@ -29,11 +30,11 @@ export async function merrDhomat(): Promise<DhomaMeStatus[]> {
   return (data ?? []) as DhomaMeStatus[];
 }
 
-export const STATUSET_E_DHOMES: readonly StatusiIDhomes[] = ['PER_PASTRIM', 'NE_PASTRIM', 'E_ZENE', 'E_GATSHME'];
+export const STATUSET_E_DHOMES: readonly StatusiIDhomes[] = ['PER_PASTRIM', 'NE_PASTRIM', 'PER_INSPEKTIM', 'E_ZENE', 'E_GATSHME'];
 
 /** Sa dhoma ka ne secilin status (per filtrat dhe karten ne kryefaqe). */
 export function numeroStatuset(dhomat: readonly Pick<DhomaMeStatus, 'statusi'>[]): Record<StatusiIDhomes, number> {
-  const n: Record<StatusiIDhomes, number> = { E_ZENE: 0, PER_PASTRIM: 0, NE_PASTRIM: 0, E_GATSHME: 0 };
+  const n: Record<StatusiIDhomes, number> = { E_ZENE: 0, PER_PASTRIM: 0, NE_PASTRIM: 0, PER_INSPEKTIM: 0, E_GATSHME: 0 };
   for (const d of dhomat) n[d.statusi] += 1;
   return n;
 }
@@ -54,4 +55,98 @@ export function renditDhomat<T extends Pick<DhomaMeStatus, 'statusi' | 'priorite
       (a.reparti ?? '').localeCompare(b.reparti ?? '') ||
       a.kodi.localeCompare(b.kodi, undefined, { numeric: true })
   );
+}
+
+// ---------------- M17 ----------------
+
+export type RezultatiIDhomesQR =
+  | { ok: true; dhoma: DhomaMeStatus | null }
+  | { ok: false; arsyeja: 'nuk_u_gjet' | 'shume_tentativa' | 'jo_dhome'; vendi?: string };
+
+/** A4: QR ne deren e dhomes (ose te shtratit) → statusi i asaj dhome. */
+export async function dhomaNgaQr(kodi: string): Promise<RezultatiIDhomesQR> {
+  const { data, error } = await supabase.rpc('dhoma_nga_qr', { p_kodi: kodi });
+  if (error) throw new Error(error.message || 'Kodi nuk u kontrollua.');
+  return data as RezultatiIDhomesQR;
+}
+
+/** A5: pastruesi qe e mori e leshon, qe ta marre nje koleg. */
+export async function leshoPastrimin(id: string): Promise<void> {
+  const { error } = await supabase.rpc('lesho_pastrimin', { p_id: id });
+  if (error) throw new Error(error.message || 'Veprimi dështoi.');
+}
+
+/** A8: reparti im (nga profili); null kur s'eshte caktuar. */
+export async function merrRepartinIm(): Promise<{ id: string; emri: string } | null> {
+  const { data, error } = await supabase.rpc('reparti_im');
+  if (error) throw new Error(error.message || 'Reparti nuk u lexua.');
+  return (data as { id: string; emri: string } | null) ?? null;
+}
+
+/** Dhomat e repartit: dhoma qe kane repartin si prind te drejtperdrejte ne strukture. */
+export function dhomatERepartit<T extends { id: string }>(
+  dhomat: readonly T[],
+  lokacionet: readonly { id: string; prind_id: string | null }[],
+  repartiId: string
+): T[] {
+  const prindi = new Map(lokacionet.map((l) => [l.id, l.prind_id]));
+  return dhomat.filter((d) => prindi.get(d.id) === repartiId);
+}
+
+// ---------------- M18: pjeset DEMO qe presin te dhena reale ----------------
+
+/** Pastrimi qe pret inspektim: vetem status PER_INSPEKTIM; veprimet e pastruesit vetem per pastrim te hapur. */
+export const eshtePastrimIHapur = (d: Pick<DhomaMeStatus, 'statusi' | 'pastrimi_id'>) =>
+  !!d.pastrimi_id && (d.statusi === 'PER_PASTRIM' || d.statusi === 'NE_PASTRIM');
+
+/** D-8: infermierja konfirmon pastrimin ose e kthen per ripastrim (me shenim). */
+export async function inspektoDhomen(pastrimi: string, ok: boolean, shenim?: string): Promise<void> {
+  const { error } = await supabase.rpc('inspekto_dhomen', { p_pastrimi: pastrimi, p_ok: ok, p_shenim: shenim ?? null });
+  if (error) throw new Error(error.message || 'Inspektimi nuk u ruajt.');
+}
+
+export type Cilesimi = { celesi: 'inspektimi_pas_pastrimit'; aktiv: boolean; demo: boolean; perditesuar_me: string | null };
+
+export async function merrCilesimet(): Promise<Cilesimi[]> {
+  const { data, error } = await supabase.rpc('cilesimet_e_spitalit_lista');
+  if (error) throw new Error(error.message || 'Cilësimet nuk u lexuan.');
+  return (data ?? []) as Cilesimi[];
+}
+
+export async function vendosCilesimin(celesi: Cilesimi['celesi'], aktiv: boolean): Promise<void> {
+  const { error } = await supabase.rpc('vendos_cilesimin', { p_celesi: celesi, p_aktiv: aktiv });
+  if (error) throw new Error(error.message || 'Cilësimi nuk u ruajt.');
+}
+
+/** N4: kati me skeme dhe dhomat e tij (koordinata 0–100 te katit). demo = jo planimetri reale. */
+export type KatiMeSkeme = { id: string; kodi: string; emri: string; dhoma: number; demo: boolean };
+export type DhomaNeSkeme = {
+  id: string;
+  kodi: string;
+  emri: string;
+  reparti: string | null;
+  x: number;
+  y: number;
+  gjeresia: number;
+  lartesia: number;
+  demo: boolean;
+};
+
+export async function merrKatet(): Promise<KatiMeSkeme[]> {
+  const { data, error } = await supabase.rpc('katet_me_planimetri');
+  if (error) throw new Error(error.message || 'Katet nuk u lexuan.');
+  return (data ?? []) as KatiMeSkeme[];
+}
+
+export async function merrSkemen(kati: string): Promise<DhomaNeSkeme[]> {
+  const { data, error } = await supabase.rpc('planimetria_e_katit', { p_kati: kati });
+  if (error) throw new Error(error.message || 'Skema nuk u lexua.');
+  // numeric vjen si tekst nga PostgREST ne disa raste: kthehet ne numer.
+  return ((data ?? []) as DhomaNeSkeme[]).map((d) => ({
+    ...d,
+    x: Number(d.x),
+    y: Number(d.y),
+    gjeresia: Number(d.gjeresia),
+    lartesia: Number(d.lartesia),
+  }));
 }

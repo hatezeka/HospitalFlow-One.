@@ -38,6 +38,7 @@ const STATUSET_E_ESKALIMIT: Record<
   ACCEPTED: { celesi: 'm5_es_accepted', ikona: 'proces', ngjyra: (c) => [c.accent, c.accentSoft] },
   RESPONDED: { celesi: 'm5_es_responded', ikona: 'pergjigje', ngjyra: (c) => [c.success, c.successSoft] },
   ACKNOWLEDGED: { celesi: 'm5_es_acknowledged', ikona: 'kryer', ngjyra: (c) => [c.success, c.successSoft] },
+  REFUZUAR: { celesi: 'm17_es_declined', ikona: 'anuluar', ngjyra: (c) => [c.warning, c.warningSoft] },
 };
 
 /**

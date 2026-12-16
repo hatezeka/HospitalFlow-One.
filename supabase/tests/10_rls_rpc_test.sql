@@ -334,9 +334,9 @@ RESET ROLE;
 SELECT hf_test.pohim(
   (SELECT array_agg(tablename::text ORDER BY tablename) FROM pg_publication_tables
    WHERE pubname = 'supabase_realtime')
-  = ARRAY['appointments', 'detyrat_e_kujdesit', 'ftesat_e_lokacionit', 'mesazhet_e_kujdesit', 'service_requests', 'shenimet_infermierore',
-          'shenjat_vitale', 'task_escalations'],
-  'publikimi permban sakte tabelat e rrjedhes (M9), te kartelës (M11), shenimet (M12) dhe ftesat (M13)');
+  = ARRAY['appointments', 'detyrat_e_kujdesit', 'ftesat_e_lokacionit', 'hospitalizimet', 'kerkesat_pastrimit', 'mesazhet_e_kujdesit',
+          'service_requests', 'shenimet_infermierore', 'shenjat_vitale', 'task_escalations'],
+  'publikimi permban sakte tabelat e rrjedhes (M9), te kartelës (M11), shenimet (M12), ftesat (M13), pastrimi dhe dhomat (M17)');
 -- Realtime respekton RLS: ajo qe klienti merr live nuk mund te jete me shume se SELECT-i i tij.
 SELECT hf_test.anonim();
 SELECT hf_test.pritet_gabim('SELECT count(*) FROM public.task_escalations', '42501');
@@ -1405,5 +1405,250 @@ SELECT hf_test.pohim(
   AND NOT EXISTS (SELECT 1 FROM public.njoftimet_push WHERE titulli = 'Pastrimi u krye' AND teksti ~ '114'),
   'kush e kerkoi njoftohet kur dhoma pastrohet; pa numer dhome');
 \echo 'T39 PASS'
+
+-- ---------------------------------------------------------------
+\echo 'T40 M17: QR e dhomes, refuzimi i eskalimit, ricaktimi, leshimi i pastrimit, repartet'
+SELECT id AS kryeinf_id FROM auth.users WHERE email = 'kryeinf@t.hf' \gset
+SELECT kodi_publik AS q_d114 FROM public.lokacionet WHERE id = :'d114' \gset
+SELECT hf_test.si('admin1@t.hf');
+SELECT id AS shtrati_a FROM public.shto_lokacionin(:'d114', 'SHTRATI', 'A', 'Shtrati A') \gset
+RESET ROLE;
+SELECT kodi_publik AS q_shtrati FROM public.lokacionet WHERE id = :'shtrati_a' \gset
+SELECT kodi_publik AS q_rep FROM public.lokacionet WHERE id = :'rep_int' \gset
+SELECT hf_test.si('pastr1@t.hf');
+SELECT hf_test.pohim(
+  (public.dhoma_nga_qr(lower(:'q_d114')) -> 'dhoma' ->> 'id') = :'d114'
+  AND (public.dhoma_nga_qr(:'q_d114') -> 'dhoma' ->> 'statusi') = 'E_GATSHME',
+  'pastruesi skanon deren: statusi i dhomes');
+SELECT hf_test.pohim((public.dhoma_nga_qr(:'q_shtrati') -> 'dhoma' ->> 'id') = :'d114', 'QR e shtratit hap dhomen e tij');
+SELECT hf_test.pohim(public.dhoma_nga_qr(:'q_rep') ->> 'arsyeja' = 'jo_dhome', 'reparti nuk eshte dhome');
+SELECT hf_test.pohim(public.dhoma_nga_qr('LK-ZZZZZZZZ') ->> 'arsyeja' = 'nuk_u_gjet', 'kod i panjohur');
+SELECT hf_test.pohim(NOT (public.dhoma_nga_qr(:'q_d114') -> 'dhoma') ? 'emri_i_pacientit', 'pa te dhena pacienti');
+RESET ROLE;
+SELECT hf_test.si('pac1@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.dhoma_nga_qr(%L)', :'q_d114'), '42501');
+RESET ROLE;
+
+-- Refuzimi i eskalimit
+SELECT hf_test.si('inf1@t.hf');
+SELECT id AS req_r FROM public.krijo_kerkese('koordinim_mjekesor', '602', 'T40 refuzimi', 'normal') \gset
+SELECT public.prano_kerkesen(:'req_r');
+SELECT public.fillo_kerkesen(:'req_r');
+SELECT id AS esk_r FROM public.eskalo_te_mjeku(:'req_r', :'mjek1_id', 'Kerkoj mendimin tend') \gset
+RESET ROLE;
+SELECT hf_test.si('mjek2@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.mjeku_refuzon_eskalimin(%L, %L)', :'esk_r', 'Nuk jam ne turn'), '42501');
+RESET ROLE;
+SELECT hf_test.si('mjek1@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.mjeku_refuzon_eskalimin(%L, %L)', :'esk_r', 'jo'), 'P0001');
+SELECT hf_test.pohim((SELECT statusi = 'REFUZUAR' AND arsyeja_e_refuzimit = 'Nuk jam ne turn sot'
+                      FROM public.mjeku_refuzon_eskalimin(:'esk_r', '  Nuk jam ne turn sot ')), 'mjeku refuzon me arsye');
+SELECT hf_test.pohim((SELECT statusi = 'REFUZUAR' FROM public.mjeku_refuzon_eskalimin(:'esk_r', 'Perseri')), 'refuzimi i perseritur: pa ndryshim');
+RESET ROLE;
+SELECT hf_test.pohim(
+  (SELECT statusi FROM public.service_requests WHERE id = :'req_r') = 'IN_PROGRESS'
+  AND EXISTS (SELECT 1 FROM public.task_status_history WHERE kerkesa_id = :'req_r' AND shenim LIKE 'Mjeku nuk e mori eskalimin:%')
+  AND (SELECT count(*) FROM public.njoftimet_push WHERE titulli = 'Eskalimi nuk u mor' AND marresi_id = :'inf1_id' AND te_dhenat ->> 'id' = :'req_r') = 1,
+  'kerkesa kthehet te infermierja, me histori dhe njoftim');
+SELECT hf_test.si('inf1@t.hf');
+SELECT id AS esk_r2 FROM public.eskalo_te_mjeku(:'req_r', :'mjek2_id', 'Provo mjekun tjeter') \gset
+RESET ROLE;
+SELECT hf_test.si('mjek2@t.hf');
+SELECT public.mjeku_pranon_eskalimin(:'esk_r2');
+SELECT public.mjeku_pergjigjet(:'esk_r2', 'vazhdim_infermieror', 'Vazhdo kujdesin standard');
+SELECT hf_test.pritet_gabim(format('SELECT public.mjeku_refuzon_eskalimin(%L, %L)', :'esk_r2', 'Tani refuzoj'), 'P0001');
+RESET ROLE;
+
+-- Ricaktimi nga kryeinfermierja
+SELECT hf_test.si('inf1@t.hf');
+SELECT id AS req_q FROM public.krijo_kerkese('pajisje', '603', 'T40 ricaktimi', 'normal') \gset
+SELECT public.prano_kerkesen(:'req_q');
+SELECT id AS d_r FROM public.krijo_detyren(:'h4', 'Kontrollo infuzionin', 'normal', NULL, 'DETYRE', :'inf1_id') \gset
+SELECT public.prano_detyren(:'d_r');
+RESET ROLE;
+SELECT hf_test.si('inf2@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.ricakto_kerkesen(%L, %L)', :'req_q', :'inf2_id'), '42501');
+SELECT hf_test.pritet_gabim(format('SELECT public.ricakto_detyren(%L, %L)', :'d_r', :'inf2_id'), '42501');
+RESET ROLE;
+SELECT hf_test.si('kryeinf@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.ricakto_kerkesen(%L, %L)', :'req_q', :'mjek1_id'), 'P0001');
+SELECT hf_test.pritet_gabim(format('SELECT public.ricakto_kerkesen(%L, %L)', :'req_r', :'inf2_id'), 'P0001');
+SELECT hf_test.pohim((SELECT infermieri_id = :'inf2_id' FROM public.ricakto_kerkesen(:'req_q', :'inf2_id')), 'kerkesa ricaktohet');
+SELECT hf_test.pohim((SELECT caktuar_te = :'inf2_id' AND statusi = 'KRIJUAR' AND pranuar_nga IS NULL
+                      FROM public.ricakto_detyren(:'d_r', :'inf2_id')), 'detyra ricaktohet dhe pret pranimin');
+SELECT hf_test.pohim((SELECT count(*) FROM public.infermieret_per_ricaktim()) >= 3, 'lista e infermiereve per ricaktim');
+RESET ROLE;
+SELECT hf_test.pohim(
+  EXISTS (SELECT 1 FROM public.task_status_history WHERE kerkesa_id = :'req_q' AND shenim = 'Ricaktuar nga kryeinfermierja')
+  AND (SELECT count(*) FROM public.njoftimet_push WHERE titulli IN ('Kërkesë e ricaktuar', 'Detyrë e ricaktuar') AND marresi_id = :'inf2_id') = 2,
+  'ricaktimi ka histori dhe njofton marresen');
+SELECT hf_test.si('inf2@t.hf');
+SELECT hf_test.pohim((SELECT statusi FROM public.fillo_kerkesen(:'req_q')) = 'IN_PROGRESS', 'marresja e vazhdon kerkesen');
+RESET ROLE;
+SELECT hf_test.si('inf1@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.fillo_kerkesen(%L)', :'req_q'), '42501');
+RESET ROLE;
+
+-- Pastruesi leshon pastrimin
+SELECT hf_test.si('inf1@t.hf');
+SELECT kodi AS kodi4 FROM public.krijo_kodin_e_lidhjes(:'h4') \gset
+RESET ROLE;
+SELECT hf_test.si('pac3@t.hf');
+SELECT hf_test.pohim(public.lidhu_me_kodin(:'kodi4') ->> 'ok' = 'true', 'pac3 lidhet me dhomen 102');
+SELECT (public.pacienti_kerkon('pastrim') ->> 'id') AS sr_l \gset
+RESET ROLE;
+SELECT id AS kp_l FROM public.kerkesat_pastrimit WHERE kerkesa_e_kujdesit_id = :'sr_l' \gset
+SELECT hf_test.si('pastr2@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.lesho_pastrimin(%L)', :'kp_l'), 'P0002');
+RESET ROLE;
+SELECT hf_test.si('pastr1@t.hf');
+SELECT public.merr_pastrimin(:'kp_l');
+SELECT public.fillo_pastrimin(:'kp_l');
+SELECT hf_test.pohim((SELECT statusi = 'ne_pritje' AND marre_nga IS NULL AND filluar_me IS NULL FROM public.lesho_pastrimin(:'kp_l')),
+  'pastruesi e leshon');
+RESET ROLE;
+SELECT hf_test.pohim(
+  (SELECT statusi = 'PENDING' AND infermieri_id IS NULL FROM public.service_requests WHERE id = :'sr_l')
+  AND EXISTS (SELECT 1 FROM public.task_status_history WHERE kerkesa_id = :'sr_l' AND shenim LIKE 'Pastruesi e lëshoi%'),
+  'kerkesa e pacientit kthehet ne pritje, me histori');
+SELECT hf_test.si('pastr2@t.hf');
+SELECT hf_test.pohim((SELECT marre_nga = :'pastr2_id' FROM public.merr_pastrimin(:'kp_l')), 'nje koleg e merr pas leshimit');
+SELECT hf_test.pritet_gabim(format('SELECT public.lesho_pastrimin(%L)', :'kp_l'), 'P0001') FROM (SELECT public.perfundo_pastrimin(:'kp_l')) x;
+RESET ROLE;
+
+-- Stafi ↔ reparti dhe "Jashte sherbimit"
+INSERT INTO public.staff_profiles (user_id, emri, mbiemri) VALUES (:'inf1_id', 'Arbana', 'Demo'), (:'inf2_id', 'Blerta', 'Demo')
+ON CONFLICT (user_id) DO NOTHING;
+SELECT hf_test.si('inf1@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.cakto_repartin(%L, %L)', :'inf1_id', :'rep_int'), '42501');
+SELECT hf_test.pritet_gabim(format('UPDATE public.staff_profiles SET reparti_id = %L', :'rep_int'), '42501');
+SELECT hf_test.pohim(public.reparti_im() IS NULL, 'pa repart ende');
+SELECT hf_test.pohim((SELECT statusi FROM public.vendos_disponueshmerine('JASHTE_SHERBIMIT')) = 'JASHTE_SHERBIMIT', 'jashte sherbimit');
+SELECT hf_test.pritet_gabim($$SELECT public.vendos_disponueshmerine('NE_PLAZH')$$, 'P0001');
+RESET ROLE;
+SELECT hf_test.si('kryeinf@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.cakto_repartin(%L, %L)', :'inf1_id', :'d114'), 'P0001');
+SELECT hf_test.pritet_gabim(format('SELECT public.cakto_repartin(%L, %L)', :'pastr1_id', :'rep_int'), 'P0002');
+SELECT public.cakto_repartin(:'inf1_id', :'rep_int');
+SELECT hf_test.pohim(
+  (SELECT count(*) FROM public.stafi_me_repartet()
+   WHERE user_id = :'inf1_id' AND reparti_id = :'rep_int' AND disponueshmeria = 'JASHTE_SHERBIMIT') = 1,
+  'kryeinfermierja sheh stafin me repartet');
+SELECT hf_test.pohim((SELECT disponueshmeria FROM public.infermieret_per_ricaktim() WHERE user_id = :'inf1_id') = 'JASHTE_SHERBIMIT',
+  'lista e ricaktimit tregon kush eshte jashte sherbimit');
+RESET ROLE;
+SELECT hf_test.si('inf2@t.hf');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.stafi_me_repartet()$$, '42501');
+RESET ROLE;
+SELECT hf_test.si('inf1@t.hf');
+SELECT hf_test.pohim(public.reparti_im() ->> 'id' = :'rep_int', 'reparti im');
+SELECT public.vendos_disponueshmerine('I_LIRE');
+RESET ROLE;
+\echo 'T40 PASS'
+
+-- ---------------------------------------------------------------
+\echo 'T41 M18 DEMO: afatet demo, inspektimi pas pastrimit, planimetria'
+-- 1. Afati DEMO zevendesohet nga vlera e kryeinfermieres.
+SET ROLE service_role;
+INSERT INTO public.rregullat_e_eskalimit (kategoria, minuta, aktiv, demo) VALUES ('tjeter', 60, true, true)
+ON CONFLICT (kategoria) DO UPDATE SET minuta = 60, aktiv = true, demo = true;
+RESET ROLE;
+SELECT hf_test.si('inf1@t.hf');
+SELECT hf_test.pohim((SELECT demo FROM public.rregullat_e_eskalimit_lista() WHERE kategoria = 'tjeter'), 'infermierja e sheh vleren si DEMO');
+RESET ROLE;
+SELECT hf_test.si('kryeinf@t.hf');
+SELECT hf_test.pohim((SELECT NOT demo AND minuta = 45 FROM public.vendos_rregullin_e_eskalimit('tjeter', 45, true)),
+  'vlera reale e kryeinfermieres heq shenjen DEMO');
+RESET ROLE;
+
+-- 2. Inspektimi: i fikur si parazgjedhje → asgje nuk ndryshon.
+SELECT hf_test.si('inf1@t.hf');
+SELECT hf_test.pohim(NOT (SELECT aktiv FROM public.cilesimet_e_spitalit_lista() WHERE celesi = 'inspektimi_pas_pastrimit'),
+  'inspektimi i fikur si parazgjedhje');
+SELECT hf_test.pritet_gabim($$SELECT public.vendos_cilesimin('inspektimi_pas_pastrimit', true)$$, '42501');
+SELECT (public.kerko_pastrimin('114') ->> 'id') AS kp_i0 \gset
+RESET ROLE;
+SELECT hf_test.si('pastr1@t.hf');
+SELECT public.merr_pastrimin(:'kp_i0');
+SELECT public.perfundo_pastrimin(:'kp_i0');
+SELECT hf_test.pohim((SELECT statusi = 'E_GATSHME' FROM public.dhomat_me_status() WHERE id = :'d114'), 'pa inspektim: e gatshme menjehere');
+-- Asnje kerkese e re nuk lind "e inspektuar".
+INSERT INTO public.kerkesat_pastrimit (dhoma, pershkrimi, kerkon_inspektim, inspektimi_ok) VALUES ('PX', 'T41 personale', true, NULL);
+RESET ROLE;
+SELECT hf_test.pohim((SELECT NOT kerkon_inspektim FROM public.kerkesat_pastrimit WHERE pershkrimi = 'T41 personale'),
+  'klienti nuk krijon kerkese qe pret inspektim');
+
+-- Ndizet nga kryeinfermierja.
+SELECT hf_test.si('kryeinf@t.hf');
+SELECT hf_test.pohim((SELECT aktiv AND NOT demo FROM public.vendos_cilesimin('inspektimi_pas_pastrimit', true)), 'kryeinfermierja e ndez');
+SELECT hf_test.pritet_gabim($$SELECT public.vendos_cilesimin('cilesim_i_panjohur', true)$$, 'P0001');
+RESET ROLE;
+SELECT hf_test.si('inf1@t.hf');
+SELECT (public.kerko_pastrimin('114') ->> 'id') AS kp_i1 \gset
+RESET ROLE;
+SELECT hf_test.si('pastr1@t.hf');
+SELECT public.merr_pastrimin(:'kp_i1');
+SELECT public.fillo_pastrimin(:'kp_i1');
+SELECT public.perfundo_pastrimin(:'kp_i1');
+SELECT hf_test.pohim((SELECT statusi = 'PER_INSPEKTIM' AND pastrimi_id = :'kp_i1' AND kerkuar_me IS NOT NULL
+                      FROM public.dhomat_me_status() WHERE id = :'d114'), 'pas pastrimit: per inspektim');
+SELECT hf_test.pritet_gabim(format('SELECT public.inspekto_dhomen(%L, true)', :'kp_i1'), '42501');
+SELECT hf_test.pritet_gabim(format('UPDATE public.kerkesat_pastrimit SET inspektimi_ok = true WHERE id = %L', :'kp_i1'), '42501');
+RESET ROLE;
+SELECT hf_test.si('pac1@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.inspekto_dhomen(%L, true)', :'kp_i1'), '42501');
+RESET ROLE;
+SELECT coalesce(max(id), 0) AS np_i FROM public.njoftimet_push \gset
+SELECT hf_test.si('inf2@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.inspekto_dhomen(%L, false, %L)', :'kp_i1', ''), 'P0001');
+SELECT (public.inspekto_dhomen(:'kp_i1', false, 'Lavamani ende i piset') ->> 'ripastrimi_id') AS kp_ri \gset
+SELECT hf_test.pohim((public.inspekto_dhomen(:'kp_i1', true) ->> 'ishte')::boolean, 'inspektimi i dyte nuk e ndryshon te parin');
+SELECT hf_test.pohim((SELECT statusi = 'PER_PASTRIM' AND pastrimi_id = :'kp_ri' AND prioriteti = 'larte'
+                      FROM public.dhomat_me_status() WHERE id = :'d114'), 'ripastrim urgjent');
+RESET ROLE;
+SELECT hf_test.pohim(
+  (SELECT inspektimi_ok = false AND inspektuar_nga = (SELECT id FROM auth.users WHERE email = 'inf2@t.hf')
+          AND inspektimi_shenim = 'Lavamani ende i piset' FROM public.kerkesat_pastrimit WHERE id = :'kp_i1')
+  AND (SELECT burimi = 'STAF' AND dhoma_id = :'d114' AND pershkrimi LIKE 'Ripastrim pas inspektimit:%' FROM public.kerkesat_pastrimit WHERE id = :'kp_ri')
+  AND (SELECT count(*) FROM public.njoftimet_push WHERE id > :'np_i' AND titulli = 'Ripastrim' AND marresi_id = :'pastr1_id') = 1
+  AND NOT EXISTS (SELECT 1 FROM public.njoftimet_push WHERE id > :'np_i' AND teksti ~ '114'),
+  'inspektimi ruhet; ripastrimi krijohet; pastruesit njoftohen pa numer dhome');
+SELECT hf_test.si('pastr2@t.hf');
+SELECT public.merr_pastrimin(:'kp_ri');
+SELECT public.perfundo_pastrimin(:'kp_ri');
+RESET ROLE;
+SELECT hf_test.si('inf1@t.hf');
+SELECT hf_test.pohim((SELECT statusi = 'PER_INSPEKTIM' AND pastrimi_id = :'kp_ri' FROM public.dhomat_me_status() WHERE id = :'d114'),
+  'ripastrimi pret inspektim perseri');
+SELECT hf_test.pohim((public.inspekto_dhomen(:'kp_ri', true) ->> 'ok')::boolean, 'inspektimi ne rregull');
+SELECT hf_test.pohim((SELECT statusi = 'E_GATSHME' AND pastrimi_id IS NULL FROM public.dhomat_me_status() WHERE id = :'d114'),
+  'pas inspektimit: e gatshme');
+SELECT hf_test.pritet_gabim(format('SELECT public.inspekto_dhomen(%L, true)', :'kp_i0'), 'P0002');
+RESET ROLE;
+SELECT hf_test.si('kryeinf@t.hf');
+SELECT public.vendos_cilesimin('inspektimi_pas_pastrimit', false);
+RESET ROLE;
+
+-- 3. Planimetria: pozicioni DEMO, leximi pa te dhena pacientesh, pozicioni real nga ADMIN.
+SET ROLE service_role;
+INSERT INTO public.planimetria (lokacioni_id, x, y, gjeresia, lartesia) VALUES (:'d114', 2, 6, 10, 34);
+RESET ROLE;
+SELECT id AS kati_114 FROM public.lokacionet WHERE id = (SELECT prind_id FROM public.lokacionet WHERE id = :'rep_int') \gset
+SELECT hf_test.si('pastr1@t.hf');
+SELECT hf_test.pohim((SELECT demo AND dhoma >= 1 FROM public.katet_me_planimetri() WHERE id = :'kati_114'), 'kati me skeme DEMO');
+SELECT hf_test.pohim((SELECT demo AND x = 2 AND kodi = '114' FROM public.planimetria_e_katit(:'kati_114') WHERE id = :'d114'),
+  'pastruesi e lexon skemen');
+SELECT hf_test.pritet_gabim(format('SELECT public.vendos_pozicionin(%L, 1, 1, 5, 5)', :'d114'), '42501');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.planimetria$$, '42501');
+RESET ROLE;
+SELECT hf_test.si('pac1@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT * FROM public.planimetria_e_katit(%L)', :'kati_114'), '42501');
+RESET ROLE;
+SELECT hf_test.si('admin1@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.vendos_pozicionin(%L, 95, 6, 10, 34)', :'d114'), 'P0001');
+SELECT hf_test.pritet_gabim(format('SELECT public.vendos_pozicionin(%L, 1, 1, 5, 5)', :'rep_int'), 'P0001');
+SELECT hf_test.pohim((SELECT NOT demo AND x = 4 FROM public.vendos_pozicionin(:'d114', 4, 6, 10, 34)), 'pozicioni real heq DEMO');
+RESET ROLE;
+\echo 'T41 PASS'
 
 \echo 'TE GJITHA TESTET KALUAN'
