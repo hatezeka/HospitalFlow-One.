@@ -271,6 +271,7 @@ export default function KujdesiApp({
         <OrariIMjekut
           key={rifresko}
           userId={userId}
+          onTerminePritje={setTerminePritje}
           onFtoNeZyre={(x, emri) =>
             setPamja({
               lloji: 'ftese_e_re',

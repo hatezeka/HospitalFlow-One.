@@ -246,7 +246,8 @@ export function AgjendaESotme({
         <Text style={s.cardTitle}>
           {terminet.length ? t('m6_today_count', { n: terminet.length }) : t('m6_today_agenda')}
         </Text>
-        <Text style={s.muted} numberOfLines={1}>
+        {/* 2 rreshta: ne telefon teksti "Orët e lira i sheh te Orari" pritej ne mes. */}
+        <Text style={s.muted} numberOfLines={2}>
           {tjetri
             ? t('m6_today_next', { ora: oraE(new Date(tjetri.fillon_me)), emri })
             : roli === 'mjek'
@@ -268,9 +269,12 @@ export function OrariIMjekut({
   userId,
   onKthehu,
   onFtoNeZyre,
+  onTerminePritje,
 }: {
   userId: string;
   onKthehu?: () => void;
+  /** Numri i kerkesave ne pritje, per shenjen te skeda "Orari". */
+  onTerminePritje?: (n: number) => void;
   /** N1: ftesa per infermieren ne zyre, per nje termin te pranuar brenda 24 oreve. */
   onFtoNeZyre?: (termini: Termini, emri: string) => void;
 }) {
@@ -309,6 +313,10 @@ export function OrariIMjekut({
 
   const aktive = terminet.filter((x) => x.statusi === 'REQUESTED' || x.statusi === 'ACCEPTED');
   const neP = aktive.filter((x) => x.statusi === 'REQUESTED');
+  // Pa kete, shenja te skeda mbetej me numrin e vjeter pasi mjeku pranonte ose refuzonte.
+  useEffect(() => {
+    if (!duke) onTerminePritje?.(neP.length);
+  }, [duke, neP.length, onTerminePritje]);
   const numrat: Record<string, number> = {};
   aktive.forEach((x) => {
     const k = celesiIDites(new Date(x.fillon_me));

@@ -879,11 +879,13 @@ const krijoS = (c: Ngjyrat) =>
     badgeText: { fontSize: 12, fontWeight: '600' },
 
     // Butonat
-    btn: { paddingVertical: 15, borderRadius: 999, alignItems: 'center' },
+    // paddingHorizontal + textAlign: teksti i gjate (p.sh. "Konfirmo dhe nenshkruaj") kalon ne dy rreshta
+    // i qendruar, pa prekur skajet e butonit.
+    btn: { paddingVertical: 15, paddingHorizontal: 14, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
     btnPrimary: { backgroundColor: c.primary },
     btnSecondary: { backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
     btnDanger: { backgroundColor: c.dangerSoft, borderWidth: 1, borderColor: c.dangerBorder },
-    btnText: { fontSize: 15, fontWeight: '700' },
+    btnText: { fontSize: 15, fontWeight: '700', textAlign: 'center' },
     btnPrimaryText: { color: c.primaryText },
     btnSecondaryText: { color: c.text },
     btnDangerText: { color: c.danger },
