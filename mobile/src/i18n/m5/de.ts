@@ -871,6 +871,17 @@ const de: PerkthimiM5 = {
   m20_iot_key_title: 'Geräteschlüssel',
   m20_iot_key_hint: 'Wird nur jetzt angezeigt. Hinterlege ihn auf dem Gerät; der Server speichert nur seinen Hash. Ein alter Schlüssel funktioniert nicht mehr.',
   m20_iot_key_done: 'Ich habe ihn gespeichert',
+  m21_doc_f1_t: 'Eine Anfrage kommt an',
+  m21_doc_f1_d: 'Eine Pflegekraft schickt dir eine Anfrage für eine ärztliche Entscheidung. Du bekommst eine Benachrichtigung und siehst sie unter Start.',
+  m21_doc_f1_tag: 'Dringendes zuerst',
+  m21_doc_f2_t: 'Annehmen oder ablehnen',
+  m21_doc_f2_d: 'Tippe auf „Prüfung annehmen“. Wenn du sie nicht übernehmen kannst, tippe auf „Kann ich nicht übernehmen“ und gib einen Grund an: Die Pflegekraft schickt sie an einen anderen Arzt.',
+  m21_doc_f3_t: 'Antworten',
+  m21_doc_f3_d: 'Schreib deine Entscheidung. Die Pflegekraft sieht sie sofort und bestätigt sie; unter Aktivität siehst du, wann sie bestätigt wurde.',
+  m21_doc_f4_t: 'Dokumentieren',
+  m21_doc_f4_d: 'In der Patientenakte unter „Bericht & Therapie“: der Bericht und die Therapieanordnung. Die Anordnung geht als Aufgabe an die Pflegekraft.',
+  m21_doc_f4_tag: 'Bei Bedarf',
+  m21_doc_note: 'Die App schlägt keine Diagnosen oder Medikamente vor und trifft keine Entscheidungen. Demo, nicht klinisch validiert.',
 };
 
 export default de;

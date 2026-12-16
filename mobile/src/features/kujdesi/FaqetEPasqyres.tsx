@@ -9,7 +9,7 @@ import { useTema } from '@/tema/tema';
 import { merrEmrat, merrEskalimet, type EskalimiMeKerkese } from './api';
 import { useNdryshimeLive } from './useNdryshimeLive';
 import { useEtiketat } from './etiketat';
-import { Aktiviteti, Hapat, Progresi, RreshtiIPasqyres, Seksion, kohezgjatja } from './Pasqyra';
+import { Aktiviteti, Hapat, HapatMeDetaje, Progresi, RreshtiIPasqyres, Seksion, kohezgjatja } from './Pasqyra';
 import { useSesioni } from '@/providers/sesioni';
 
 import { Butoni, DukeNgarkuar, Gabim, KokaEDetajit, ZgjedhjetEPerdoruesit } from './ui';
@@ -96,7 +96,15 @@ export function PasqyraEMjekut({ userId }: { userId: string }) {
             <Progresi label={t('m5_reply_rate')} vlera={eskalimet.length ? mePergjigje / eskalimet.length : 0} />
           </Seksion>
           <Seksion titulli={t('m5_how_it_works')} ikona="info">
-            <Hapat hapat={[t('m5_doc_step1'), t('m5_doc_step2'), t('m5_doc_step3')]} />
+            <HapatMeDetaje
+              hapat={[
+                { ikona: 'dergo', titulli: t('m21_doc_f1_t'), pershkrimi: t('m21_doc_f1_d'), etiketa: t('m21_doc_f1_tag'), ngjyra: 'danger' },
+                { ikona: 'pranuar', titulli: t('m21_doc_f2_t'), pershkrimi: t('m21_doc_f2_d'), ngjyra: 'warning' },
+                { ikona: 'pergjigje', titulli: t('m21_doc_f3_t'), pershkrimi: t('m21_doc_f3_d'), ngjyra: 'info' },
+                { ikona: 'historia', titulli: t('m21_doc_f4_t'), pershkrimi: t('m21_doc_f4_d'), etiketa: t('m21_doc_f4_tag'), ngjyra: 'success' },
+              ]}
+              shenimi={t('m21_doc_note')}
+            />
           </Seksion>
         </ScrollView>
       )}

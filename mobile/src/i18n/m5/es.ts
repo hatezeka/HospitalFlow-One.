@@ -865,6 +865,17 @@ const es: PerkthimiM5 = {
   m20_iot_key_title: 'Clave del dispositivo',
   m20_iot_key_hint: 'Se muestra solo ahora. Configúrala en el dispositivo; el servidor guarda solo su hash. Cualquier clave anterior deja de funcionar.',
   m20_iot_key_done: 'Ya la guardé',
+  m21_doc_f1_t: 'Llega una solicitud',
+  m21_doc_f1_d: 'Una enfermera te envía una solicitud de decisión médica. Recibes una notificación y la ves en Inicio.',
+  m21_doc_f1_tag: 'Lo urgente primero',
+  m21_doc_f2_t: 'Aceptar o rechazar',
+  m21_doc_f2_d: 'Toca “Aceptar revisión”. Si no puedes atenderla, toca “No puedo atenderla” e indica un motivo: la enfermera la envía a otro médico.',
+  m21_doc_f3_t: 'Responder',
+  m21_doc_f3_d: 'Escribe tu decisión. La enfermera la ve al instante y la confirma; en Actividad se ve cuándo la confirmó.',
+  m21_doc_f4_t: 'Documentar',
+  m21_doc_f4_d: 'En la ficha del paciente, “Informe y terapia”: el informe y la orden de terapia. La orden llega a la enfermera como tarea.',
+  m21_doc_f4_tag: 'Si hace falta',
+  m21_doc_note: 'La app no sugiere diagnósticos ni fármacos y no toma decisiones. Demo, sin validación clínica.',
 };
 
 export default es;

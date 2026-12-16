@@ -865,6 +865,17 @@ const tr: PerkthimiM5 = {
   m20_iot_key_title: 'Cihaz anahtarı',
   m20_iot_key_hint: 'Yalnızca şimdi gösterilir. Cihaza girin; sunucu yalnızca özetini (hash) saklar. Eski anahtarlar artık çalışmaz.',
   m20_iot_key_done: 'Kaydettim',
+  m21_doc_f1_t: 'Bir istek gelir',
+  m21_doc_f1_d: 'Bir hemşire sana tıbbi karar için istek gönderir. Bildirim alırsın ve isteği Ana sayfa\'da görürsün.',
+  m21_doc_f1_tag: 'Önce acil olanlar',
+  m21_doc_f2_t: 'Kabul et veya reddet',
+  m21_doc_f2_d: '“İncelemeyi kabul et”e dokun. Alamıyorsan “Bunu alamıyorum”a dokun ve bir neden yaz: hemşire isteği başka bir doktora gönderir.',
+  m21_doc_f3_t: 'Yanıtla',
+  m21_doc_f3_d: 'Kararını yaz. Hemşire hemen görür ve onaylar; ne zaman onayladığı Etkinlik\'te görünür.',
+  m21_doc_f4_t: 'Belgele',
+  m21_doc_f4_d: 'Hasta dosyasında, “Rapor ve tedavi”: rapor ve tedavi talimatı. Talimat hemşireye görev olarak gider.',
+  m21_doc_f4_tag: 'Gerektiğinde',
+  m21_doc_note: 'Uygulama tanı veya ilaç önermez ve karar vermez. Demo, klinik olarak doğrulanmamıştır.',
 };
 
 export default tr;

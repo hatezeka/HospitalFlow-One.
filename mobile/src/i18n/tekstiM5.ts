@@ -872,6 +872,17 @@ const sq = {
   m20_iot_key_title: 'Çelësi i pajisjes',
   m20_iot_key_hint: 'Shfaqet vetëm tani. Vendose në pajisje; serveri ruan vetëm gjurmën e tij. Çelësi i vjetër nuk vlen më.',
   m20_iot_key_done: 'E ruajta',
+  m21_doc_f1_t: 'Vjen kërkesa',
+  m21_doc_f1_d: 'Infermierja të dërgon një kërkesë për vendim mjekësor. Merr njoftim dhe e sheh te Kreu.',
+  m21_doc_f1_tag: 'Urgjentet të parat',
+  m21_doc_f2_t: 'Prano ose ktheje',
+  m21_doc_f2_d: 'Shtyp „Prano rishikimin“. Nëse nuk mund ta marrësh, shtyp „Nuk mund ta marr“ dhe shkruaj arsyen: infermierja e dërgon te një mjek tjetër.',
+  m21_doc_f3_t: 'Përgjigju',
+  m21_doc_f3_d: 'Shkruaj vendimin. Infermierja e sheh menjëherë dhe e konfirmon; te Aktiviteti shikon kur e konfirmoi.',
+  m21_doc_f4_t: 'Dokumento',
+  m21_doc_f4_d: 'Te kartela e pacientit, „Raporti & terapia“: raporti dhe urdhri i terapisë. Urdhri i shkon infermieres si detyrë.',
+  m21_doc_f4_tag: 'Sipas nevojës',
+  m21_doc_note: 'Aplikacioni nuk sugjeron diagnoza ose barna dhe nuk merr vendime. Demo, pa validim klinik.',
 } as const;
 
 export type CelesiM5 = keyof typeof sq;
@@ -1746,6 +1757,17 @@ const en: Record<CelesiM5, string> = {
   m20_iot_key_title: 'Device key',
   m20_iot_key_hint: 'Shown only now. Put it on the device; the server keeps only its hash. Any old key stops working.',
   m20_iot_key_done: 'I saved it',
+  m21_doc_f1_t: 'A request arrives',
+  m21_doc_f1_d: 'A nurse sends you a request for a medical decision. You get a notification and see it on Home.',
+  m21_doc_f1_tag: 'Urgent first',
+  m21_doc_f2_t: 'Accept or decline',
+  m21_doc_f2_d: 'Tap “Accept review”. If you can’t take it, tap “I can’t take this” and give a reason: the nurse sends it to another doctor.',
+  m21_doc_f3_t: 'Reply',
+  m21_doc_f3_d: 'Write your decision. The nurse sees it right away and confirms it; Activity shows when they confirmed.',
+  m21_doc_f4_t: 'Document',
+  m21_doc_f4_d: 'In the patient chart, “Report & therapy”: the report and the therapy order. The order goes to the nurse as a task.',
+  m21_doc_f4_tag: 'When needed',
+  m21_doc_note: 'The app does not suggest diagnoses or medicines and makes no decisions. Demo, no clinical validation.',
 };
 
 export const TEKSTET_M5 = { sq, en } as const;

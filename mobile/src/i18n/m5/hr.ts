@@ -871,6 +871,17 @@ const hr: PerkthimiM5 = {
   m20_iot_key_title: 'Ključ uređaja',
   m20_iot_key_hint: 'Prikazuje se samo sada. Unesite ga u uređaj; poslužitelj čuva samo njegov hash. Stari ključ prestaje raditi.',
   m20_iot_key_done: 'Spremljeno',
+  m21_doc_f1_t: 'Stiže zahtjev',
+  m21_doc_f1_d: 'Medicinska sestra šalje Vam zahtjev za liječničku odluku. Dobivate obavijest i vidite ga na Početnoj.',
+  m21_doc_f1_tag: 'Hitno prvo',
+  m21_doc_f2_t: 'Prihvatite ili odbijte',
+  m21_doc_f2_d: 'Dodirnite “Prihvati pregled”. Ako ga ne možete preuzeti, dodirnite “Ne mogu preuzeti” i navedite razlog: sestra ga šalje drugom liječniku.',
+  m21_doc_f3_t: 'Odgovorite',
+  m21_doc_f3_d: 'Upišite svoju odluku. Sestra je odmah vidi i potvrđuje; u Aktivnosti se vidi kada je potvrdila.',
+  m21_doc_f4_t: 'Dokumentirajte',
+  m21_doc_f4_d: 'U kartonu pacijenta, “Nalaz i terapija”: nalaz i nalog za terapiju. Nalog ide sestri kao zadatak.',
+  m21_doc_f4_tag: 'Po potrebi',
+  m21_doc_note: 'Aplikacija ne predlaže dijagnoze ni lijekove i ne donosi odluke. Demo, klinički nije validirano.',
 };
 
 export default hr;

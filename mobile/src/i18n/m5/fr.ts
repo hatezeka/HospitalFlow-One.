@@ -871,6 +871,17 @@ const fr: PerkthimiM5 = {
   m20_iot_key_title: 'Clé de l’appareil',
   m20_iot_key_hint: 'Affichée uniquement maintenant. Place-la sur l’appareil ; le serveur ne conserve que son hachage. Toute ancienne clé cesse de fonctionner.',
   m20_iot_key_done: 'Je l’ai enregistrée',
+  m21_doc_f1_t: 'Une demande arrive',
+  m21_doc_f1_d: 'Une infirmière t’envoie une demande de décision médicale. Tu reçois une notification et tu la vois dans Accueil.',
+  m21_doc_f1_tag: 'L’urgent d’abord',
+  m21_doc_f2_t: 'Accepter ou refuser',
+  m21_doc_f2_d: 'Appuie sur « Accepter l’examen ». Si tu ne peux pas la prendre, appuie sur « Je ne peux pas la prendre » et indique un motif : l’infirmière l’envoie à un autre médecin.',
+  m21_doc_f3_t: 'Répondre',
+  m21_doc_f3_d: 'Écris ta décision. L’infirmière la voit aussitôt et la confirme ; Activité indique quand elle l’a confirmée.',
+  m21_doc_f4_t: 'Documenter',
+  m21_doc_f4_d: 'Dans le dossier du patient, « Compte rendu & thérapie » : le compte rendu et la prescription. La prescription est transmise à l’infirmière comme tâche.',
+  m21_doc_f4_tag: 'Si besoin',
+  m21_doc_note: 'L’application ne suggère ni diagnostics ni médicaments et ne prend aucune décision. Démo, non validée cliniquement.',
 };
 
 export default fr;
