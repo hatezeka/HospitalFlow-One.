@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   AppState,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   RefreshControl,
@@ -88,6 +89,16 @@ const BUTONAT: { lloji: LlojiIPacientit; ikona: EmriIkones }[] = [
   { lloji: 'pastrim', ikona: 'pastrim' },
   { lloji: 'shqetesim', ikona: 'urgjent' },
 ];
+
+/** Arsyet qe pacienti zgjedh para dergimit (pa vendime klinike; "Tjeter" lejon shenim te lire). */
+const ARSYET: Record<LlojiIPacientit, CelesiM5[]> = {
+  ndihme: ['m21_r_ndihme_1', 'm21_r_ndihme_2', 'm21_r_ndihme_3', 'm21_r_ndihme_4'],
+  uje: ['m21_r_uje_1', 'm21_r_uje_2'],
+  levizje: ['m21_r_levizje_1', 'm21_r_levizje_2', 'm21_r_levizje_3'],
+  higjiene: ['m21_r_higjiene_1', 'm21_r_higjiene_2', 'm21_r_higjiene_3'],
+  pastrim: ['m21_r_pastrim_1', 'm21_r_pastrim_2', 'm21_r_pastrim_3'],
+  shqetesim: ['m21_r_shqetesim_1', 'm21_r_shqetesim_2', 'm21_r_shqetesim_3', 'm21_r_shqetesim_4'],
+};
 
 /**
  * Aplikacioni i pacientit (M10), sipas modulit te pacientit ne branch-in e
@@ -320,7 +331,19 @@ function Paneli({
   const [eRejaPas, setERejaPas] = useState<string | null>(null);
   const [rifreskim, setRifreskim] = useState(false);
   const [dukeDerguar, setDukeDerguar] = useState<LlojiIPacientit | null>(null);
-  const [deshtuar, setDeshtuar] = useState<LlojiIPacientit | null>(null);
+  const [deshtuar, setDeshtuar] = useState<{ lloji: LlojiIPacientit; shenimi: string | null } | null>(null);
+  // Konfirmimi shfaqet ne ekran (jo ne dritare): nje prekje = kerkesa u dergua, pa hapa te tjere.
+  const [derguar, setDerguar] = useState<{ lloji: LlojiIPacientit; ekzistonte: boolean } | null>(null);
+  // Hapi i ndermjetem: butoni hap dritaren, pacienti zgjedh arsyen dhe pastaj shtyp "Dergo".
+  const [zgjedhja, setZgjedhja] = useState<LlojiIPacientit | null>(null);
+  const [arsyeja, setArsyeja] = useState<CelesiM5 | null>(null);
+  const [paArsye, setPaArsye] = useState(false);
+  const [refuzuar, setRefuzuar] = useState<string | null>(null);
+  useEffect(() => {
+    if (!derguar) return;
+    const kohematesi = setTimeout(() => setDerguar(null), 8000);
+    return () => clearTimeout(kohematesi);
+  }, [derguar]);
   const [shenimi, setShenimi] = useState('');
   const [dukeUrgjent, setDukeUrgjent] = useState(false);
   const [raportet, setRaportet] = useState<RaportiIPacientit[]>([]);
@@ -393,24 +416,49 @@ function Paneli({
     setVendiNgaLinku(null);
   };
 
-  const dergo = async (lloji: LlojiIPacientit) => {
+  const hapZgjedhjen = (lloji: LlojiIPacientit) => {
+    setZgjedhja(lloji);
+    setArsyeja(null);
+    setShenimi('');
+    setPaArsye(false);
+    setDerguar(null);
+    setRefuzuar(null);
+  };
+
+  const dergoZgjedhjen = () => {
+    if (!zgjedhja) return;
+    if (!arsyeja) {
+      setPaArsye(true);
+      return;
+    }
+    const teksti = arsyeja === 'm21_req_other' ? '' : t(arsyeja);
+    const shenimiFinal = [teksti, shenimi.trim()].filter(Boolean).join('. ') || null;
+    const lloji = zgjedhja;
+    setZgjedhja(null);
+    void dergo(lloji, shenimiFinal);
+  };
+
+  const dergo = async (lloji: LlojiIPacientit, shenimiFinal: string | null) => {
     const celesi = celesat.current[lloji] ?? celesIRi();
     celesat.current[lloji] = celesi;
     setDukeDerguar(lloji);
     setDeshtuar(null);
+    setDerguar(null);
+    setRefuzuar(null);
     try {
-      const r = await dergoKerkesen(lloji, shenimi.trim() || null, celesi);
+      const r = await dergoKerkesen(lloji, shenimiFinal, celesi);
       delete celesat.current[lloji];
       setShenimi('');
-      njofto(t(r.ekzistonte ? 'm10_already' : 'm10_sent'));
+      setDerguar({ lloji, ekzistonte: r.ekzistonte });
       await ngarko();
     } catch (e) {
       if (e instanceof GabimRrjeti) {
         // Rezultati i panjohur: celesi mbetet per perseritjen.
-        setDeshtuar(lloji);
+        setDeshtuar({ lloji, shenimi: shenimiFinal });
       } else {
         delete celesat.current[lloji];
-        njofto(t('m5_something_wrong'), e instanceof Error ? e.message : '');
+        // P.sh. "Ke 5 kerkesa te hapura": arsyeja shfaqet aty ku u prek butoni.
+        setRefuzuar(e instanceof Error && e.message ? e.message : t('m5_something_wrong'));
       }
     } finally {
       setDukeDerguar(null);
@@ -551,6 +599,20 @@ function Paneli({
       {emergjenca}
 
       <Text style={s.section}>{t('m10_what_need')}</Text>
+      {derguar ? (
+        <View style={s.sent} accessibilityLiveRegion="polite" accessibilityRole="alert">
+          <Ikona emri="kryer" ngjyra={c.success} madhesia={22} />
+          <Text style={s.sentText}>
+            <Text style={s.sentTitle}>{t(`m10_t_${derguar.lloji}` as CelesiM5)}: </Text>
+            {t(derguar.ekzistonte ? 'm10_already' : 'm10_sent')}
+          </Text>
+        </View>
+      ) : null}
+      {refuzuar ? (
+        <View style={s.failed} accessibilityLiveRegion="polite" accessibilityRole="alert">
+          <Text style={s.failedText}>{refuzuar}</Text>
+        </View>
+      ) : null}
       <View style={s.grid}>
         {butonat.map((b) => {
           const duke = dukeDerguar === b.lloji;
@@ -558,7 +620,7 @@ function Paneli({
             <Pressable
               key={b.lloji}
               style={({ pressed }) => [s.tile, (pressed || duke) && s.pressed]}
-              onPress={() => void dergo(b.lloji)}
+              onPress={() => hapZgjedhjen(b.lloji)}
               disabled={dukeDerguar !== null}
               accessibilityRole="button"
               accessibilityLabel={t(`m10_t_${b.lloji}` as CelesiM5)}
@@ -576,24 +638,63 @@ function Paneli({
       {deshtuar ? (
         <View style={s.failed}>
           <Text style={s.failedText}>{t('m10_send_failed')}</Text>
-          <Butoni titulli={t('m10_retry')} onPress={() => void dergo(deshtuar)} />
+          <Butoni titulli={t('m10_retry')} onPress={() => void dergo(deshtuar.lloji, deshtuar.shenimi)} />
         </View>
       ) : null}
 
-      {!aksesueshem ? (
-        <>
-          <TextInput
-            style={s.note}
-            value={shenimi}
-            onChangeText={setShenimi}
-            placeholder={t('m10_note_ph')}
-            placeholderTextColor={c.placeholder}
-            maxLength={300}
-            multiline
-          />
-          <Text style={s.hint}>{t('m10_note_hint')}</Text>
-        </>
-      ) : null}
+      <Modal visible={zgjedhja !== null} transparent animationType="slide" onRequestClose={() => setZgjedhja(null)}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.sheetBg}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setZgjedhja(null)} accessibilityLabel={t('m5_cancel')} />
+          {zgjedhja ? (
+            <View style={s.sheet}>
+              <Text style={s.sheetTitle}>{t(`m10_t_${zgjedhja}` as CelesiM5)}</Text>
+              <Text style={s.sheetLabel}>{t('m21_req_pick')}</Text>
+              <View style={s.reasons}>
+                {[...ARSYET[zgjedhja], 'm21_req_other' as CelesiM5].map((k) => {
+                  const aktiv = arsyeja === k;
+                  return (
+                    <Pressable
+                      key={k}
+                      onPress={() => {
+                        setArsyeja(k);
+                        setPaArsye(false);
+                      }}
+                      style={[s.reason, aktiv && s.reasonOn]}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: aktiv }}
+                    >
+                      <Text style={[s.reasonText, aktiv && s.reasonTextOn]}>{t(k)}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {paArsye ? <Text style={s.reasonMissing}>{t('m21_req_need_reason')}</Text> : null}
+              {!aksesueshem ? (
+                <>
+                  <TextInput
+                    style={s.note}
+                    value={shenimi}
+                    onChangeText={setShenimi}
+                    placeholder={t('m10_note_ph')}
+                    placeholderTextColor={c.placeholder}
+                    maxLength={200}
+                    multiline
+                  />
+                  <Text style={s.hint}>{t('m10_note_hint')}</Text>
+                </>
+              ) : null}
+              <View style={s.sheetActions}>
+                <View style={s.flex}>
+                  <Butoni titulli={t('m5_cancel')} lloji="dytesor" onPress={() => setZgjedhja(null)} />
+                </View>
+                <View style={s.flex}>
+                  <Butoni titulli={t('m15_send')} onPress={dergoZgjedhjen} />
+                </View>
+              </View>
+            </View>
+          ) : null}
+        </KeyboardAvoidingView>
+      </Modal>
 
       {aktive.length > 0 ? (
         <>
@@ -1032,6 +1133,37 @@ const krijoStilet = (c: Ngjyrat, a11y = false) => {
     tileIcon: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
     tileText: { color: c.text, fontSize: f(15), fontWeight: '700', textAlign: 'center' },
     failed: { backgroundColor: c.dangerSoft, borderRadius: 12, padding: 12, gap: 10 },
+    sent: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.successSoft, borderRadius: 12, padding: 12 },
+    sentText: { flex: 1, color: c.text, fontSize: f(14.5) },
+    sentTitle: { fontWeight: '700' },
+    sheetBg: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.35)' },
+    sheet: {
+      backgroundColor: c.background,
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 20,
+      padding: 18,
+      paddingBottom: 28,
+      gap: 12,
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
+    },
+    sheetTitle: { color: c.text, fontSize: f(19), fontWeight: '800' },
+    sheetLabel: { color: c.textMuted, fontSize: f(14), fontWeight: '600' },
+    reasons: { gap: 8 },
+    reason: {
+      borderWidth: a11y ? 2 : 1,
+      borderColor: c.border,
+      backgroundColor: c.surface,
+      borderRadius: 12,
+      paddingVertical: a11y ? 16 : 12,
+      paddingHorizontal: 14,
+    },
+    reasonOn: { borderColor: c.accent, backgroundColor: c.accentSoft },
+    reasonText: { color: c.text, fontSize: f(15.5) },
+    reasonTextOn: { color: c.accent, fontWeight: '700' },
+    reasonMissing: { color: c.danger, fontSize: f(14) },
+    sheetActions: { flexDirection: 'row', gap: 10 },
     failedText: { color: c.text, fontSize: f(14) },
     note: {
       backgroundColor: c.surface,
