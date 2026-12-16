@@ -311,7 +311,7 @@ const hr: PerkthimiM5 = {
   m5_nx_pending_n: 'Prihvatite zahtjev da biste ga preuzeli.',
   m5_nx_pending: 'Čeka se da ga sestra prihvati.',
   m5_nx_accepted: 'Započnite rad. Ako je potrebna medicinska odluka, pošaljite ga liječniku.',
-  m5_nx_progress: 'Dovršite sami ili dodirnite “Pošalji liječniku” ako liječnik mora odlučiti.',
+  m5_nx_progress: 'Dovršite sami ili dodirnite “Eskaliraj liječniku” ako liječnik mora odlučiti.',
   m5_nx_escalated: 'Liječnik ga ima u svojoj ploči. Odgovor će se pojaviti ovdje i na vašem početnom zaslonu.',
   m5_nx_responded: 'Liječnik je odgovorio. Pročitajte odgovor ispod i potvrdite ga.',
   m5_nx_follow: 'Nastavite skrb prema odgovoru liječnika, zatim dovršite zahtjev.',
@@ -882,6 +882,17 @@ const hr: PerkthimiM5 = {
   m21_doc_f4_d: 'U kartonu pacijenta, “Nalaz i terapija”: nalaz i nalog za terapiju. Nalog ide sestri kao zadatak.',
   m21_doc_f4_tag: 'Po potrebi',
   m21_doc_note: 'Aplikacija ne predlaže dijagnoze ni lijekove i ne donosi odluke. Demo, klinički nije validirano.',
+  m21_code_incomplete: 'Kôd ima 8 slova ili brojki, na primjer ABCD-EFGH. Kôd ti daje medicinska sestra.',
+  m21_nur_f1_t: 'Izradi zahtjev',
+  m21_nur_f1_d: 'Dodirni „+ Novi zahtjev” i odaberi sobu i vrstu. Hitni zahtjevi prikazuju se prvi.',
+  m21_nur_f2_t: 'Prihvati ga',
+  m21_nur_f2_d: 'Dodirni „Prihvati zahtjev” da ga preuzmeš. Zahtjev se dodjeljuje tebi.',
+  m21_nur_f3_t: 'Izvrši ga',
+  m21_nur_f3_d: 'Dodirni „Započni pomoć” kad počneš i „Dovrši zahtjev” kad završiš. Svaki korak sprema se s vremenom i autorom.',
+  m21_nur_f4_t: 'Pošalji liječniku',
+  m21_nur_f4_d: 'Kad je potrebna liječnička odluka, dodirni „Eskaliraj liječniku”. Nakon odgovora dodirni „Potvrdi odgovor liječnika”.',
+  m21_nur_f5_t: 'Zakaži termin',
+  m21_nur_f5_d: 'U „Termini” odaberi slobodno vrijeme liječnika.',
 };
 
 export default hr;

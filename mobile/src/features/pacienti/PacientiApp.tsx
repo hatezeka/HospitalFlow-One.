@@ -215,7 +215,11 @@ function Lidhja({ onULidh }: { onULidh: () => void }) {
   const [mesazhi, setMesazhi] = useState<string | null>(null);
 
   const lidhu = async () => {
-    if (!kodiIPlote(kodi)) return;
+    if (!kodiIPlote(kodi)) {
+      // Pa kete, butoni dukej sikur nuk bente asgje me kod te pambaruar.
+      setMesazhi(t('m21_code_incomplete'));
+      return;
+    }
     setDuke(true);
     setMesazhi(null);
     try {
@@ -246,7 +250,10 @@ function Lidhja({ onULidh }: { onULidh: () => void }) {
         <TextInput
           style={s.codeInput}
           value={kodi}
-          onChangeText={(v) => setKodi(formatoKodin(v))}
+          onChangeText={(v) => {
+            setKodi(formatoKodin(v));
+            setMesazhi(null);
+          }}
           placeholder="ABCD-EFGH"
           placeholderTextColor={c.placeholder}
           autoCapitalize="characters"

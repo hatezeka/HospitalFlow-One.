@@ -305,7 +305,7 @@ const pt: PerkthimiM5 = {
   m5_nx_pending_n: 'Aceita o pedido para o assumires.',
   m5_nx_pending: 'A aguardar que um enfermeiro o aceite.',
   m5_nx_accepted: 'Começa o trabalho. Se for necessária uma decisão médica, envia-a a um médico.',
-  m5_nx_progress: 'Conclui-o tu ou toca em “Enviar ao médico” se um médico tiver de decidir.',
+  m5_nx_progress: 'Conclui-o tu ou toca em “Escalar para o médico” se um médico tiver de decidir.',
   m5_nx_escalated: 'O médico tem-no no seu painel. A resposta aparecerá aqui e no teu ecrã inicial.',
   m5_nx_responded: 'O médico respondeu. Lê a resposta abaixo e confirma-a.',
   m5_nx_follow: 'Continua os cuidados com base na resposta do médico e depois conclui.',
@@ -876,6 +876,17 @@ const pt: PerkthimiM5 = {
   m21_doc_f4_d: 'Na ficha do doente, “Relatório e terapêutica”: o relatório e a prescrição terapêutica. A prescrição chega ao enfermeiro como tarefa.',
   m21_doc_f4_tag: 'Se necessário',
   m21_doc_note: 'A app não sugere diagnósticos nem medicamentos e não toma decisões. Demo, sem validação clínica.',
+  m21_code_incomplete: 'O código tem 8 letras ou algarismos, por exemplo ABCD-EFGH. O código é dado pela enfermeira.',
+  m21_nur_f1_t: 'Cria o pedido',
+  m21_nur_f1_d: 'Toca em «+ Novo pedido» e escolhe o quarto e o tipo. Os pedidos urgentes aparecem primeiro.',
+  m21_nur_f2_t: 'Aceita-o',
+  m21_nur_f2_d: 'Toca em «Aceitar pedido» para o assumires. O pedido fica atribuído a ti.',
+  m21_nur_f3_t: 'Realiza-o',
+  m21_nur_f3_d: 'Toca em «Iniciar assistência» ao começar e em «Concluir pedido» ao terminar. Cada passo fica guardado com a hora e o autor.',
+  m21_nur_f4_t: 'Envia-o ao médico',
+  m21_nur_f4_d: 'Quando é precisa uma decisão médica, toca em «Escalar para o médico». Depois da resposta, toca em «Confirmar a resposta do médico».',
+  m21_nur_f5_t: 'Marca uma consulta',
+  m21_nur_f5_d: 'Em «Consultas», escolhe uma hora livre do médico.',
 };
 
 export default pt;

@@ -311,7 +311,7 @@ const fr: PerkthimiM5 = {
   m5_nx_pending_n: 'Accepte la demande pour la prendre en charge.',
   m5_nx_pending: 'En attente qu’un infirmier l’accepte.',
   m5_nx_accepted: 'Commence à y travailler. Si une décision médicale est nécessaire, envoie-la à un médecin.',
-  m5_nx_progress: 'Termine-la toi-même ou appuie sur « Envoyer au médecin » si un médecin doit décider.',
+  m5_nx_progress: 'Termine-la toi-même ou appuie sur « Escalader au médecin » si un médecin doit décider.',
   m5_nx_escalated: 'Le médecin l’a dans son espace. La réponse apparaîtra ici et sur ton écran d’accueil.',
   m5_nx_responded: 'Le médecin a répondu. Lis la réponse ci-dessous et prends-la en compte.',
   m5_nx_follow: 'Poursuis les soins selon la réponse du médecin, puis termine la demande.',
@@ -882,6 +882,17 @@ const fr: PerkthimiM5 = {
   m21_doc_f4_d: 'Dans le dossier du patient, « Compte rendu & thérapie » : le compte rendu et la prescription. La prescription est transmise à l’infirmière comme tâche.',
   m21_doc_f4_tag: 'Si besoin',
   m21_doc_note: 'L’application ne suggère ni diagnostics ni médicaments et ne prend aucune décision. Démo, non validée cliniquement.',
+  m21_code_incomplete: 'Le code a 8 lettres ou chiffres, par exemple ABCD-EFGH. C’est l’infirmière qui te donne le code.',
+  m21_nur_f1_t: 'Crée la demande',
+  m21_nur_f1_d: 'Touche « + Nouvelle demande » et choisis la chambre et le type. Les demandes urgentes apparaissent en premier.',
+  m21_nur_f2_t: 'Accepte-la',
+  m21_nur_f2_d: 'Touche « Accepter la demande » pour la prendre en charge. La demande t’est attribuée.',
+  m21_nur_f3_t: 'Réalise-la',
+  m21_nur_f3_d: 'Touche « Commencer l’assistance » au début et « Terminer la demande » à la fin. Chaque étape est enregistrée avec l’heure et l’auteur.',
+  m21_nur_f4_t: 'Envoie-la au médecin',
+  m21_nur_f4_d: 'Quand une décision médicale est nécessaire, touche « Escalader au médecin ». Après la réponse, touche « Prendre en compte la réponse du médecin ».',
+  m21_nur_f5_t: 'Prends rendez-vous',
+  m21_nur_f5_d: 'Dans « Rendez-vous », choisis un créneau libre du médecin.',
 };
 
 export default fr;

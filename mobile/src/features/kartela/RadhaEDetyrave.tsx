@@ -138,13 +138,15 @@ export default function RadhaEDetyrave({
             const mundPranoj = d.statusi === 'KRIJUAR' && (!d.caktuar_te || d.caktuar_te === userId);
             const mundKryej = d.statusi === 'PRANUAR' && d.pranuar_nga === userId;
             return (
-              <Pressable
-                key={d.id}
-                style={[s.card, vonuar && s.cardUrgent]}
-                onPress={() => onHapKartelen(d.hospitalizimi_id)}
-                accessibilityRole="button"
-                accessibilityHint={t('m11_open_chart')}
-              >
+              // Karta eshte View; vetem pjesa lart hap kartelen. Butonat nuk jane brenda
+              // nje butoni tjeter (ne web <button> brenda <button> eshte HTML i pavlefshem).
+              <View key={d.id} style={[s.card, vonuar && s.cardUrgent]}>
+                <Pressable
+                  onPress={() => onHapKartelen(d.hospitalizimi_id)}
+                  accessibilityRole="button"
+                  accessibilityHint={t('m11_open_chart')}
+                  style={{ gap: 8 }}
+                >
                 <Text style={s.title}>
                   {t('m10_room_n', { n: d.dhoma })}
                   {d.shtrati ? ` · ${t('m10_bed_n', { n: d.shtrati })}` : ''} <Text style={s.faint}>{d.kodi}</Text>
@@ -161,6 +163,7 @@ export default function RadhaEDetyrave({
                   {kohaMePare(d.krijuar_me)}
                   {d.krijuar_nga_emri ? ` · ${t('m11_by', { emri: d.krijuar_nga_emri })}` : ''}
                 </Text>
+                </Pressable>
                 {mundPranoj || mundKryej || kryeinfermiere ? (
                   <View style={s.actions}>
                     {kryeinfermiere ? (
@@ -189,7 +192,7 @@ export default function RadhaEDetyrave({
                     ) : null}
                   </View>
                 ) : null}
-              </Pressable>
+              </View>
             );
           })}
         </ScrollView>

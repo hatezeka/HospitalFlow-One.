@@ -153,7 +153,15 @@ export function NdihmaEInfermieres() {
     <Faqja titulli={t('m6_tab_help')}>
       <ScrollView contentContainerStyle={s.content}>
         <Seksion titulli={t('m5_how_it_works')} ikona="info">
-          <Hapat hapat={[t('m6_nurse_step1'), t('m6_nurse_step2'), t('m6_nurse_step3'), t('m6_nurse_step4')]} />
+          <HapatMeDetaje
+            hapat={[
+              { ikona: 'shto', titulli: t('m21_nur_f1_t'), pershkrimi: t('m21_nur_f1_d'), ngjyra: 'primary' },
+              { ikona: 'pranuar', titulli: t('m21_nur_f2_t'), pershkrimi: t('m21_nur_f2_d'), ngjyra: 'warning' },
+              { ikona: 'proces', titulli: t('m21_nur_f3_t'), pershkrimi: t('m21_nur_f3_d'), ngjyra: 'info' },
+              { ikona: 'mjeku', titulli: t('m21_nur_f4_t'), pershkrimi: t('m21_nur_f4_d'), etiketa: t('m21_doc_f4_tag'), ngjyra: 'danger' },
+              { ikona: 'kalendar', titulli: t('m21_nur_f5_t'), pershkrimi: t('m21_nur_f5_d'), etiketa: t('m21_doc_f4_tag'), ngjyra: 'success' },
+            ]}
+          />
         </Seksion>
         <View style={[s.hint, { backgroundColor: c.warningSoft }]}>
           <Ikona emri="info" ngjyra={c.warning} madhesia={16} />

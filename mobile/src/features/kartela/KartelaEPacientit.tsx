@@ -583,7 +583,8 @@ export default function KartelaEPacientit({
           <Text style={s.label}>{t('m11_bp')}</Text>
           <View style={s.row}>
             <TextInput
-              style={[s.input, s.flex]}
+              // minWidth 0: ne web fusha ka gjeresi minimale dhe dilte jashte ekranit.
+              style={[s.input, s.flex, { minWidth: 0 }]}
               value={matja.ta_sistolike}
               onChangeText={(v) => setMatja((m) => ({ ...m, ta_sistolike: v }))}
               keyboardType="number-pad"
@@ -592,7 +593,7 @@ export default function KartelaEPacientit({
             />
             <Text style={s.title}>/</Text>
             <TextInput
-              style={[s.input, s.flex]}
+              style={[s.input, s.flex, { minWidth: 0 }]}
               value={matja.ta_diastolike}
               onChangeText={(v) => setMatja((m) => ({ ...m, ta_diastolike: v }))}
               keyboardType="number-pad"

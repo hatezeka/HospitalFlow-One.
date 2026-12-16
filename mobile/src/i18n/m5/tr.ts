@@ -305,7 +305,7 @@ const tr: PerkthimiM5 = {
   m5_nx_pending_n: 'Talebi devralmak için kabul et.',
   m5_nx_pending: 'Bir hemşirenin kabul etmesi bekleniyor.',
   m5_nx_accepted: 'Üzerinde çalışmaya başla. Tıbbi karar gerekiyorsa doktora gönder.',
-  m5_nx_progress: 'Kendin tamamla veya doktorun karar vermesi gerekiyorsa “Doktora gönder” düğmesine dokun.',
+  m5_nx_progress: 'Kendin tamamla veya doktorun karar vermesi gerekiyorsa “Doktora yönlendir” düğmesine dokun.',
   m5_nx_escalated: 'Doktorun panelinde. Yanıt burada ve ana ekranında görünecek.',
   m5_nx_responded: 'Doktor yanıtladı. Aşağıdaki yanıtı oku ve onayla.',
   m5_nx_follow: 'Doktorun yanıtına göre bakıma devam et, sonra tamamla.',
@@ -876,6 +876,17 @@ const tr: PerkthimiM5 = {
   m21_doc_f4_d: 'Hasta dosyasında, “Rapor ve tedavi”: rapor ve tedavi talimatı. Talimat hemşireye görev olarak gider.',
   m21_doc_f4_tag: 'Gerektiğinde',
   m21_doc_note: 'Uygulama tanı veya ilaç önermez ve karar vermez. Demo, klinik olarak doğrulanmamıştır.',
+  m21_code_incomplete: 'Kod 8 harf veya rakamdan oluşur, örneğin ABCD-EFGH. Kodu sana hemşire verir.',
+  m21_nur_f1_t: 'Talep oluştur',
+  m21_nur_f1_d: '„+ Yeni talep“e dokun, odayı ve türü seç. Acil talepler en üstte görünür.',
+  m21_nur_f2_t: 'Kabul et',
+  m21_nur_f2_d: 'Üstlenmek için „Talebi kabul et“e dokun. Talep sana atanır.',
+  m21_nur_f3_t: 'Yürüt',
+  m21_nur_f3_d: 'Başlarken „Yardıma başla“ya, bitirince „Talebi tamamla“ya dokun. Her adım saat ve kişiyle kaydedilir.',
+  m21_nur_f4_t: 'Doktora gönder',
+  m21_nur_f4_d: 'Tıbbi karar gerektiğinde „Doktora yönlendir“e dokun. Yanıttan sonra „Doktorun yanıtını onayla“ya dokun.',
+  m21_nur_f5_t: 'Randevu al',
+  m21_nur_f5_d: '„Randevular“da doktorun boş bir saatini seç.',
 };
 
 export default tr;

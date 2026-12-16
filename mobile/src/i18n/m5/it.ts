@@ -305,7 +305,7 @@ const it: PerkthimiM5 = {
   m5_nx_pending_n: 'Accetta la richiesta per prenderla in carico.',
   m5_nx_pending: 'In attesa che un infermiere la accetti.',
   m5_nx_accepted: 'Inizia a lavorarci. Se serve una decisione medica, inviala a un medico.',
-  m5_nx_progress: 'Completala tu stesso oppure tocca “Invia al medico” se deve decidere un medico.',
+  m5_nx_progress: 'Completala tu stesso oppure tocca “Escalation al medico” se deve decidere un medico.',
   m5_nx_escalated: 'Il medico l\'ha nel suo pannello. La risposta comparirà qui e nella tua schermata iniziale.',
   m5_nx_responded: 'Il medico ha risposto. Leggi la risposta qui sotto e prendine visione.',
   m5_nx_follow: 'Continua l\'assistenza in base alla risposta del medico, poi completala.',
@@ -876,6 +876,17 @@ const it: PerkthimiM5 = {
   m21_doc_f4_d: 'Nella cartella del paziente, “Referto e terapia”: il referto e la prescrizione di terapia. La prescrizione arriva all’infermiera come attività.',
   m21_doc_f4_tag: 'Se serve',
   m21_doc_note: 'L’app non suggerisce diagnosi o farmaci e non prende decisioni. Demo, non validata clinicamente.',
+  m21_code_incomplete: 'Il codice ha 8 lettere o cifre, per esempio ABCD-EFGH. Il codice te lo dà l’infermiera.',
+  m21_nur_f1_t: 'Crea la richiesta',
+  m21_nur_f1_d: 'Tocca «+ Nuova richiesta» e scegli stanza e tipo. Le richieste urgenti compaiono per prime.',
+  m21_nur_f2_t: 'Accettala',
+  m21_nur_f2_d: 'Tocca «Accetta richiesta» per prenderla in carico. La richiesta viene assegnata a te.',
+  m21_nur_f3_t: 'Svolgila',
+  m21_nur_f3_d: 'Tocca «Avvia assistenza» quando inizi e «Completa richiesta» quando finisci. Ogni passo viene salvato con ora e autore.',
+  m21_nur_f4_t: 'Inviala al medico',
+  m21_nur_f4_d: 'Quando serve una decisione medica, tocca «Escalation al medico». Dopo la risposta, tocca «Prendi visione della risposta del medico».',
+  m21_nur_f5_t: 'Prenota un appuntamento',
+  m21_nur_f5_d: 'In «Appuntamenti» scegli un orario libero del medico.',
 };
 
 export default it;

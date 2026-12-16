@@ -154,7 +154,10 @@ export default function DetajetEKerkeses({
   const hapEskalimin = async () => {
     setEskalim(true);
     try {
-      setMjeket(await merrMjeket());
+      const lista = await merrMjeket();
+      setMjeket(lista);
+      // Kur ka vetem nje mjek, zgjidhet vete: nuk ka asgje per te zgjedhur.
+      if (lista.length === 1) setMjeku(lista[0].id);
     } catch (e) {
       njofto(t('m5_doctors_failed'), e instanceof Error ? e.message : t('m5_try_again'));
     }

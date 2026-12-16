@@ -1,6 +1,6 @@
 import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useGjuha } from '@/i18n/gjuha';
@@ -13,8 +13,16 @@ import { useTema } from '@/tema/tema';
  */
 const LidhjaContext = createContext<{ neLinje: boolean }>({ neLinje: true });
 
-/** I pastert, per testet: `isInternetReachable` null (ende e panjohur) nuk llogaritet si mungese. */
-export function eshteNeLinje(g: Pick<NetInfoState, 'isConnected' | 'isInternetReachable'>): boolean {
+/**
+ * I pastert, per testet: `isInternetReachable` null (ende e panjohur) nuk llogaritet si mungese.
+ * Ne web vlen vetem `isConnected` (navigator.onLine): kontrolli HEAD te faqja mund te vonohet
+ * ose te mos pergjigjet, dhe atehere aplikacioni do te bllokohej pa arsye.
+ */
+export function eshteNeLinje(
+  g: Pick<NetInfoState, 'isConnected' | 'isInternetReachable'>,
+  web: boolean = Platform.OS === 'web',
+): boolean {
+  if (web) return g.isConnected !== false;
   return g.isConnected !== false && g.isInternetReachable !== false;
 }
 
@@ -39,6 +47,8 @@ export function BanneriILidhjes() {
     <View
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
+      // Baneri informon, nuk bllokon: prekjet kalojne te butonat poshte tij (Dil, gjuha).
+      pointerEvents="none"
       style={{
         position: 'absolute',
         top: 0,

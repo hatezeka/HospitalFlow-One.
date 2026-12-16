@@ -305,7 +305,7 @@ const es: PerkthimiM5 = {
   m5_nx_pending_n: 'Acepta la solicitud para hacerte cargo.',
   m5_nx_pending: 'Esperando a que un enfermero la acepte.',
   m5_nx_accepted: 'Empieza a trabajar en ella. Si hace falta una decisión médica, envíala a un médico.',
-  m5_nx_progress: 'Complétala tú mismo o pulsa “Enviar al médico” si debe decidir un médico.',
+  m5_nx_progress: 'Complétala tú mismo o pulsa “Escalar al médico” si debe decidir un médico.',
   m5_nx_escalated: 'El médico la tiene en su panel. La respuesta aparecerá aquí y en tu pantalla de inicio.',
   m5_nx_responded: 'El médico respondió. Lee la respuesta abajo y confirma su recepción.',
   m5_nx_follow: 'Continúa la atención según la respuesta del médico y luego complétala.',
@@ -876,6 +876,17 @@ const es: PerkthimiM5 = {
   m21_doc_f4_d: 'En la ficha del paciente, “Informe y terapia”: el informe y la orden de terapia. La orden llega a la enfermera como tarea.',
   m21_doc_f4_tag: 'Si hace falta',
   m21_doc_note: 'La app no sugiere diagnósticos ni fármacos y no toma decisiones. Demo, sin validación clínica.',
+  m21_code_incomplete: 'El código tiene 8 letras o cifras, por ejemplo ABCD-EFGH. El código te lo da la enfermera.',
+  m21_nur_f1_t: 'Crea la solicitud',
+  m21_nur_f1_d: 'Toca «+ Nueva solicitud» y elige la habitación y el tipo. Las solicitudes urgentes aparecen primero.',
+  m21_nur_f2_t: 'Acéptala',
+  m21_nur_f2_d: 'Toca «Aceptar solicitud» para hacerte cargo. La solicitud queda asignada a ti.',
+  m21_nur_f3_t: 'Realízala',
+  m21_nur_f3_d: 'Toca «Iniciar asistencia» al empezar y «Completar solicitud» al terminar. Cada paso se guarda con la hora y el autor.',
+  m21_nur_f4_t: 'Envíala al médico',
+  m21_nur_f4_d: 'Cuando haga falta una decisión médica, toca «Escalar al médico». Tras la respuesta, toca «Dar por recibida la respuesta del médico».',
+  m21_nur_f5_t: 'Reserva una cita',
+  m21_nur_f5_d: 'En «Citas» elige una hora libre del médico.',
 };
 
 export default es;

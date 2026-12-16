@@ -311,7 +311,7 @@ const de: PerkthimiM5 = {
   m5_nx_pending_n: 'Nimm die Anfrage an, um sie zu übernehmen.',
   m5_nx_pending: 'Wartet darauf, dass eine Pflegekraft sie annimmt.',
   m5_nx_accepted: 'Beginne mit der Arbeit. Wenn eine medizinische Entscheidung nötig ist, sende sie an einen Arzt.',
-  m5_nx_progress: 'Schließe sie selbst ab oder tippe auf „An Arzt senden“, wenn ein Arzt entscheiden muss.',
+  m5_nx_progress: 'Schließe sie selbst ab oder tippe auf „An Arzt eskalieren“, wenn ein Arzt entscheiden muss.',
   m5_nx_escalated: 'Der Arzt hat sie in seinem Bereich. Die Antwort erscheint hier und auf deinem Startbildschirm.',
   m5_nx_responded: 'Der Arzt hat geantwortet. Lies die Antwort unten und bestätige sie.',
   m5_nx_follow: 'Setze die Pflege entsprechend der Antwort des Arztes fort und schließe sie dann ab.',
@@ -882,6 +882,17 @@ const de: PerkthimiM5 = {
   m21_doc_f4_d: 'In der Patientenakte unter „Bericht & Therapie“: der Bericht und die Therapieanordnung. Die Anordnung geht als Aufgabe an die Pflegekraft.',
   m21_doc_f4_tag: 'Bei Bedarf',
   m21_doc_note: 'Die App schlägt keine Diagnosen oder Medikamente vor und trifft keine Entscheidungen. Demo, nicht klinisch validiert.',
+  m21_code_incomplete: 'Der Code hat 8 Buchstaben oder Ziffern, zum Beispiel ABCD-EFGH. Den Code bekommst du von der Pflegekraft.',
+  m21_nur_f1_t: 'Anfrage erstellen',
+  m21_nur_f1_d: 'Tippe auf „+ Neue Anfrage“ und wähle Zimmer und Art. Dringende Anfragen erscheinen zuerst.',
+  m21_nur_f2_t: 'Annehmen',
+  m21_nur_f2_d: 'Tippe auf „Anfrage annehmen“, um sie zu übernehmen. Die Anfrage wird dir zugewiesen.',
+  m21_nur_f3_t: 'Durchführen',
+  m21_nur_f3_d: 'Tippe auf „Hilfe beginnen“, wenn du anfängst, und auf „Anfrage abschließen“, wenn du fertig bist. Jeder Schritt wird mit Uhrzeit und Person gespeichert.',
+  m21_nur_f4_t: 'An den Arzt senden',
+  m21_nur_f4_d: 'Wenn eine ärztliche Entscheidung nötig ist, tippe auf „An Arzt eskalieren“. Nach der Antwort tippe auf „Antwort des Arztes bestätigen“.',
+  m21_nur_f5_t: 'Termin buchen',
+  m21_nur_f5_d: 'Wähle unter „Termine“ eine freie Zeit des Arztes.',
 };
 
 export default de;
