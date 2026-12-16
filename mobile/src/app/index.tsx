@@ -278,12 +278,13 @@ export default function HomeScreen() {
   // Dalja nga llogaria
   const handleLogout = async () => {
     // Pajisja hiqet para daljes, qe telefoni i perbashket te mos marre njoftimet e ketij perdoruesi.
-    await hiqPushin();
+    await hiqPushin().catch(() => undefined);
     const { error } = await supabase.auth.signOut();
 
     if (error) {
+      // Pa rrjet serveri nuk arrihet: sesioni hiqet te pajisja, qe "Dil" te punoje gjithmone.
       console.error('Gabim gjate daljes:', error.message);
-      return;
+      await supabase.auth.signOut({ scope: 'local' });
     }
 
     setSession(null);

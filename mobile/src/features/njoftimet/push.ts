@@ -142,8 +142,19 @@ export async function regjistroPushin(): Promise<RezultatiIPushit> {
   }
 }
 
-/** Thirret PARA `signOut()` (duhet sesioni qe serveri ta lejoje heqjen). */
+/** Sa pret dalja per heqjen e pajisjes para se te vazhdoje gjithsesi. */
+const AFATI_I_HEQJES_MS = 3000;
+
+/**
+ * Thirret PARA `signOut()` (duhet sesioni qe serveri ta lejoje heqjen).
+ * Nuk pret me shume se 3 sekonda: pa rrjet ose pa Firebase token-i mund te mos vije kurre,
+ * dhe atehere butoni "Dil" dukej sikur nuk bente asgje.
+ */
 export async function hiqPushin(): Promise<void> {
+  await Promise.race([hiqPajisjen(), new Promise<void>((zgjidh) => setTimeout(zgjidh, AFATI_I_HEQJES_MS))]);
+}
+
+async function hiqPajisjen(): Promise<void> {
   const tokeni = tokeniIm ?? (await tokeniIPajisjes());
   tokeniIm = null;
   if (!tokeni) return;
