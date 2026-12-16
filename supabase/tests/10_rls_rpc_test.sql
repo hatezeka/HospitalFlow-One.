@@ -1651,4 +1651,99 @@ SELECT hf_test.pohim((SELECT NOT demo AND x = 4 FROM public.vendos_pozicionin(:'
 RESET ROLE;
 \echo 'T41 PASS'
 
+\echo 'T42 M19 IoT DEMO: pajisjet, sinjalet, konfirmimi nga stafi'
+-- 1. Vetem administratori regjistron pajisje DEMO, vetem ne dhoma.
+SELECT hf_test.si('pastr1@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.regjistro_pajisjen_demo(%L, %L)', :'d114', 'SAPUNI'), '42501');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.pajisjet_iot$$, '42501');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.sinjalet_iot$$, '42501');
+RESET ROLE;
+SELECT hf_test.si('admin1@t.hf');
+SELECT id AS pj_sap FROM public.regjistro_pajisjen_demo(:'d114', 'SAPUNI') \gset
+SELECT id AS pj_kos FROM public.regjistro_pajisjen_demo(:'d114', 'KOSHI') \gset
+SELECT hf_test.pohim((SELECT id = :'pj_sap' AND demo FROM public.regjistro_pajisjen_demo(:'d114', 'SAPUNI')),
+  'regjistrimi i dyte nuk krijon pajisje te dyte');
+SELECT hf_test.pritet_gabim(format('SELECT public.regjistro_pajisjen_demo(%L, %L)', :'d114', 'TERMOMETER'), 'P0001');
+SELECT hf_test.pritet_gabim(format('SELECT public.regjistro_pajisjen_demo(%L, %L)', :'rep_int', 'SAPUNI'), 'P0001');
+RESET ROLE;
+
+-- 2. Sinjali DEMO: vetem administratori; nje i hapur per pajisje; njoftim pa dhome.
+SELECT hf_test.si('pastr1@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.dergo_sinjal_demo(%L)', :'pj_sap'), '42501');
+RESET ROLE;
+SELECT coalesce(max(id), 0) AS np_iot FROM public.njoftimet_push \gset
+SELECT hf_test.si('admin1@t.hf');
+SELECT (public.dergo_sinjal_demo(:'pj_sap') ->> 'id') AS sg1 \gset
+SELECT hf_test.pohim((public.dergo_sinjal_demo(:'pj_sap') ->> 'ishte')::boolean AND
+                     (public.dergo_sinjal_demo(:'pj_sap') ->> 'id') = :'sg1', 'shtypja e dyte nuk krijon sinjal te dyte');
+RESET ROLE;
+SELECT hf_test.pohim(
+  (SELECT count(*) FROM public.njoftimet_push WHERE id > :'np_iot' AND titulli = 'Sinjal DEMO' AND marresi_id = :'pastr1_id') = 1
+  AND NOT EXISTS (SELECT 1 FROM public.njoftimet_push WHERE id > :'np_iot' AND teksti ~ '114'),
+  'pastruesi njoftohet nje here, pa numer dhome');
+
+-- 3. Sinjali nuk e ndryshon statusin e dhomes; pacienti nuk i sheh sinjalet.
+SELECT hf_test.si('pastr1@t.hf');
+SELECT hf_test.pohim((SELECT statusi = 'E_GATSHME' FROM public.dhomat_me_status() WHERE id = :'d114'),
+  'sinjali vete nuk e con dhomen ne pastrim');
+SELECT hf_test.pohim((SELECT demo AND lloji = 'SAPUNI' AND dhoma_kodi = '114' FROM public.sinjalet_iot_hapura() WHERE id = :'sg1'),
+  'pastruesi e sheh sinjalin DEMO');
+SELECT hf_test.pohim((SELECT sinjali_hapur = :'sg1' FROM public.pajisjet_iot_lista() WHERE id = :'pj_sap'), 'pajisja tregon sinjalin e hapur');
+RESET ROLE;
+SELECT hf_test.si('pac1@t.hf');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.sinjalet_iot_hapura()$$, '42501');
+SELECT hf_test.pritet_gabim(format('SELECT public.trajto_sinjalin(%L, true)', :'sg1'), '42501');
+RESET ROLE;
+
+-- 4. Konfirmimi nga stafi: "Krijo pastrim" e con dhomen ne radhe.
+SELECT hf_test.si('pastr1@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.trajto_sinjalin(%L, false, %L)', :'sg1', ''), 'P0001');
+SELECT (public.trajto_sinjalin(:'sg1', true) ->> 'kerkesa_id') AS kp_iot \gset
+SELECT hf_test.pohim((public.trajto_sinjalin(:'sg1', false, 'vone') ->> 'ishte')::boolean, 'vendimi i dyte nuk e ndryshon te parin');
+SELECT hf_test.pohim((SELECT statusi = 'PER_PASTRIM' AND pastrimi_id = :'kp_iot' FROM public.dhomat_me_status() WHERE id = :'d114'),
+  'pas konfirmimit: per pastrim');
+SELECT hf_test.pohim(NOT EXISTS (SELECT 1 FROM public.sinjalet_iot_hapura() WHERE id = :'sg1'), 'sinjali i trajtuar del nga lista');
+RESET ROLE;
+SELECT hf_test.pohim(
+  (SELECT burimi = 'STAF' AND dhoma_id = :'d114' AND pershkrimi LIKE 'Sinjal DEMO:%' AND pronari_id = :'pastr1_id'
+   FROM public.kerkesat_pastrimit WHERE id = :'kp_iot')
+  AND (SELECT statusi = 'PASTRIM' AND kerkesa_id = :'kp_iot' AND trajtuar_nga = :'pastr1_id' FROM public.sinjalet_iot WHERE id = :'sg1'),
+  'kerkesa e pastrimit dhe sinjali ruhen');
+
+-- 5. Sinjal tjeter per te njejten dhome: lidhet me kerkesen e hapur, pa dublikate.
+SELECT hf_test.si('admin1@t.hf');
+SELECT (public.dergo_sinjal_demo(:'pj_kos') ->> 'id') AS sg2 \gset
+RESET ROLE;
+SELECT hf_test.si('inf1@t.hf');
+SELECT hf_test.pohim((SELECT (r ->> 'ekzistonte')::boolean AND r ->> 'kerkesa_id' = :'kp_iot' FROM public.trajto_sinjalin(:'sg2', true) r),
+  'dhoma tashme ne radhe: sinjali lidhet me kerkesen ekzistuese');
+RESET ROLE;
+SELECT hf_test.pohim((SELECT count(*) FROM public.kerkesat_pastrimit
+                      WHERE dhoma_id = :'d114' AND burimi <> 'PASTRUES' AND statusi IN ('ne_pritje', 'ne_proces')) = 1,
+  'nje kerkese e hapur per dhomen');
+
+-- 6. "Injoro" me arsye; caktivizimi i pajisjes.
+SELECT hf_test.si('admin1@t.hf');
+SELECT (public.dergo_sinjal_demo(:'pj_sap') ->> 'id') AS sg3 \gset
+RESET ROLE;
+SELECT hf_test.si('inf2@t.hf');
+SELECT hf_test.pohim((public.trajto_sinjalin(:'sg3', false, 'Dispenseri u mbush sapo') ->> 'statusi') = 'INJORUAR', 'infermierja e injoron me arsye');
+RESET ROLE;
+SELECT hf_test.si('admin1@t.hf');
+SELECT (public.dergo_sinjal_demo(:'pj_kos') ->> 'id') AS sg4 \gset
+SELECT public.caktivizo_pajisjen(:'pj_kos');
+SELECT hf_test.pritet_gabim(format('SELECT public.dergo_sinjal_demo(%L)', :'pj_kos'), 'P0002');
+SELECT hf_test.pohim((SELECT NOT aktive FROM public.pajisjet_iot_lista() WHERE id = :'pj_kos'), 'administratori e sheh pajisjen e caktivizuar');
+RESET ROLE;
+SELECT hf_test.si('pastr1@t.hf');
+SELECT hf_test.pohim(NOT EXISTS (SELECT 1 FROM public.pajisjet_iot_lista() WHERE id = :'pj_kos')
+                     AND NOT EXISTS (SELECT 1 FROM public.sinjalet_iot_hapura() WHERE id = :'sg4'),
+  'pajisja e caktivizuar dhe sinjali i saj nuk shfaqen');
+SELECT public.merr_pastrimin(:'kp_iot');
+SELECT public.perfundo_pastrimin(:'kp_iot');
+RESET ROLE;
+SELECT hf_test.pohim((SELECT statusi = 'INJORUAR' AND trajtuar_me IS NOT NULL FROM public.sinjalet_iot WHERE id = :'sg4'),
+  'caktivizimi e mbyll sinjalin e hapur');
+\echo 'T42 PASS'
+
 \echo 'TE GJITHA TESTET KALUAN'

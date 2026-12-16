@@ -32,6 +32,7 @@ Aplikacioni është vetëm për **stafin e klinikës**: infermieret, mjekët dhe
 | Statusi i dhomës (M16) | Për pastrim / në pastrim / e zënë / e gatshme, nga veprimet e stafit. Shfaq vetëm numrin e pacientëve në dhomë, kurrë emrat ose kodet e tyre |
 | Stafi, repartet dhe ricaktimi (M17) | Reparti ku punon personi dhe statusi që e vendos vetë (përfshirë "Jashtë shërbimit"). Arsyeja kur mjeku nuk e merr një eskalim, pa emra realë. Nuk është vendndodhje dhe nuk ndiqet askush |
 | Inspektimi pas pastrimit dhe skema e katit (M18) | Kush e inspektoi dhomën, kur dhe shënimi (pa emra pacientësh). Skema tregon vetëm dhomat dhe statusin e tyre, jo njerëz. Vlerat DEMO shënohen qartë dhe nuk janë të dhëna reale |
+| Pajisjet dhe sinjalet IoT DEMO (M19) | Lloji i pajisjes së higjienës në dhomë (sapuni, koshi, peshqirët), kur u dërgua sinjali, kush e trajtoi dhe arsyeja. Pa të dhëna pacientësh dhe pa sensorë prezence. Të gjitha janë DEMO dhe shënohen qartë |
 | Token-i i njoftimeve push (M15) | Një identifikues i pajisjes nga Expo, i lidhur me llogarinë. Hiqet kur përdoruesi del. Njoftimet kanë tekst të përgjithshëm (p.sh. "Kërkesë e re"), pa emra, kode pacientësh, dhoma apo të dhëna klinike |
 | Preferencat e pacientit në pajisje (M12) | Mënyra e aksesueshme dhe koha e shikimit të fundit të njoftimeve ruhen vetëm në telefon, pa të dhëna personale |
 | Historia e statuseve: kush e ndryshoi statusin dhe kur | Gjurmueshmëria e punës |

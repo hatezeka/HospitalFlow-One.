@@ -53,6 +53,7 @@ import {
   type StatusiIDhomes,
   vendosCilesimin,
 } from "./api";
+import { KartaESinjaleve } from "../iot/SinjaletIoT";
 import { SkemaEKatit } from "./SkemaEKatit";
 
 const PAMJA: Record<
@@ -102,6 +103,7 @@ export default function DhomatMeStatus({
   pastruesi = false,
   inspektues = false,
   menaxher = false,
+  adminIoT = false,
   onKthehu,
   kodiQR,
 }: {
@@ -110,6 +112,8 @@ export default function DhomatMeStatus({
   inspektues?: boolean;
   /** M18: kryeinfermierja ose administratori ndez/fik inspektimin. */
   menaxher?: boolean;
+  /** M19: administratori menaxhon pajisjet IoT DEMO dhe dergon sinjal me dore. */
+  adminIoT?: boolean;
   onKthehu?: () => void;
   /** Kodi nga link-u `hospitalflow://vend/<kodi>` (QR e hapur me kameren e telefonit). */
   kodiQR?: string;
@@ -131,11 +135,14 @@ export default function DhomatMeStatus({
   const [pamja, setPamja] = useState<"lista" | "skema">("lista");
   const [ngaSkema, setNgaSkema] = useState<string | null>(null);
   const [inspektimi, setInspektimi] = useState<Cilesimi | null>(null);
+  // M19: sinjalet IoT rilexohen sa here rilexohen dhomat.
+  const [versioniISinjaleve, setVersioniISinjaleve] = useState(0);
 
   const ngarko = useCallback(
     async (heshtur = false) => {
       try {
         setDhomat(await merrDhomat());
+        setVersioniISinjaleve((v) => v + 1);
         setGabim(null);
       } catch (e) {
         if (!heshtur)
@@ -319,6 +326,13 @@ export default function DhomatMeStatus({
         }}
       />
       {pjesaEQR}
+
+      <KartaESinjaleve
+        menaxher={adminIoT}
+        dhomat={dhomat}
+        versioni={versioniISinjaleve}
+        onNdryshim={() => void ngarko(true)}
+      />
 
       {menaxher || inspektimi?.aktiv ? (
         <KartaEInspektimit

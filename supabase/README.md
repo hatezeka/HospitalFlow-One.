@@ -245,6 +245,19 @@ Rregulli: çdo vlerë DEMO ka `demo = true`; vlera reale e vendosur nga stafi e 
   - Seed-i `seed/m18-02-planimetria-demo.sql` i vendos dhomat në dy rreshta përgjatë korridorit. **Nuk është planimetria e një spitali real.**
 - **Testet:** T41.
 
+### M19: IoT DEMO (pajisjet e higjienës së dhomës)
+
+Rregulli: pajisjet dhe sinjalet kanë `demo = true`. Sinjali DEMO krijohet vetëm me dorë nga `ADMIN` dhe **nuk ndryshon statusin e dhomës**: këtë e bën vetëm konfirmimi i stafit.
+
+- **Tabelat:** `pajisjet_iot` (dhoma, lloji `SAPUNI`/`KOSHI`/`PESHQIRET`, `demo`, `aktive`; një për lloj në dhomë) dhe `sinjalet_iot` (`HAPUR` → `PASTRIM`/`INJORUAR`, kush dhe kur, kërkesa e lidhur, shënimi). Klienti nuk i lexon drejtpërdrejt; një sinjal i hapur për pajisje.
+- **Funksionet:**
+  - `pajisjet_iot_lista()` dhe `sinjalet_iot_hapura()`: `NURSE`/`HEAD_NURSE`/`CLEANER`/`ADMIN`, pa të dhëna pacientësh.
+  - `regjistro_pajisjen_demo(dhoma, lloji)`, `caktivizo_pajisjen`, `dergo_sinjal_demo(pajisja)`: vetëm `ADMIN`. Sinjali i dytë për të njëjtën pajisje kthen të parin. Pastruesit njoftohen pa numër dhome.
+  - `trajto_sinjalin(sinjali, pastrim, shenim)`: "Krijo pastrim" krijon kërkesë `STAF` për dhomën ose e lidh me kërkesën e hapur; "Injoro" kërkon shënim (3–300). E dyta herë nuk e ndryshon të parën.
+- **Seed:** `seed/m19-01-pajisjet-iot-demo.sql` vepron **vetëm** kur ka llogari demo `@test.hf`.
+- **Lidhja reale (e pa ndërtuar):** një funksion serveri me çelës pajisjeje do të shkruante sinjale me `demo = false`.
+- **Testet:** T42.
+
 ## Testet lokale të databazës
 
 Testet ekzekutohen vetëm në një Postgres **lokal dhe të përkohshëm**. Runner-i refuzon çdo host tjetër.

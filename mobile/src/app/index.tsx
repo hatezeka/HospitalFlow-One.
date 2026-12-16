@@ -938,7 +938,13 @@ export default function HomeScreen() {
         {skedaPastrimit === 'dhomat' ? (
           <View style={styles.flex}>
             <TemaERolit roli="pastrim">
-              <DhomatMeStatus pastruesi inspektues={roli === 'ADMIN'} menaxher={roli === 'ADMIN'} kodiQR={vendKodi} />
+              <DhomatMeStatus
+              pastruesi
+              inspektues={roli === 'ADMIN'}
+              menaxher={roli === 'ADMIN'}
+              adminIoT={roli === 'ADMIN'}
+              kodiQR={vendKodi}
+            />
             </TemaERolit>
           </View>
         ) : skedaPastrimit === 'etiketat' && roli === 'ADMIN' ? (
@@ -1018,7 +1024,13 @@ export default function HomeScreen() {
       <View style={styles.flex}>
         {skedaPastrimit === 'dhomat' ? (
           <TemaERolit roli="pastrim">
-            <DhomatMeStatus pastruesi inspektues={roli === 'ADMIN'} menaxher={roli === 'ADMIN'} kodiQR={vendKodi} />
+            <DhomatMeStatus
+              pastruesi
+              inspektues={roli === 'ADMIN'}
+              menaxher={roli === 'ADMIN'}
+              adminIoT={roli === 'ADMIN'}
+              kodiQR={vendKodi}
+            />
           </TemaERolit>
         ) : skedaPastrimit === 'pasqyra' ? (
           <TemaERolit roli="pastrim">

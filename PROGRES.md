@@ -253,6 +253,23 @@ Kërkesë e përdoruesit më 16.12.2026: DEMO aty ku mungojnë të dhënat reale
 | Cilësia gjuhësore e përkthimeve (folës amtarë) | Not Tested |
 | QR, refuzimi, ricaktimi, lëshimi, realtime, skema dhe inspektimi në telefon, kundër Supabase me M17–M18 | Not Tested |
 
+## M19 - IoT DEMO
+
+Vendim i përdoruesit më 16.12.2026: IoT si DEMO, që rrjedha të njihet; pajisjet reale lidhen më vonë.
+
+- **Pajisjet DEMO:** dispenseri i sapunit, koshi i mbeturinave, peshqirët prej letre, sipas dhomës. Administratori i shton ose i çaktivizon te "Dhomat" → "Pajisjet DEMO". Seed-i `m19-01` vendos pajisje DEMO në 4 dhoma, vetëm në projektin demo.
+- **Sinjali:** administratori shtyp "Dërgo sinjal DEMO". Pastruesit marrin njoftim të përgjithshëm (pa dhomë). Te "Dhomat" del karta "Sinjale nga pajisjet" me etiketën DEMO.
+- **Konfirmimi nga stafi:** "Krijo pastrim" e fut dhomën në radhë (ose e lidh me kërkesën e hapur); "Injoro" kërkon arsye. Sinjali vetë nuk ndryshon asnjë status.
+- **Pa pajisje reale:** asgjë nuk krijohet vetë dhe lidhja me hardware nuk është ndërtuar.
+
+| Testi | Rezultati |
+|---|---|
+| Testet e databazës T01–T42 (Postgres lokal, migrimet dy herë, seed-et) | Passed (16.12.2026) |
+| Seed-i `m19-01` me llogari `@test.hf`, i ekzekutuar dy herë | Passed |
+| TypeScript, Jest, ESLint (0 gabime, 28 paralajmërime) | Passed |
+| Sinjalet DEMO në telefon, kundër Supabase me M19 | Not Tested |
+| Lidhja me pajisje fizike | Not Tested (nuk ekziston) |
+
 ## Hapi tjetër
 
 - Check-off-i i J6 në klasë: dy telefona, dy llogari, secila sheh vetëm të vetat.
