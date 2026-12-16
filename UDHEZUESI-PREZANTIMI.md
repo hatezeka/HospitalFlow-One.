@@ -79,7 +79,7 @@ Hapi VS Code dhe tregoji në këtë rradhë. Për secilin skedar mjafton një fj
     ```
 
 ### 8. Gatishmëria për Play Store
-- **`mobile/app.json`**: "Emri 'HospitalFlow One' dhe paketa Android `com.hospitalflow.one`."
+- **`mobile/app.json`**: "Emri 'HospitalFlow One' dhe paketa Android `com.hatezeka.hospitalflowone`."
 - **`mobile/eas.json`**: "Profilet e build-it: APK për telefon (`preview`) dhe AAB për Play Store (`production`)."
 - **`PRIVATESIA.md`**: "Politika e privatësisë: çka mbledhim, ku ruhet dhe çka nuk mbledhim."
 - **`BISEDAT-KLINIKA.md`**: "Pyetjet dhe shënimet nga bisedat e vërteta me klinikën."

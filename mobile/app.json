@@ -8,8 +8,7 @@
     "scheme": "hospitalflow",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.hospitalflow.one",
-      "buildNumber": "1",
+      "bundleIdentifier": "com.hatezeka.hospitalflowone",
       "config": {
         "usesNonExemptEncryption": false
       }
@@ -22,8 +21,13 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.hospitalflow.one",
-      "versionCode": 1
+      "package": "com.hatezeka.hospitalflowone",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "web": {
       "output": "static",
@@ -79,6 +83,18 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "backgroundColor": "#0B2540"
+    "backgroundColor": "#0B2540",
+    "extra": {
+      "eas": {
+        "projectId": "3d737333-cf88-4a7f-ac6c-c803eb46e25e"
+      }
+    },
+    "owner": "hatazeka",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/3d737333-cf88-4a7f-ac6c-c803eb46e25e"
+    }
   }
 }

@@ -146,6 +146,9 @@ Agjenti nuk duhet të pretendojë se backend-i NestJS është plotësisht funksi
 | expo-image-picker | Fotoja e dhomës pas pastrimit (M20) |
 | expo-print | Printimi / PDF i raportit mjekësor (M20) |
 | GitHub Actions | CI: tsc, ESLint, Jest dhe testet e databazës (M21) |
+| EAS Build + EAS Submit | Build-i Android (APK falas; AAB për Google Play kur të hapet llogaria) (16.12.2026) |
+| EAS Hosting | Versioni web publik në hospitalflow-one.expo.app, plani Free (16.12.2026) |
+| expo-updates (EAS Update) | Ndryshimet në JS arrijnë në telefon pa ngarkim të ri në Play Store (16.12.2026) |
 | GitHub | Bashkëpunimi dhe versionimi |
 
 Agjenti nuk duhet të shtojë teknologji të tjera pa nevojë të qartë dhe miratim.
