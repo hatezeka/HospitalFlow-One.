@@ -23,6 +23,7 @@ import NewRequestScreen from '../components/NewRequestScreen';
 import { supabase } from '../../lib/supabase';
 import KujdesiApp, { ROLET_E_KUJDESIT } from '../features/kujdesi/KujdesiApp';
 import PacientiApp from '../features/pacienti/PacientiApp';
+import { dilNgaLlogaria } from '../session/dalja';
 import { eshteUuid, gjejDhomen, kodiIVendit, rrugaNgaLista, rrugaPaShkalle } from '../features/lokacionet/api';
 import { useLokacionet } from '../features/lokacionet/useLokacionet';
 import EtiketatQR from '../features/lokacionet/EtiketatQR';
@@ -279,17 +280,12 @@ export default function HomeScreen() {
   const handleLogout = async () => {
     // Pajisja hiqet para daljes, qe telefoni i perbashket te mos marre njoftimet e ketij perdoruesi.
     await hiqPushin().catch(() => undefined);
-    const { error } = await supabase.auth.signOut();
-
-    if (error) {
-      // Pa rrjet serveri nuk arrihet: sesioni hiqet te pajisja, qe "Dil" te punoje gjithmone.
-      console.error('Gabim gjate daljes:', error.message);
-      await supabase.auth.signOut({ scope: 'local' });
-    }
-
-    setSession(null);
-    setShowNewRequest(false);
-    setKerkesat([]);
+    // Me afat: pa rrjet ose kur serveri vonohet, sesioni hiqet te pajisja dhe ekrani i hyrjes del gjithsesi.
+    await dilNgaLlogaria(supabase.auth, () => {
+      setSession(null);
+      setShowNewRequest(false);
+      setKerkesat([]);
+    });
   };
 
   // Tekstet e statusit dhe prioritetit sipas gjuhes se zgjedhur
@@ -1083,14 +1079,14 @@ export default function HomeScreen() {
                 <Text style={styles.mobileDesc} numberOfLines={2}>
                   {item.pershkrimi}
                 </Text>
+                {/* Etiketat kalojne ne rresht te ri kur s'kane vend; butoni ka rreshtin e vet, qe te mos dale nga karta. */}
                 <View style={styles.mobileMeta}>
                   {statusi(item)}
                   {prioriteti(item)}
                   {udhezimi(item)}
                   {burimiIKerkeses(item)}
-                  <View style={styles.flex} />
-                  {butoniKryer(item)}
                 </View>
+                <View style={styles.mobileAction}>{butoniKryer(item)}</View>
               </View>
             )}
           />
@@ -1420,7 +1416,8 @@ const krijoStilet = (c: Ngjyrat) =>
     },
     mobileRowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
     mobileDesc: { color: c.textMuted, fontSize: 14, marginTop: 2, lineHeight: 20 },
-    mobileMeta: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
+    mobileMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, rowGap: 6, marginTop: 10 },
+    mobileAction: { alignItems: 'flex-end', marginTop: 8 },
     fabWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingBottom: 14 },
     fab: {
       backgroundColor: c.primary,

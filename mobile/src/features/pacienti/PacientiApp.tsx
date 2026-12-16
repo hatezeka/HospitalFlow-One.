@@ -813,7 +813,8 @@ function Paneli({
         />
       </View>
       {emergjenca}
-      <Butoni titulli={t('m10_sign_out')} lloji="rrezik" onPress={onDil} />
+      {/* "Dil" nuk kerkon lidhje: dalja punon edhe kur telefoni mendon se s'ka internet. */}
+      <Butoni titulli={t('m10_sign_out')} lloji="rrezik" kerkonLidhje={false} onPress={onDil} />
     </>
   );
 

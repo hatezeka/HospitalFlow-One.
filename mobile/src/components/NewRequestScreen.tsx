@@ -2,7 +2,6 @@
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { supabase } from '../../lib/supabase';
 import { Ikona, type EmriIkones } from '@/components/Ikona';
+import { njofto } from '@/features/kujdesi/ui';
 import { Radius } from '@/constants/theme';
 import { useTema, type Ngjyrat } from '@/tema/tema';
 import { ButoniTemes } from '@/tema/ButoniTemes';
@@ -63,17 +63,20 @@ export default function NewRequestScreen({
   const [prioriteti, setPrioriteti] =
     useState<Prioriteti>('normal');
   const [loading, setLoading] = useState(false);
+  // Gabimi i validimit shfaqet nen fushen (Alert i react-native nuk shfaq asgje ne web).
+  const [gabimi, setGabimi] = useState<{ fusha: 'dhoma' | 'pershkrimi'; teksti: string } | null>(null);
 
   const dergoKerkesen = async () => {
     if (!dhoma.trim()) {
-      Alert.alert(t('err_title'), t('err_room'));
+      setGabimi({ fusha: 'dhoma', teksti: t('err_room') });
       return;
     }
 
     if (!pershkrimi.trim()) {
-      Alert.alert(t('err_title'), t('err_desc'));
+      setGabimi({ fusha: 'pershkrimi', teksti: t('err_desc') });
       return;
     }
+    setGabimi(null);
 
     setLoading(true);
 
@@ -95,7 +98,7 @@ export default function NewRequestScreen({
       setPershkrimi('');
       setPrioriteti('normal');
 
-      Alert.alert(t('sent_title'), t('sent_body'));
+      njofto(t('sent_title'), t('sent_body'));
 
       onSuccess();
     } catch (error) {
@@ -104,7 +107,7 @@ export default function NewRequestScreen({
           ? error.message
           : 'Nuk u arrit të regjistrohej kërkesa.';
 
-      Alert.alert(t('send_failed'), message);
+      njofto(t('send_failed'), message);
     } finally {
       setLoading(false);
     }
@@ -139,11 +142,19 @@ export default function NewRequestScreen({
             placeholder="106"
             placeholderTextColor={c.placeholder}
             value={dhoma}
-            onChangeText={setDhoma}
+            onChangeText={(v) => {
+              setDhoma(v);
+              if (gabimi?.fusha === 'dhoma') setGabimi(null);
+            }}
             autoCapitalize="none"
             maxLength={30}
             editable={!loading}
           />
+          {gabimi?.fusha === 'dhoma' ? (
+            <Text style={styles.fieldError} accessibilityRole="alert">
+              {gabimi.teksti}
+            </Text>
+          ) : null}
 
           {dhomatEFundit.length > 0 && (
             <View style={styles.chipsRow}>
@@ -152,7 +163,10 @@ export default function NewRequestScreen({
                 <Pressable
                   key={d}
                   style={[styles.roomChip, dhoma === d && styles.roomChipActive]}
-                  onPress={() => setDhoma(d)}
+                  onPress={() => {
+                    setDhoma(d);
+                    if (gabimi?.fusha === 'dhoma') setGabimi(null);
+                  }}
                   disabled={loading}
                 >
                   <Text
@@ -180,7 +194,10 @@ export default function NewRequestScreen({
                     aktiv && styles.typeButtonActive,
                     pressed && styles.pressed,
                   ]}
-                  onPress={() => setPershkrimi(t(lloji.tekst))}
+                  onPress={() => {
+                    setPershkrimi(t(lloji.tekst));
+                    if (gabimi?.fusha === 'pershkrimi') setGabimi(null);
+                  }}
                   disabled={loading}
                 >
                   <View style={[styles.typeIcon, aktiv && styles.typeIconActive]}>
@@ -200,12 +217,20 @@ export default function NewRequestScreen({
             placeholder={t('desc_ph')}
             placeholderTextColor={c.placeholder}
             value={pershkrimi}
-            onChangeText={setPershkrimi}
+            onChangeText={(v) => {
+              setPershkrimi(v);
+              if (gabimi?.fusha === 'pershkrimi') setGabimi(null);
+            }}
             multiline
             textAlignVertical="top"
             maxLength={500}
             editable={!loading}
           />
+          {gabimi?.fusha === 'pershkrimi' ? (
+            <Text style={styles.fieldError} accessibilityRole="alert">
+              {gabimi.teksti}
+            </Text>
+          ) : null}
 
           <Text style={styles.label}>{t('priority')}</Text>
           <View style={styles.segment}>
@@ -268,6 +293,7 @@ export default function NewRequestScreen({
 
 const krijoStilet = (c: Ngjyrat) =>
   StyleSheet.create({
+    fieldError: { color: c.danger, fontSize: 14, fontWeight: '600', marginTop: 6 },
   container: {
     flex: 1,
     backgroundColor: c.background,
