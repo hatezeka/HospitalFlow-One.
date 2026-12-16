@@ -13,6 +13,7 @@ import { useGjuha } from "@/i18n/gjuha";
 import type { CelesiM5 } from "@/i18n/tekstiM5";
 
 import { useStiletEKarteles } from "../kartela/stilet";
+import { PasqyraEReparteve } from "./PasqyraEReparteve";
 import {
   Butoni,
   DukeNgarkuar,
@@ -123,6 +124,7 @@ export default function StafiDheRepartet({
             />
           }
         >
+          <PasqyraEReparteve />
           <Text style={s.muted}>{t("m17_staff_hint")}</Text>
           {grupoSipasRepartit(stafi).map((g) => (
             <View key={g.reparti ?? "-"} style={{ gap: 8 }}>

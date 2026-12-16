@@ -1,4 +1,4 @@
-﻿-- HospitalFlow One - J6
+-- HospitalFlow One - J6
 -- Supabase Authentication + Row Level Security
 -- Tabela: public.kerkesat_pastrimit
 -- Kujdes: per instalim te ri, te dhenat ekzistuese

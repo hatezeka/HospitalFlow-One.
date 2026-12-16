@@ -1,4 +1,4 @@
-﻿-- HospitalFlow One — M1–M3
+-- HospitalFlow One — M1–M3
 -- Tabela kerkesat_pastrimit (kerkesat per pastrim te dhomave).
 --
 -- Kolonat jane ato te verifikuara ne projektin Supabase te ekipit.

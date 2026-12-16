@@ -33,15 +33,19 @@ Aplikacioni është vetëm për **stafin e klinikës**: infermieret, mjekët dhe
 | Stafi, repartet dhe ricaktimi (M17) | Reparti ku punon personi dhe statusi që e vendos vetë (përfshirë "Jashtë shërbimit"). Arsyeja kur mjeku nuk e merr një eskalim, pa emra realë. Nuk është vendndodhje dhe nuk ndiqet askush |
 | Inspektimi pas pastrimit dhe skema e katit (M18) | Kush e inspektoi dhomën, kur dhe shënimi (pa emra pacientësh). Skema tregon vetëm dhomat dhe statusin e tyre, jo njerëz. Vlerat DEMO shënohen qartë dhe nuk janë të dhëna reale |
 | Pajisjet dhe sinjalet IoT DEMO (M19) | Lloji i pajisjes së higjienës në dhomë (sapuni, koshi, peshqirët), kur u dërgua sinjali, kush e trajtoi dhe arsyeja. Pa të dhëna pacientësh dhe pa sensorë prezence. Të gjitha janë DEMO dhe shënohen qartë |
+| Fotot e dhomës pas pastrimit (M20) | Foto e dhomës, e bërë me dorë nga pastruesi pas pastrimit (maks. 3). EXIF hiqet, pra pa vendndodhje GPS. Ruhet në bucket privat dhe e sheh vetëm stafi. Udhëzimi në ekran: **mos fotografo pacientë**. Afati i ruajtjes nuk është vendosur ende |
+| Kyçja me biometri (M20) | Opsionale. Verifikimi bëhet nga sistemi i telefonit; aplikacioni merr vetëm "po/jo". Gjurma ose fytyra nuk ruhen dhe nuk dërgohen. Zgjedhja ruhet vetëm në telefon |
+| Gjendja e lidhjes (M20) | Telefoni tregon vetëm nëse ka internet, për bannerin "Pa lidhje". Nuk ruhet dhe nuk dërgohet |
+| Pasqyra e reparteve dhe pajisjet reale (M21) | Pasqyra ka vetëm numra për repart. Pajisja reale dërgon vetëm "më duhet kontroll", me id-në e vet dhe çelësin; serveri ruan vetëm hash-in e çelësit |
 | Token-i i njoftimeve push (M15) | Një identifikues i pajisjes nga Expo, i lidhur me llogarinë. Hiqet kur përdoruesi del. Njoftimet kanë tekst të përgjithshëm (p.sh. "Kërkesë e re"), pa emra, kode pacientësh, dhoma apo të dhëna klinike |
 | Preferencat e pacientit në pajisje (M12) | Mënyra e aksesueshme dhe koha e shikimit të fundit të njoftimeve ruhen vetëm në telefon, pa të dhëna personale |
 | Historia e statuseve: kush e ndryshoi statusin dhe kur | Gjurmueshmëria e punës |
 
 **Nuk mbledhim të dhëna identifikuese të pacientëve.** Aplikacioni nuk ka fusha për emrin ose numrin personal. Diagnoza dhe terapia shkruhen vetëm nga mjeku në raportin e M15 (demo, me të dhëna sintetike). Kodi i pacientit pranon vetëm shkronja, shifra, `-` dhe `_` (pa hapësira), që të mos shkruhet emri. Stafit dhe pacientit u kërkohet të mos shkruajnë të dhëna personale në shënime. Në zhvillim dhe testim përdoren vetëm të dhëna sintetike.
 
-**Nuk mbledhim:** vendndodhjen, kontaktet, fotot, mikrofonin, identifikues reklamash apo analitikë përdorimi.
+**Nuk mbledhim:** vendndodhjen, kontaktet, fotot e pacientëve, mikrofonin, identifikues reklamash apo analitikë përdorimi.
 
-**Kamera (që nga M14):** kërkohet vetëm kur përdoruesi shtyp "Skano QR-në e vendit" dhe përdoret vetëm për të lexuar kodin. Leja e mikrofonit është çaktivizuar në konfigurim. Nëse kamera refuzohet, kodi i shtypur nën QR punon njësoj.
+**Kamera (që nga M14):** kërkohet vetëm kur përdoruesi shtyp "Skano QR-në e vendit" dhe përdoret vetëm për të lexuar kodin. Që nga M20 kamera përdoret edhe për foton e dhomës pas pastrimit, vetëm kur pastruesi e shtyp butonin. Leja e mikrofonit është çaktivizuar në konfigurim. Nëse kamera refuzohet, kodi i shtypur nën QR punon njësoj.
 
 ## 3. Ku ruhen të dhënat
 

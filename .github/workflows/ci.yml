@@ -1,0 +1,60 @@
+# HospitalFlow One — kontrollet automatike ne cdo push dhe pull request.
+# Nuk perdor sekrete dhe nuk lidhet me Supabase: testet e databazes ekzekutohen
+# ne nje Postgres te perkohshem brenda runner-it (run-db-tests.mjs refuzon hostet jo-lokale).
+name: CI
+
+on:
+  push:
+    branches: [master, 'feature/**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mobile:
+    name: Mobile (tsc, ESLint, Jest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx eslint .
+      - run: npx jest --ci
+
+  databaza:
+    name: Databaza (migrimet + RLS/RPC)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-vetem-lokal
+          POSTGRES_DB: hf_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: node supabase/tests/run-db-tests.mjs
+        env:
+          HF_TEST_DATABASE_URL: postgresql://postgres:ci-vetem-lokal@127.0.0.1:5432/hf_test

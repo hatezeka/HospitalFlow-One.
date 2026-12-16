@@ -255,8 +255,25 @@ Rregulli: pajisjet dhe sinjalet kanë `demo = true`. Sinjali DEMO krijohet vetë
   - `regjistro_pajisjen_demo(dhoma, lloji)`, `caktivizo_pajisjen`, `dergo_sinjal_demo(pajisja)`: vetëm `ADMIN`. Sinjali i dytë për të njëjtën pajisje kthen të parin. Pastruesit njoftohen pa numër dhome.
   - `trajto_sinjalin(sinjali, pastrim, shenim)`: "Krijo pastrim" krijon kërkesë `STAF` për dhomën ose e lidh me kërkesën e hapur; "Injoro" kërkon shënim (3–300). E dyta herë nuk e ndryshon të parën.
 - **Seed:** `seed/m19-01-pajisjet-iot-demo.sql` vepron **vetëm** kur ka llogari demo `@test.hf`.
-- **Lidhja reale (e pa ndërtuar):** një funksion serveri me çelës pajisjeje do të shkruante sinjale me `demo = false`.
+- **Lidhja reale:** u ndërtua në M21 (shih më poshtë).
 - **Testet:** T42.
+
+### M20: Fotot e dhomës pas pastrimit
+
+- **Tabela:** `evidencat_e_pastrimit` (pastrimi, rruga e skedarit, kush, kur). Klienti nuk e lexon drejtpërdrejt.
+- **Storage:** bucket privat `evidenca` (vetëm JPEG, maks. 2 MB). Rruga: `pastrimi/<id>/<emër>.jpg`. Ngarkon vetëm pastruesi që e mori pastrimin, gjatë punës ose deri 2 orë pas përfundimit, maks. 3 foto. E lexon vetëm stafi (`NURSE`/`HEAD_NURSE`/`CLEANER`/`ADMIN`) me URL të nënshkruar 10 minutëshe.
+- **Funksionet:** `regjistro_evidencen(pastrimi, rruga)` (idempotent; kontrollon që skedari ekziston në Storage) dhe `evidencat_e_pastrimit_lista(pastrimi)`.
+- **Ruajtja:** afati i fshirjes së fotove **nuk është vendosur**; kërkon vendim të spitalit.
+- **Testet:** T43.
+
+### M21: Pasqyra e reparteve, vizitat e pacientit, pajisjet reale
+
+- `pasqyra_e_reparteve()`: `HEAD_NURSE`/`ADMIN`. Për çdo repart: dhomat sipas statusit, numri i pacientëve, kërkesat e hapura/urgjente/te mjeku, sinjalet e pajisjeve, stafi. Vetëm numra.
+- `terminet_e_pacientit()`: pacienti i lidhur sheh vizitat (`REQUESTED`/`ACCEPTED`) që lidhen me kërkesat e tij: ora, mjeku, statusi. Pa arsyen.
+- `regjistro_pajisjen_reale(dhoma, lloji)`: `ADMIN`. Pajisja bëhet `demo = false`, merr çelës të ri (kthehet një herë, ruhet vetëm SHA-256) dhe sinjalet DEMO të hapura të saj mbyllen.
+- `sinjal_nga_pajisja(pajisja, celesi)`: **vetëm `service_role`**, thirret nga funksioni `functions/sinjal-nga-pajisja` (header-at `x-pajisja-id`, `x-pajisja-celesi`). Krijon sinjal `demo = false`, një të hapur për pajisje; stafi e trajton si M19.
+- Deploy (kërkon miratim): `supabase functions deploy sinjal-nga-pajisja --no-verify-jwt`. **Nuk është testuar me hardware.**
+- **Testet:** T44.
 
 ## Testet lokale të databazës
 

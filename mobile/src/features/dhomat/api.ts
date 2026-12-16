@@ -150,3 +150,31 @@ export async function merrSkemen(kati: string): Promise<DhomaNeSkeme[]> {
     lartesia: Number(d.lartesia),
   }));
 }
+
+/** M21 (N4): pozicioni i nje dhome ne skeme, ne perqindje te katit; mbahet brenda 0–100. */
+export type Pozicioni = { x: number; y: number; gjeresia: number; lartesia: number };
+
+export function kufizoPozicionin(p: Pozicioni): Pozicioni {
+  const r = (v: number) => Math.round(v * 100) / 100;
+  const gjeresia = r(Math.min(100, Math.max(1, p.gjeresia)));
+  const lartesia = r(Math.min(100, Math.max(1, p.lartesia)));
+  return {
+    x: r(Math.min(100 - gjeresia, Math.max(0, p.x))),
+    y: r(Math.min(100 - lartesia, Math.max(0, p.y))),
+    gjeresia,
+    lartesia,
+  };
+}
+
+/** Vetem administratori; pozicioni real heq shenjen DEMO te asaj dhome. */
+export async function vendosPozicionin(dhoma: string, p: Pozicioni): Promise<void> {
+  const k = kufizoPozicionin(p);
+  const { error } = await supabase.rpc('vendos_pozicionin', {
+    p_lokacioni: dhoma,
+    p_x: k.x,
+    p_y: k.y,
+    p_gjeresia: k.gjeresia,
+    p_lartesia: k.lartesia,
+  });
+  if (error) throw new Error(error.message || 'Pozicioni nuk u ruajt.');
+}

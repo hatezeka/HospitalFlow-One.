@@ -98,3 +98,17 @@ export function llojetQeMungojne(pajisjet: readonly Pick<PajisjaIoT, 'lloji' | '
   const ka = new Set(pajisjet.filter((p) => p.aktive).map((p) => p.lloji));
   return LLOJET_E_PAJISJEVE.filter((l) => !ka.has(l));
 }
+
+/**
+ * M21: administratori e kthen pajisjen ne reale (`demo = false`) dhe merr celesin e saj.
+ * Celesi shfaqet vetem nje here (serveri ruan vetem hash-in); pajisja e dergon te funksioni
+ * `sinjal-nga-pajisja`. Nuk eshte testuar me hardware fizik.
+ */
+export async function regjistroPajisjenReale(
+  dhoma: string,
+  lloji: LlojiIPajisjes,
+): Promise<{ pajisja_id: string; celesi: string }> {
+  const { data, error } = await supabase.rpc('regjistro_pajisjen_reale', { p_dhoma: dhoma, p_lloji: lloji });
+  if (error) throw new Error(error.message || 'Pajisja nuk u regjistrua.');
+  return data as { pajisja_id: string; celesi: string };
+}

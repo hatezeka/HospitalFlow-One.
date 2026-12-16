@@ -6,6 +6,8 @@ import { ActivityIndicator, Text, View, useColorScheme } from 'react-native';
 import { konfigurimiSupabase } from '../../lib/supabase';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AppErrorBoundary } from '@/errors/AppErrorBoundary';
+import { KycjaProvider } from '@/providers/kycja';
+import { BanneriILidhjes, LidhjaProvider } from '@/providers/lidhja';
 import { SesioniProvider, useSesioni } from '@/providers/sesioni';
 import { GjuhaProvider, useGjuha } from '@/i18n/gjuha';
 import { TemaProvider, useTema } from '@/tema/tema';
@@ -71,12 +73,17 @@ export default function RootLayout() {
         <GjuhaProvider>
           {konfigurimiSupabase.ok ? (
             <SesioniProvider>
+              <LidhjaProvider>
+              <KycjaProvider>
               {/* Kokat jane te erreta (gradient), prandaj shiriti i statusit eshte i bardhe. */}
               <StatusBar style="light" />
               <AnimatedSplashOverlay />
               <AppErrorBoundary>
                 <ProtectedNavigation />
               </AppErrorBoundary>
+              <BanneriILidhjes />
+              </KycjaProvider>
+              </LidhjaProvider>
             </SesioniProvider>
           ) : (
             <>

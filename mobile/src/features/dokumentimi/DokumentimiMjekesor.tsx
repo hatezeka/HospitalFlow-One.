@@ -5,6 +5,7 @@ import { useGjuha } from '@/i18n/gjuha';
 import type { CelesiM5 } from '@/i18n/tekstiM5';
 
 import { oraEData } from '../kujdesi/etiketat';
+import { htmlIDokumentit, printoDokumentin } from './printimi';
 import { Butoni, DukeNgarkuar, Etiketa, Gabim, njofto, useKonfirmim } from '../kujdesi/ui';
 import { useStiletEKarteles } from '../kartela/stilet';
 import {
@@ -213,6 +214,22 @@ export default function DokumentimiMjekesor({
               />
             </View>
           </View>
+        ) : null}
+        {!draft ? (
+          <Butoni
+            titulli={t('m20_print')}
+            lloji="dytesor"
+            onPress={() =>
+              printoDokumentin(
+                htmlIDokumentit({
+                  titulli: t('m15_reports'),
+                  fushat: FUSHAT.map((f) => ({ emri: t(f.emri), vlera: r[f.celesi] })),
+                  nenshkrimi: r.konfirmuar_me ? t('m15_signed_by', { emri: r.mjeku ?? '—', ora: oraEData(r.konfirmuar_me) }) : '',
+                  shenimi: t('m20_print_demo'),
+                }),
+              ).catch((e: unknown) => njofto(t('m5_something_wrong'), e instanceof Error ? e.message : ''))
+            }
+          />
         ) : null}
         {eshteMjek && r.eshte_imi && !draft ? (
           <View style={s.row}>

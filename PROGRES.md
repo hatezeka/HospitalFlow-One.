@@ -270,6 +270,32 @@ Vendim i përdoruesit më 16.12.2026: IoT si DEMO, që rrjedha të njihet; pajis
 | Sinjalet DEMO në telefon, kundër Supabase me M19 | Not Tested |
 | Lidhja me pajisje fizike | Not Tested (nuk ekziston) |
 
+## M20 - Puna pa lidhje, biometria, PDF, fotot e pastrimit
+
+- **Pa lidhje:** banner në krye; butonat kryesorë njoftojnë "Pa lidhje me internetin" dhe nuk dërgojnë. Dalja punon gjithmonë.
+- **Biometria:** "Kyç me biometri" te Rregullimet (vetëm kur telefoni e mbështet dhe ka gjurmë/fytyrë të regjistruar); ndezja kërkon verifikim.
+- **Dridhja:** prekja e butonave jep dridhje të lehtë (jo në web).
+- **PDF:** "Printo / PDF" te raporti i konfirmuar i mjekut dhe te raportet e ndara me pacientin.
+- **Fotot e pastrimit:** te karta e dhomës, për pastruesin që e mori pastrimin (maks. 3, 2 orë pas përfundimit) dhe për infermieren gjatë inspektimit.
+
+## M21 - Pasqyra e reparteve, vizitat, planimetria, pajisjet reale, CI
+
+- **Pasqyra e reparteve:** te "Stafi dhe repartet", tabelë në ekran të gjerë dhe karta në telefon.
+- **Vizitat e mjekut:** te pacienti, mbi raportet.
+- **Planimetria:** administratori prek dhomën në skemë dhe e lëviz/zmadhon me hapa 1 ose 5.
+- **Pajisjet reale:** "Bëje reale" / "Çelës i ri" te Pajisjet; çelësi shfaqet një herë.
+- **CI:** `.github/workflows/ci.yml`.
+
+| Testi | Rezultati |
+|---|---|
+| Testet e databazës T01–T44 (Postgres lokal, migrimet dy herë, seed-et) | Passed (16.12.2026) |
+| Paketa `prove-supabase` në databazë të re | Passed |
+| TypeScript, Jest 122/122, ESLint (0 gabime, 28 paralajmërime), eksporti web | Passed |
+| Workflow-i CI në GitHub | Not Tested (pa push) |
+| Biometria, kamera, printimi, banneri offline në telefon | Not Tested |
+| Ngarkimi i fotos në Supabase Storage | Not Tested (testi lokal s'ka Storage) |
+| Funksioni `sinjal-nga-pajisja` dhe pajisje fizike | Not Tested (pa deploy, pa hardware) |
+
 ## Hapi tjetër
 
 - Check-off-i i J6 në klasë: dy telefona, dy llogari, secila sheh vetëm të vetat.

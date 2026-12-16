@@ -15,6 +15,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ikona, type EmriIkones } from '@/components/Ikona';
 import { Logo } from '@/components/Logo';
 import { usePressGuard, type PressHandler } from '@/hooks/use-press-guard';
+import { prekje } from '@/hooks/prekja';
+import { useLidhja } from '@/providers/lidhja';
+import { ZgjedhjaEKycjes } from '@/providers/kycja-zgjedhja';
 import { useGjuha } from '@/i18n/gjuha';
 import { GJUHET } from '@/i18n/teksti';
 import type { CelesiM5 } from '@/i18n/tekstiM5';
@@ -145,6 +148,7 @@ export function ZgjedhjetEPerdoruesit() {
         );
       })}
     </View>
+    <ZgjedhjaEKycjes />
     </>
   );
 }
@@ -197,6 +201,7 @@ export function Rregullimet({
           <View style={{ marginTop: 18 }}>
             <Butoni
               titulli={t('logout')}
+              kerkonLidhje={false}
               lloji="rrezik"
               onPress={() => {
                 onMbyll();
@@ -346,15 +351,28 @@ export function Butoni({
   onPress,
   lloji = 'kryesor',
   duke = false,
+  kerkonLidhje = lloji !== 'dytesor',
 }: {
   titulli: string;
   onPress: PressHandler;
   lloji?: 'kryesor' | 'dytesor' | 'rrezik';
   duke?: boolean;
+  /** MF-06: pa lidhje, veprimi nuk nis (parazgjedhje per butonat kryesor dhe rrezik). */
+  kerkonLidhje?: boolean;
 }) {
   const { s, c } = useS();
+  const { t } = useGjuha();
+  const { neLinje } = useLidhja();
+  const meKontroll: PressHandler = () => {
+    if (kerkonLidhje && !neLinje) {
+      njofto(t('m20_offline_title'), t('m20_offline_body'));
+      return;
+    }
+    prekje();
+    return onPress();
+  };
   // Mbrojtja nga shtypjet e shpejta te dyfishta (p.sh. dy here "Prano").
-  const roja = usePressGuard(onPress, { cooldownMs: 600, disabled: duke });
+  const roja = usePressGuard(meKontroll, { cooldownMs: 600, disabled: duke });
   const zene = duke || roja.pending;
   const stili = lloji === 'kryesor' ? s.btnPrimary : lloji === 'rrezik' ? s.btnDanger : s.btnSecondary;
   const teksti =

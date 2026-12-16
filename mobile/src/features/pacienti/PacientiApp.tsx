@@ -37,6 +37,7 @@ import {
   statusiIShoqerimit,
   type Ftesa,
 } from '../lokacionet/api';
+import { htmlIDokumentit, printoDokumentin } from '../dokumentimi/printimi';
 import { SkaneriIVendit } from '../lokacionet/SkaneriIVendit';
 import { oraEData, useEtiketat } from '../kujdesi/etiketat';
 import { Butoni, Gabim, njofto, useKonfirmim } from '../kujdesi/ui';
@@ -54,6 +55,8 @@ import {
   eshteAktive,
   formatoKodin,
   GabimRrjeti,
+  merrVizitatEMia,
+  type VizitaEPacientit,
   HAPAT,
   hapiIStatusit,
   kodiIPlote,
@@ -315,6 +318,7 @@ function Paneli({
   const [dukeUrgjent, setDukeUrgjent] = useState(false);
   const [raportet, setRaportet] = useState<RaportiIPacientit[]>([]);
   const [terapite, setTerapite] = useState<TerapiaEPacientit[]>([]);
+  const [vizitat, setVizitat] = useState<VizitaEPacientit[]>([]);
   const { pyet, dritarja } = useKonfirmim();
   // Nje celes per cdo kerkese logjike: ruhet derisa serveri ta konfirmoje,
   // qe "Provo perseri" pas nje deshtimi rrjeti te mos e dyfishoje.
@@ -329,13 +333,14 @@ function Paneli({
 
   const ngarko = useCallback(async () => {
     try {
-      const [sh, k, n, f, r, te] = await Promise.all([
+      const [sh, k, n, f, r, te, vz] = await Promise.all([
         merrShtratinTim(),
         merrKerkesatEMia(),
         merrNjoftimet().catch(() => [] as NjoftimiIPacientit[]),
         merrFtesatEMia().catch(() => [] as Ftesa[]),
         merrRaportetEMia().catch(() => [] as RaportiIPacientit[]),
         merrTerapiteEMia().catch(() => [] as TerapiaEPacientit[]),
+        merrVizitatEMia().catch(() => [] as VizitaEPacientit[]),
       ]);
       if (!sh) {
         // Pacienti u shkarkua ose lidhja u mbyll nga stafi.
@@ -347,6 +352,7 @@ function Paneli({
       setFtesat(f);
       setRaportet(r);
       setTerapite(te);
+      setVizitat(vz);
       setKoha(Date.now());
       if (skedaRef.current === 'njoftimet') shenoSiTePara();
     } catch {
@@ -633,6 +639,16 @@ function Paneli({
       </View>
       <View style={s.req}>
         <Text style={s.section}>{t('m15_my_docs')}</Text>
+        {vizitat.map((v) => (
+          <View key={v.id} style={{ gap: 4, marginTop: 6 }}>
+            <Text style={s.reqTitle}>{t('m20_visit', { ora: oraEData(v.fillon_me) })}</Text>
+            <Text style={s.muted}>
+              {v.mjeku ? t('m15_by_doctor', { emri: v.mjeku }) : ''}
+              {v.mjeku ? ' · ' : ''}
+              {t(v.statusi === 'ACCEPTED' ? 'm20_visit_confirmed' : 'm20_visit_requested')}
+            </Text>
+          </View>
+        ))}
         {raportet.length === 0 && terapite.length === 0 ? <Text style={s.muted}>{t('m15_nothing_shared')}</Text> : null}
         {raportet.map((r) => (
           <View key={r.id} style={{ gap: 4, marginTop: 6 }}>
@@ -643,6 +659,25 @@ function Paneli({
             {r.diagnoza ? <Text style={s.muted}>{`${t('m15_diag_f')}: ${r.diagnoza}`}</Text> : null}
             {r.plani ? <Text style={s.muted}>{`${t('m15_plan_f')}: ${r.plani}`}</Text> : null}
             {r.mjeku ? <Text style={s.muted}>{t('m15_by_doctor', { emri: r.mjeku })}</Text> : null}
+            <Butoni
+              titulli={t('m20_print')}
+              lloji="dytesor"
+              onPress={() =>
+                printoDokumentin(
+                  htmlIDokumentit({
+                    titulli: t('m15_reports'),
+                    fushat: [
+                      { emri: t('m15_history_f'), vlera: r.anamneza },
+                      { emri: t('m15_exam_f'), vlera: r.ekzaminimi },
+                      { emri: t('m15_diag_f'), vlera: r.diagnoza },
+                      { emri: t('m15_plan_f'), vlera: r.plani },
+                    ],
+                    nenshkrimi: r.mjeku ? t('m15_by_doctor', { emri: r.mjeku }) : '',
+                    shenimi: t('m20_print_demo'),
+                  }),
+                ).catch((e: unknown) => njofto(t('m5_something_wrong'), e instanceof Error ? e.message : ''))
+              }
+            />
           </View>
         ))}
         {terapite.map((u) => (

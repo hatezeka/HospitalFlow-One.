@@ -54,6 +54,7 @@ import {
   vendosCilesimin,
 } from "./api";
 import { KartaESinjaleve } from "../iot/SinjaletIoT";
+import { FotoEPastrimit } from "./FotoEPastrimit";
 import { SkemaEKatit } from "./SkemaEKatit";
 
 const PAMJA: Record<
@@ -391,7 +392,7 @@ export default function DhomatMeStatus({
           ) : (
             <Text style={s.faint}>{t("m18_plan_tap")}</Text>
           )}
-          <SkemaEKatit dhomat={dhomat} onZgjidh={setNgaSkema} />
+          <SkemaEKatit dhomat={dhomat} onZgjidh={setNgaSkema} redaktues={adminIoT} />
         </>
       ) : (
         <>
@@ -662,6 +663,13 @@ function KartaEDhomes({
         </Text>
       ) : null}
       {veprimet()}
+      {d.pastrimi_id && ((pastruesi && d.imja && d.filluar_me) || (inspektues && d.statusi === "PER_INSPEKTIM")) ? (
+        <FotoEPastrimit
+          key={d.pastrimi_id}
+          pastrimiId={d.pastrimi_id}
+          mundTeShtoje={pastruesi && !!d.imja && !!d.filluar_me}
+        />
+      ) : null}
       {veprimetEInspektimit()}
       {dritarja}
     </View>

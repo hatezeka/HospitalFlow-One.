@@ -48,7 +48,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "HospitalFlow One përdor kamerën vetëm për të skanuar kodin QR të vendit. Nuk ruhet dhe nuk dërgohet asnjë foto.",
+          "cameraPermission": "HospitalFlow One përdor kamerën për të skanuar kodin QR të vendit dhe, kur pastruesi e zgjedh, për një foto të dhomës pas pastrimit. Mos fotografo pacientë.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -58,6 +58,20 @@
         {
           "color": "#0B2540",
           "defaultChannel": "kerkesat"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": false,
+          "cameraPermission": "HospitalFlow One përdor kamerën vetëm për foton e dhomës pas pastrimit, kur e zgjedh ti. Mos fotografo pacientë.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "HospitalFlow One përdor Face ID vetëm për të shkyçur aplikacionin në këtë telefon."
         }
       ]
     ],

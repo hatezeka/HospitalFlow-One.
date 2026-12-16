@@ -63,3 +63,11 @@ describe('M18: inspektimi', () => {
     expect(renditDhomat([d('1', 'E_ZENE'), d('2', 'PER_INSPEKTIM'), d('3', 'NE_PASTRIM')]).map((x) => x.kodi)).toEqual(['3', '2', '1']);
   });
 });
+
+describe('M21 kufizoPozicionin', () => {
+  it('e mban dhomen brenda katit', () => {
+    const { kufizoPozicionin } = jest.requireActual('./api') as typeof import('./api');
+    expect(kufizoPozicionin({ x: 95, y: -3, gjeresia: 10, lartesia: 34 })).toEqual({ x: 90, y: 0, gjeresia: 10, lartesia: 34 });
+    expect(kufizoPozicionin({ x: 0, y: 0, gjeresia: 0, lartesia: 150 })).toEqual({ x: 0, y: 0, gjeresia: 1, lartesia: 100 });
+  });
+});

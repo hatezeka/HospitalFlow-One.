@@ -269,7 +269,7 @@ export function FaqjaEProfilit({
         </View>
 
         <View style={{ marginTop: 16 }}>
-          <Butoni titulli={t('logout')} lloji="rrezik" onPress={onDil} />
+          <Butoni titulli={t('logout')} lloji="rrezik" kerkonLidhje={false} onPress={onDil} />
         </View>
       </ScrollView>
     </Faqja>

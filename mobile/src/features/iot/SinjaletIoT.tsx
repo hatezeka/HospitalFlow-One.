@@ -17,6 +17,7 @@ import { Butoni, Etiketa, njofto } from "../kujdesi/ui";
 import {
   caktivizoPajisjen,
   dergoSinjalDemo,
+  regjistroPajisjenReale,
   grupoSipasDhomes,
   llojetQeMungojne,
   merrPajisjet,
@@ -206,6 +207,7 @@ function PajisjetDemo({ dhomat, onNdryshim }: { dhomat: readonly DhomaPerPajisje
   const [pajisjet, setPajisjet] = useState<PajisjaIoT[] | null>(null);
   const [gabim, setGabim] = useState<string | null>(null);
   const [zene, setZene] = useState<string | null>(null);
+  const [celesiIRi, setCelesiIRi] = useState<{ pajisja_id: string; celesi: string } | null>(null);
 
   const ngarko = useCallback(() => {
     merrPajisjet()
@@ -245,6 +247,15 @@ function PajisjetDemo({ dhomat, onNdryshim }: { dhomat: readonly DhomaPerPajisje
       </View>
       <Text style={s.faint}>{t("m19_devices_hint")}</Text>
       {gabim ? <Text style={s.danger}>{gabim}</Text> : null}
+      {celesiIRi ? (
+        <View style={[s.card, { gap: 4, backgroundColor: c.warningSoft, borderColor: c.warning }]}>
+          <Text style={[s.title, { color: c.warning }]}>{t("m20_iot_key_title")}</Text>
+          <Text style={s.faint}>{t("m20_iot_key_hint")}</Text>
+          <Text selectable style={s.body}>x-pajisja-id: {celesiIRi.pajisja_id}</Text>
+          <Text selectable style={s.body}>x-pajisja-celesi: {celesiIRi.celesi}</Text>
+          <Butoni titulli={t("m20_iot_key_done")} lloji="dytesor" onPress={() => setCelesiIRi(null)} />
+        </View>
+      ) : null}
       {pajisjet === null && !gabim ? <ActivityIndicator color={c.accent} /> : null}
       {pajisjet !== null ? (
         <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ gap: 12 }}>
@@ -273,6 +284,14 @@ function PajisjetDemo({ dhomat, onNdryshim }: { dhomat: readonly DhomaPerPajisje
                         onPress={() => bej(`s-${p.id}`, () => dergoSinjalDemo(p.id), t("m19_signal_sent"))}
                       />
                     ) : null}
+                    <Butoni
+                      titulli={t(p.demo ? "m20_iot_make_real" : "m20_iot_new_key")}
+                      lloji="dytesor"
+                      duke={zene === `k-${p.id}`}
+                      onPress={() =>
+                        bej(`k-${p.id}`, async () => setCelesiIRi(await regjistroPajisjenReale(d.id, p.lloji)))
+                      }
+                    />
                     {p.aktive ? (
                       <Butoni
                         titulli={t("m19_deactivate")}

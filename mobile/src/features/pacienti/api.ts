@@ -199,3 +199,18 @@ export const shkarkoPacientin = (hospitalizimi: string) =>
 
 /** Kodi i regjistrit: vetem shkronja/shifra/-/_; pa hapesira, pra pa emra. */
 export const kodiIPacientitIVlefshem = (kodi: string) => /^[A-Z0-9][A-Z0-9_-]{0,31}$/.test(kodi.trim().toUpperCase());
+
+/** M21: vizitat e mjekut qe lidhen me kerkesat e pacientit (ora, mjeku, statusi; pa arsyen e brendshme). */
+export type VizitaEPacientit = {
+  id: string;
+  fillon_me: string;
+  mbaron_me: string;
+  statusi: 'REQUESTED' | 'ACCEPTED';
+  mjeku: string | null;
+};
+
+export async function merrVizitatEMia(): Promise<VizitaEPacientit[]> {
+  const { data, error } = await supabase.rpc('terminet_e_pacientit');
+  if (error) throw new Error(error.message || 'Vizitat nuk u lexuan.');
+  return (data ?? []) as VizitaEPacientit[];
+}

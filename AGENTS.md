@@ -138,7 +138,14 @@ Agjenti nuk duhet të pretendojë se backend-i NestJS është plotësisht funksi
 | Supabase Database | Ruajtja e kërkesave |
 | NestJS | Strukturë backend për zgjerim |
 | Expo Notifications + Expo Push Service | Njoftimet push (M15, miratuar më 15.12.2026) |
-| Supabase Edge Functions | Dërgimi i njoftimeve push nga serveri (M15; deploy vetëm me miratim) |
+| Supabase Edge Functions | Njoftimet push (M15) dhe sinjali nga pajisja IoT reale (M21); deploy vetëm me miratim |
+| Supabase Storage | Fotot e dhomës pas pastrimit, bucket privat `evidenca` (M20) |
+| @react-native-community/netinfo | Gjendja e lidhjes me internetin (M20) |
+| expo-local-authentication | Kyçja me biometri në pajisje (M20) |
+| expo-haptics | Dridhja e lehtë kur prekën butonat (M20) |
+| expo-image-picker | Fotoja e dhomës pas pastrimit (M20) |
+| expo-print | Printimi / PDF i raportit mjekësor (M20) |
+| GitHub Actions | CI: tsc, ESLint, Jest dhe testet e databazës (M21) |
 | GitHub | Bashkëpunimi dhe versionimi |
 
 Agjenti nuk duhet të shtojë teknologji të tjera pa nevojë të qartë dhe miratim.
@@ -276,7 +283,27 @@ Miratuar nga ekipi më 16.12.2026: "ideja është te funksionaliteti, pastaj e l
 - Pajisje DEMO në dhoma: dispenseri i sapunit, koshi i mbeturinave, peshqirët prej letre. Pa pajisje mjekësore, pa sensorë prezence, pa të dhëna pacientësh.
 - Sinjali DEMO **krijohet me dorë nga administratori** ("Dërgo sinjal DEMO"). Asgjë nuk krijohet vetë me kohë ose rastësisht, dhe gjithçka shfaqet me etiketën **DEMO**.
 - Sinjali **nuk e ndryshon statusin e dhomës**. Stafi e konfirmon ("Krijo pastrim", dhoma hyn në radhë) ose e injoron me arsye.
-- Lidhja me pajisje reale (funksion serveri me çelës pajisjeje, sinjale me `demo = false`) **nuk është ndërtuar**.
+- Lidhja me pajisje reale u ndërtua në M21 (pa hardware të testuar).
+
+### M20 — Puna pa lidhje, biometria, PDF, fotot e pastrimit
+
+Miratuar nga ekipi më 16.12.2026 ("realizoje deri në hapin 4"). Specifikimi: `supabase/README.md`, seksioni M20.
+
+- **Pa lidhje:** banner kur mungon interneti; veprimet kryesore nuk dërgohen dhe përdoruesi njoftohet. Pa radhë offline për veprimet klinike (vendim i qëllimshëm: asnjë veprim nuk "ndodh" më vonë pa dijeni).
+- **Biometria:** opsionale te "Rregullimet"; kyç aplikacionin pas 30 sekondash në sfond. Gjurma/fytyra nuk largohet nga telefoni.
+- **PDF:** raporti mjekësor i konfirmuar printohet ose ruhet si PDF, me shënimin "DEMO, pa validim klinik".
+- **Fotoja e pastrimit:** pastruesi që e kreu pastrimin mund të shtojë deri në 3 foto të dhomës (pa EXIF, pa pacientë), deri në 2 orë pas përfundimit. I sheh vetëm stafi.
+- **Zëri:** diktimi i tastierës së telefonit; asnjë librari zëri.
+
+### M21 — Pasqyra e reparteve, vizitat e pacientit, planimetria, pajisjet reale, CI
+
+Miratuar nga ekipi më 16.12.2026 (hapat 3–4). Specifikimi: `supabase/README.md`, seksioni M21.
+
+- **A9:** kryeinfermierja dhe administratori shohin ngarkesën sipas repartit (vetëm numra).
+- **Vizitat:** pacienti sheh orën dhe statusin e vizitës së mjekut që lidhet me kërkesat e tij, pa arsyen e brendshme.
+- **Planimetria:** administratori vendos pozicionin real të çdo dhome në skemë; pozicioni real heq DEMO-n.
+- **Pajisjet IoT reale:** administratori e bën pajisjen reale dhe merr një çelës (ruhet vetëm hash-i). Pajisja thërret funksionin `sinjal-nga-pajisja`. Sinjali real nuk e ndryshon statusin e dhomës. **Nuk është testuar me hardware fizik.**
+- **CI:** GitHub Actions ekzekuton kontrollet në çdo push/PR, pa sekrete dhe pa cloud Supabase.
 
 ---
 
@@ -447,6 +474,6 @@ Ti nuk je vetëm gjenerues kodi.
 
 Ti je përgjegjës për të kuptuar problemin, për të propozuar zgjidhje të arsyeshme, për të zhvilluar funksionalitete të testueshme dhe për të dokumentuar rezultatet.
 
-**HospitalFlow One duhet të mbetet një aplikacion mobil i thjeshtë dhe praktik. Fokusi është te kërkesat për pastrim (M0–M3), te bashkëpunimi Infermier–Mjek (M5) dhe te zgjerimet e miratuara M6–M19. Vlerat DEMO të M18 dhe pajisjet IoT DEMO të M19 nuk janë të dhëna reale dhe duhet zëvendësuar para përdorimit real. Dokumentimi nga mjeku (M15) është demo pa validim klinik. Çdo zgjerim tjetër nga `README.md` kërkon miratim.**
+**HospitalFlow One duhet të mbetet një aplikacion mobil i thjeshtë dhe praktik. Fokusi është te kërkesat për pastrim (M0–M3), te bashkëpunimi Infermier–Mjek (M5) dhe te zgjerimet e miratuara M6–M21. Vlerat DEMO të M18 dhe pajisjet IoT DEMO të M19 nuk janë të dhëna reale dhe duhet zëvendësuar para përdorimit real. Dokumentimi nga mjeku (M15) është demo pa validim klinik. Çdo zgjerim tjetër nga `README.md` kërkon miratim.**
 
 Puno gradualisht, verifiko çdo rezultat dhe mos e ngatërro projektin me HospitalFlow Enterprise.

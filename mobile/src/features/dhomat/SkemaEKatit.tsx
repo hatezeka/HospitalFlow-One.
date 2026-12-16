@@ -6,10 +6,13 @@ import { useGjuha } from "@/i18n/gjuha";
 import type { Ngjyrat } from "@/tema/tema";
 
 import { useStiletEKarteles } from "../kartela/stilet";
-import { DukeNgarkuar } from "../kujdesi/ui";
+import { Butoni, DukeNgarkuar, njofto } from "../kujdesi/ui";
 import {
+  kufizoPozicionin,
   merrKatet,
   merrSkemen,
+  vendosPozicionin,
+  type Pozicioni,
   type DhomaMeStatus,
   type DhomaNeSkeme,
   type KatiMeSkeme,
@@ -40,9 +43,12 @@ const H = 500;
 export function SkemaEKatit({
   dhomat,
   onZgjidh,
+  redaktues = false,
 }: {
   dhomat: readonly DhomaMeStatus[];
   onZgjidh: (dhomaId: string) => void;
+  /** M21: administratori vendos pozicionin real te dhomes (heq DEMO-n). */
+  redaktues?: boolean;
 }) {
   const { s, c } = useStiletEKarteles();
   const { t } = useGjuha();
@@ -53,6 +59,9 @@ export function SkemaEKatit({
     dhomat: DhomaNeSkeme[];
   } | null>(null);
   const [gabim, setGabim] = useState<string | null>(null);
+  const [rifresko, setRifresko] = useState(0);
+  const [redakto, setRedakto] = useState<{ id: string; kodi: string; p: Pozicioni } | null>(null);
+  const [zene, setZene] = useState(false);
 
   useEffect(() => {
     let aktiv = true;
@@ -85,7 +94,7 @@ export function SkemaEKatit({
     return () => {
       aktiv = false;
     };
-  }, [kati, t]);
+  }, [kati, t, rifresko]);
 
   if (gabim) return <Text style={s.danger}>{gabim}</Text>;
   if (katet === null) return <DukeNgarkuar />;
@@ -169,7 +178,14 @@ export function SkemaEKatit({
               const w = (d.gjeresia / 100) * W;
               const h = (d.lartesia / 100) * H;
               return (
-                <G key={d.id} onPress={() => onZgjidh(d.id)}>
+                <G
+                  key={d.id}
+                  onPress={() => {
+                    onZgjidh(d.id);
+                    if (redaktues)
+                      setRedakto({ id: d.id, kodi: d.kodi, p: { x: d.x, y: d.y, gjeresia: d.gjeresia, lartesia: d.lartesia } });
+                  }}
+                >
                   <Rect
                     x={x}
                     y={y}
@@ -196,6 +212,56 @@ export function SkemaEKatit({
           </Svg>
         </View>
       )}
+      {redaktues && redakto ? (
+        <View style={[s.card, { gap: 8 }]}>
+          <Text style={s.title}>{t("m20_plan_edit", { kodi: redakto.kodi })}</Text>
+          <Text style={s.faint}>{t("m20_plan_edit_hint")}</Text>
+          {(
+            [
+              ["x", "m20_plan_x"],
+              ["y", "m20_plan_y"],
+              ["gjeresia", "m20_plan_w"],
+              ["lartesia", "m20_plan_h"],
+            ] as const
+          ).map(([k, l]) => (
+            <View key={k} style={[s.row, { gap: 8 }]}>
+              <Text style={[s.body, s.flex]}>
+                {t(l)}: {redakto.p[k]}
+              </Text>
+              {[-5, -1, 1, 5].map((h) => (
+                <Pressable
+                  key={h}
+                  style={s.chip}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t(l)} ${h > 0 ? "+" : ""}${h}`}
+                  onPress={() =>
+                    setRedakto((x) => (x ? { ...x, p: kufizoPozicionin({ ...x.p, [k]: x.p[k] + h }) } : x))
+                  }
+                >
+                  <Text style={s.chipText}>{h > 0 ? `+${h}` : h}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ))}
+          <Butoni
+            titulli={t("m20_plan_save")}
+            duke={zene}
+            onPress={async () => {
+              setZene(true);
+              try {
+                await vendosPozicionin(redakto.id, redakto.p);
+                setRedakto(null);
+                setRifresko((n) => n + 1);
+                njofto(t("m20_plan_saved"));
+              } catch (e) {
+                njofto(t("m5_something_wrong"), e instanceof Error ? e.message : "");
+              } finally {
+                setZene(false);
+              }
+            }}
+          />
+        </View>
+      ) : null}
       <View style={s.wrap}>
         {(Object.keys(NGJYRA_E_STATUSIT) as StatusiIDhomes[]).map((k) => {
           const [fg, bg] = NGJYRA_E_STATUSIT[k](c);

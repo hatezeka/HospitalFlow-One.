@@ -1746,4 +1746,117 @@ SELECT hf_test.pohim((SELECT statusi = 'INJORUAR' AND trajtuar_me IS NOT NULL FR
   'caktivizimi e mbyll sinjalin e hapur');
 \echo 'T42 PASS'
 
+\echo 'T43 M20 Foto e dhomes pas pastrimit'
+SELECT hf_test.si('inf1@t.hf');
+SELECT (public.kerko_pastrimin('114') ->> 'id') AS kp_ev \gset
+RESET ROLE;
+-- Para "Merre": askush nuk ngarkon.
+SELECT hf_test.si('pastr1@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.regjistro_evidencen(%L, %L)', :'kp_ev', 'pastrimi/' || :'kp_ev' || '/foto0001.jpg'), '42501');
+SELECT public.merr_pastrimin(:'kp_ev');
+SELECT public.fillo_pastrimin(:'kp_ev');
+SELECT hf_test.pritet_gabim(format('SELECT public.regjistro_evidencen(%L, %L)', :'kp_ev', 'pastrimi/' || :'kp_ev' || '/../x.jpg'), 'P0001');
+SELECT hf_test.pritet_gabim(format('SELECT public.regjistro_evidencen(%L, %L)', :'kp_ev', 'pastrimi/' || gen_random_uuid() || '/foto0001.jpg'), 'P0001');
+SELECT hf_test.pritet_gabim(format('SELECT public.regjistro_evidencen(%L, %L)', :'kp_ev', 'pastrimi/' || :'kp_ev' || '/foto0001.png'), 'P0001');
+SELECT public.regjistro_evidencen(:'kp_ev', 'pastrimi/' || :'kp_ev' || '/foto0001.jpg') AS ev1 \gset
+SELECT hf_test.pohim(public.regjistro_evidencen(:'kp_ev', 'pastrimi/' || :'kp_ev' || '/foto0001.jpg') = :'ev1', 'regjistrimi i dyte i se njejtes foto nuk dyfishon');
+SELECT public.regjistro_evidencen(:'kp_ev', 'pastrimi/' || :'kp_ev' || '/foto0002.jpg');
+SELECT public.perfundo_pastrimin(:'kp_ev');
+-- Pas "U krye" (brenda 2 oreve) lejohet ende, deri ne 3.
+SELECT public.regjistro_evidencen(:'kp_ev', 'pastrimi/' || :'kp_ev' || '/foto0003.jpg');
+SELECT hf_test.pritet_gabim(format('SELECT public.regjistro_evidencen(%L, %L)', :'kp_ev', 'pastrimi/' || :'kp_ev' || '/foto0004.jpg'), '42501');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.evidencat_e_pastrimit$$, '42501');
+RESET ROLE;
+SELECT hf_test.si('pastr2@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.regjistro_evidencen(%L, %L)', :'kp_ev', 'pastrimi/' || :'kp_ev' || '/foto0005.jpg'), '42501');
+RESET ROLE;
+SELECT hf_test.si('inf2@t.hf');
+SELECT hf_test.pohim((SELECT count(*) FROM public.evidencat_e_pastrimit_lista(:'kp_ev')) = 3, 'infermierja i sheh 3 fotot');
+SELECT hf_test.pritet_gabim(format('SELECT public.regjistro_evidencen(%L, %L)', :'kp_ev', 'pastrimi/' || :'kp_ev' || '/foto0006.jpg'), '42501');
+RESET ROLE;
+SELECT hf_test.si('pac1@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT * FROM public.evidencat_e_pastrimit_lista(%L)', :'kp_ev'), '42501');
+RESET ROLE;
+-- Pastrimi i vjeter (me shume se 2 ore): nuk pranon foto.
+SELECT hf_test.si('inf1@t.hf');
+SELECT (public.kerko_pastrimin('114') ->> 'id') AS kp_ev2 \gset
+RESET ROLE;
+SELECT hf_test.si('pastr1@t.hf');
+SELECT public.merr_pastrimin(:'kp_ev2');
+SELECT public.perfundo_pastrimin(:'kp_ev2');
+RESET ROLE;
+UPDATE public.kerkesat_pastrimit SET perfunduar_me = now() - interval '3 hours' WHERE id = :'kp_ev2';
+SELECT hf_test.si('pastr1@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.regjistro_evidencen(%L, %L)', :'kp_ev2', 'pastrimi/' || :'kp_ev2' || '/foto0001.jpg'), '42501');
+RESET ROLE;
+\echo 'T43 PASS'
+
+\echo 'T44 M21: pasqyra e reparteve, terminet e pacientit, pajisjet reale'
+-- 1. Pasqyra: vetem kryeinfermierja dhe administratori; vetem numra.
+SELECT hf_test.si('inf1@t.hf');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.pasqyra_e_reparteve()$$, '42501');
+RESET ROLE;
+SELECT hf_test.si('pastr1@t.hf');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.pasqyra_e_reparteve()$$, '42501');
+RESET ROLE;
+SELECT hf_test.si('kryeinf@t.hf');
+SELECT hf_test.pohim(
+  (SELECT dhomat >= 1 AND dhomat = per_pastrim + ne_pastrim + per_inspektim + e_zene + e_gatshme
+   FROM public.pasqyra_e_reparteve() WHERE reparti_id = :'rep_int'),
+  'pasqyra e repartit: dhomat sipas statusit mblidhen sakte');
+RESET ROLE;
+SELECT hf_test.si('admin1@t.hf');
+SELECT hf_test.pohim((SELECT count(*) FROM public.pasqyra_e_reparteve()) >= 1, 'administratori e sheh pasqyren');
+RESET ROLE;
+
+-- 2. Terminet e pacientit: vetem vizitat e kerkesave te veta, pa arsyen.
+SELECT h.id AS h_pac1 FROM public.lidhjet_e_pacientit l JOIN public.hospitalizimet h ON h.id = l.hospitalizimi_id
+WHERE l.perdoruesi_id = (SELECT id FROM auth.users WHERE email = 'pac3@t.hf') AND l.perfundoi_me IS NULL AND h.statusi = 'AKTIV' \gset
+SELECT id AS sr_pac1 FROM public.service_requests WHERE hospitalizimi_id = :'h_pac1' ORDER BY krijuar_me LIMIT 1 \gset
+SELECT id AS mjek2_id FROM auth.users WHERE email = 'mjek2@t.hf' \gset
+SELECT id AS inf1_id_t44 FROM auth.users WHERE email = 'inf1@t.hf' \gset
+SET ROLE service_role;
+INSERT INTO public.appointments (mjeku_id, infermieri_id, fillon_me, mbaron_me, arsyeja, kerkesa_id, statusi)
+VALUES (:'mjek2_id', :'inf1_id_t44',
+        date_trunc('hour', now()) + interval '30 days 3 hours', date_trunc('hour', now()) + interval '30 days 3 hours 30 minutes',
+        'T44 arsye e brendshme', :'sr_pac1', 'ACCEPTED')
+RETURNING id AS ap_pac1 \gset
+RESET ROLE;
+SELECT hf_test.si('pac3@t.hf');
+SELECT hf_test.pohim((SELECT statusi = 'ACCEPTED' AND fillon_me > now() FROM public.terminet_e_pacientit() WHERE id = :'ap_pac1'),
+  'pacienti e sheh viziten e mjekut');
+RESET ROLE;
+SELECT hf_test.si('pac2@t.hf');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.terminet_e_pacientit()$$, '42501');
+RESET ROLE;
+SELECT hf_test.si('inf1@t.hf');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.terminet_e_pacientit()$$, '42501');
+RESET ROLE;
+
+-- 3. Pajisje reale: celesi shfaqet nje here, ruhet vetem hash-i; vetem serveri sinjalizon.
+SELECT hf_test.si('pastr1@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.regjistro_pajisjen_reale(%L, %L)', :'d114', 'PESHQIRET'), '42501');
+RESET ROLE;
+SELECT hf_test.si('admin1@t.hf');
+SELECT r ->> 'pajisja_id' AS pj_real, r ->> 'celesi' AS pj_celesi FROM public.regjistro_pajisjen_reale(:'d114', 'PESHQIRET') r \gset
+SELECT hf_test.pritet_gabim(format('SELECT public.dergo_sinjal_demo(%L)', :'pj_real'), 'P0001');
+SELECT hf_test.pritet_gabim(format('SELECT public.sinjal_nga_pajisja(%L, %L)', :'pj_real', :'pj_celesi'), '42501');
+RESET ROLE;
+-- Vetem per testin: service_role perdor ndihmesit e testeve.
+GRANT USAGE ON SCHEMA hf_test TO service_role;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA hf_test TO service_role;
+SELECT hf_test.pohim((SELECT NOT demo AND celesi_hash IS NOT NULL AND celesi_hash <> :'pj_celesi' FROM public.pajisjet_iot WHERE id = :'pj_real'),
+  'pajisja reale ruan vetem hash-in e celesit');
+SET ROLE service_role;
+SELECT hf_test.pritet_gabim(format('SELECT public.sinjal_nga_pajisja(%L, %L)', :'pj_real', 'celes-i-gabuar-celes-i-gabuar-0000'), '42501');
+SELECT (public.sinjal_nga_pajisja(:'pj_real', :'pj_celesi') ->> 'id') AS sg_real \gset
+SELECT hf_test.pohim((public.sinjal_nga_pajisja(:'pj_real', :'pj_celesi') ->> 'ishte')::boolean, 'sinjali i dyte real nuk dyfishohet');
+RESET ROLE;
+SELECT hf_test.si('pastr1@t.hf');
+SELECT hf_test.pohim((SELECT NOT demo FROM public.sinjalet_iot_hapura() WHERE id = :'sg_real'), 'stafi e sheh sinjalin real (jo DEMO)');
+SELECT hf_test.pohim((SELECT statusi <> 'NE_PASTRIM' FROM public.dhomat_me_status() WHERE id = :'d114'), 'sinjali real nuk e ndryshon vete statusin');
+SELECT hf_test.pohim((public.trajto_sinjalin(:'sg_real', false, 'U mbushen sapo') ->> 'statusi') = 'INJORUAR', 'stafi e trajton sinjalin real');
+RESET ROLE;
+\echo 'T44 PASS'
+
 \echo 'TE GJITHA TESTET KALUAN'
