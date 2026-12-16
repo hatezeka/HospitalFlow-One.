@@ -291,16 +291,49 @@ Vendim i përdoruesit më 16.12.2026: IoT si DEMO, që rrjedha të njihet; pajis
 | Testet e databazës T01–T44 (Postgres lokal, migrimet dy herë, seed-et) | Passed (16.12.2026) |
 | Paketa `prove-supabase` në databazë të re | Passed |
 | TypeScript, Jest 122/122, ESLint (0 gabime, 28 paralajmërime), eksporti web | Passed |
-| Workflow-i CI në GitHub | Not Tested (pa push) |
+| Workflow-i CI në GitHub | Passed (push dhe PR #4, 16.12.2026, commit `58c7815`) |
 | Biometria, kamera, printimi, banneri offline në telefon | Not Tested |
 | Ngarkimi i fotos në Supabase Storage | Not Tested (testi lokal s'ka Storage) |
 | Funksioni `sinjal-nga-pajisja` dhe pajisje fizike | Not Tested (pa deploy, pa hardware) |
 
+## Testimi i butonave: pacienti dhe infermierja (16.12.2026)
+
+Testuar në shfletues me gjerësinë e telefonit (375 px), kundër projektit `hospitalflow-one-prove`, me të dhëna sintetike (dhoma 102, PAC-002). Commit `58c7815`.
+
+**Gabimet e gjetura dhe të rregulluara:**
+
+- "Lidhu" te pacienti dukej sikur nuk bënte asgjë me kod të paplotë: tani shfaq mesazh dhe mesazhi hiqet kur shkruan.
+- Banneri "Pa lidhje me internetin" dilte gabimisht në web dhe mbulonte butonat e kreut: web-i mbështetet vetëm te `isConnected` dhe banneri nuk i bllokon më prekjet.
+- Udhëzimet thoshin "Dërgo te mjeku", ndërsa butoni është "Eskalo te mjeku": tekstet u përshtatën në 14 gjuhë.
+- Te eskalimi, kur ka vetëm një mjek, ai zgjidhet vetë.
+- Listat e mjekëve shfaqnin "mjek1": migrimi `20261230000000_m21_emrat_e_mjekeve` shfaq "Dr. Emri Mbiemri" (aplikuar në prove, me aprovim).
+- Fushat e tensionit dilnin jashtë ekranit të ngushtë.
+- Te "Radha e detyrave" butonat ishin brenda butonit të kartës (HTML i pavlefshëm në web).
+- Karta "Si funksionon" e infermieres u ridizajnua si hapa me përshkrim, me gjuhë formale.
+
+| Testi | Rezultati |
+|---|---|
+| Pacienti: Lidhu (bosh, i paplotë, i gabuar, i saktë), Ujë, Pastrim, Kërko ndihmë tani, Anulo, Njoftimet, Profili | Passed |
+| Infermierja, Kreu: Prano → Fillo → Eskalo → Përfundo, "+ Kërkesë e re" me validim | Passed |
+| Infermierja, Pacientët: pranimi, Cakto mjekun, kodi për telefonin | Passed |
+| Kartela: Detyrat (afatet), Shenjat vitale, Shënimet, Komunikimi, Raporti & terapia (lexim), Historiku | Passed |
+| Detyrat: statusi im, filtrat, Prano → U krye, Dorëzimi i ndërrimit | Passed |
+| Termine: specialiteti → mjeku → dita → ora → Dërgo; ora del nga oraret e lira | Passed |
+| Profili: gjuha sq ↔ en, tema | Passed |
+| Butoni "Dil" | Not Tested |
+| TypeScript, Jest 122/122, ESLint (0 gabime, 28 paralajmërime), testet e databazës T01–T44 | Passed |
+| Web në hospitalflow-one.expo.app me build-in e ri | Passed (kontrolluar skedari i publikuar) |
+| EAS Update në kanalin preview, në telefon Android real | Not Tested |
+| Rolet mjek, pastrues, kryeinfermiere, administrator | Not Tested |
+
+**Vërejtje:** shënimet e infermieres nuk dalin te "Historiku" (funksioni `historiku_i_pacientit` nuk i përfshin); kanë skedën e tyre. Ndryshimi kërkon migrim dhe vendim të ekipit.
+
 ## Hapi tjetër
 
+- Testimi i roleve mjek, pastrues, kryeinfermiere dhe administrator.
+- Provimi i përditësimit në telefon Android real.
+- Njoftimet push: deploy i `dergo-njoftimet`, webhook dhe development build (me aprovim).
 - Check-off-i i J6 në klasë: dy telefona, dy llogari, secila sheh vetëm të vetat.
-- Provimi i ekraneve të infermierit dhe mjekut në telefon.
-- Java 7: offline.
 
 ## Siguria
 
