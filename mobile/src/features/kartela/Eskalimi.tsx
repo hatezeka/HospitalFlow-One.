@@ -19,7 +19,8 @@ const RIFRESKIMI_MS = 60000;
  * Karta e kryeinfermieres: kerkesat ne pritje pertej afatit te rregullave aktive.
  * Vetem shfaq; nuk thërret askënd dhe nuk ndryshon kerkesen automatikisht.
  */
-export function KerkesatEVonuara({ onHap, onRregullat }: { onHap: (kerkesaId: string) => void; onRregullat: () => void }) {
+/** onHap mungon per administratorin: sheh vonesen, por jo hollesite e kerkeses. */
+export function KerkesatEVonuara({ onHap, onRregullat }: { onHap?: (kerkesaId: string) => void; onRregullat: () => void }) {
   const { s, c } = useStiletEKarteles();
   const { t } = useGjuha();
   const { emriIKategorise } = useEtiketat();
@@ -62,7 +63,13 @@ export function KerkesatEVonuara({ onHap, onRregullat }: { onHap: (kerkesaId: st
         <Text style={s.faint}>{t('m12_late_none')}</Text>
       ) : (
         lista.slice(0, 3).map((k) => (
-          <Pressable key={k.id} onPress={() => onHap(k.id)} accessibilityRole="button" style={s.row}>
+          <Pressable
+            key={k.id}
+            onPress={onHap ? () => onHap(k.id) : undefined}
+            disabled={!onHap}
+            accessibilityRole={onHap ? "button" : undefined}
+            style={s.row}
+          >
             <View style={s.flex}>
               <Text style={s.body}>
                 {t('m5_room_n', { n: k.dhoma })}

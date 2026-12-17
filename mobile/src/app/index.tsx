@@ -26,7 +26,6 @@ import PacientiApp from '../features/pacienti/PacientiApp';
 import { dilNgaLlogaria } from '../session/dalja';
 import { eshteUuid, gjejDhomen, kodiIVendit, rrugaNgaLista, rrugaPaShkalle } from '../features/lokacionet/api';
 import { useLokacionet } from '../features/lokacionet/useLokacionet';
-import EtiketatQR from '../features/lokacionet/EtiketatQR';
 import { useLocalSearchParams } from 'expo-router';
 import { ROLET_E_HYRJES, merrDhePastroRolin, perputhet } from '../components/auth/rolet';
 import { vendosGabiminEHyrjes } from '../components/auth/gabimiIHyrjes';
@@ -46,8 +45,10 @@ import { filloPastrimin, merrPastrimin, perfundoPastrimin, veprimiIPastruesit } 
 import { leshoPastrimin } from '../features/dhomat/api';
 import { useNdryshimeLive } from '../features/kujdesi/useNdryshimeLive';
 import DhomatMeStatus from '../features/dhomat/DhomatMeStatus';
-import StafiDheRepartet from '../features/stafi/StafiDheRepartet';
+import AdminApp from '../features/admin/AdminApp';
 import { hapjaNgaParametrat, hiqPushin, usePushNjoftimet } from '../features/njoftimet/push';
+import { licencaLejon, merrLicencenTime, odaERolit, shfaqDaten, type LicencaIme } from '../features/licencat/api';
+import { merrLlogarineTime } from '../features/admin/api';
 
 type Kerkesa = {
   id: string;
@@ -103,6 +104,10 @@ export default function HomeScreen() {
   // true kur roli nuk u lexua (p.sh. pa rrjet); ndryshe nga "pa rol".
   const [gabimNeRol, setGabimNeRol] = useState(false);
   const [provaERolit, setProvaERolit] = useState(0);
+  // M22: licenca nga Oda per mjeket dhe infermieret (null = roli nuk e kerkon).
+  const [licenca, setLicenca] = useState<LicencaIme | null>(null);
+  // M23: llogaria e stafit e caktivizuar nga administratori (serveri e zbaton).
+  const [llogaria, setLlogaria] = useState<{ aktive: boolean; arsyeja: string | null } | null>(null);
 
   useEffect(() => {
     if (!session) {
@@ -124,6 +129,14 @@ export default function HomeScreen() {
           await supabase.auth.signOut();
           return;
         }
+        // M22: mjeku dhe infermierja hapin panelin vetem me licence te vlefshme (serveri e zbaton).
+        const [l, ll] = await Promise.all([
+          odaERolit(r) ? merrLicencenTime() : Promise.resolve(null),
+          r && r !== 'PATIENT' ? merrLlogarineTime() : Promise.resolve(null),
+        ]);
+        if (!aktiv) return;
+        setLicenca(l);
+        setLlogaria(ll);
         setRoli(r);
       })
       .catch((err) => {
@@ -141,13 +154,16 @@ export default function HomeScreen() {
   }, [session, provaERolit]);
 
   // N3: pajisja regjistrohet per push vetem pasi roli u lexua me sukses.
-  usePushNjoftimet(session && roli ? session.user.id : null);
+  const paLicence = !!roli && !!odaERolit(roli) && (!licenca || !licencaLejon(licenca.statusi));
+  const caktivizuar = !!roli && llogaria?.aktive === false;
+  usePushNjoftimet(session && roli && !paLicence && !caktivizuar ? session.user.id : null);
 
   const eshteRolKujdesi = !!roli && ROLET_E_KUJDESIT.includes(roli);
   // Paneli i pastrimit hapet vetem per rolet e stafit qe e perdorin. Llogarite
   // pa rol ose me rolin PATIENT (qe trigger-i i projektit ua jep llogarive te
   // reja) nuk kane qasje: aplikacioni eshte vetem per personelin.
-  const kaQasjeNePastrim = roli === 'CLEANER' || roli === 'ADMIN';
+  // M22: administratori ka panelin e vet (AdminApp) dhe nuk vjen deri ketu.
+  const kaQasjeNePastrim = roli === 'CLEANER';
 
   // Paneli i pastrimit merr ngjyren qelibar (si mjeku teal dhe infermierja blu).
   const ePastrimit = !!session && kaQasjeNePastrim;
@@ -371,6 +387,76 @@ export default function HomeScreen() {
     );
   }
 
+  // M23: llogaria e caktivizuar nga administratori nuk hap asnje panel.
+  if (caktivizuar) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.center}>
+          <Text style={styles.noAccessTitle} accessibilityRole="header">
+            {t('m23_deact_title')}
+          </Text>
+          <Text style={styles.message}>{t('m23_deact_body', { arsyeja: llogaria?.arsyeja ?? '—' })}</Text>
+          <Pressable
+            style={[styles.ghostButton, styles.retry]}
+            onPress={() => {
+              setRoli(undefined);
+              setProvaERolit((n) => n + 1);
+            }}
+            accessibilityRole="button"
+          >
+            <Text style={styles.ghostButtonText}>{t('m22_lic_check_again')}</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.ghostButton, styles.retry]}
+            onPress={() => void handleLogout()}
+            accessibilityRole="button"
+          >
+            <Text style={styles.ghostButtonText}>{t('m6_no_access_sign_out')}</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // M22: pa licence te vlefshme nga Oda, mjeku dhe infermierja nuk hyjne.
+  if (paLicence) {
+    const skaduar = licenca?.statusi === 'SKADUAR';
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.center}>
+          <Text style={styles.noAccessTitle} accessibilityRole="header">
+            {t(skaduar ? 'm22_lic_expired_title' : 'm22_lic_missing_title')}
+          </Text>
+          <Text style={styles.message}>
+            {t(roli === 'DOCTOR' ? 'm22_lic_body_doctor' : 'm22_lic_body_nurse')}
+          </Text>
+          {skaduar && licenca?.vlen_deri ? (
+            <Text style={styles.message}>
+              {t('m22_lic_expired_body', { numri: licenca.numri ?? '', data: shfaqDaten(licenca.vlen_deri) })}
+            </Text>
+          ) : null}
+          <Pressable
+            style={[styles.ghostButton, styles.retry]}
+            onPress={() => {
+              setRoli(undefined);
+              setProvaERolit((n) => n + 1);
+            }}
+            accessibilityRole="button"
+          >
+            <Text style={styles.ghostButtonText}>{t('m22_lic_check_again')}</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.ghostButton, styles.retry]}
+            onPress={() => void handleLogout()}
+            accessibilityRole="button"
+          >
+            <Text style={styles.ghostButtonText}>{t('m6_no_access_sign_out')}</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   // Infermieri dhe mjeku: moduli Mjek & Infermier (M5)
   if (roli && eshteRolKujdesi) {
     return (
@@ -383,6 +469,19 @@ export default function HomeScreen() {
         ftesaId={ftesaId}
         vendKodi={vendKodi}
         hapja={hapja}
+      />
+    );
+  }
+
+  // M22: administratori ka panelin e vet (pasqyra e spitalit, stafi, licencat, dhomat, cilesimet).
+  if (roli === 'ADMIN') {
+    return (
+      <AdminApp
+        key={celesiIHapjes}
+        emri={emri}
+        onDil={() => void handleLogout()}
+        kodiQR={vendKodi}
+        hapDhomat={hapja?.lloji === 'dhomat'}
       />
     );
   }
@@ -890,12 +989,6 @@ export default function HomeScreen() {
           {[
             { celesi: 'kreu', label: t('nav_requests'), numri: loading ? '' : String(numrat.aktive) },
             { celesi: 'dhomat', label: t('m16_tab_rooms') },
-            ...(roli === 'ADMIN'
-              ? [
-                  { celesi: 'etiketat', label: t('m14_labels_tab') },
-                  { celesi: 'stafi', label: t('m17_staff_tab') },
-                ]
-              : []),
           ].map((x) => {
             // 'pasqyra' dhe 'profili' (vetem telefon) ne laptop shfaqen si kerkesat.
             const aktiv = x.celesi === 'kreu' ? !SKEDAT_E_LAPTOPIT.includes(skedaPastrimit) : skedaPastrimit === x.celesi;
@@ -937,23 +1030,8 @@ export default function HomeScreen() {
             <TemaERolit roli="pastrim">
               <DhomatMeStatus
               pastruesi
-              inspektues={roli === 'ADMIN'}
-              menaxher={roli === 'ADMIN'}
-              adminIoT={roli === 'ADMIN'}
               kodiQR={vendKodi}
             />
-            </TemaERolit>
-          </View>
-        ) : skedaPastrimit === 'etiketat' && roli === 'ADMIN' ? (
-          <View style={styles.flex}>
-            <TemaERolit roli="pastrim">
-              <EtiketatQR />
-            </TemaERolit>
-          </View>
-        ) : skedaPastrimit === 'stafi' && roli === 'ADMIN' ? (
-          <View style={styles.flex}>
-            <TemaERolit roli="pastrim">
-              <StafiDheRepartet />
             </TemaERolit>
           </View>
         ) : (
@@ -1023,23 +1101,12 @@ export default function HomeScreen() {
           <TemaERolit roli="pastrim">
             <DhomatMeStatus
               pastruesi
-              inspektues={roli === 'ADMIN'}
-              menaxher={roli === 'ADMIN'}
-              adminIoT={roli === 'ADMIN'}
               kodiQR={vendKodi}
             />
           </TemaERolit>
         ) : skedaPastrimit === 'pasqyra' ? (
           <TemaERolit roli="pastrim">
             <PasqyraEPastrimit numrat={numrat} dhomat={sipasDhomes} />
-          </TemaERolit>
-        ) : skedaPastrimit === 'etiketat' && roli === 'ADMIN' ? (
-          <TemaERolit roli="pastrim">
-            <EtiketatQR />
-          </TemaERolit>
-        ) : skedaPastrimit === 'stafi' && roli === 'ADMIN' ? (
-          <TemaERolit roli="pastrim">
-            <StafiDheRepartet />
           </TemaERolit>
         ) : skedaPastrimit === 'profili' ? (
           <TemaERolit roli="pastrim">
@@ -1114,12 +1181,6 @@ export default function HomeScreen() {
             { celesi: 'kreu', label: t('m6_tab_home'), ikona: 'shtepi' },
             { celesi: 'dhomat', label: t('m16_tab_rooms'), ikona: 'carcafe' },
             { celesi: 'pasqyra', label: t('m6_tab_overview'), ikona: 'grafik' },
-            ...(roli === 'ADMIN'
-              ? [
-                  { celesi: 'etiketat', label: t('m14_labels_tab'), ikona: 'qr' as const },
-                  { celesi: 'stafi', label: t('m17_staff_tab'), ikona: 'staf' as const },
-                ]
-              : []),
             { celesi: 'profili', label: t('m6_tab_profile'), ikona: 'pacient' },
           ]}
         />
@@ -1131,7 +1192,7 @@ export default function HomeScreen() {
 type Filtri = 'aktive' | 'urgjente' | 'ne_pritje' | 'kryer' | 'te_gjitha';
 
 // Faqet qe kane ekran te vetin ne laptop; te tjerat shfaqin tabelen e kerkesave.
-const SKEDAT_E_LAPTOPIT = ['dhomat', 'etiketat', 'stafi'];
+const SKEDAT_E_LAPTOPIT = ['dhomat'];
 
 // Ne web perdoret window.alert per gabimet; ne telefon Alert.
 function njofto(titulli: string, teksti: string) {

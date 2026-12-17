@@ -275,6 +275,35 @@ Rregulli: pajisjet dhe sinjalet kanë `demo = true`. Sinjali DEMO krijohet vetë
 - Deploy (kërkon miratim): `supabase functions deploy sinjal-nga-pajisja --no-verify-jwt`. **Nuk është testuar me hardware.**
 - **Testet:** T44.
 
+### M22: Licenca nga Oda për mjekët dhe infermieret
+
+Kërkesë e ekipit më 17.12.2026: mjeku dhe infermierja e përdorin aplikacionin vetëm kur figurojnë në listën e Odës. Oda nuk ka regjistër publik që aplikacioni ta lexojë, prandaj **administratori** e kontrollon personin me Odën dhe e fut licencën. Sistemi nuk e verifikon vetë numrin.
+
+- `licencat_profesionale`: një licencë për person (oda, numri, `vlen_deri`, `demo`, kush e verifikoi). Pa qasje direkte nga aplikacioni.
+- Oda rrjedh nga roli: `DOCTOR` → Oda e Mjekëve; `NURSE`/`HEAD_NURSE` → Oda e Infermierisë. `ADMIN`, `CLEANER`, `PATIENT` nuk kanë nevojë për licencë.
+- Pa licencë të vlefshme (mungon, ka skaduar, ose është e odës tjetër): `roli_im()` kthen `NULL`, `_m5_kerko_rolin()` refuzon me 42501, karteli dhe profilet e stafit nuk lexohen, infermierja nuk merr detyra dhe mjeku nuk del te eskalimi. Aplikacioni shfaq "Licenca nuk është verifikuar" / "Licenca ka skaduar".
+- `licenca_ime()`: statusi i licencës së vet (`NUK_KERKOHET`, `MUNGON`, `SKADUAR`, `E_VLEFSHME`).
+- `licencat_e_stafit()`, `vendos_licencen(perdoruesi, numri, vlen_deri)`, `hiq_licencen(perdoruesi)`: vetëm `ADMIN`. Numri ruhet me shkronja të mëdha; i njëjti numër nuk lejohet te dy persona të së njëjtës odë; afati i kaluar refuzohet. Vlera e futur nga admini heq DEMO-n.
+- Seed `m22-01-licencat-demo.sql`: licenca **DEMO** (`DEMO-MJEK1` etj., 180 ditë) vetëm për llogaritë `@test.hf`. Nuk janë licenca reale.
+- Pa migrimin në projekt, mjekët dhe infermieret nuk hyjnë dot me versionin e ri të aplikacionit: migrimi dhe seed-i aplikohen **para** publikimit.
+- Aplikacioni: administratori ka hyrjen e vet ("Administratori" në ekranin e hyrjes; "Personeli i pastrimit" pranon vetëm `CLEANER`) dhe skedën "Licencat" (në telefon: Stafi → Licencat nga Oda).
+- **Testet:** T45.
+
+### M23: Qendra e administrimit
+
+Kërkesë e ekipit më 17.12.2026 ("Smart Administration Center"). Administratori koordinon strukturën, stafin dhe rrjedhën operative të të gjitha moduleve. Nuk sheh kartela, raporte mjekësore, përshkrime kërkesash, biseda ose të dhëna pacientësh, dhe nuk merr vendime klinike. Çdo funksion kërkon `ADMIN` në server dhe kthen vetëm numra, statuse, kohë dhe emra stafi.
+
+- **Pasqyra** `admin_pasqyra(reparti, nga)`: stafi sipas rolit (gjithsej dhe "me qasje"), disponueshmëria, llogaritë e çaktivizuara, licencat pa vlerë; kërkesat e kujdesit sipas statusit, me vonesë dhe urgjente; radha e pastrimit; statusi i dhomave; numri i pacientëve të shtruar; sinjalet e pajisjeve. Asnjë numër nuk është i shkruar në kod. Aplikacioni rifreskohet live (Realtime) dhe me tërheqje poshtë.
+- **Operacionet live** `admin_operacionet(reparti)`: kërkesat e kujdesit dhe radha e pastrimit (të hapura ose të mbyllura në 24 orët e fundit): kategoria, dhoma, reparti, statusi, prioriteti, kush e mban, vonesa. `admin_historia_e_kerkeses(id)`: kush e ndryshoi statusin dhe kur, pa shënime.
+- **Ngarkesa e stafit** `admin_ngarkesa(reparti)`: për çdo anëtar të stafit, roli, reparti, disponueshmëria, licenca, detyrat që ka tani dhe sa ka kryer në 7 ditë. Janë numra pune, jo vlerësim i performancës, dhe nuk renditen.
+- **Roli** `ndrysho_rolin(perdoruesi, roli)`: vetëm midis `DOCTOR`, `NURSE`, `HEAD_NURSE`, `CLEANER`. Askush nuk ndryshon rolin e vet; `ADMIN` dhe `PATIENT` nuk jepen e nuk hiqen nga aplikacioni. Aplikacioni kërkon konfirmim.
+- **Çaktivizimi** `caktivizo_llogarine(perdoruesi, arsyeja)` / `aktivizo_llogarine(perdoruesi)`: vetëm për llogaritë e stafit, jo për veten. Pa fshirje: `roli_im()` kthen `NULL` dhe `_m5_kerko_rolin()` refuzon me "Llogaria jote është çaktivizuar". `llogaria_ime()` i tregon aplikacionit pse.
+- **Struktura** `admin_struktura()`: pema e `lokacionet` me numrin e stafit dhe të pacientëve aktivë. Shtimi dhe çaktivizimi bëhen me `shto_lokacionin` / `vendos_lokacionin_aktiv` (M13).
+- **Raportet** `admin_raportet(nga, reparti)`: kërkesat sipas kategorisë dhe repartit, koha mesatare deri në pranim dhe përfundim (nga `task_status_history`), pastrimi dhe inspektimi, sinjalet e pajisjeve.
+- **Auditimi** `auditimi_admin` + `admin_auditimi()`: trigger-at regjistrojnë ndryshimet e rolit, llogarive, licencave, reparteve të stafit, strukturës, afateve të eskalimit dhe cilësimeve, me aktorin dhe kohën. Tabela nuk ndryshohet, nuk fshihet dhe nuk boshatiset (trigger), as nga administratori.
+- **Nuk përfshihet** (kërkon vendim ose cloud): krijimi/ftesa e llogarive të reja (kërkon `service_role` në një Edge Function), turnet (nuk ka model turnesh), shumë spitale (projekti ka një spital), eksporti i raporteve.
+- **Testet:** T46.
+
 ## Testet lokale të databazës
 
 Testet ekzekutohen vetëm në një Postgres **lokal dhe të përkohshëm**. Runner-i refuzon çdo host tjetër.

@@ -14,6 +14,7 @@ import type { CelesiM5 } from "@/i18n/tekstiM5";
 
 import { useStiletEKarteles } from "../kartela/stilet";
 import { PasqyraEReparteve } from "./PasqyraEReparteve";
+import LicencatEStafit, { KartaELicencave } from "../licencat/LicencatEStafit";
 import {
   Butoni,
   DukeNgarkuar,
@@ -43,8 +44,11 @@ const ROLET: Record<string, CelesiM5> = {
  */
 export default function StafiDheRepartet({
   onKthehu,
+  admin = false,
 }: {
   onKthehu?: () => void;
+  /** M22: administratori sheh edhe licencat nga Oda. */
+  admin?: boolean;
 }) {
   const { s, c } = useStiletEKarteles();
   const { t } = useGjuha();
@@ -56,6 +60,7 @@ export default function StafiDheRepartet({
   const [rifreskim, setRifreskim] = useState(false);
   const [zgjedhur, setZgjedhur] = useState<AnetariIStafit | null>(null);
   const [zene, setZene] = useState(false);
+  const [licencat, setLicencat] = useState(false);
 
   const ngarko = useCallback(
     async (heshtur = false) => {
@@ -104,6 +109,8 @@ export default function StafiDheRepartet({
   const emri = (a: AnetariIStafit) =>
     `${a.emri ?? ""} ${a.mbiemri ?? ""}`.trim() || t("m17_no_name");
 
+  if (admin && licencat) return <LicencatEStafit onKthehu={() => setLicencat(false)} />;
+
   return (
     <SafeAreaView edges={["bottom", "left", "right"]} style={s.screen}>
       <KokaEDetajit titulli={t("m17_staff")} onKthehu={onKthehu} />
@@ -124,6 +131,7 @@ export default function StafiDheRepartet({
             />
           }
         >
+          {admin ? <KartaELicencave onHap={() => setLicencat(true)} /> : null}
           <PasqyraEReparteve />
           <Text style={s.muted}>{t("m17_staff_hint")}</Text>
           {grupoSipasRepartit(stafi).map((g) => (

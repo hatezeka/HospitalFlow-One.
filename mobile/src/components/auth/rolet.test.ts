@@ -6,7 +6,7 @@ describe('perputhet (roli i zgjedhur ne hyrje vs roli nga user_roles)', () => {
     expect(perputhet('infermiere', 'HEAD_NURSE')).toBe(true);
     expect(perputhet('mjek', 'DOCTOR')).toBe(true);
     expect(perputhet('staf', 'CLEANER')).toBe(true);
-    expect(perputhet('staf', 'ADMIN')).toBe(true);
+    expect(perputhet('admin', 'ADMIN')).toBe(true);
   });
 
   it('nuk lejon llogari pa rol ose me rolin PATIENT si staf', () => {
@@ -17,5 +17,9 @@ describe('perputhet (roli i zgjedhur ne hyrje vs roli nga user_roles)', () => {
   it('nuk lejon rol te gabuar', () => {
     expect(perputhet('mjek', 'NURSE')).toBe(false);
     expect(perputhet('infermiere', 'DOCTOR')).toBe(false);
+    // M22: administratori hyn nga zgjedhja e vet, jo nga personeli i pastrimit.
+    expect(perputhet('staf', 'ADMIN')).toBe(false);
+    expect(perputhet('admin', 'CLEANER')).toBe(false);
+    expect(perputhet('admin', 'DOCTOR')).toBe(false);
   });
 });

@@ -26,6 +26,11 @@ BEGIN
   IF p_roli IS NOT NULL THEN
     UPDATE public.user_roles SET role = p_roli::public.app_role WHERE user_id = v_id;
   END IF;
+  -- M22: stafi klinik i testeve ka licence te vlefshme; T45 teston rastet pa licence.
+  IF public._m22_oda_e_rolit(p_roli) IS NOT NULL THEN
+    INSERT INTO public.licencat_profesionale (user_id, oda, numri, vlen_deri)
+    VALUES (v_id, public._m22_oda_e_rolit(p_roli), 'T-' || upper(p_email), current_date + 365);
+  END IF;
   RETURN v_id;
 END $$;
 
@@ -1858,5 +1863,174 @@ SELECT hf_test.pohim((SELECT statusi <> 'NE_PASTRIM' FROM public.dhomat_me_statu
 SELECT hf_test.pohim((public.trajto_sinjalin(:'sg_real', false, 'U mbushen sapo') ->> 'statusi') = 'INJORUAR', 'stafi e trajton sinjalin real');
 RESET ROLE;
 \echo 'T44 PASS'
+
+-- ---------------------------------------------------------------
+\echo 'T45 licenca (M22): mjeku dhe infermierja pa licence te vlefshme nuk kane qasje'
+SELECT hf_test.perdorues('palic@t.hf', 'NURSE');
+SELECT id AS palic FROM auth.users WHERE email = 'palic@t.hf' \gset
+SELECT id AS pastr1_id FROM auth.users WHERE email = 'pastr1@t.hf' \gset
+SELECT id AS mjek2_id FROM auth.users WHERE email = 'mjek2@t.hf' \gset
+DELETE FROM public.licencat_profesionale WHERE user_id = :'palic';
+
+-- 1. Pa licence: roli nuk vlen, RPC-te refuzojne, profilet nuk lexohen.
+SELECT hf_test.si('palic@t.hf');
+SELECT hf_test.pohim(public.roli_im() IS NULL, 'pa licence roli_im() kthen NULL');
+SELECT hf_test.pohim((SELECT statusi = 'MUNGON' AND oda = 'ODA_E_INFERMIERISE' FROM public.licenca_ime()), 'licenca_ime() tregon MUNGON');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.mjeket_e_disponueshem()$$, '42501');
+SELECT hf_test.pohim((SELECT count(*) FROM public.staff_profiles) = 0, 'pa licence profilet e stafit nuk lexohen');
+SELECT hf_test.pritet_gabim($$SELECT count(*) FROM public.licencat_profesionale$$, '42501');
+SELECT hf_test.pritet_gabim(format('SELECT public.vendos_licencen(%L, %L, %L)', :'palic', 'OI-VETE-1', current_date + 30), '42501');
+RESET ROLE;
+SELECT hf_test.pohim(NOT public._m17_eshte_infermiere(:'palic'), 'infermierja pa licence nuk merr detyra');
+
+-- 2. Vetem administratori e sheh listen dhe e vendos licencen.
+SELECT hf_test.si('inf1@t.hf');
+SELECT hf_test.pohim((SELECT statusi = 'E_VLEFSHME' FROM public.licenca_ime()), 'infermierja me licence: E_VLEFSHME');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.licencat_e_stafit()$$, '42501');
+SELECT hf_test.pritet_gabim(format('SELECT public.hiq_licencen(%L)', :'palic'), '42501');
+RESET ROLE;
+SELECT hf_test.si('pastr1@t.hf');
+SELECT hf_test.pohim((SELECT statusi = 'NUK_KERKOHET' FROM public.licenca_ime()), 'pastruesi nuk ka nevoje per licence');
+RESET ROLE;
+SELECT hf_test.si('admin1@t.hf');
+SELECT hf_test.pohim((SELECT statusi = 'MUNGON' FROM public.licencat_e_stafit() WHERE user_id = :'palic'), 'admini sheh MUNGON');
+SELECT hf_test.pohim(NOT EXISTS (SELECT 1 FROM public.licencat_e_stafit() WHERE user_id = :'pastr1_id'), 'pastruesi nuk del ne listen e licencave');
+SELECT hf_test.pritet_gabim(format('SELECT public.vendos_licencen(%L, %L, %L)', :'palic', 'X1', current_date + 30), '22023');
+SELECT hf_test.pritet_gabim(format('SELECT public.vendos_licencen(%L, %L, %L)', :'palic', 'OI-2026-0042', current_date - 1), '22023');
+SELECT hf_test.pritet_gabim(format('SELECT public.vendos_licencen(%L, %L, %L)', :'palic', 't-inf1@t.hf', current_date + 30), '23505');
+SELECT hf_test.pritet_gabim(format('SELECT public.vendos_licencen(%L, %L, %L)', :'pastr1_id', 'OI-2026-0099', current_date + 30), '22023');
+SELECT public.vendos_licencen(:'palic', ' oi-2026-0042 ', current_date + 10);
+SELECT hf_test.pohim((SELECT statusi = 'SKADON' AND numri = 'OI-2026-0042' AND NOT demo FROM public.licencat_e_stafit() WHERE user_id = :'palic'),
+  'licenca ruhet me numer te pastruar; skadon brenda 30 ditesh');
+RESET ROLE;
+
+-- 3. Me licence: roli vlen perseri.
+SELECT hf_test.si('palic@t.hf');
+SELECT hf_test.pohim(public.roli_im() = 'NURSE', 'me licence roli vlen');
+SELECT hf_test.pohim((SELECT count(*) FROM public.mjeket_e_disponueshem()) >= 1, 'me licence infermierja sheh mjeket');
+RESET ROLE;
+
+-- 4. Licenca e skaduar mbyll qasjen.
+UPDATE public.licencat_profesionale SET vlen_deri = current_date - 1 WHERE user_id = :'palic';
+SELECT hf_test.si('palic@t.hf');
+SELECT hf_test.pohim(public.roli_im() IS NULL, 'licenca e skaduar: roli nuk vlen');
+SELECT hf_test.pohim((SELECT statusi = 'SKADUAR' FROM public.licenca_ime()), 'licenca_ime() tregon SKADUAR');
+RESET ROLE;
+
+-- 5. Mjeku pa licence nuk del te eskalimi.
+UPDATE public.licencat_profesionale SET vlen_deri = current_date - 1 WHERE user_id = :'mjek2_id';
+SELECT hf_test.si('inf1@t.hf');
+SELECT hf_test.pohim(NOT EXISTS (SELECT 1 FROM public.mjeket_e_disponueshem() WHERE id = :'mjek2_id'), 'mjeku pa licence nuk del te eskalimi');
+RESET ROLE;
+UPDATE public.licencat_profesionale SET vlen_deri = current_date + 365 WHERE user_id = :'mjek2_id';
+
+-- 6. Heqja nga administratori.
+SELECT hf_test.si('admin1@t.hf');
+SELECT public.hiq_licencen(:'palic');
+RESET ROLE;
+SELECT hf_test.pohim(NOT EXISTS (SELECT 1 FROM public.licencat_profesionale WHERE user_id = :'palic'), 'admini e heq licencen');
+\echo 'T45 PASS'
+
+-- ---------------------------------------------------------------
+\echo 'T46 qendra e administrimit (M23): vetem ADMIN, pa te dhena klinike, auditim pa ndryshim'
+SELECT hf_test.perdorues('roli@t.hf', 'NURSE');
+SELECT id AS roli_id FROM auth.users WHERE email = 'roli@t.hf' \gset
+SELECT id AS admin_id FROM auth.users WHERE email = 'admin1@t.hf' \gset
+SELECT id AS pastr2_id FROM auth.users WHERE email = 'pastr2@t.hf' \gset
+SELECT id AS inf2_id FROM auth.users WHERE email = 'inf2@t.hf' \gset
+SELECT id AS t46_req FROM public.service_requests ORDER BY krijuar_me LIMIT 1 \gset
+
+-- 1. Asnje rol tjeter nuk i therret funksionet e administratorit.
+SELECT hf_test.si('inf1@t.hf');
+SELECT hf_test.pritet_gabim($$SELECT public.admin_pasqyra()$$, '42501');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.admin_ngarkesa()$$, '42501');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.admin_operacionet()$$, '42501');
+SELECT hf_test.pritet_gabim($$SELECT public.admin_raportet()$$, '42501');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.admin_auditimi()$$, '42501');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.admin_struktura()$$, '42501');
+SELECT hf_test.pritet_gabim(format('SELECT * FROM public.admin_historia_e_kerkeses(%L)', :'t46_req'), '42501');
+SELECT hf_test.pritet_gabim(format('SELECT public.ndrysho_rolin(%L, %L)', :'roli_id', 'DOCTOR'), '42501');
+SELECT hf_test.pritet_gabim(format('SELECT public.caktivizo_llogarine(%L, %L)', :'roli_id', 'Test arsye'), '42501');
+SELECT hf_test.pritet_gabim($$SELECT count(*) FROM public.auditimi_admin$$, '42501');
+SELECT hf_test.pritet_gabim($$SELECT count(*) FROM public.llogarite_e_caktivizuara$$, '42501');
+RESET ROLE;
+SELECT hf_test.si('mjek1@t.hf');
+SELECT hf_test.pritet_gabim($$SELECT public.admin_pasqyra()$$, '42501');
+RESET ROLE;
+SELECT hf_test.si('pastr1@t.hf');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.admin_operacionet()$$, '42501');
+RESET ROLE;
+
+-- 2. Administratori: numra reale nga databaza, pa pershkrime dhe pa pacient.
+SELECT count(*) AS n_inf FROM public.user_roles WHERE role::text = 'NURSE' \gset
+SELECT count(*) AS n_pending FROM public.service_requests WHERE statusi = 'PENDING' \gset
+SELECT count(*) AS n_reparte FROM public.lokacionet WHERE lloji = 'REPARTI' \gset
+SELECT hf_test.si('admin1@t.hf');
+SELECT hf_test.pohim(
+  (public.admin_pasqyra() #>> '{stafi,infermieret}')::int = :n_inf,
+  'numri i infermiereve vjen nga user_roles');
+SELECT hf_test.pohim(
+  (public.admin_pasqyra() #>> '{kerkesat,pa_caktuar}')::int = :n_pending,
+  'kerkesat pa caktuar vijne nga service_requests');
+SELECT hf_test.pohim(
+  (public.admin_pasqyra() #>> '{dhomat,gjithsej}')::int = (SELECT count(*) FROM public.dhomat_me_status()),
+  'dhomat vijne nga dhomat_me_status');
+SELECT hf_test.pohim((public.admin_pasqyra(NULL, now() + interval '1 day') #>> '{kerkesat,te_reja}')::int = 0,
+  'periudha ne te ardhmen nuk ka kerkesa te reja');
+SELECT hf_test.pohim(NOT (public.admin_raportet()::text ~* 'pershkrim|pacienti_etiketa'), 'raporti nuk ka fusha klinike');
+SELECT hf_test.pohim((SELECT count(*) FROM public.admin_ngarkesa() WHERE roli = 'ADMIN' OR roli = 'PATIENT') = 0,
+  'ngarkesa perfshin vetem stafin');
+SELECT hf_test.pohim(EXISTS (SELECT 1 FROM public.admin_ngarkesa() WHERE user_id = :'inf2_id' AND licenca = 'E_VLEFSHME'),
+  'ngarkesa tregon licencen');
+SELECT hf_test.pohim((SELECT count(*) FROM public.admin_operacionet()) >= 1, 'operacionet lexohen');
+SELECT hf_test.pohim((SELECT count(*) FROM public.admin_historia_e_kerkeses(:'t46_req')) >= 1, 'historia e kerkeses lexohet');
+SELECT hf_test.pohim((SELECT count(*) FROM public.admin_struktura() WHERE lloji = 'REPARTI') = :n_reparte, 'struktura lexohet');
+
+-- 3. Roli: jo vetes, jo ADMIN/PATIENT, vetem midis roleve te stafit.
+SELECT hf_test.pritet_gabim(format('SELECT public.ndrysho_rolin(%L, %L)', :'admin_id', 'DOCTOR'), '42501');
+SELECT hf_test.pritet_gabim(format('SELECT public.ndrysho_rolin(%L, %L)', :'roli_id', 'ADMIN'), '42501');
+SELECT hf_test.pritet_gabim(format('SELECT public.ndrysho_rolin(%L, %L)', :'roli_id', 'PATIENT'), '42501');
+SELECT hf_test.pritet_gabim(format('SELECT public.ndrysho_rolin(id, %L) FROM auth.users WHERE email = %L', 'NURSE', 'iri@t.hf'), '42501');
+SELECT public.ndrysho_rolin(:'roli_id', 'HEAD_NURSE');
+RESET ROLE;
+SELECT hf_test.pohim((SELECT role::text FROM public.user_roles WHERE user_id = :'roli_id') = 'HEAD_NURSE', 'roli u ndryshua');
+
+-- 4. Caktivizimi mbyll qasjen ne server; aktivizimi e kthen.
+SELECT hf_test.si('admin1@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.caktivizo_llogarine(%L, %L)', :'admin_id', 'Vetja'), '42501');
+SELECT hf_test.pritet_gabim(format('SELECT public.caktivizo_llogarine(%L, %L)', :'roli_id', 'x'), '22023');
+SELECT public.caktivizo_llogarine(:'pastr2_id', 'Largohet nga spitali');
+SELECT hf_test.pohim(EXISTS (SELECT 1 FROM public.admin_ngarkesa() WHERE user_id = :'pastr2_id' AND NOT aktive),
+  'admini e sheh llogarine si te caktivizuar');
+RESET ROLE;
+SELECT hf_test.si('pastr2@t.hf');
+SELECT hf_test.pohim(public.roli_im() IS NULL, 'llogaria e caktivizuar: roli nuk vlen');
+SELECT hf_test.pohim((SELECT NOT aktive FROM public.llogaria_ime()), 'llogaria_ime() tregon caktivizimin');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.dhomat_me_status()$$, '42501');
+RESET ROLE;
+SELECT hf_test.si('admin1@t.hf');
+SELECT public.aktivizo_llogarine(:'pastr2_id');
+RESET ROLE;
+SELECT hf_test.si('pastr2@t.hf');
+SELECT hf_test.pohim(public.roli_im() = 'CLEANER', 'pas aktivizimit roli vlen perseri');
+RESET ROLE;
+
+-- 5. Auditimi: veprimet regjistrohen; askush nuk i ndryshon ose fshin.
+SELECT hf_test.pohim(EXISTS (SELECT 1 FROM public.auditimi_admin WHERE veprimi = 'ROLI_NDRYSHUAR' AND objekti_id = :'roli_id' AND aktori_id = :'admin_id'),
+  'ndryshimi i rolit u auditua me aktorin');
+SELECT hf_test.pohim(EXISTS (SELECT 1 FROM public.auditimi_admin WHERE veprimi = 'LLOGARIA_CAKTIVIZUAR' AND objekti_id = :'pastr2_id'),
+  'caktivizimi u auditua');
+SELECT hf_test.pohim(EXISTS (SELECT 1 FROM public.auditimi_admin WHERE veprimi = 'LLOGARIA_AKTIVIZUAR' AND objekti_id = :'pastr2_id'),
+  'aktivizimi u auditua');
+SELECT hf_test.pohim(EXISTS (SELECT 1 FROM public.auditimi_admin WHERE veprimi = 'LICENCA_HEQUR'), 'heqja e licences (T45) u auditua');
+SELECT hf_test.si('admin1@t.hf');
+SELECT hf_test.pohim((SELECT count(*) FROM public.admin_auditimi()) >= 4, 'admini e lexon auditimin');
+SELECT hf_test.pritet_gabim($$DELETE FROM public.auditimi_admin$$, '42501');
+SELECT hf_test.pritet_gabim($$UPDATE public.auditimi_admin SET veprimi = 'X'$$, '42501');
+RESET ROLE;
+SELECT hf_test.pritet_gabim($$DELETE FROM public.auditimi_admin$$, '42501');
+SELECT hf_test.pritet_gabim($$UPDATE public.auditimi_admin SET veprimi = 'X'$$, '42501');
+SELECT hf_test.pritet_gabim($$TRUNCATE public.auditimi_admin$$, '42501');
+\echo 'T46 PASS'
 
 \echo 'TE GJITHA TESTET KALUAN'

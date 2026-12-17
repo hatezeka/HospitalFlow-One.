@@ -23,6 +23,7 @@ import { ZgjedhesiGjuhes } from '@/i18n/ZgjedhesiGjuhes';
 import { Ikona } from '@/components/Ikona';
 import { arsyejaEGabimit, MESAZHI_I_GABIMIT } from './gabimet';
 import { ROLET_E_HYRJES, ruajRolinEZgjedhur, type RoliIHyrjes } from './rolet';
+import FaqjaHyrese from './FaqjaHyrese';
 
 
 export default function LoginScreen() {
@@ -35,13 +36,15 @@ export default function LoginScreen() {
   const { c: baza, eErret } = useTema();
   // Pasi zgjidhet roli, ekrani merr ngjyren e tij (blu, teal ose qelibar).
   const c = useMemo(() => {
-    const harta: Record<RoliIHyrjes, RoliINgjyres> = { infermiere: 'infermiere', mjek: 'mjek', staf: 'pastrim', pacient: 'infermiere' };
+    const harta: Record<RoliIHyrjes, RoliINgjyres> = { infermiere: 'infermiere', mjek: 'mjek', staf: 'pastrim', admin: 'infermiere', pacient: 'infermiere' };
     return roliHyrjes ? { ...baza, ...ngjyratERolit(harta[roliHyrjes], eErret) } : baza;
   }, [baza, eErret, roliHyrjes]);
   const styles = useMemo(() => krijoStilet(c), [c]);
 
   const roliZgjedhur = ROLET_E_HYRJES.find((r) => r.value === roliHyrjes);
   const gabimi = useGabimiIHyrjes();
+  // M22: faqja hyrese publike del e para; pas nje gabimi hyrjeje hapet direkt formulari.
+  const [faqjaHyrese, setFaqjaHyrese] = useState(() => !gabimi);
 
   const handleSubmit = async () => {
     const cleanEmail = email.trim().toLowerCase();
@@ -89,6 +92,18 @@ export default function LoginScreen() {
       setLoading(false);
     }
   };
+
+  if (faqjaHyrese) {
+    return (
+      <FaqjaHyrese
+        onKycu={() => setFaqjaHyrese(false)}
+        onPacient={() => {
+          setRoliHyrjes('pacient');
+          setFaqjaHyrese(false);
+        }}
+      />
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -149,10 +164,26 @@ export default function LoginScreen() {
             <Pressable
               accessibilityRole="button"
               style={styles.staffLink}
+              onPress={() => setRoliHyrjes('admin')}
+            >
+              <Ikona emri="rregullime" ngjyra={c.textMuted} madhesia={15} />
+              <Text style={styles.staffText}>{t('m22_rl_admin')}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              style={styles.staffLink}
               onPress={() => setRoliHyrjes('pacient')}
             >
               <Ikona emri="pacient" ngjyra={c.textMuted} madhesia={15} />
               <Text style={styles.staffText}>{t('m10_im_patient')}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              style={styles.staffLink}
+              onPress={() => setFaqjaHyrese(true)}
+            >
+              <Ikona emri="prapa" ngjyra={c.textFaint} madhesia={14} />
+              <Text style={[styles.staffText, { color: c.textFaint }]}>{t('m22_land_back')}</Text>
             </Pressable>
           </View>
           ) : (
@@ -180,6 +211,11 @@ export default function LoginScreen() {
             <Text style={styles.formTitle}>
               {t('m5_sign_in_as', { roli: t(roliZgjedhur.emri).toLowerCase() })}
             </Text>
+            {roliZgjedhur.value === 'mjek' || roliZgjedhur.value === 'infermiere' ? (
+              <Text style={styles.roleSub}>
+                {t(roliZgjedhur.value === 'mjek' ? 'm22_login_note_doc' : 'm22_login_note_nurse')}
+              </Text>
+            ) : null}
 
             <Text style={styles.label}>{t('email')}</Text>
             <TextInput

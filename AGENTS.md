@@ -308,6 +308,26 @@ Miratuar nga ekipi më 16.12.2026 (hapat 3–4). Specifikimi: `supabase/README.m
 - **Pajisjet IoT reale:** administratori e bën pajisjen reale dhe merr një çelës (ruhet vetëm hash-i). Pajisja thërret funksionin `sinjal-nga-pajisja`. Sinjali real nuk e ndryshon statusin e dhomës. **Nuk është testuar me hardware fizik.**
 - **CI:** GitHub Actions ekzekuton kontrollet në çdo push/PR, pa sekrete dhe pa cloud Supabase.
 
+### M22 — Licenca nga Oda dhe faqja hyrëse publike
+
+Kërkesë e ekipit më 17.12.2026. Specifikimi: `supabase/README.md`, seksioni M22.
+
+- Mjeku dhe infermierja hyjnë vetëm me licencë të vlefshme nga Oda (Oda e Mjekëve / Oda e Infermierisë). Oda nuk ka regjistër publik: administratori e kontrollon personin me Odën dhe e fut licencën. Kontrolli i qasjes bëhet në server.
+- Administratori hyn nga zgjedhja e vet "Administratori" dhe i menaxhon licencat te skeda "Licencat".
+- Licencat e llogarive test janë **DEMO** dhe duhen zëvendësuar me licenca reale.
+- Faqja hyrëse publike para kyçjes: çfarë është aplikacioni, kush e përdor, si funksionon. Pa asnjë të dhënë nga spitali.
+
+### M23 — Qendra e administrimit
+
+Kërkesë e ekipit më 17.12.2026. Specifikimi: `supabase/README.md`, seksioni M23.
+
+- Pasqyra live, operacionet, ngarkesa e stafit, struktura, raportet dhe auditimi: vetëm numra, statuse dhe emra stafi; pa kartela, pa përshkrime kërkesash, pa të dhëna pacientësh, pa vendime klinike.
+- Roli ndryshohet vetëm midis roleve të stafit, me konfirmim; askush nuk e ndryshon rolin e vet dhe `ADMIN` nuk jepet nga aplikacioni.
+- Llogaritë e stafit çaktivizohen pa fshirje; qasja mbyllet në server.
+- Regjistri i auditimit nuk ndryshohet dhe nuk fshihet.
+- Ngarkesa është numër pune, jo vlerësim performance.
+- Jashtë fushës (kërkojnë miratim): krijimi i llogarive nga aplikacioni, turnet, shumë spitale.
+
 ---
 
 ## 7. Rrjedha kryesore e biznesit
