@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 import type { ReactNode } from 'react';
 
 import { TEKSTET, type CelesiTekstit, type Gjuha } from './teksti';
+import { PERKTHIMET_M5 } from './m5';
 import { TEKSTET_M5, type CelesiM5 } from './tekstiM5';
 
 const CELESI_RUAJTJES = 'hf_gjuha';
@@ -38,15 +39,7 @@ export function GjuhaProvider({ children }: { children: ReactNode }) {
 
   const t = useCallback(
     (celesi: CelesiTekstit | CelesiM5, vlerat?: Record<string, string | number>) => {
-      let teksti: string;
-      if (celesi.startsWith('m5_') || celesi.startsWith('m6_')) {
-        // Moduli M5 ka shqip dhe anglisht; gjuhet e tjera perdorin anglishten.
-        const k = celesi as CelesiM5;
-        teksti = gjuha === 'sq' ? TEKSTET_M5.sq[k] : TEKSTET_M5.en[k];
-      } else {
-        const k = celesi as CelesiTekstit;
-        teksti = TEKSTET[gjuha][k] ?? TEKSTET.sq[k];
-      }
+      let teksti = gjejTekstin(gjuha, celesi);
       if (vlerat) {
         for (const [k, v] of Object.entries(vlerat)) {
           teksti = teksti.replace(`{${k}}`, String(v));
@@ -66,4 +59,21 @@ export function useGjuha() {
   const ctx = useContext(GjuhaContext);
   if (!ctx) throw new Error('useGjuha duhet te perdoret brenda GjuhaProvider');
   return ctx;
+}
+
+/** Celesat e moduleve klinike (m5_ … m16_ e me tej) jane ne `tekstiM5`. */
+const ESHTE_KLINIK = /^m\d+_/;
+
+/**
+ * Teksti per gjuhen: modulet klinike kerkohen ne perkthimet e tyre, pastaj ne anglisht dhe shqip;
+ * pjesa tjeter ne `teksti.ts`. Kurre undefined: ne rastin me te keq kthehet vete celesi.
+ */
+export function gjejTekstin(gjuha: Gjuha, celesi: CelesiTekstit | CelesiM5): string {
+  if (ESHTE_KLINIK.test(celesi)) {
+    const k = celesi as CelesiM5;
+    const ne = gjuha === 'sq' ? TEKSTET_M5.sq[k] : gjuha === 'en' ? TEKSTET_M5.en[k] : PERKTHIMET_M5[gjuha]?.[k];
+    return ne ?? TEKSTET_M5.en[k] ?? TEKSTET_M5.sq[k] ?? celesi;
+  }
+  const k = celesi as CelesiTekstit;
+  return TEKSTET[gjuha][k] ?? TEKSTET.sq[k] ?? celesi;
 }

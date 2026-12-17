@@ -6,19 +6,25 @@ import { useGjuha } from '@/i18n/gjuha';
 import type { CelesiM5 } from '@/i18n/tekstiM5';
 import { useTema } from '@/tema/tema';
 
+import { mundTeAnulojeKerkesen } from './anulimi';
+import { useNdryshimeLive } from './useNdryshimeLive';
 import {
+  anuloKerkesen,
   eskaloTeMjeku,
   filloKerkesen,
   infermieriKonfirmon,
   merrDetajet,
   merrEmrat,
   merrMjeket,
+  mundTeRicaktohet,
   perfundoKerkesen,
   pranoKerkesen,
+  ricaktoKerkesen,
   type DetajetEKerkeses as Detajet,
   type Roli,
   type StatusiKerkeses,
 } from './api';
+import { useRicaktimi } from './Ricaktimi';
 import { oraEData, useEtiketat } from './etiketat';
 import {
   Butoni,
@@ -73,6 +79,7 @@ export default function DetajetEKerkeses({
     emriIPrioritetit,
   } = useEtiketat();
   const { pyet, dritarja } = useKonfirmim();
+  const ricaktimi = useRicaktimi();
   const stilet = useStilet();
   const [detajet, setDetajet] = useState<Detajet | null>(null);
   const [emrat, setEmrat] = useState<Record<string, string>>({});
@@ -86,10 +93,16 @@ export default function DetajetEKerkeses({
   const [mjeku, setMjeku] = useState<string | null>(null);
   const [arsyeja, setArsyeja] = useState('');
 
+  // Formulari i anulimit (M8): nje prekje per arsyen, pastaj konfirmimi.
+  const [anulim, setAnulim] = useState(false);
+  const [arsyejaEAnulimit, setArsyejaEAnulimit] = useState<CelesiM5 | null>(null);
+  const [arsyeTjeter, setArsyeTjeter] = useState('');
+
   const eshteInfermier = roli === 'NURSE' || roli === 'HEAD_NURSE';
 
-  const ngarko = useCallback(async () => {
-    setDuke(true);
+  const ngarko = useCallback(async (heshtur = false) => {
+    // Rifreskimi live (heshtur) nuk e fsheh ekranin pas ngarkimit dhe nuk e zevendeson me gabim.
+    if (!heshtur) setDuke(true);
     setGabim(null);
     try {
       const d = await merrDetajet(kerkesaId);
@@ -102,7 +115,7 @@ export default function DetajetEKerkeses({
         ])
       );
     } catch (e) {
-      setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
+      if (!heshtur) setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
     } finally {
       setDuke(false);
     }
@@ -112,12 +125,22 @@ export default function DetajetEKerkeses({
     void ngarko();
   }, [ngarko]);
 
+  // Mjeku pranon / pergjigjet, ose nje infermier tjeter e merr kerkesen: ekrani rifreskohet vete.
+  useNdryshimeLive(
+    [
+      { tabela: 'service_requests', filtri: `id=eq.${kerkesaId}` },
+      { tabela: 'task_escalations', filtri: `kerkesa_id=eq.${kerkesaId}` },
+    ],
+    () => void ngarko(true)
+  );
+
   const kryej = async (emri: string, fn: () => Promise<unknown>, mesazhi: string) => {
     setVeprimi(emri);
     try {
       await fn();
       njofto(t('m5_saved'), mesazhi);
       setEskalim(false);
+      setAnulim(false);
       await ngarko();
     } catch (e) {
       // Asnje sukses i rreme: tregojme gabimin dhe rifreskojme gjendjen reale.
@@ -131,7 +154,10 @@ export default function DetajetEKerkeses({
   const hapEskalimin = async () => {
     setEskalim(true);
     try {
-      setMjeket(await merrMjeket());
+      const lista = await merrMjeket();
+      setMjeket(lista);
+      // Kur ka vetem nje mjek, zgjidhet vete: nuk ka asgje per te zgjedhur.
+      if (lista.length === 1) setMjeku(lista[0].id);
     } catch (e) {
       njofto(t('m5_doctors_failed'), e instanceof Error ? e.message : t('m5_try_again'));
     }
@@ -151,6 +177,23 @@ export default function DetajetEKerkeses({
       () => eskaloTeMjeku(kerkesaId, mjeku, arsyeja.trim()),
       t('m5_sent_doctor_ok')
     );
+  };
+
+  const dergoAnulimin = async () => {
+    const teksti = arsyeTjeter.trim() || (arsyejaEAnulimit ? t(arsyejaEAnulimit) : '');
+    if (teksti.length < 3) {
+      njofto(t('m6_cx_title'), t('m6_cx_reason_needed'));
+      return;
+    }
+    const po = await pyet({
+      titulli: t('m6_cx_title'),
+      teksti,
+      po: t('m6_cx_confirm'),
+      jo: t('m6_cx_keep'),
+    });
+    if (po) {
+      void kryej('anulo', () => anuloKerkesen(kerkesaId, teksti), t('m6_cx_done'));
+    }
   };
 
   if (duke && !detajet) {
@@ -178,6 +221,7 @@ export default function DetajetEKerkeses({
   const pergjigjjaPaKonfirmim = pergjigjet.find(
     (pg) => !konfirmimet.some((k) => k.pergjigjja_id === pg.id)
   );
+  const mundAnulon = eshteInfermier && mundTeAnulojeKerkesen({ kerkesa, eskalimet, userId, roli });
 
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} style={stilet.container}>
@@ -229,6 +273,12 @@ export default function DetajetEKerkeses({
               <Rreshti label={t('m5_sent')} vlera={oraEData(e.krijuar_me)} />
               <Text style={[stilet.muted, { marginTop: 8 }]}>{t('m5_reason')}</Text>
               <Text style={stilet.body}>{e.arsyeja}</Text>
+              {e.statusi === 'REFUZUAR' && e.arsyeja_e_refuzimit ? (
+                <View style={{ marginTop: 12 }}>
+                  <Text style={stilet.muted}>{t('m17_declined_title')}</Text>
+                  <Text style={stilet.body}>{e.arsyeja_e_refuzimit}</Text>
+                </View>
+              ) : null}
               {pg.map((x) => {
                 const konfirmuar = konfirmimet.find((k) => k.pergjigjja_id === x.id);
                 return (
@@ -345,6 +395,54 @@ export default function DetajetEKerkeses({
                 })}
               </Text>
             )}
+
+            {roli === 'HEAD_NURSE' && mundTeRicaktohet(kerkesa.statusi) && !eskalim && !anulim ? (
+              <Butoni
+                titulli={t('m17_reassign')}
+                lloji="dytesor"
+                duke={veprimi === 'ricakto'}
+                onPress={async () => {
+                  const id = await ricaktimi.zgjidh(kerkesa.infermieri_id);
+                  if (id) void kryej('ricakto', () => ricaktoKerkesen(kerkesa.id, id), t('m17_reassigned'));
+                }}
+              />
+            ) : null}
+
+            {mundAnulon && !eskalim && !anulim && (
+              <Butoni titulli={t('m6_cx_request')} lloji="dytesor" onPress={() => setAnulim(true)} />
+            )}
+
+            {mundAnulon && anulim && (
+              <Seksioni titulli={t('m6_cx_title')}>
+                <Text style={stilet.label}>{t('m6_cx_pick')}</Text>
+                <Zgjedhjet
+                  vlera={arsyejaEAnulimit}
+                  opsionet={(['m6_cx_mistake', 'm6_cx_not_needed', 'm6_cx_duplicate'] as const).map((k) => ({
+                    value: k,
+                    label: t(k),
+                  }))}
+                  onNdrysho={setArsyejaEAnulimit}
+                />
+                <TextInput
+                  style={[stilet.input, { backgroundColor: c.background, marginTop: 10 }]}
+                  placeholder={t('m6_cx_other_ph')}
+                  placeholderTextColor={c.placeholder}
+                  value={arsyeTjeter}
+                  onChangeText={setArsyeTjeter}
+                  maxLength={300}
+                />
+                <Text style={[stilet.muted, { fontSize: 12, marginTop: 6 }]}>{t('m5_no_real_names')}</Text>
+                <View style={{ gap: 8, marginTop: 14 }}>
+                  <Butoni
+                    titulli={t('m6_cx_confirm')}
+                    lloji="rrezik"
+                    duke={veprimi === 'anulo'}
+                    onPress={() => void dergoAnulimin()}
+                  />
+                  <Butoni titulli={t('m6_cx_keep')} lloji="dytesor" onPress={() => setAnulim(false)} />
+                </View>
+              </Seksioni>
+            )}
           </View>
         )}
 
@@ -353,6 +451,7 @@ export default function DetajetEKerkeses({
         </Seksioni>
       </ScrollView>
       {dritarja}
+      {ricaktimi.dritarja}
     </SafeAreaView>
   );
 }

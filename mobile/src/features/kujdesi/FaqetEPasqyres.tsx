@@ -7,8 +7,9 @@ import { useGjuha } from '@/i18n/gjuha';
 import { useTema } from '@/tema/tema';
 
 import { merrEmrat, merrEskalimet, type EskalimiMeKerkese } from './api';
+import { useNdryshimeLive } from './useNdryshimeLive';
 import { useEtiketat } from './etiketat';
-import { Aktiviteti, Hapat, Progresi, RreshtiIPasqyres, Seksion, kohezgjatja } from './Pasqyra';
+import { Aktiviteti, Hapat, HapatMeDetaje, Progresi, RreshtiIPasqyres, Seksion, kohezgjatja } from './Pasqyra';
 import { useSesioni } from '@/providers/sesioni';
 
 import { Butoni, DukeNgarkuar, Gabim, KokaEDetajit, ZgjedhjetEPerdoruesit } from './ui';
@@ -25,15 +26,16 @@ function useEskalimetEMia(userId: string) {
   const [duke, setDuke] = useState(true);
   const [gabim, setGabim] = useState<string | null>(null);
 
-  const ngarko = useCallback(async () => {
-    setDuke(true);
+  const ngarko = useCallback(async (heshtur = false) => {
+    // Rifreskimi live (heshtur) nuk e fsheh ekranin pas ngarkimit dhe nuk e zevendeson me gabim.
+    if (!heshtur) setDuke(true);
     setGabim(null);
     try {
       const te = (await merrEskalimet()).filter((e) => e.mjeku_id === userId);
       setEskalimet(te);
       setEmrat(await merrEmrat(te.map((e) => e.infermieri_id)));
     } catch (e) {
-      setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
+      if (!heshtur) setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
     } finally {
       setDuke(false);
     }
@@ -42,6 +44,8 @@ function useEskalimetEMia(userId: string) {
   useEffect(() => {
     void ngarko();
   }, [ngarko]);
+
+  useNdryshimeLive([{ tabela: 'task_escalations', filtri: `mjeku_id=eq.${userId}` }], () => void ngarko(true));
 
   return { eskalimet, emrat, duke, gabim, ngarko };
 }
@@ -92,7 +96,15 @@ export function PasqyraEMjekut({ userId }: { userId: string }) {
             <Progresi label={t('m5_reply_rate')} vlera={eskalimet.length ? mePergjigje / eskalimet.length : 0} />
           </Seksion>
           <Seksion titulli={t('m5_how_it_works')} ikona="info">
-            <Hapat hapat={[t('m5_doc_step1'), t('m5_doc_step2'), t('m5_doc_step3')]} />
+            <HapatMeDetaje
+              hapat={[
+                { ikona: 'dergo', titulli: t('m21_doc_f1_t'), pershkrimi: t('m21_doc_f1_d'), etiketa: t('m21_doc_f1_tag'), ngjyra: 'danger' },
+                { ikona: 'pranuar', titulli: t('m21_doc_f2_t'), pershkrimi: t('m21_doc_f2_d'), ngjyra: 'warning' },
+                { ikona: 'pergjigje', titulli: t('m21_doc_f3_t'), pershkrimi: t('m21_doc_f3_d'), ngjyra: 'info' },
+                { ikona: 'historia', titulli: t('m21_doc_f4_t'), pershkrimi: t('m21_doc_f4_d'), etiketa: t('m21_doc_f4_tag'), ngjyra: 'success' },
+              ]}
+              shenimi={t('m21_doc_note')}
+            />
           </Seksion>
         </ScrollView>
       )}
@@ -141,7 +153,15 @@ export function NdihmaEInfermieres() {
     <Faqja titulli={t('m6_tab_help')}>
       <ScrollView contentContainerStyle={s.content}>
         <Seksion titulli={t('m5_how_it_works')} ikona="info">
-          <Hapat hapat={[t('m6_nurse_step1'), t('m6_nurse_step2'), t('m6_nurse_step3'), t('m6_nurse_step4')]} />
+          <HapatMeDetaje
+            hapat={[
+              { ikona: 'shto', titulli: t('m21_nur_f1_t'), pershkrimi: t('m21_nur_f1_d'), ngjyra: 'primary' },
+              { ikona: 'pranuar', titulli: t('m21_nur_f2_t'), pershkrimi: t('m21_nur_f2_d'), ngjyra: 'warning' },
+              { ikona: 'proces', titulli: t('m21_nur_f3_t'), pershkrimi: t('m21_nur_f3_d'), ngjyra: 'info' },
+              { ikona: 'mjeku', titulli: t('m21_nur_f4_t'), pershkrimi: t('m21_nur_f4_d'), etiketa: t('m21_doc_f4_tag'), ngjyra: 'danger' },
+              { ikona: 'kalendar', titulli: t('m21_nur_f5_t'), pershkrimi: t('m21_nur_f5_d'), etiketa: t('m21_doc_f4_tag'), ngjyra: 'success' },
+            ]}
+          />
         </Seksion>
         <View style={[s.hint, { backgroundColor: c.warningSoft }]}>
           <Ikona emri="info" ngjyra={c.warning} madhesia={16} />
@@ -265,7 +285,7 @@ export function FaqjaEProfilit({
         </View>
 
         <View style={{ marginTop: 16 }}>
-          <Butoni titulli={t('logout')} lloji="rrezik" onPress={onDil} />
+          <Butoni titulli={t('logout')} lloji="rrezik" kerkonLidhje={false} onPress={onDil} />
         </View>
       </ScrollView>
     </Faqja>

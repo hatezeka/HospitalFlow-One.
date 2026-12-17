@@ -1,7 +1,7 @@
 import { supabase } from '../../../lib/supabase';
 
 // ---------------------------------------------------------------
-// Tipet (pasqyrojne tabelat e supabase/m5-01-motori-kerkesave.sql)
+// Tipet (pasqyrojne tabelat e supabase/migrations/20261125000000_m5_motori_kerkesave.sql)
 // ---------------------------------------------------------------
 
 export type Roli =
@@ -26,7 +26,9 @@ export type StatusiEskalimit =
   | 'PENDING_REVIEW'
   | 'ACCEPTED'
   | 'RESPONDED'
-  | 'ACKNOWLEDGED';
+  | 'ACKNOWLEDGED'
+  /** M17: mjeku nuk e mori (me arsye); kerkesa kthehet te infermierja. */
+  | 'REFUZUAR';
 
 export type Prioriteti = 'ulet' | 'normal' | 'larte';
 
@@ -43,6 +45,10 @@ export type Kerkesa = {
   infermieri_id: string | null;
   krijuar_me: string;
   perditesuar_me: string;
+  /** M10: pacienti i shtruar, kur kerkesa lidhet me nje hospitalizim. */
+  hospitalizimi_id?: string | null;
+  /** M10/M15: lloji i kerkeses se pacientit; 'urgjent' = "Kërko ndihmë tani". */
+  lloji_pacientit?: string | null;
 };
 
 export type Eskalimi = {
@@ -55,6 +61,8 @@ export type Eskalimi = {
   statusi: StatusiEskalimit;
   krijuar_me: string;
   pranuar_me: string | null;
+  refuzuar_me?: string | null;
+  arsyeja_e_refuzimit?: string | null;
 };
 
 export type EskalimiMeKerkese = Eskalimi & { kerkesa: Kerkesa | null };
@@ -260,6 +268,28 @@ export const eskaloTeMjeku = (kerkesaId: string, mjekuId: string, arsyeja: strin
 export const mjekuPranon = (eskalimiId: string) =>
   rpc<Eskalimi>('mjeku_pranon_eskalimin', { p_eskalimi: eskalimiId });
 
+/** M17: mjeku nuk mund ta marre eskalimin (p.sh. s'eshte ne turn); arsyeja 5–300 shkronja. */
+export const mjekuRefuzon = (eskalimiId: string, arsyeja: string) =>
+  rpc<Eskalimi>('mjeku_refuzon_eskalimin', { p_eskalimi: eskalimiId, p_arsyeja: arsyeja });
+
+/** M17: kryeinfermierja ia kalon kerkesen ose detyren nje infermiereje tjeter. */
+export const ricaktoKerkesen = (kerkesaId: string, infermierjaId: string) =>
+  rpc<Kerkesa>('ricakto_kerkesen', { p_kerkesa: kerkesaId, p_infermierja: infermierjaId });
+export const ricaktoDetyren = (detyraId: string, infermierjaId: string) =>
+  rpc<unknown>('ricakto_detyren', { p_detyra: detyraId, p_infermierja: infermierjaId });
+export type InfermierjaPerRicaktim = {
+  user_id: string;
+  emri: string;
+  roli: string;
+  disponueshmeria: string | null;
+  reparti: string | null;
+};
+export const infermieretPerRicaktim = async () =>
+  (await rpc<InfermierjaPerRicaktim[] | null>('infermieret_per_ricaktim', {})) ?? [];
+/** Kerkesat qe kryeinfermierja mund t'i ricaktoje (si serveri). */
+export const mundTeRicaktohet = (statusi: StatusiKerkeses) =>
+  statusi === 'ACCEPTED' || statusi === 'IN_PROGRESS' || statusi === 'FOLLOW_UP';
+
 export const mjekuPergjigjet = (eskalimiId: string, kategoria: string, pergjigjja: string) =>
   rpc<Pergjigjja>('mjeku_pergjigjet', {
     p_eskalimi: eskalimiId,
@@ -269,6 +299,10 @@ export const mjekuPergjigjet = (eskalimiId: string, kategoria: string, pergjigjj
 
 export const infermieriKonfirmon = (pergjigjjaId: string) =>
   rpc<Kerkesa>('infermieri_konfirmon', { p_pergjigjja: pergjigjjaId });
+
+/** Anulimi (M8): kush mund te anuloje dhe arsyeja verifikohen ne server. */
+export const anuloKerkesen = (kerkesaId: string, arsyeja: string) =>
+  rpc<Kerkesa>('anulo_kerkesen', { p_kerkesa: kerkesaId, p_arsyeja: arsyeja });
 
 /** Celes idempotence qe nje kerkese te mos dublikohet kur dergohet perseri. */
 export function celesIRi(): string {
@@ -320,6 +354,8 @@ export type Termini = {
   statusi: StatusiTerminit;
   krijuar_me: string;
   vendosur_me: string | null;
+  /** M8: kush e anuloi terminin. */
+  anuluar_nga?: string | null;
 };
 
 /** Profili i perdoruesit. Kthen null nese migrimi M6 ende nuk eshte ekzekutuar. */
@@ -367,3 +403,6 @@ export const kerkoTermin = (mjekuId: string, fillonMe: string, arsyeja: string) 
 
 export const vendosTerminin = (terminId: string, pranon: boolean) =>
   rpc<null>('mjeku_vendos_terminin', { p_termin: terminId, p_pranon: pranon });
+
+/** Anulimi i terminit (M8): infermierja (ne pritje/pranuar) ose mjeku (pranuar). */
+export const anuloTerminin = (terminId: string) => rpc<null>('anulo_terminin', { p_termin: terminId });

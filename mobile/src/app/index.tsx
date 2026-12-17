@@ -21,8 +21,12 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import LoginScreen from '../components/auth/LoginScreen';
 import NewRequestScreen from '../components/NewRequestScreen';
 import { supabase } from '../../lib/supabase';
-import { HF, Radius } from '@/constants/theme';
 import KujdesiApp, { ROLET_E_KUJDESIT } from '../features/kujdesi/KujdesiApp';
+import PacientiApp from '../features/pacienti/PacientiApp';
+import { dilNgaLlogaria } from '../session/dalja';
+import { eshteUuid, gjejDhomen, kodiIVendit, rrugaNgaLista, rrugaPaShkalle } from '../features/lokacionet/api';
+import { useLokacionet } from '../features/lokacionet/useLokacionet';
+import { useLocalSearchParams } from 'expo-router';
 import { ROLET_E_HYRJES, merrDhePastroRolin, perputhet } from '../components/auth/rolet';
 import { vendosGabiminEHyrjes } from '../components/auth/gabimiIHyrjes';
 import { useGjuha } from '@/i18n/gjuha';
@@ -37,6 +41,14 @@ import { ButoniTemes } from '@/tema/ButoniTemes';
 import { Ikona, type EmriIkones } from '@/components/Ikona';
 import { Logo } from '@/components/Logo';
 import { merrRolin, type Roli } from '../features/kujdesi/api';
+import { filloPastrimin, merrPastrimin, perfundoPastrimin, veprimiIPastruesit } from '../features/dokumentimi/api';
+import { leshoPastrimin } from '../features/dhomat/api';
+import { useNdryshimeLive } from '../features/kujdesi/useNdryshimeLive';
+import DhomatMeStatus from '../features/dhomat/DhomatMeStatus';
+import AdminApp from '../features/admin/AdminApp';
+import { hapjaNgaParametrat, hiqPushin, usePushNjoftimet } from '../features/njoftimet/push';
+import { licencaLejon, merrLicencenTime, odaERolit, shfaqDaten, type LicencaIme } from '../features/licencat/api';
+import { merrLlogarineTime } from '../features/admin/api';
 
 type Kerkesa = {
   id: string;
@@ -45,6 +57,11 @@ type Kerkesa = {
   prioriteti: string;
   statusi: string;
   created_at: string;
+  /** M15: PASTRUES = kerkese personale (J6); PACIENT/STAF = radha e perbashket. */
+  burimi?: string;
+  marre_nga?: string | null;
+  /** M16: pastruesi shtypi "Fillo pastrimin". */
+  filluar_me?: string | null;
 };
 
 export default function HomeScreen() {
@@ -65,17 +82,42 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const eGjere = width >= 900;
   const { t } = useGjuha();
+  // Struktura e spitalit per rrugen deri te dhoma (N1); pa perputhje, asgje nuk ndryshon.
+  const lokacionet = useLokacionet();
+  // Ftesa nga link-u (N1): vetem nje uuid; cdo vlere tjeter injorohet.
+  const { ftesa, vend, hap, id: hapId, n: hapN } = useLocalSearchParams<{
+    ftesa?: string;
+    vend?: string;
+    hap?: string;
+    id?: string;
+    n?: string;
+  }>();
+  // Ekrani nga njoftimi (A2): vetem lloj i njohur dhe id uuid; qasjen e vendos serveri kur ekrani lexohet.
+  const hapja = hapjaNgaParametrat(hap, hapId) ?? undefined;
+  const celesiIHapjes = `${ftesa ?? ''}|${vend ?? ''}|${hap ?? ''}|${hapId ?? ''}|${hapN ?? ''}`;
+  const ftesaId = eshteUuid(ftesa) ? ftesa : undefined;
+  // QR e vendit (N2): vetem kod LK-XXXXXXXX.
+  const vendKodi = kodiIVendit(vend) ?? undefined;
 
   // Roli nga tabela user_roles: undefined = ende po lexohet, null = pa rol.
   const [roli, setRoli] = useState<Roli | null | undefined>(undefined);
+  // true kur roli nuk u lexua (p.sh. pa rrjet); ndryshe nga "pa rol".
+  const [gabimNeRol, setGabimNeRol] = useState(false);
+  const [provaERolit, setProvaERolit] = useState(0);
+  // M22: licenca nga Oda per mjeket dhe infermieret (null = roli nuk e kerkon).
+  const [licenca, setLicenca] = useState<LicencaIme | null>(null);
+  // M23: llogaria e stafit e caktivizuar nga administratori (serveri e zbaton).
+  const [llogaria, setLlogaria] = useState<{ aktive: boolean; arsyeja: string | null } | null>(null);
 
   useEffect(() => {
     if (!session) {
       setRoli(undefined);
+      setGabimNeRol(false);
       return;
     }
 
     let aktiv = true;
+    setGabimNeRol(false);
     merrRolin(session.user.id)
       .then(async (r) => {
         if (!aktiv) return;
@@ -87,23 +129,44 @@ export default function HomeScreen() {
           await supabase.auth.signOut();
           return;
         }
+        // M22: mjeku dhe infermierja hapin panelin vetem me licence te vlefshme (serveri e zbaton).
+        const [l, ll] = await Promise.all([
+          odaERolit(r) ? merrLicencenTime() : Promise.resolve(null),
+          r && r !== 'PATIENT' ? merrLlogarineTime() : Promise.resolve(null),
+        ]);
+        if (!aktiv) return;
+        setLicenca(l);
+        setLlogaria(ll);
         setRoli(r);
       })
       .catch((err) => {
-        // Pa tabele user_roles ose pa rol: vazhdon me rrjedhen e pastrimit.
+        // Roli nuk u lexua: asnje panel nuk hapet derisa leximi te kete sukses.
         console.error('Roli nuk u lexua:', err instanceof Error ? err.message : err);
-        if (aktiv) setRoli(null);
+        if (aktiv) {
+          setGabimNeRol(true);
+          setRoli(null);
+        }
       });
 
     return () => {
       aktiv = false;
     };
-  }, [session]);
+  }, [session, provaERolit]);
+
+  // N3: pajisja regjistrohet per push vetem pasi roli u lexua me sukses.
+  const paLicence = !!roli && !!odaERolit(roli) && (!licenca || !licencaLejon(licenca.statusi));
+  const caktivizuar = !!roli && llogaria?.aktive === false;
+  usePushNjoftimet(session && roli && !paLicence && !caktivizuar ? session.user.id : null);
 
   const eshteRolKujdesi = !!roli && ROLET_E_KUJDESIT.includes(roli);
+  // Paneli i pastrimit hapet vetem per rolet e stafit qe e perdorin. Llogarite
+  // pa rol ose me rolin PATIENT (qe trigger-i i projektit ua jep llogarive te
+  // reja) nuk kane qasje: aplikacioni eshte vetem per personelin.
+  // M22: administratori ka panelin e vet (AdminApp) dhe nuk vjen deri ketu.
+  const kaQasjeNePastrim = roli === 'CLEANER';
 
   // Paneli i pastrimit merr ngjyren qelibar (si mjeku teal dhe infermierja blu).
-  const ePastrimit = !!session && roli !== undefined && !eshteRolKujdesi;
+  const ePastrimit = !!session && kaQasjeNePastrim;
   const c = useMemo(
     () => (ePastrimit ? { ...bazaC, ...ngjyratERolit('pastrim', eErret) } : bazaC),
     [ePastrimit, bazaC, eErret]
@@ -114,7 +177,14 @@ export default function HomeScreen() {
   const [emriProfilit, setEmriProfilit] = useState<string | null>(null);
   const [rregullimet, setRregullimet] = useState(false);
   // Faqja e zgjedhur ne shiritin poshte te personelit te pastrimit.
-  const [skedaPastrimit, setSkedaPastrimit] = useState('kreu');
+  const [skedaPastrimit, setSkedaPastrimit] = useState(() => (hapja?.lloji === 'dhomat' || vendKodi ? 'dhomat' : 'kreu'));
+  // Njoftim i ri ndersa aplikacioni eshte hapur: pastruesi kalon te radha ose te dhomat.
+  const [hapjaEFundit, setHapjaEFundit] = useState(celesiIHapjes);
+  if (hapjaEFundit !== celesiIHapjes) {
+    setHapjaEFundit(celesiIHapjes);
+    if (hapja?.lloji === 'dhomat' || vendKodi) setSkedaPastrimit('dhomat');
+    else if (hapja?.lloji === 'pastrim') setSkedaPastrimit('kreu');
+  }
   useEffect(() => {
     if (!session) {
       setEmriProfilit(null);
@@ -177,15 +247,16 @@ export default function HomeScreen() {
   }, []);
 
   // Leximi i kerkesave nga Supabase
-  const merrKerkesat = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  // heshtur (rifreskim live): pa spinner dhe pa e zevendesuar listen me gabim.
+  const merrKerkesat = useCallback(async (heshtur = false) => {
+    if (!heshtur) setLoading(true);
+    if (!heshtur) setError(null);
 
     try {
       const { data, error: supabaseError } = await supabase
         .from('kerkesat_pastrimit')
         .select(
-          'id, dhoma, pershkrimi, prioriteti, statusi, created_at'
+          'id, dhoma, pershkrimi, prioriteti, statusi, created_at, burimi, marre_nga, filluar_me'
         )
         .order('created_at', { ascending: false });
 
@@ -199,7 +270,7 @@ export default function HomeScreen() {
 
       setKerkesat(data ?? []);
     } catch (err) {
-      setError(
+      if (!heshtur) setError(
         err instanceof Error
           ? err.message
           : 'Nuk u arrit lidhja me databazen.'
@@ -212,23 +283,25 @@ export default function HomeScreen() {
   // Leximi pas identifikimit
   useEffect(() => {
     // Kerkesat e pastrimit lexohen vetem per rolet qe e perdorin kete ekran.
-    if (session && roli !== undefined && !eshteRolKujdesi) {
+    if (session && kaQasjeNePastrim) {
       void merrKerkesat();
     }
-  }, [session, roli, eshteRolKujdesi, merrKerkesat]);
+    // celesiIHapjes: njoftimi i prekur e rilexon radhen.
+  }, [session, kaQasjeNePastrim, merrKerkesat, celesiIHapjes]);
+
+  // A6 (M17): radha e perbashket rifreskohet vete kur nje koleg e merr, e leshon ose e kryen nje pastrim.
+  useNdryshimeLive([{ tabela: 'kerkesat_pastrimit' }], () => void merrKerkesat(true), !!session && kaQasjeNePastrim);
 
   // Dalja nga llogaria
   const handleLogout = async () => {
-    const { error } = await supabase.auth.signOut();
-
-    if (error) {
-      console.error('Gabim gjate daljes:', error.message);
-      return;
-    }
-
-    setSession(null);
-    setShowNewRequest(false);
-    setKerkesat([]);
+    // Pajisja hiqet para daljes, qe telefoni i perbashket te mos marre njoftimet e ketij perdoruesi.
+    await hiqPushin().catch(() => undefined);
+    // Me afat: pa rrjet ose kur serveri vonohet, sesioni hiqet te pajisja dhe ekrani i hyrjes del gjithsesi.
+    await dilNgaLlogaria(supabase.auth, () => {
+      setSession(null);
+      setShowNewRequest(false);
+      setKerkesat([]);
+    });
   };
 
   // Tekstet e statusit dhe prioritetit sipas gjuhes se zgjedhur
@@ -314,15 +387,150 @@ export default function HomeScreen() {
     );
   }
 
+  // M23: llogaria e caktivizuar nga administratori nuk hap asnje panel.
+  if (caktivizuar) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.center}>
+          <Text style={styles.noAccessTitle} accessibilityRole="header">
+            {t('m23_deact_title')}
+          </Text>
+          <Text style={styles.message}>{t('m23_deact_body', { arsyeja: llogaria?.arsyeja ?? '—' })}</Text>
+          <Pressable
+            style={[styles.ghostButton, styles.retry]}
+            onPress={() => {
+              setRoli(undefined);
+              setProvaERolit((n) => n + 1);
+            }}
+            accessibilityRole="button"
+          >
+            <Text style={styles.ghostButtonText}>{t('m22_lic_check_again')}</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.ghostButton, styles.retry]}
+            onPress={() => void handleLogout()}
+            accessibilityRole="button"
+          >
+            <Text style={styles.ghostButtonText}>{t('m6_no_access_sign_out')}</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // M22: pa licence te vlefshme nga Oda, mjeku dhe infermierja nuk hyjne.
+  if (paLicence) {
+    const skaduar = licenca?.statusi === 'SKADUAR';
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.center}>
+          <Text style={styles.noAccessTitle} accessibilityRole="header">
+            {t(skaduar ? 'm22_lic_expired_title' : 'm22_lic_missing_title')}
+          </Text>
+          <Text style={styles.message}>
+            {t(roli === 'DOCTOR' ? 'm22_lic_body_doctor' : 'm22_lic_body_nurse')}
+          </Text>
+          {skaduar && licenca?.vlen_deri ? (
+            <Text style={styles.message}>
+              {t('m22_lic_expired_body', { numri: licenca.numri ?? '', data: shfaqDaten(licenca.vlen_deri) })}
+            </Text>
+          ) : null}
+          <Pressable
+            style={[styles.ghostButton, styles.retry]}
+            onPress={() => {
+              setRoli(undefined);
+              setProvaERolit((n) => n + 1);
+            }}
+            accessibilityRole="button"
+          >
+            <Text style={styles.ghostButtonText}>{t('m22_lic_check_again')}</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.ghostButton, styles.retry]}
+            onPress={() => void handleLogout()}
+            accessibilityRole="button"
+          >
+            <Text style={styles.ghostButtonText}>{t('m6_no_access_sign_out')}</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   // Infermieri dhe mjeku: moduli Mjek & Infermier (M5)
   if (roli && eshteRolKujdesi) {
     return (
       <KujdesiApp
+        key={celesiIHapjes}
         roli={roli}
         userId={session.user.id}
         email={session.user.email ?? ''}
         onDil={() => void handleLogout()}
+        ftesaId={ftesaId}
+        vendKodi={vendKodi}
+        hapja={hapja}
       />
+    );
+  }
+
+  // M22: administratori ka panelin e vet (pasqyra e spitalit, stafi, licencat, dhomat, cilesimet).
+  if (roli === 'ADMIN') {
+    return (
+      <AdminApp
+        key={celesiIHapjes}
+        emri={emri}
+        onDil={() => void handleLogout()}
+        kodiQR={vendKodi}
+        hapDhomat={hapja?.lloji === 'dhomat'}
+      />
+    );
+  }
+
+  // Pacienti (M10): vetem panelin e vet; lidhja me shtratin verifikohet ne server.
+  if (roli === 'PATIENT') {
+    return (
+      <PacientiApp
+        key={celesiIHapjes}
+        onDil={() => void handleLogout()}
+        ftesaId={ftesaId}
+        vendKodi={vendKodi}
+        hapKerkesat={hapja?.lloji === 'kerkesat_e_mia'}
+      />
+    );
+  }
+
+  // Pa rol te stafit: nuk hapet asnje panel (fail closed).
+  if (!kaQasjeNePastrim) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.center}>
+          <Text style={styles.noAccessTitle} accessibilityRole="header">
+            {gabimNeRol ? t('m5_load_failed') : t('m6_no_access_title')}
+          </Text>
+          <Text style={styles.message}>
+            {gabimNeRol ? t('m5_try_again') : t('m6_no_access_body')}
+          </Text>
+          {gabimNeRol && (
+            <Pressable
+              style={[styles.ghostButton, styles.retry]}
+              onPress={() => {
+                setRoli(undefined);
+                setProvaERolit((n) => n + 1);
+              }}
+              accessibilityRole="button"
+            >
+              <Text style={styles.ghostButtonText}>{t('m5_retry_btn')}</Text>
+            </Pressable>
+          )}
+          <Pressable
+            style={[styles.ghostButton, styles.retry]}
+            onPress={() => void handleLogout()}
+            accessibilityRole="button"
+          >
+            <Text style={styles.ghostButtonText}>{t('m6_no_access_sign_out')}</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
     );
   }
 
@@ -392,6 +600,24 @@ export default function HomeScreen() {
     }
   };
 
+  // Radha e perbashket (V-2): marrja dhe kryerja vetem me RPC; serveri refuzon nese e mori dikush tjeter.
+  const veprimPerbashket = async (id: string, fn: () => Promise<unknown>) => {
+    setPerTuKryer(null);
+    setDukeKryer(id);
+    try {
+      await fn();
+    } catch (err) {
+      njofto(t('err_title'), err instanceof Error ? err.message : t('action_failed'));
+    } finally {
+      setDukeKryer(null);
+      await merrKerkesat();
+    }
+  };
+  const konfirmoKryerjen = (k: Kerkesa) =>
+    veprimiIPastruesit(k, session.user.id) === 'kryeje'
+      ? veprimPerbashket(k.id, () => perfundoPastrimin(k.id))
+      : ndryshoStatusin(k.id, 'perfunduar');
+
   // Dritarja e konfirmimit brenda aplikacionit (punon njesoj ne telefon dhe web).
   const dritarjaEKonfirmimit = (
     <Modal
@@ -422,7 +648,7 @@ export default function HomeScreen() {
             </Pressable>
             <Pressable
               style={({ pressed }) => [styles.successButton, styles.modalButton, pressed && styles.pressed]}
-              onPress={() => perTuKryer && void ndryshoStatusin(perTuKryer.id, 'perfunduar')}
+              onPress={() => perTuKryer && void konfirmoKryerjen(perTuKryer)}
             >
               <Text style={styles.successButtonText}>{t('yes_done')}</Text>
             </Pressable>
@@ -608,7 +834,77 @@ export default function HomeScreen() {
     );
   };
 
-  const butoniKryer = (item: Kerkesa) =>
+  const butoniKryer = (item: Kerkesa) => {
+    const v = veprimiIPastruesit(item, session.user.id);
+    if (v === 'merre') {
+      return (
+        <Pressable
+          style={({ pressed }) => [styles.doneButton, pressed && styles.pressed]}
+          onPress={() => void veprimPerbashket(item.id, () => merrPastrimin(item.id))}
+          disabled={dukeKryer === item.id}
+          accessibilityRole="button"
+        >
+          {dukeKryer === item.id ? (
+            <ActivityIndicator size="small" color={c.accent} />
+          ) : (
+            <Text style={[styles.doneButtonText, { color: c.accent }]}>{t('m15_take')}</Text>
+          )}
+        </Pressable>
+      );
+    }
+    if (v === 'fillo') {
+      return (
+        <View style={{ alignItems: 'flex-end', gap: 6 }}>
+          <Pressable
+            style={({ pressed }) => [styles.doneButton, pressed && styles.pressed]}
+            onPress={() => void veprimPerbashket(item.id, () => filloPastrimin(item.id))}
+            disabled={dukeKryer === item.id}
+            accessibilityRole="button"
+          >
+            {dukeKryer === item.id ? (
+              <ActivityIndicator size="small" color={c.accent} />
+            ) : (
+              <Text style={[styles.doneButtonText, { color: c.accent }]}>{t('m16_start')}</Text>
+            )}
+          </Pressable>
+          {butoniLesho(item)}
+        </View>
+      );
+    }
+    if (v === 'e_marre') return <Text style={styles.timeCell}>{t('m15_taken_other')}</Text>;
+    if (v === 'asnje') return null;
+    if (v === 'kryeje') {
+      return (
+        <View style={{ alignItems: 'flex-end', gap: 6 }}>
+          {butoniPersonal(item)}
+          {butoniLesho(item)}
+        </View>
+      );
+    }
+    return butoniPersonal(item);
+  };
+
+  // M17 (A5): pastruesi qe e mori e kthen ne radhe, qe ta marre nje koleg.
+  const butoniLesho = (item: Kerkesa) => (
+    <Pressable
+      onPress={() => void veprimPerbashket(item.id, () => leshoPastrimin(item.id))}
+      disabled={dukeKryer === item.id}
+      accessibilityRole="button"
+      hitSlop={6}
+    >
+      <Text style={{ color: c.textMuted, fontSize: 12.5, fontWeight: '600' }}>{t('m17_release')}</Text>
+    </Pressable>
+  );
+
+  // Burimi i kerkeses ne radhen e perbashket (pa emer pacienti).
+  const burimiIKerkeses = (item: Kerkesa) =>
+    item.burimi === 'PACIENT' || item.burimi === 'STAF' ? (
+      <Text style={{ color: c.info, fontSize: 12.5, fontWeight: '600' }}>
+        {item.burimi === 'PACIENT' ? t('m15_from_patient') : t('m15_from_staff')}
+      </Text>
+    ) : null;
+
+  const butoniPersonal = (item: Kerkesa) =>
     item.statusi !== 'perfunduar' ? (
       <Pressable
         style={({ pressed }) => [styles.doneButton, pressed && styles.pressed]}
@@ -634,6 +930,27 @@ export default function HomeScreen() {
         )}
       </Pressable>
     );
+
+  // "Si të shkoj?": rruga me tekst deri te dhoma e kerkeses, vetem kur dhoma njihet ne strukture.
+  const udhezimi = (item: Kerkesa) => {
+    const dhoma = gjejDhomen(lokacionet, item.dhoma);
+    if (!dhoma) return null;
+    const rruga = rrugaNgaLista(lokacionet, dhoma);
+    const hapat = rruga
+      .map((l, i) => `${i + 1}. ${l.emri}${l.udhezimet ? ` — ${l.udhezimet}` : ''}`)
+      .concat(rrugaPaShkalle(rruga) ? [] : [t('m13_has_steps')])
+      .join('\n');
+    return (
+      <Pressable
+        onPress={() => njofto(t('m13_route_to', { dhoma: item.dhoma }), hapat)}
+        accessibilityRole="button"
+        accessibilityLabel={`${t('m13_how_to_get')} ${item.dhoma}`}
+        hitSlop={8}
+      >
+        <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>{t('m13_how_to_get')}</Text>
+      </Pressable>
+    );
+  };
 
   const statusi = (item: Kerkesa) => {
     const p = pamjaEStatusit(item);
@@ -669,11 +986,25 @@ export default function HomeScreen() {
             <Logo size={32} />
             <Text style={styles.brandText}>HospitalFlow</Text>
           </View>
-          <View style={[styles.navItem, styles.navItemActive]}>
-            <View style={[styles.navDot, { backgroundColor: c.accent }]} />
-            <Text style={[styles.navText, styles.navTextActive]}>{t('nav_requests')}</Text>
-            <Text style={styles.navCount}>{loading ? '' : numrat.aktive}</Text>
-          </View>
+          {[
+            { celesi: 'kreu', label: t('nav_requests'), numri: loading ? '' : String(numrat.aktive) },
+            { celesi: 'dhomat', label: t('m16_tab_rooms') },
+          ].map((x) => {
+            // 'pasqyra' dhe 'profili' (vetem telefon) ne laptop shfaqen si kerkesat.
+            const aktiv = x.celesi === 'kreu' ? !SKEDAT_E_LAPTOPIT.includes(skedaPastrimit) : skedaPastrimit === x.celesi;
+            return (
+              <Pressable
+                key={x.celesi}
+                style={[styles.navItem, aktiv && styles.navItemActive]}
+                onPress={() => setSkedaPastrimit(x.celesi)}
+                accessibilityRole="button"
+              >
+                <View style={[styles.navDot, { backgroundColor: c.accent }]} />
+                <Text style={[styles.navText, aktiv && styles.navTextActive]}>{x.label}</Text>
+                {'numri' in x ? <Text style={styles.navCount}>{x.numri}</Text> : null}
+              </Pressable>
+            );
+          })}
           <View style={styles.flex} />
           <View style={styles.sidebarFooter}>
             <View style={styles.headerActions}>
@@ -694,9 +1025,20 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {dritarjaEKonfirmimit}
-        <ScrollView style={styles.flex} contentContainerStyle={styles.desktopMain}>
-          {kokaETitullit}
+        {skedaPastrimit === 'dhomat' ? (
+          <View style={styles.flex}>
+            <TemaERolit roli="pastrim">
+              <DhomatMeStatus
+              pastruesi
+              kodiQR={vendKodi}
+            />
+            </TemaERolit>
+          </View>
+        ) : (
+          <>
+            {dritarjaEKonfirmimit}
+            <ScrollView style={styles.flex} contentContainerStyle={styles.desktopMain}>
+              {kokaETitullit}
           {kpi}
           {veprimeTeShpejta}
           {filtrat}
@@ -714,7 +1056,11 @@ export default function HomeScreen() {
               ? gjendja()
               : lista.map((item, i) => (
                   <View key={item.id} style={[styles.tr, i < lista.length - 1 && styles.trBorder]}>
-                    <Text style={[styles.td, styles.colRoom, styles.roomCell]}>{item.dhoma}</Text>
+                    <View style={styles.colRoom}>
+                      <Text style={[styles.td, styles.roomCell]}>{item.dhoma}</Text>
+                      {udhezimi(item)}
+                      {burimiIKerkeses(item)}
+                    </View>
                     <Text style={[styles.td, styles.colDesc]} numberOfLines={1}>
                       {item.pershkrimi}
                     </Text>
@@ -727,7 +1073,9 @@ export default function HomeScreen() {
                   </View>
                 ))}
           </View>
-        </ScrollView>
+            </ScrollView>
+          </>
+        )}
       </View>
     );
   }
@@ -749,7 +1097,14 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.container} edges={[]}>
       <View style={styles.flex}>
-        {skedaPastrimit === 'pasqyra' ? (
+        {skedaPastrimit === 'dhomat' ? (
+          <TemaERolit roli="pastrim">
+            <DhomatMeStatus
+              pastruesi
+              kodiQR={vendKodi}
+            />
+          </TemaERolit>
+        ) : skedaPastrimit === 'pasqyra' ? (
           <TemaERolit roli="pastrim">
             <PasqyraEPastrimit numrat={numrat} dhomat={sipasDhomes} />
           </TemaERolit>
@@ -791,12 +1146,14 @@ export default function HomeScreen() {
                 <Text style={styles.mobileDesc} numberOfLines={2}>
                   {item.pershkrimi}
                 </Text>
+                {/* Etiketat kalojne ne rresht te ri kur s'kane vend; butoni ka rreshtin e vet, qe te mos dale nga karta. */}
                 <View style={styles.mobileMeta}>
                   {statusi(item)}
                   {prioriteti(item)}
-                  <View style={styles.flex} />
-                  {butoniKryer(item)}
+                  {udhezimi(item)}
+                  {burimiIKerkeses(item)}
                 </View>
+                <View style={styles.mobileAction}>{butoniKryer(item)}</View>
               </View>
             )}
           />
@@ -815,9 +1172,14 @@ export default function HomeScreen() {
       <TemaERolit roli="pastrim">
         <ShiritiPoshte
           aktive={skedaPastrimit}
-          onZgjidh={setSkedaPastrimit}
+          onZgjidh={(k) => {
+            setSkedaPastrimit(k);
+            // Pas punes te dhomat, radha lexohet perseri.
+            if (k === 'kreu') void merrKerkesat();
+          }}
           skedat={[
             { celesi: 'kreu', label: t('m6_tab_home'), ikona: 'shtepi' },
+            { celesi: 'dhomat', label: t('m16_tab_rooms'), ikona: 'carcafe' },
             { celesi: 'pasqyra', label: t('m6_tab_overview'), ikona: 'grafik' },
             { celesi: 'profili', label: t('m6_tab_profile'), ikona: 'pacient' },
           ]}
@@ -828,6 +1190,9 @@ export default function HomeScreen() {
 }
 
 type Filtri = 'aktive' | 'urgjente' | 'ne_pritje' | 'kryer' | 'te_gjitha';
+
+// Faqet qe kane ekran te vetin ne laptop; te tjerat shfaqin tabelen e kerkesave.
+const SKEDAT_E_LAPTOPIT = ['dhomat'];
 
 // Ne web perdoret window.alert per gabimet; ne telefon Alert.
 function njofto(titulli: string, teksti: string) {
@@ -986,6 +1351,7 @@ const krijoStilet = (c: Ngjyrat) =>
     },
     ghostButtonText: { color: c.text, fontSize: 13, fontWeight: '600' },
     retry: { marginTop: 16 },
+    noAccessTitle: { fontSize: 18, fontWeight: '700', color: c.text, textAlign: 'center' },
 
     // KPI
     kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 18 },
@@ -1064,7 +1430,7 @@ const krijoStilet = (c: Ngjyrat) =>
     thead: { backgroundColor: c.surfaceAlt, borderBottomWidth: 1, borderBottomColor: c.border, paddingVertical: 9 },
     th: { color: c.textFaint, fontSize: 12, fontWeight: '600' },
     td: { color: c.textMuted, fontSize: 14 },
-    colRoom: { width: 80 },
+    colRoom: { width: 110 },
     colDesc: { flex: 1 },
     colStatus: { width: 130 },
     colPrio: { width: 90 },
@@ -1111,7 +1477,8 @@ const krijoStilet = (c: Ngjyrat) =>
     },
     mobileRowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
     mobileDesc: { color: c.textMuted, fontSize: 14, marginTop: 2, lineHeight: 20 },
-    mobileMeta: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
+    mobileMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, rowGap: 6, marginTop: 10 },
+    mobileAction: { alignItems: 'flex-end', marginTop: 8 },
     fabWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingBottom: 14 },
     fab: {
       backgroundColor: c.primary,

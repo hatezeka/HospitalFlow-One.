@@ -8,7 +8,10 @@
     "scheme": "hospitalflow",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.hospitalflow.one"
+      "bundleIdentifier": "com.hatezeka.hospitalflowone",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,8 +21,13 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.hospitalflow.one",
-      "versionCode": 1
+      "package": "com.hatezeka.hospitalflowone",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "web": {
       "output": "static",
@@ -40,12 +48,53 @@
         }
       ],
       "expo-sqlite",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "HospitalFlow One përdor kamerën për të skanuar kodin QR të vendit dhe, kur pastruesi e zgjedh, për një foto të dhomës pas pastrimit. Mos fotografo pacientë.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0B2540",
+          "defaultChannel": "kerkesat"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": false,
+          "cameraPermission": "HospitalFlow One përdor kamerën vetëm për foton e dhomës pas pastrimit, kur e zgjedh ti. Mos fotografo pacientë.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "HospitalFlow One përdor Face ID vetëm për të shkyçur aplikacionin në këtë telefon."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "backgroundColor": "#0B2540"
+    "backgroundColor": "#0B2540",
+    "extra": {
+      "eas": {
+        "projectId": "3d737333-cf88-4a7f-ac6c-c803eb46e25e"
+      }
+    },
+    "owner": "hatazeka",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/3d737333-cf88-4a7f-ac6c-c803eb46e25e"
+    }
   }
 }

@@ -127,6 +127,66 @@ export function Hapat({ hapat }: { hapat: string[] }) {
   );
 }
 
+export type HapiMeDetaje = {
+  ikona: EmriIkones;
+  titulli: string;
+  pershkrimi: string;
+  /** Etikete e vogel, p.sh. "Sipas nevojes". */
+  etiketa?: string;
+  ngjyra?: 'primary' | 'warning' | 'danger' | 'success' | 'info';
+};
+
+/**
+ * "Si funksionon" si rrjedhe: ikona, titulli dhe pershkrimi i cdo hapi, te lidhura me vije.
+ * Shenimi ne fund (opsional) per kufijte e aplikacionit.
+ */
+export function HapatMeDetaje({ hapat, shenimi }: { hapat: HapiMeDetaje[]; shenimi?: string }) {
+  const { s, c } = useS();
+  const ngjyrat = {
+    primary: [c.primary, c.accentSoft],
+    warning: [c.warning, c.warningSoft],
+    danger: [c.danger, c.dangerSoft],
+    success: [c.success, c.successSoft],
+    info: [c.info, c.infoSoft],
+  } as const;
+  return (
+    <View>
+      {hapat.map((h, i) => {
+        const [fg, bg] = ngjyrat[h.ngjyra ?? 'primary'];
+        const iFundit = i === hapat.length - 1;
+        return (
+          <View key={h.titulli} style={s.flowRow} accessible accessibilityLabel={`${i + 1}. ${h.titulli}. ${h.pershkrimi}`}>
+            <View style={s.flowRail}>
+              <View style={[s.flowIcon, { backgroundColor: bg, borderColor: fg }]}>
+                <Ikona emri={h.ikona} ngjyra={fg} madhesia={16} />
+              </View>
+              {iFundit ? null : <View style={s.flowLine} />}
+            </View>
+            <View style={[s.flowBody, iFundit && { paddingBottom: 0 }]}>
+              <View style={s.flowHead}>
+                <Text style={s.flowNum}>{i + 1}</Text>
+                <Text style={s.flowTitle}>{h.titulli}</Text>
+                {h.etiketa ? (
+                  <View style={[s.flowTag, { backgroundColor: bg }]}>
+                    <Text style={[s.flowTagText, { color: fg }]}>{h.etiketa}</Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text style={s.flowText}>{h.pershkrimi}</Text>
+            </View>
+          </View>
+        );
+      })}
+      {shenimi ? (
+        <View style={s.flowNote}>
+          <Ikona emri="info" ngjyra={c.textMuted} madhesia={14} />
+          <Text style={s.flowNoteText}>{shenimi}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 /** Karte e madhe qe hap nje faqe tjeter (p.sh. "Orari im"). */
 export function KartaEVeprimit({
   ikona,
@@ -258,4 +318,25 @@ const krijoS = (c: Ngjyrat) =>
     },
     stepNumText: { color: c.primaryText, fontSize: 12, fontWeight: '700' },
     stepText: { flex: 1, fontSize: 13.5, color: c.text, lineHeight: 19 },
+    flowRow: { flexDirection: 'row', gap: 12 },
+    flowRail: { alignItems: 'center', width: 34 },
+    flowIcon: { width: 34, height: 34, borderRadius: 12, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+    flowLine: { flex: 1, width: 2, minHeight: 14, marginVertical: 4, borderRadius: 1, backgroundColor: c.borderSoft },
+    flowBody: { flex: 1, paddingBottom: 16, gap: 3 },
+    flowHead: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, minHeight: 34 },
+    flowNum: { fontSize: 12, fontWeight: '800', color: c.textFaint },
+    flowTitle: { fontSize: 15, fontWeight: '700', color: c.text },
+    flowTag: { borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
+    flowTagText: { fontSize: 11, fontWeight: '700' },
+    flowText: { fontSize: 13.5, color: c.textMuted, lineHeight: 19 },
+    flowNote: {
+      flexDirection: 'row',
+      gap: 8,
+      alignItems: 'flex-start',
+      marginTop: 14,
+      padding: 10,
+      borderRadius: 12,
+      backgroundColor: c.surfaceAlt,
+    },
+    flowNoteText: { flex: 1, fontSize: 12.5, color: c.textMuted, lineHeight: 18 },
   });

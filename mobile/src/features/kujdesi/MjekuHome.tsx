@@ -1,10 +1,11 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
-import { FlatList, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useGjuha } from '@/i18n/gjuha';
 import { useTema } from '@/tema/tema';
 
 import { merrEmrat, merrEskalimet, merrTerminet, type EskalimiMeKerkese, type StatusiEskalimit } from './api';
+import { useNdryshimeLive } from './useNdryshimeLive';
 import { useEtiketat } from './etiketat';
 import { inicialetE } from './Pasqyra';
 import {
@@ -24,7 +25,7 @@ type Skeda = 'te_reja' | 'ne_rishikim' | 'pergjigjur';
 const SKEDAT: Record<Skeda, StatusiEskalimit[]> = {
   te_reja: ['PENDING_REVIEW'],
   ne_rishikim: ['ACCEPTED'],
-  pergjigjur: ['RESPONDED', 'ACKNOWLEDGED'],
+  pergjigjur: ['RESPONDED', 'ACKNOWLEDGED', 'REFUZUAR'],
 };
 
 /** Paneli i mjekut (DOC-01, DOC-13). */
@@ -55,8 +56,9 @@ export default function MjekuHome({
   const [skeda, setSkeda] = useState<Skeda>('te_reja');
   const [emrat, setEmrat] = useState<Record<string, string>>({});
 
-  const ngarko = useCallback(async () => {
-    setDuke(true);
+  const ngarko = useCallback(async (heshtur = false) => {
+    // Rifreskimi live (heshtur) nuk e fsheh ekranin pas ngarkimit dhe nuk e zevendeson me gabim.
+    if (!heshtur) setDuke(true);
     setGabim(null);
     try {
       // RLS i kthen mjekut vetem eskalimet qe i jane derguar atij.
@@ -71,7 +73,7 @@ export default function MjekuHome({
         .then((te) => onTerminePritje(te.filter((x) => x.mjeku_id === userId && x.statusi === 'REQUESTED').length))
         .catch(() => onTerminePritje(0));
     } catch (e) {
-      setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
+      if (!heshtur) setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
     } finally {
       setDuke(false);
     }
@@ -81,11 +83,20 @@ export default function MjekuHome({
     void ngarko();
   }, [ngarko]);
 
+  useNdryshimeLive(
+    [
+      { tabela: 'task_escalations', filtri: `mjeku_id=eq.${userId}` },
+      { tabela: 'appointments', filtri: `mjeku_id=eq.${userId}` },
+    ],
+    () => void ngarko(true)
+  );
+
   const numero = (s: Skeda) => eskalimet.filter((e) => SKEDAT[s].includes(e.statusi)).length;
   const lista = eskalimet.filter((e) => SKEDAT[skeda].includes(e.statusi));
 
-  return (
-    <View style={stilet.container}>
+  // Koka lëviz bashkë me listën, që kartat sipër të mos e ngushtojnë listën (si te infermierja).
+  const koka = (
+    <>
       <Hero
         nentitulli={t('m5_role_doctor')}
         titulli={t('m5_welcome', { emri })}
@@ -109,16 +120,23 @@ export default function MjekuHome({
           { value: 'pergjigjur', label: t('m5_responded') },
         ]}
       />
+    </>
+  );
 
-      {duke ? (
-        <DukeNgarkuar />
-      ) : gabim ? (
-        <Gabim mesazhi={gabim} onProvo={() => void ngarko()} />
+  return (
+    <View style={stilet.container}>
+      {duke || gabim ? (
+        <ScrollView contentContainerStyle={l.bosh}>
+          {koka}
+          {duke ? <DukeNgarkuar /> : <Gabim mesazhi={gabim ?? ''} onProvo={() => void ngarko()} />}
+        </ScrollView>
       ) : (
         <FlatList
           data={lista}
           keyExtractor={(e) => e.id}
-          contentContainerStyle={stilet.list}
+          ListHeaderComponent={koka}
+          ListHeaderComponentStyle={l.koka}
+          contentContainerStyle={l.lista}
           refreshing={false}
           onRefresh={() => void ngarko()}
           ListEmptyComponent={
@@ -162,3 +180,9 @@ export default function MjekuHome({
     </View>
   );
 }
+
+const l = StyleSheet.create({
+  koka: { marginHorizontal: -16, marginBottom: 16 },
+  lista: { paddingHorizontal: 16, paddingBottom: 110 },
+  bosh: { flexGrow: 1, paddingBottom: 110 },
+});

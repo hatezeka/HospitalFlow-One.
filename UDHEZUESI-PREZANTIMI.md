@@ -58,12 +58,12 @@ Hapi VS Code dhe tregoji në këtë rradhë. Për secilin skedar mjafton një fj
 - **`features/kujdesi/ui.tsx`**: "Komponentët e përbashkët: butonat (me mbrojtje nga klikimi i dyfishtë), gjendjet Loading/Empty/Error me Retry, Rregullimet."
 
 ### 5. Databaza
-- **`supabase/m5-01-motori-kerkesave.sql`**: "Motori i kërkesave."
+- **`supabase/migrations/20261125000000_m5_motori_kerkesave.sql`**: "Motori i kërkesave."
   - Tabelat: `service_requests`, `task_status_history`, `task_escalations`, `doctor_responses`, `user_roles`.
   - Funksionet: `prano_kerkesen`, `fillo_kerkesen`, `eskalo_te_mjeku`, `mjeku_pergjigjet`, `infermieri_konfirmon`, `perfundo_kerkesen`.
   - Secili funksion kontrollon rolin dhe statusin, pastaj shkruan në histori.
   - Politikat RLS përcaktojnë kush çka sheh.
-- **`supabase/01-tabela.sql`** dhe **`j6-hyrja-rls.sql`**: "Tabela e parë e kërkesave të pastrimit (M1–M3) me RLS."
+- **`supabase/migrations/20261104000100_kerkesat_pastrimit.sql`** dhe **`20261111000000_j6_hyrja_rls.sql`**: "Tabela e parë e kërkesave të pastrimit (M1–M3) me RLS."
 
 ### 6. Gjuha dhe tema
 - **`mobile/src/i18n/`**: "Përkthimet. Moduli M5 është shqip/anglisht."
@@ -79,7 +79,7 @@ Hapi VS Code dhe tregoji në këtë rradhë. Për secilin skedar mjafton një fj
     ```
 
 ### 8. Gatishmëria për Play Store
-- **`mobile/app.json`**: "Emri 'HospitalFlow One' dhe paketa Android `com.hospitalflow.one`."
+- **`mobile/app.json`**: "Emri 'HospitalFlow One' dhe paketa Android `com.hatezeka.hospitalflowone`."
 - **`mobile/eas.json`**: "Profilet e build-it: APK për telefon (`preview`) dhe AAB për Play Store (`production`)."
 - **`PRIVATESIA.md`**: "Politika e privatësisë: çka mbledhim, ku ruhet dhe çka nuk mbledhim."
 - **`BISEDAT-KLINIKA.md`**: "Pyetjet dhe shënimet nga bisedat e vërteta me klinikën."

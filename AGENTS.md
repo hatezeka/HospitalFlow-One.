@@ -137,6 +137,18 @@ Agjenti nuk duhet të pretendojë se backend-i NestJS është plotësisht funksi
 | Supabase Auth | Autentikimi |
 | Supabase Database | Ruajtja e kërkesave |
 | NestJS | Strukturë backend për zgjerim |
+| Expo Notifications + Expo Push Service | Njoftimet push (M15, miratuar më 15.12.2026) |
+| Supabase Edge Functions | Njoftimet push (M15) dhe sinjali nga pajisja IoT reale (M21); deploy vetëm me miratim |
+| Supabase Storage | Fotot e dhomës pas pastrimit, bucket privat `evidenca` (M20) |
+| @react-native-community/netinfo | Gjendja e lidhjes me internetin (M20) |
+| expo-local-authentication | Kyçja me biometri në pajisje (M20) |
+| expo-haptics | Dridhja e lehtë kur prekën butonat (M20) |
+| expo-image-picker | Fotoja e dhomës pas pastrimit (M20) |
+| expo-print | Printimi / PDF i raportit mjekësor (M20) |
+| GitHub Actions | CI: tsc, ESLint, Jest dhe testet e databazës (M21) |
+| EAS Build + EAS Submit | Build-i Android (APK falas; AAB për Google Play kur të hapet llogaria) (16.12.2026) |
+| EAS Hosting | Versioni web publik në hospitalflow-one.expo.app, plani Free (16.12.2026) |
+| expo-updates (EAS Update) | Ndryshimet në JS arrijnë në telefon pa ngarkim të ri në Play Store (16.12.2026) |
 | GitHub | Bashkëpunimi dhe versionimi |
 
 Agjenti nuk duhet të shtojë teknologji të tjera pa nevojë të qartë dhe miratim.
@@ -224,10 +236,97 @@ Rregulla:
 
 - Migrimi M5 u ekzekutua më 26.11.2026 në projektin e ekipit (`fwyhswsastpisixfxvbi`), me vendim të ekipit. Migrimet e ardhshme kërkojnë miratim para ekzekutimit dhe nuk duhet të prekin `kerkesat_pastrimit` pa arsye.
 - Vetëm të dhëna sintetike pacientësh.
-- Aplikacioni nuk jep diagnoza, nuk përshkruan barna dhe nuk merr vendime klinike.
+- Aplikacioni nuk sugjeron diagnoza ose barna dhe nuk merr vendime klinike. Që nga M15 (vendim i ekipit, 15.12.2026) **mjeku** mund të dokumentojë vetë raportin (anamneza, ekzaminimi, diagnoza, plani) dhe urdhrin e terapisë si tekst i lirë; aplikacioni vetëm e ruan, e konfirmon me kohë dhe autor, dhe ia kalon infermieres si detyrë. Pa katalog barnash, pa kontroll alergjish ose ndërveprimesh, pa sugjerime: **demo, pa validim klinik**.
 - Pjesët e tjera të `README.md` (takimet, turnet, laboratori etj.) kërkojnë miratim të veçantë.
 
 **Rezultati:** Rrjedha Kërkesë → Infermier → Mjek → Infermier → Përfundim funksionon nga fillimi deri në fund.
+
+### M15 — Dokumentimi nga mjeku, radha e pastrimit, ndihma urgjente, njoftimet push
+
+Miratuar nga ekipi më 15.12.2026 (vendimet V-1, V-2, V-4, N3). Specifikimi: `supabase/README.md`, seksioni M15.
+
+- **V-1:** raporti mjekësor dhe urdhri i terapisë, të shkruara vetëm nga mjeku i ekipit. Raporti i konfirmuar nuk ndryshon (korrigjimi bëhet me raport të ri). Urdhri krijon detyrën e infermieres; administrimi shënohet "U krye" / "Nuk u krye" me arsye. Pacienti sheh vetëm atë që mjeku i ndan.
+- **V-2:** kërkesat e pastrimit nga pacienti dhe nga stafi i kujdesit shkojnë në një radhë që e shohin të gjithë pastruesit; njëri e merr dhe e kryen. Kërkesat personale të pastruesit mbeten si në J6.
+- **V-4:** "Kërko ndihmë tani" krijon kërkesë me prioritet të lartë që del e para te të gjitha infermieret, me paralajmërimin "Në emergjencë përdor zilen e shtratit ose thirr 112". Nuk zëvendëson sistemin fizik të thirrjes; pa afate automatike.
+- **N3:** njoftime push përmes Expo. Teksti është i përgjithshëm (pa emra, kode pacientësh, dhoma ose të dhëna klinike), sepse shfaqet në lock screen. Kërkon development build, `eas init`, deploy të funksionit `dergo-njoftimet` dhe Database Webhook: të gjitha veprime cloud që kërkojnë miratim.
+- **E bllokuar (N4):** harta e brendshme e spitalit kërkon planimetri reale; nuk sajohen.
+
+### M16 — Njoftimet që hapin ekranin, përgjigjja e mjekut, statusi i dhomës
+
+Miratuar nga ekipi më 16.12.2026 (A1–A3). Specifikimi: `supabase/README.md`, seksioni M16.
+
+- **A1:** njoftim push te infermierja kur mjeku përgjigjet.
+- **A2:** prekja e njoftimit hap ekranin përkatës; njoftimi mbart vetëm llojin dhe id-në, qasjen e vendos serveri.
+- **A3:** statusi i dhomës (e zënë → për pastrim → në pastrim → e gatshme) vetëm nga veprimet e konfirmuara të stafit: pranimi, shkarkimi, Merre → Fillo pastrimin → U krye. Pa sensorë dhe pa simulim. Inspektimi pas pastrimit (D-8) kërkon vendim të spitalit.
+
+### M17 — QR e dhomës, refuzimi, ricaktimi, lëshimi, realtime, 12 gjuhë, repartet
+
+Miratuar nga ekipi më 16.12.2026 ("fillo me te gjitha"). Specifikimi: `supabase/README.md`, seksioni M17.
+
+- **A4:** skanimi i QR-së në derën e dhomës ose të shtratit hap statusin e asaj dhome (stafi). QR mbetet kod i rastësishëm, pa të dhëna.
+- **A5:** mjeku e kthen eskalimin me arsye; kryeinfermierja ricakton kërkesën ose detyrën; pastruesi e lëshon pastrimin që e mori.
+- **A6:** radha e pastrimit dhe dhomat rifreskohen live (Supabase Realtime, me RLS).
+- **A7:** tekstet klinike në 12 gjuhët e tjera, **përkthim automatik që kërkon rishikim nga folës amtarë** para përdorimit real.
+- **A8:** reparti i stafit dhe statusi "Jashtë shërbimit"; filtri "Reparti im" te dhomat.
+
+### M18 — Pjesët DEMO që presin të dhëna reale
+
+Kërkesë e ekipit më 16.12.2026: aty ku mungojnë të dhënat reale, krijohet DEMO që rrjedha të njihet, dhe zëvendësohet më vonë. Specifikimi: `supabase/README.md`, seksioni M18.
+
+- Çdo vlerë DEMO ka `demo = true` dhe aplikacioni e shfaq me etiketën **DEMO**. Vlera reale e vendosur nga stafi e heq vetë shenjën.
+- **Afatet e protokollit:** vlera shembulli te rregullat e eskalimit (seed, vetëm në projektin demo). Nuk janë protokoll spitalor.
+- **Inspektimi pas pastrimit (D-8):** cilësim i spitalit, i fikur si parazgjedhje; kur ndizet, dhoma kalon "Për inspektim" dhe infermierja e konfirmon ose e kthen për ripastrim.
+- **Planimetria (N4):** skemë DEMO e katit (dhomat në rresht përgjatë korridorit) me ngjyrën e statusit. Nuk është planimetri reale; zëvendësohet nga administratori me pozicionet reale.
+- **IoT:** nuk simulohet në M18. IoT DEMO u miratua veçmas në M19.
+
+### M19 — IoT DEMO (pajisjet e higjienës së dhomës)
+
+Miratuar nga ekipi më 16.12.2026: "ideja është te funksionaliteti, pastaj e lidhim atë që është reale". Specifikimi: `supabase/README.md`, seksioni M19.
+
+- Pajisje DEMO në dhoma: dispenseri i sapunit, koshi i mbeturinave, peshqirët prej letre. Pa pajisje mjekësore, pa sensorë prezence, pa të dhëna pacientësh.
+- Sinjali DEMO **krijohet me dorë nga administratori** ("Dërgo sinjal DEMO"). Asgjë nuk krijohet vetë me kohë ose rastësisht, dhe gjithçka shfaqet me etiketën **DEMO**.
+- Sinjali **nuk e ndryshon statusin e dhomës**. Stafi e konfirmon ("Krijo pastrim", dhoma hyn në radhë) ose e injoron me arsye.
+- Lidhja me pajisje reale u ndërtua në M21 (pa hardware të testuar).
+
+### M20 — Puna pa lidhje, biometria, PDF, fotot e pastrimit
+
+Miratuar nga ekipi më 16.12.2026 ("realizoje deri në hapin 4"). Specifikimi: `supabase/README.md`, seksioni M20.
+
+- **Pa lidhje:** banner kur mungon interneti; veprimet kryesore nuk dërgohen dhe përdoruesi njoftohet. Pa radhë offline për veprimet klinike (vendim i qëllimshëm: asnjë veprim nuk "ndodh" më vonë pa dijeni).
+- **Biometria:** opsionale te "Rregullimet"; kyç aplikacionin pas 30 sekondash në sfond. Gjurma/fytyra nuk largohet nga telefoni.
+- **PDF:** raporti mjekësor i konfirmuar printohet ose ruhet si PDF, me shënimin "DEMO, pa validim klinik".
+- **Fotoja e pastrimit:** pastruesi që e kreu pastrimin mund të shtojë deri në 3 foto të dhomës (pa EXIF, pa pacientë), deri në 2 orë pas përfundimit. I sheh vetëm stafi.
+- **Zëri:** diktimi i tastierës së telefonit; asnjë librari zëri.
+
+### M21 — Pasqyra e reparteve, vizitat e pacientit, planimetria, pajisjet reale, CI
+
+Miratuar nga ekipi më 16.12.2026 (hapat 3–4). Specifikimi: `supabase/README.md`, seksioni M21.
+
+- **A9:** kryeinfermierja dhe administratori shohin ngarkesën sipas repartit (vetëm numra).
+- **Vizitat:** pacienti sheh orën dhe statusin e vizitës së mjekut që lidhet me kërkesat e tij, pa arsyen e brendshme.
+- **Planimetria:** administratori vendos pozicionin real të çdo dhome në skemë; pozicioni real heq DEMO-n.
+- **Pajisjet IoT reale:** administratori e bën pajisjen reale dhe merr një çelës (ruhet vetëm hash-i). Pajisja thërret funksionin `sinjal-nga-pajisja`. Sinjali real nuk e ndryshon statusin e dhomës. **Nuk është testuar me hardware fizik.**
+- **CI:** GitHub Actions ekzekuton kontrollet në çdo push/PR, pa sekrete dhe pa cloud Supabase.
+
+### M22 — Licenca nga Oda dhe faqja hyrëse publike
+
+Kërkesë e ekipit më 17.12.2026. Specifikimi: `supabase/README.md`, seksioni M22.
+
+- Mjeku dhe infermierja hyjnë vetëm me licencë të vlefshme nga Oda (Oda e Mjekëve / Oda e Infermierisë). Oda nuk ka regjistër publik: administratori e kontrollon personin me Odën dhe e fut licencën. Kontrolli i qasjes bëhet në server.
+- Administratori hyn nga zgjedhja e vet "Administratori" dhe i menaxhon licencat te skeda "Licencat".
+- Licencat e llogarive test janë **DEMO** dhe duhen zëvendësuar me licenca reale.
+- Faqja hyrëse publike para kyçjes: çfarë është aplikacioni, kush e përdor, si funksionon. Pa asnjë të dhënë nga spitali.
+
+### M23 — Qendra e administrimit
+
+Kërkesë e ekipit më 17.12.2026. Specifikimi: `supabase/README.md`, seksioni M23.
+
+- Pasqyra live, operacionet, ngarkesa e stafit, struktura, raportet dhe auditimi: vetëm numra, statuse dhe emra stafi; pa kartela, pa përshkrime kërkesash, pa të dhëna pacientësh, pa vendime klinike.
+- Roli ndryshohet vetëm midis roleve të stafit, me konfirmim; askush nuk e ndryshon rolin e vet dhe `ADMIN` nuk jepet nga aplikacioni.
+- Llogaritë e stafit çaktivizohen pa fshirje; qasja mbyllet në server.
+- Regjistri i auditimit nuk ndryshohet dhe nuk fshihet.
+- Ngarkesa është numër pune, jo vlerësim performance.
+- Jashtë fushës (kërkojnë miratim): krijimi i llogarive nga aplikacioni, turnet, shumë spitale.
 
 ---
 
@@ -398,6 +497,6 @@ Ti nuk je vetëm gjenerues kodi.
 
 Ti je përgjegjës për të kuptuar problemin, për të propozuar zgjidhje të arsyeshme, për të zhvilluar funksionalitete të testueshme dhe për të dokumentuar rezultatet.
 
-**HospitalFlow One duhet të mbetet një aplikacion mobil i thjeshtë dhe praktik. Fokusi është te kërkesat për pastrim (M0–M3) dhe te bashkëpunimi Infermier–Mjek (M5). Çdo zgjerim tjetër nga `README.md` kërkon miratim.**
+**HospitalFlow One duhet të mbetet një aplikacion mobil i thjeshtë dhe praktik. Fokusi është te kërkesat për pastrim (M0–M3), te bashkëpunimi Infermier–Mjek (M5) dhe te zgjerimet e miratuara M6–M21. Vlerat DEMO të M18 dhe pajisjet IoT DEMO të M19 nuk janë të dhëna reale dhe duhet zëvendësuar para përdorimit real. Dokumentimi nga mjeku (M15) është demo pa validim klinik. Çdo zgjerim tjetër nga `README.md` kërkon miratim.**
 
 Puno gradualisht, verifiko çdo rezultat dhe mos e ngatërro projektin me HospitalFlow Enterprise.
