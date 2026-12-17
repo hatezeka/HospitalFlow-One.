@@ -38,7 +38,7 @@ export default function RadhaEDetyrave({
   const [duke, setDuke] = useState(true);
   const [rifreskim, setRifreskim] = useState(false);
   const [gabim, setGabim] = useState<string | null>(null);
-  const [vetemTeMiat, setVetemTeMiat] = useState(true);
+  const [vetemTeMiat, setVetemTeMiat] = useState(!kryeinfermiere); // kryeinfermierja e sheh gjithe radhen si parazgjedhje
   const [zene, setZene] = useState<string | null>(null);
   const [koha, setKoha] = useState(() => Date.now());
   const ricaktimi = useRicaktimi();
@@ -67,10 +67,11 @@ export default function RadhaEDetyrave({
 
   useNdryshimeLive([{ tabela: 'detyrat_e_kujdesit' }], () => void ngarko(true));
 
-  const veprim = async (id: string, fn: () => Promise<unknown>) => {
+  const veprim = async (id: string, fn: () => Promise<unknown>, sukses?: string) => {
     setZene(id);
     try {
       await fn();
+      if (sukses) njofto(sukses);
     } catch (e) {
       njofto(t('m5_something_wrong'), e instanceof Error ? e.message : '');
     } finally {
@@ -157,6 +158,9 @@ export default function RadhaEDetyrave({
                   <Etiketa label={t(`m11_kind_${d.lloji}` as CelesiM5)} fg={c.textMuted} bg={c.background} />
                   {d.prioriteti === 'larte' ? <Etiketa label={t('m11_prio_larte')} fg={c.danger} bg={c.dangerSoft} /> : null}
                   {vonuar ? <Etiketa label={t('m11_overdue')} fg={c.danger} bg={c.dangerSoft} /> : null}
+                  {d.statusi === 'KRIJUAR' && d.caktuar_te && d.caktuar_te !== userId ? (
+                    <Etiketa label={t('m5_assigned')} fg={c.info} bg={c.infoSoft} />
+                  ) : null}
                   {d.afati ? <Etiketa label={t('m11_due_at', { ora: oraEData(d.afati) })} fg={c.textMuted} bg={c.background} /> : null}
                 </View>
                 <Text style={s.faint}>
@@ -174,7 +178,7 @@ export default function RadhaEDetyrave({
                           duke={zene === d.id + ':r'}
                           onPress={async () => {
                             const id = await ricaktimi.zgjidh(d.caktuar_te ?? d.pranuar_nga);
-                            if (id) void veprim(d.id + ':r', () => ricaktoDetyren(d.id, id));
+                            if (id) void veprim(d.id + ':r', () => ricaktoDetyren(d.id, id), t('m17_reassigned'));
                           }}
                         />
                       </View>

@@ -238,7 +238,7 @@ export default function KujdesiApp({
       return (
         <FaqjaEProfilit
           emri={emri}
-          roli={t(roli === 'DOCTOR' ? 'm5_rl_doctor' : 'm5_rl_nurse')}
+          roli={t(roli === 'DOCTOR' ? 'm5_rl_doctor' : roli === 'HEAD_NURSE' ? 'm17_role_head_nurse' : 'm5_rl_nurse')}
           inicialet={inicialetE(emri, roli === 'DOCTOR' ? 'MJ' : 'IN')}
           specialiteti={specialiteti ? t(`m6_sp_${specialiteti}` as CelesiM5) : null}
           onDil={onDil}
@@ -314,6 +314,7 @@ export default function KujdesiApp({
         key={rifresko}
         userId={userId}
         emri={emri}
+        kryeinfermiere={roli === 'HEAD_NURSE'}
         onHap={(id) => setPamja({ lloji: 'kerkesa', id })}
         onKerkeseERe={() => setPamja({ lloji: 'e_re' })}
         siper={

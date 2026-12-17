@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
-import { FlatList, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useGjuha } from '@/i18n/gjuha';
 import { useTema } from '@/tema/tema';
@@ -94,8 +94,9 @@ export default function MjekuHome({
   const numero = (s: Skeda) => eskalimet.filter((e) => SKEDAT[s].includes(e.statusi)).length;
   const lista = eskalimet.filter((e) => SKEDAT[skeda].includes(e.statusi));
 
-  return (
-    <View style={stilet.container}>
+  // Koka lëviz bashkë me listën, që kartat sipër të mos e ngushtojnë listën (si te infermierja).
+  const koka = (
+    <>
       <Hero
         nentitulli={t('m5_role_doctor')}
         titulli={t('m5_welcome', { emri })}
@@ -119,16 +120,23 @@ export default function MjekuHome({
           { value: 'pergjigjur', label: t('m5_responded') },
         ]}
       />
+    </>
+  );
 
-      {duke ? (
-        <DukeNgarkuar />
-      ) : gabim ? (
-        <Gabim mesazhi={gabim} onProvo={() => void ngarko()} />
+  return (
+    <View style={stilet.container}>
+      {duke || gabim ? (
+        <ScrollView contentContainerStyle={l.bosh}>
+          {koka}
+          {duke ? <DukeNgarkuar /> : <Gabim mesazhi={gabim ?? ''} onProvo={() => void ngarko()} />}
+        </ScrollView>
       ) : (
         <FlatList
           data={lista}
           keyExtractor={(e) => e.id}
-          contentContainerStyle={stilet.list}
+          ListHeaderComponent={koka}
+          ListHeaderComponentStyle={l.koka}
+          contentContainerStyle={l.lista}
           refreshing={false}
           onRefresh={() => void ngarko()}
           ListEmptyComponent={
@@ -172,3 +180,9 @@ export default function MjekuHome({
     </View>
   );
 }
+
+const l = StyleSheet.create({
+  koka: { marginHorizontal: -16, marginBottom: 16 },
+  lista: { paddingHorizontal: 16, paddingBottom: 110 },
+  bosh: { flexGrow: 1, paddingBottom: 110 },
+});

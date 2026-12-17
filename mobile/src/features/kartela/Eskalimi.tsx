@@ -7,6 +7,7 @@ import { useGjuha } from '@/i18n/gjuha';
 
 import { KATEGORITE, useEtiketat } from '../kujdesi/etiketat';
 import { Butoni, DukeNgarkuar, Etiketa, Gabim, KokaEDetajit, njofto } from '../kujdesi/ui';
+import { kohezgjatja } from '../kujdesi/Pasqyra';
 import { useNdryshimeLive } from '../kujdesi/useNdryshimeLive';
 import { merrKerkesatEVonuara, merrRregullat, vendosRregullin, type KerkesaEVonuar, type RregulliIEskalimit } from './api';
 import { useStiletEKarteles } from './stilet';
@@ -67,7 +68,14 @@ export function KerkesatEVonuara({ onHap, onRregullat }: { onHap: (kerkesaId: st
                 {t('m5_room_n', { n: k.dhoma })}
                 {k.shtrati ? ` · ${k.shtrati}` : ''} — {emriIKategorise(k.kategoria)}
               </Text>
-              <Text style={s.faint}>{t('m12_late_item', { n: k.vonesa_minuta, a: k.afati_minuta })}</Text>
+              <Text style={s.faint}>{t('m12_late_item', {
+                  n: kohezgjatja(k.vonesa_minuta * 60000, {
+                    min: t('m5_u_min'),
+                    ore: t('m5_u_hours'),
+                    dite: t('m5_u_days'),
+                  }),
+                  a: k.afati_minuta,
+                })}</Text>
             </View>
             {k.burimi === 'PACIENT' ? <Etiketa label={t('m10_from_patient')} fg={c.info} bg={c.infoSoft} /> : null}
           </Pressable>
@@ -137,6 +145,8 @@ export function RregullatEEskalimit({ onKthehu }: { onKthehu: () => void }) {
           {KATEGORITE.map(({ value }) => {
             const r = rregullat[value];
             const aktiv = r?.aktiv ?? false;
+            // Afati i ndryshuar te nje rregull aktiv ruhet pa e fikur rregullin.
+            const ndryshuar = aktiv && (minutat[value] ?? '') !== String(r?.minuta ?? '');
             return (
               <View key={value} style={s.card}>
                 <View style={s.row}>
@@ -162,10 +172,10 @@ export function RregullatEEskalimit({ onKthehu }: { onKthehu: () => void }) {
                   <Text style={s.muted}>min</Text>
                   <View style={s.flex}>
                     <Butoni
-                      titulli={t(aktiv ? 'm12_rule_off' : 'm12_rule_on')}
-                      lloji={aktiv ? 'dytesor' : 'kryesor'}
+                      titulli={t(ndryshuar ? 'm21_rule_save' : aktiv ? 'm21_rule_turn_off' : 'm21_rule_turn_on')}
+                      lloji={aktiv && !ndryshuar ? 'dytesor' : 'kryesor'}
                       duke={zene === value}
-                      onPress={() => void ruaj(value, !aktiv)}
+                      onPress={() => void ruaj(value, ndryshuar ? true : !aktiv)}
                     />
                   </View>
                 </View>

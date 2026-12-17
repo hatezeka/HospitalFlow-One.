@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Ikona } from '@/components/Ikona';
 
@@ -33,6 +33,7 @@ const RENDI_I_PRIORITETIT = { larte: 0, normal: 1, ulet: 2 } as const;
 export default function InfermieriHome({
   userId,
   emri,
+  kryeinfermiere = false,
   onHap,
   onKerkeseERe,
   onDil,
@@ -40,6 +41,7 @@ export default function InfermieriHome({
 }: {
   userId: string;
   emri: string;
+  kryeinfermiere?: boolean;
   onHap: (kerkesaId: string) => void;
   onKerkeseERe: () => void;
   onDil: () => void;
@@ -114,10 +116,12 @@ export default function InfermieriHome({
   const teRejaNgaEkipi = teReja.filter(ngaEkipi).length;
   const urgjente = teReja.filter(eshteUrgjenteEHapur);
 
-  return (
-    <View style={stilet.container}>
+  // Gjithçka mbi listë lëviz bashkë me të. Më parë koka mbetej e fiksuar dhe te kryeinfermierja
+  // (me më shumë karta) lista ngushtohej në një dritare të vogël nën butonin "Kërkesë e re".
+  const koka = (
+    <>
       <Hero
-        nentitulli={t('m5_role_nurse')}
+        nentitulli={kryeinfermiere ? `${t('m17_role_head_nurse')} · HospitalFlow One` : t('m5_role_nurse')}
         titulli={t('m5_welcome', { emri })}
         inicialet={inicialetE(emri, 'IN')}
         onDil={onDil}
@@ -203,16 +207,23 @@ export default function InfermieriHome({
           </Pressable>
         </View>
       ) : null}
+    </>
+  );
 
-      {duke ? (
-        <DukeNgarkuar />
-      ) : gabim ? (
-        <Gabim mesazhi={gabim} onProvo={() => void ngarko()} />
+  return (
+    <View style={stilet.container}>
+      {duke || gabim ? (
+        <ScrollView contentContainerStyle={l.bosh}>
+          {koka}
+          {duke ? <DukeNgarkuar /> : <Gabim mesazhi={gabim ?? ''} onProvo={() => void ngarko()} />}
+        </ScrollView>
       ) : (
         <FlatList
           data={lista}
           keyExtractor={(k) => k.id}
-          contentContainerStyle={stilet.list}
+          ListHeaderComponent={koka}
+          ListHeaderComponentStyle={l.koka}
+          contentContainerStyle={l.lista}
           refreshing={false}
           onRefresh={() => void ngarko()}
           ListEmptyComponent={
@@ -263,6 +274,13 @@ export default function InfermieriHome({
     </View>
   );
 }
+
+// Koka nuk ka padding anësor (kartat e saj kanë hapësirën e vet); vetëm kërkesat e listës kanë 16.
+const l = StyleSheet.create({
+  koka: { marginHorizontal: -16, marginBottom: 16 },
+  lista: { paddingHorizontal: 16, paddingBottom: 110 },
+  bosh: { flexGrow: 1, paddingBottom: 110 },
+});
 
 const b = StyleSheet.create({
   banner: {
