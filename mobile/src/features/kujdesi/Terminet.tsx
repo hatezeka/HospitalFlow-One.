@@ -244,13 +244,20 @@ export function AgjendaESotme({
       </View>
       <View style={{ flex: 1 }}>
         <Text style={s.cardTitle}>
-          {terminet.length ? t('m6_today_count', { n: terminet.length }) : t('m6_today_agenda')}
+          {terminet.length === 1
+            ? t('m21_today_one')
+            : terminet.length
+              ? t('m6_today_count', { n: terminet.length })
+              : t('m6_today_agenda')}
         </Text>
         {/* 2 rreshta: ne telefon teksti "Orët e lira i sheh te Orari" pritej ne mes. */}
         <Text style={s.muted} numberOfLines={2}>
           {tjetri
             ? t('m6_today_next', { ora: oraE(new Date(tjetri.fillon_me)), emri })
-            : roli === 'mjek'
+            : terminet.length
+              ? // Ka termine sot, por te gjitha kane kaluar: jo "Asnjë termin sot".
+                t(roli === 'mjek' ? 'm21_today_passed_doc' : 'm21_today_passed_nurse')
+              : roli === 'mjek'
               ? t('m6_today_none_doc')
               : t('m6_today_none_nurse')}
         </Text>
@@ -365,7 +372,7 @@ export function OrariIMjekut({
         <View key={ora.getTime()} style={[s.slotRow, kaluar && { opacity: 0.45 }]}>
           <Text style={s.slotTime}>{oraE(ora)}</Text>
           <View style={s.slotFree}>
-            <Text style={s.slotFreeText}>{t('m6_free')}</Text>
+            <Text style={s.slotFreeText}>{t(kaluar ? 'm21_slot_past' : 'm6_free')}</Text>
           </View>
         </View>
       );
