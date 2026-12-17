@@ -15,7 +15,10 @@ export type TabelaLive =
   | 'ftesat_e_lokacionit'
   // M17 (A6): radha e pastrimit dhe dhomat (pranimi/shkarkimi).
   | 'kerkesat_pastrimit'
-  | 'hospitalizimet';
+  | 'hospitalizimet'
+  // M30: publikimi i versionit te hartes dhe mbylljet e perkohshme (pa gjeometri).
+  | 'harta_versionet'
+  | 'harta_mbylljet';
 
 /** Nje tabele dhe, sipas deshires, nje filter Realtime (p.sh. `id=eq.<uuid>`). */
 export type BurimiLive = { tabela: TabelaLive; filtri?: string };

@@ -5,6 +5,7 @@ import { useGjuha } from '@/i18n/gjuha';
 import { useTema } from '@/tema/tema';
 
 import { merrEmrat, merrEskalimet, merrTerminet, type EskalimiMeKerkese, type StatusiEskalimit } from './api';
+import { permbledhjaEEskalimit } from './Sbar';
 import { useNdryshimeLive } from './useNdryshimeLive';
 import { useEtiketat } from './etiketat';
 import { inicialetE } from './Pasqyra';
@@ -160,7 +161,7 @@ export default function MjekuHome({
                     ? `${t('m5_room_n', { n: item.kerkesa.dhoma })} · ${emriIKategorise(item.kerkesa.kategoria)}`
                     : t('m5_request')
                 }
-                nentitulli={`${t('m5_from_nurse', { emri: emrat[item.infermieri_id] ?? t('m5_nurse') })}: ${item.arsyeja}`}
+                nentitulli={`${t('m5_from_nurse', { emri: emrat[item.infermieri_id] ?? t('m5_nurse') })}: ${permbledhjaEEskalimit(item)}`}
                 koha={kohaMePare(item.krijuar_me)}
                 urgjente={larte && item.statusi === 'PENDING_REVIEW'}
                 onPress={() => onHap(item.id)}

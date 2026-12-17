@@ -39,9 +39,12 @@ export default function PacientetEShtruar({
   eshteMjek,
   onHap,
   onFtesat,
+  onHarta,
 }: {
   eshteMjek: boolean;
   onHap: (hospitalizimiId: string) => void;
+  /** Faza 8: hap dhomen e pacientit ne harte, pa kaluar nga kartela. */
+  onHarta?: (dhoma: string) => void;
   /** Ekrani i ftesave te lokacionit (N1). */
   onFtesat?: () => void;
 }) {
@@ -256,7 +259,16 @@ export default function PacientetEShtruar({
                   {p.ne_ekip && !eshteMjek ? <Etiketa label={t('m10_in_team')} fg={c.accent} bg={c.accentSoft} /> : null}
                 </View>
                 {p.infermierja ? <Text style={s.muted}>{`${t('m10_nurse')}: ${p.infermierja}`}</Text> : null}
-                <Butoni titulli={t('m11_open_chart')} lloji="dytesor" onPress={() => onHap(p.hospitalizimi_id)} />
+                <View style={s.row}>
+                  <View style={s.flex}>
+                    <Butoni titulli={t('m11_open_chart')} lloji="dytesor" onPress={() => onHap(p.hospitalizimi_id)} />
+                  </View>
+                  {onHarta && p.dhoma ? (
+                    <View style={s.flex}>
+                      <Butoni titulli={t('m30_open_map')} lloji="dytesor" onPress={() => onHarta(p.dhoma)} />
+                    </View>
+                  ) : null}
+                </View>
 
                 {!eshteMjek ? (
                   <>

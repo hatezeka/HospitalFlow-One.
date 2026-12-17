@@ -5,6 +5,7 @@ import { useGjuha } from '@/i18n/gjuha';
 import type { CelesiM5 } from '@/i18n/tekstiM5';
 
 import { oraEData } from '../kujdesi/etiketat';
+import { AdministrimetEUrdhrit } from './Administrimet';
 import { htmlIDokumentit, printoDokumentin } from './printimi';
 import { Butoni, DukeNgarkuar, Etiketa, Gabim, njofto, useKonfirmim, useKontrolliILidhjes } from '../kujdesi/ui';
 import { useStiletEKarteles } from '../kartela/stilet';
@@ -351,6 +352,7 @@ export default function DokumentimiMjekesor({
           {t('m15_by_doctor', { emri: u.mjeku ?? '—' })} · {oraEData(u.krijuar_me)}
           {u.arsyeja_e_nderprerjes ? ` · ${u.arsyeja_e_nderprerjes}` : ''}
         </Text>
+        <AdministrimetEUrdhrit urdhriId={u.id} numri={u.dhene + u.pa_dhene} />
         {eshteMjek && u.eshte_imi ? (
           <View style={s.row}>
             <Text style={[s.body, s.flex]}>{t('m15_share_patient')}</Text>

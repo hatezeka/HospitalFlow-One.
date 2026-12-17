@@ -58,8 +58,9 @@ import {
 import { KartaESinjaleve } from "../iot/SinjaletIoT";
 import { FotoEPastrimit } from "./FotoEPastrimit";
 import { SkemaEKatit } from "./SkemaEKatit";
+import { PengesatEDhomes } from "./Pengesat";
 
-const PAMJA: Record<
+export const PAMJA_E_STATUSIT: Record<
   StatusiIDhomes,
   {
     celesi: CelesiM5;
@@ -80,6 +81,11 @@ const PAMJA: Record<
   PER_INSPEKTIM: {
     celesi: "m18_st_inspect",
     ikona: "kerko",
+    ngjyra: (c) => [c.danger, c.dangerSoft],
+  },
+  ME_PENGESE: {
+    celesi: "m29_st_blocked",
+    ikona: "urgjent",
     ngjyra: (c) => [c.danger, c.dangerSoft],
   },
   E_ZENE: {
@@ -262,6 +268,7 @@ export default function DhomatMeStatus({
               d={dhomaESkanuar}
               pastruesi={pastruesi}
               inspektues={inspektues}
+              menaxher={menaxher}
               onNdryshim={() => void ngarko(true)}
               theksuar
             />
@@ -388,6 +395,7 @@ export default function DhomatMeStatus({
               d={dhomat.find((d) => d.id === ngaSkema) as DhomaMeStatus}
               pastruesi={pastruesi}
               inspektues={inspektues}
+              menaxher={menaxher}
               onNdryshim={() => void ngarko(true)}
               theksuar
             />
@@ -422,7 +430,7 @@ export default function DhomatMeStatus({
                 <Text style={[s.chipText, filtri === v && s.chipTextOn]}>
                   {v === "te_gjitha"
                     ? t("m16_all", { n: dhomat.length })
-                    : `${t(PAMJA[v].celesi)} · ${numrat[v]}`}
+                    : `${t(PAMJA_E_STATUSIT[v].celesi)} · ${numrat[v]}`}
                 </Text>
               </Pressable>
             ))}
@@ -442,6 +450,7 @@ export default function DhomatMeStatus({
                 d={d}
                 pastruesi={pastruesi}
                 inspektues={inspektues}
+                menaxher={menaxher}
                 onNdryshim={() => void ngarko(true)}
               />
             ))
@@ -465,12 +474,14 @@ function KartaEDhomes({
   d,
   pastruesi,
   inspektues = false,
+  menaxher = false,
   onNdryshim,
   theksuar = false,
 }: {
   d: DhomaMeStatus;
   pastruesi: boolean;
   inspektues?: boolean;
+  menaxher?: boolean;
   onNdryshim: () => void;
   theksuar?: boolean;
 }) {
@@ -481,7 +492,7 @@ function KartaEDhomes({
   const [zene, setZene] = useState<string | null>(null);
   const [ripastrim, setRipastrim] = useState(false);
   const [shenimi, setShenimi] = useState("");
-  const p = PAMJA[d.statusi];
+  const p = PAMJA_E_STATUSIT[d.statusi];
   const [fg, bg] = p.ngjyra(c);
 
   const kaLidhje = useKontrolliILidhjes();
@@ -675,6 +686,13 @@ function KartaEDhomes({
         />
       ) : null}
       {veprimetEInspektimit()}
+      <PengesatEDhomes
+        dhomaId={d.id}
+        hapur={d.statusi === "ME_PENGESE"}
+        raportues={pastruesi || inspektues || menaxher}
+        menaxher={menaxher}
+        onNdryshim={onNdryshim}
+      />
       {dritarja}
     </View>
   );

@@ -119,6 +119,19 @@ export const urdheroTerapine = (h: string, u: HyrjaEUrdhrit) =>
     p_udhezimet: u.udhezimet.trim() || null,
   });
 
+/** M26: administrimet e nje urdhri (koha e planifikuar, kush, statusi, arsyeja). */
+export type Administrimi = {
+  detyra_id: string;
+  planifikuar_me: string | null;
+  statusi: 'KRIJUAR' | 'PRANUAR' | 'KRYER' | 'NUK_U_KRYE' | 'ANULUAR';
+  pranuar_nga: string | null;
+  mbyllur_nga: string | null;
+  mbyllur_me: string | null;
+  arsyeja: string | null;
+};
+export const merrAdministrimet = async (urdhriId: string) =>
+  (await rpc<Administrimi[]>('administrimet_e_urdhrit', { p_urdhri: urdhriId })) ?? [];
+
 export const nderpreTerapine = (id: string, arsyeja: string) =>
   rpc<unknown>('nderpre_terapine', { p_urdhri: id, p_arsyeja: arsyeja.trim() || null });
 export const ndajTerapine = (id: string, po: boolean) => rpc<unknown>('ndaj_terapine_me_pacientin', { p_urdhri: id, p_po: po });

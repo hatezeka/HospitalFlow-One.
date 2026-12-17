@@ -64,22 +64,56 @@ export type ElementIRadhes = {
   afati: string | null;
   krijuar_me: string;
   nga_mjeku: boolean;
+  /**
+   * M25: dimensionet e ndara nga serveri. Mungojne kur serveri nuk e ka ende M25;
+   * atehere filtrat sillen si ne M24 (sipas `kategoria`).
+   */
+  gjendja?: GjendjaERadhes;
+  urgjent?: boolean;
+  prioritet_i_larte?: boolean;
 };
+
+/** Gjendja e rrjedhes, e ndare nga urgjenca dhe prioriteti (M25). */
+export type GjendjaERadhes = 'NE_PRITJE' | 'NE_PROGRES' | 'TE_MJEKU' | 'PRET_KONFIRMIM' | 'PERFUNDUAR';
 
 export type FiltriIRadhes = KategoriaERadhes | 'AKTIVE';
 
 /** Kategorite qe kerkojne veprim (pa "Te perfunduara"). */
 export const eshteAktive = (k: KategoriaERadhes) => k !== 'PERFUNDUAR';
 
+/** Ndihma urgjente e hapur: nuk fshihet kurre nga filtrat e ngushte. */
+export const eshteUrgjent = (e: ElementIRadhes) =>
+  eshteAktive(e.kategoria) && (e.urgjent ?? e.kategoria === 'URGJENTE');
+
+/**
+ * M25: nje element i perket cdo filtri qe pershkruan nje nga dimensionet e tij.
+ * Nje kerkese urgjente qe pret konfirmimin del edhe te "Urgjente", edhe te
+ * "Pret konfirmimin tend". Asnje rregull klinik ketu: vetem leximi i fushave te serverit.
+ */
+export function iPerketFiltrit(e: ElementIRadhes, filtri: FiltriIRadhes): boolean {
+  if (filtri === 'AKTIVE') return eshteAktive(e.kategoria);
+  if (!e.gjendja) return e.kategoria === filtri;
+  switch (filtri) {
+    case 'URGJENTE':
+      return eshteUrgjent(e);
+    case 'PRIORITET_I_LARTE':
+      return eshteAktive(e.kategoria) && (!!e.prioritet_i_larte || e.me_vonese);
+    case 'RUTINE':
+      return e.gjendja === 'NE_PRITJE' && !e.urgjent && !e.prioritet_i_larte && !e.me_vonese;
+    default:
+      return e.gjendja === filtri;
+  }
+}
+
 export function numeroKategorite(radha: readonly ElementIRadhes[]): Record<KategoriaERadhes, number> {
   const numrat = Object.fromEntries(KATEGORITE.map((k) => [k, 0])) as Record<KategoriaERadhes, number>;
-  for (const e of radha) numrat[e.kategoria] = (numrat[e.kategoria] ?? 0) + 1;
+  for (const e of radha) for (const k of KATEGORITE) if (iPerketFiltrit(e, k)) numrat[k] += 1;
   return numrat;
 }
 
 /** "AKTIVE" = gjithcka qe kerkon veprim; renditja e serverit ruhet. */
 export function filtroRadhen(radha: readonly ElementIRadhes[], filtri: FiltriIRadhes): ElementIRadhes[] {
-  return radha.filter((e) => (filtri === 'AKTIVE' ? eshteAktive(e.kategoria) : e.kategoria === filtri));
+  return radha.filter((e) => iPerketFiltrit(e, filtri));
 }
 
 export type Vemendja = {

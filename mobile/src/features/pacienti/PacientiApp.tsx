@@ -39,6 +39,7 @@ import {
   type Ftesa,
 } from '../lokacionet/api';
 import { htmlIDokumentit, printoDokumentin } from '../dokumentimi/printimi';
+import { RrugaEFteses } from '../harta/RrugaEFteses';
 import { SkaneriIVendit } from '../lokacionet/SkaneriIVendit';
 import { oraEData, useEtiketat } from '../kujdesi/etiketat';
 import { Butoni, Gabim, njofto, useKonfirmim, useKontrolliILidhjes } from '../kujdesi/ui';
@@ -89,6 +90,7 @@ const BUTONAT: { lloji: LlojiIPacientit; ikona: EmriIkones }[] = [
   { lloji: 'higjiene', ikona: 'sp_dermatologji' },
   { lloji: 'pastrim', ikona: 'pastrim' },
   { lloji: 'shqetesim', ikona: 'urgjent' },
+  { lloji: 'pyetje', ikona: 'info' },
 ];
 
 /** Arsyet qe pacienti zgjedh para dergimit (pa vendime klinike; "Tjeter" lejon shenim te lire). */
@@ -99,6 +101,8 @@ const ARSYET: Record<LlojiIPacientit, CelesiM5[]> = {
   higjiene: ['m21_r_higjiene_1', 'm21_r_higjiene_2', 'm21_r_higjiene_3'],
   pastrim: ['m21_r_pastrim_1', 'm21_r_pastrim_2', 'm21_r_pastrim_3'],
   shqetesim: ['m21_r_shqetesim_1', 'm21_r_shqetesim_2', 'm21_r_shqetesim_3', 'm21_r_shqetesim_4'],
+  // Pyetja eshte vete teksti: pa arsye te gatshme.
+  pyetje: [],
 };
 
 /**
@@ -430,6 +434,15 @@ function Paneli({
 
   const dergoZgjedhjen = () => {
     if (!zgjedhja) return;
+    if (zgjedhja === 'pyetje') {
+      if (shenimi.trim().length < 3) {
+        setPaArsye(true);
+        return;
+      }
+      setZgjedhja(null);
+      void dergo('pyetje', shenimi.trim());
+      return;
+    }
     if (!arsyeja) {
       setPaArsye(true);
       return;
@@ -531,6 +544,15 @@ function Paneli({
           </View>
         )}
         {k.infermierja && hapi >= 1 ? <Text style={s.hint}>{t('m10_accepted_by', { emri: k.infermierja })}</Text> : null}
+        {k.pergjigjja ? (
+          <View style={{ gap: 2, marginTop: 4 }} accessibilityLabel={`${t('m29_q_reply')}: ${k.pergjigjja}`}>
+            <Text style={[s.hint, { fontWeight: '700' }]}>
+              {t('m29_q_reply')}
+              {k.pergjigjur_me ? ` · ${kohaMePare(k.pergjigjur_me)}` : ''}
+            </Text>
+            <Text style={s.muted}>{k.pergjigjja}</Text>
+          </View>
+        ) : null}
         {k.statusi === 'DERGUAR' ? (
           <Pressable onPress={() => void anulo(k)} accessibilityRole="button" hitSlop={12} style={ZONA_E_PREKJES}>
             <Text style={s.cancel}>{t('m10_cancel_req')}</Text>
@@ -659,9 +681,10 @@ function Paneli({
           {zgjedhja ? (
             <View style={s.sheet}>
               <Text style={s.sheetTitle}>{t(`m10_t_${zgjedhja}` as CelesiM5)}</Text>
-              <Text style={s.sheetLabel}>{t('m21_req_pick')}</Text>
+              {zgjedhja === 'pyetje' ? <Text style={s.sheetLabel}>{t('m29_q_hint')}</Text> : null}
+              {zgjedhja === 'pyetje' ? null : <Text style={s.sheetLabel}>{t('m21_req_pick')}</Text>}
               <View style={s.reasons}>
-                {[...ARSYET[zgjedhja], 'm21_req_other' as CelesiM5].map((k) => {
+                {(zgjedhja === 'pyetje' ? [] : [...ARSYET[zgjedhja], 'm21_req_other' as CelesiM5]).map((k) => {
                   const aktiv = arsyeja === k;
                   return (
                     <Pressable
@@ -679,7 +702,9 @@ function Paneli({
                   );
                 })}
               </View>
-              {paArsye ? <Text style={s.reasonMissing}>{t('m21_req_need_reason')}</Text> : null}
+              {paArsye ? (
+                <Text style={s.reasonMissing}>{t(zgjedhja === 'pyetje' ? 'm29_q_need_text' : 'm21_req_need_reason')}</Text>
+              ) : null}
               {!aksesueshem ? (
                 <>
                   <TextInput
@@ -1013,6 +1038,8 @@ function FtesaEPacientit({ id, aksesueshem, onMbyll }: { id: string; aksesueshem
             </View>
           ))}
           <Text style={s.hint}>{rrugaPaShkalle(ftesa.rruga) ? `♿ ${t('m13_step_free')}` : t('m13_has_steps')}</Text>
+          {/* M30: hapat e rruges nga harta e publikuar, kur spitali ka harte. */}
+          <RrugaEFteses ftesa={id} />
         </View>
       ) : null}
 

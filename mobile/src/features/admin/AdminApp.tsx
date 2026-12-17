@@ -13,6 +13,7 @@ import { FaqjaEProfilit, ShiritiPoshte, type SkedaEShiritit } from "../kujdesi/F
 import { inicialetE } from "../kujdesi/Pasqyra";
 import { KokaEDetajit } from "../kujdesi/ui";
 import LicencatEStafit from "../licencat/LicencatEStafit";
+import NdertuesiIHartes from "../harta/NdertuesiIHartes";
 import EtiketatQR from "../lokacionet/EtiketatQR";
 import type { RoliIStafit } from "./api";
 import Auditimi from "./Auditimi";
@@ -24,7 +25,17 @@ import StafiIAdminit from "./StafiIAdminit";
 import Struktura from "./Struktura";
 
 type Skeda = "kreu" | "live" | "dhomat" | "stafi" | "spitali";
-type Pamja = "home" | "licencat" | "rregullat" | "etiketat" | "struktura" | "raportet" | "auditimi" | "rolet" | "profili";
+type Pamja =
+  | "home"
+  | "licencat"
+  | "rregullat"
+  | "etiketat"
+  | "struktura"
+  | "harta"
+  | "raportet"
+  | "auditimi"
+  | "rolet"
+  | "profili";
 
 /**
  * M22–M23: qendra e administrimit. Administratori koordinon strukturen, stafin,
@@ -66,6 +77,7 @@ export default function AdminApp({
     if (pamja === "rregullat") return <RregullatEEskalimit onKthehu={home} />;
     if (pamja === "etiketat") return <EtiketatQR onKthehu={home} />;
     if (pamja === "struktura") return <Struktura onKthehu={home} />;
+    if (pamja === "harta") return <NdertuesiIHartes onKthehu={home} />;
     if (pamja === "raportet") return <Raportet onKthehu={home} />;
     if (pamja === "auditimi") return <Auditimi onKthehu={home} />;
     if (pamja === "rolet") return <RoletDheLejet onKthehu={home} />;
@@ -128,6 +140,7 @@ function MeShume({ onHap }: { onHap: (p: Pamja) => void }) {
       <KokaEDetajit titulli={t("m22_admin_settings")} />
       <ScrollView contentContainerStyle={[s.content, { gap: 10 }]}>
         <Lidhja ikona="shtepi" titulli="m23_structure" pershkrimi="m23_structure_d" onPress={() => onHap("struktura")} />
+        <Lidhja ikona="harta" titulli="m30_builder" pershkrimi="m30_builder_d" onPress={() => onHap("harta")} />
         <Lidhja ikona="grafik" titulli="m23_reports" pershkrimi="m23_reports_d" onPress={() => onHap("raportet")} />
         <Lidhja ikona="historia" titulli="m23_audit" pershkrimi="m23_audit_d" onPress={() => onHap("auditimi")} />
         <Lidhja ikona="info" titulli="m23_roles" pershkrimi="m23_roles_d" onPress={() => onHap("rolet")} />

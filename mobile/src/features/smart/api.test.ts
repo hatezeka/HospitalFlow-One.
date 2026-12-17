@@ -96,6 +96,54 @@ describe('radha e unifikuar', () => {
   });
 });
 
+describe('radha me dimensione (M25)', () => {
+  const urgjentePretKonfirmim: ElementIRadhes = {
+    ...element('u', 'URGJENTE'),
+    statusi: 'DOCTOR_RESPONDED',
+    gjendja: 'PRET_KONFIRMIM',
+    urgjent: true,
+    prioritet_i_larte: true,
+  };
+  const eLarteNeProgres: ElementIRadhes = {
+    ...element('l', 'NE_PROGRES'),
+    statusi: 'IN_PROGRESS',
+    gjendja: 'NE_PROGRES',
+    urgjent: false,
+    prioritet_i_larte: true,
+  };
+  const rutine: ElementIRadhes = { ...element('r', 'RUTINE'), gjendja: 'NE_PRITJE', urgjent: false, prioritet_i_larte: false };
+  const kryer: ElementIRadhes = { ...element('k', 'PERFUNDUAR'), gjendja: 'PERFUNDUAR', urgjent: true, prioritet_i_larte: false };
+  const radha = [urgjentePretKonfirmim, eLarteNeProgres, rutine, kryer];
+
+  it('urgjentja me pergjigje nga mjeku del edhe te "Urgjente", edhe te "Pret konfirmim"', () => {
+    expect(filtroRadhen(radha, 'URGJENTE').map((e) => e.id)).toEqual(['u']);
+    expect(filtroRadhen(radha, 'PRET_KONFIRMIM').map((e) => e.id)).toEqual(['u']);
+  });
+
+  it('prioriteti i larte nuk e fsheh punen ne progres', () => {
+    expect(filtroRadhen(radha, 'PRIORITET_I_LARTE').map((e) => e.id)).toEqual(['u', 'l']);
+    expect(filtroRadhen(radha, 'NE_PROGRES').map((e) => e.id)).toEqual(['l']);
+    expect(filtroRadhen(radha, 'RUTINE').map((e) => e.id)).toEqual(['r']);
+  });
+
+  it('e perfunduara nuk numerohet si urgjente; numrat ndjekin filtrat', () => {
+    const n = numeroKategorite(radha);
+    expect(n.URGJENTE).toBe(1);
+    expect(n.PRET_KONFIRMIM).toBe(1);
+    expect(n.PRIORITET_I_LARTE).toBe(2);
+    expect(n.PERFUNDUAR).toBe(1);
+  });
+
+  it('cdo element aktiv del te te pakten nje filter kategorie', () => {
+    for (const e of radha.filter((x) => x.gjendja !== 'PERFUNDUAR')) {
+      const filtrat = (['URGJENTE', 'PRET_KONFIRMIM', 'PRIORITET_I_LARTE', 'NE_PROGRES', 'TE_MJEKU', 'RUTINE'] as const).filter((f) =>
+        filtroRadhen([e], f).length
+      );
+      expect(filtrat.length).toBeGreaterThan(0);
+    }
+  });
+});
+
 describe('kufijteEDites', () => {
   it('kthen nje dite te plote lokale', () => {
     const { nga, deri } = kufijteEDites(new Date(2026, 11, 17, 15, 30));

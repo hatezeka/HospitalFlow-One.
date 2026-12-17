@@ -145,6 +145,7 @@ Agjenti nuk duhet të pretendojë se backend-i NestJS është plotësisht funksi
 | expo-haptics | Dridhja e lehtë kur prekën butonat (M20) |
 | expo-image-picker | Fotoja e dhomës pas pastrimit (M20) |
 | expo-print | Printimi / PDF i raportit mjekësor (M20) |
+| expo-location | GPS vetëm jashtë, deri te hyrja e spitalit; vetëm kur aplikacioni është i hapur, pa vendndodhje në sfond (M31, miratuar më 18.12.2026) |
 | GitHub Actions | CI: tsc, ESLint, Jest dhe testet e databazës (M21) |
 | EAS Build + EAS Submit | Build-i Android (APK falas; AAB për Google Play kur të hapet llogaria) (16.12.2026) |
 | EAS Hosting | Versioni web publik në hospitalflow-one.expo.app, plani Free (16.12.2026) |

@@ -13,6 +13,7 @@ import { useNdryshimeLive } from '../kujdesi/useNdryshimeLive';
 import {
   KATEGORITE,
   eshteAktive,
+  eshteUrgjent,
   filtroRadhen,
   merrRadhenTime,
   numeroKategorite,
@@ -117,6 +118,10 @@ export function RreshtiIRadhes({
   const { t } = useGjuha();
   const { emriIKategorise, kohaMePare } = useEtiketat();
   const p = pamjaEKategorise(item.kategoria, c);
+  // M25: kur etiketa kryesore eshte urgjenca, gjendja e rrjedhes shfaqet me vete (p.sh. "Pret konfirmimin tend").
+  const gjendja =
+    item.gjendja && item.gjendja !== 'NE_PRITJE' && item.gjendja !== item.kategoria ? item.gjendja : null;
+  const pg = gjendja ? pamjaEKategorise(gjendja, c) : null;
   const vendi = [t('m5_room_n', { n: item.dhoma }), item.shtrati, item.etiketa].filter(Boolean).join(' · ');
   const pershkrimi =
     item.lloji === 'KERKESE' ? `${emriIKategorise(item.tipi)} — ${item.pershkrimi}` : item.pershkrimi;
@@ -128,11 +133,12 @@ export function RreshtiIRadhes({
       titulli={vendi}
       nentitulli={pershkrimi}
       koha={kohaMePare(item.krijuar_me)}
-      urgjente={item.kategoria === 'URGJENTE'}
+      urgjente={eshteUrgjent(item)}
       onPress={onPress}
       etiketat={
         <>
           <Etiketa label={t(`m24_cat_${item.kategoria}` as CelesiM5)} fg={p.fg} bg={p.bg} />
+          {gjendja && pg ? <Etiketa label={t(`m24_cat_${gjendja}` as CelesiM5)} fg={pg.fg} bg={pg.bg} /> : null}
           <Etiketa
             label={item.lloji === 'KERKESE' ? t('m24_kind_KERKESE') : t(`m11_kind_${item.tipi}` as CelesiM5)}
             fg={c.textMuted}

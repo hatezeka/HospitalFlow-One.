@@ -14,7 +14,6 @@ import { inicialetE } from './Pasqyra';
 import type { CelesiM5 } from '@/i18n/tekstiM5';
 import {
   FaqjaEProfilit,
-  NdihmaEInfermieres,
   PasqyraDheAktiviteti,
   ShiritiPoshte,
   type SkedaEShiritit,
@@ -34,10 +33,13 @@ import DhomatMeStatus, { KartaEDhomave } from '../dhomat/DhomatMeStatus';
 import StafiDheRepartet, { KartaEStafit } from '../stafi/StafiDheRepartet';
 import type { Hapja } from '../njoftimet/push';
 import type { FiltriIRadhes } from '../smart/api';
+import { OrientimiDemo } from '../lokacionet/OrientimiDemo';
 import { KreuIMjekutSmart } from '../smart/KreuIMjekut';
 import { VeprimetEShpejta } from '../smart/perbashket';
 import { RadhaEInfermieres } from '../smart/RadhaEInfermieres';
 import { RaportetEPaKonfirmuara } from '../smart/RaportetEPaKonfirmuara';
+import { KartaEKonsultimeve, KartaERezultateve, Konsultimet, RaundiIMjekut } from '../smart/Mjeku';
+import { KartaETurnit } from '../smart/PasqyraETurnit';
 import { ZgjedhPacientin } from '../smart/ZgjedhPacientin';
 import { KokaEDetajit } from './ui';
 
@@ -61,6 +63,8 @@ type Pamja =
       ngaRadha?: FiltriIRadhes;
       seksioni?: 'dokumentimi';
       ngaEskalimi?: string;
+      /** M27: "prapa" kthehet te raundi ose te konsultimet, jo te Kreu. */
+      ngaEkrani?: 'raundi' | 'konsultimet';
       /** UX04: detyra qe hapet e para dhe e theksuar. */
       detyra?: string;
     }
@@ -72,9 +76,13 @@ type Pamja =
   | { lloji: 'detyrat_derguara' }
   | { lloji: 'etiketat' }
   | { lloji: 'dhomat' }
+  // M30: harta me dhomen si destinacion; "prapa" kthehet te ekrani nga u hap (kerkesa, eskalimi, kartela).
+  | { lloji: 'harta'; kodi: string; kthehu: Pamja }
   | { lloji: 'stafi' }
   | { lloji: 'ftese_e_re'; hospitalizimi?: string; etiketa?: string; termini?: TerminiIZyres; ngaKreu?: boolean }
-  | { lloji: 'zgjidh_pacientin' };
+  | { lloji: 'zgjidh_pacientin' }
+  | { lloji: 'raundi' }
+  | { lloji: 'konsultimet' };
 
 /**
  * Hyrja e modulit Mjek & Infermier (M5). Zgjedh panelin sipas rolit
@@ -152,6 +160,8 @@ export default function KujdesiApp({
           { celesi: 'orari', label: t('m6_tab_schedule'), ikona: 'kalendar', numri: terminePritje },
           { celesi: 'pacientet', label: t('m10_tab_patients'), ikona: 'carcafe' },
           { celesi: 'pasqyra', label: t('m6_tab_overview'), ikona: 'grafik' },
+          // Faza 8 (harta): mjeku gjen dhomat e pacienteve dhe rrugen deri aty.
+          { celesi: 'harta', label: t('m29_map_tab'), ikona: 'harta' },
           { celesi: 'profili', label: t('m6_tab_profile'), ikona: 'pacient' },
         ]
       : [
@@ -159,7 +169,7 @@ export default function KujdesiApp({
           { celesi: 'pacientet', label: t('m10_tab_patients'), ikona: 'carcafe' },
           { celesi: 'detyrat', label: t('m11_tab_tasks'), ikona: 'kryer' },
           { celesi: 'termin', label: t('m6_tab_book'), ikona: 'kalendar' },
-          { celesi: 'ndihma', label: t('m6_tab_help'), ikona: 'info' },
+          { celesi: 'ndihma', label: t('m29_map_tab'), ikona: 'harta' },
           { celesi: 'profili', label: t('m6_tab_profile'), ikona: 'pacient' },
         ];
 
@@ -187,8 +197,14 @@ export default function KujdesiApp({
           userId={userId}
           roli={roli}
           onKthehu={ngaRadha ? () => setPamja({ lloji: 'radha', filtri: ngaRadha }) : home}
+          onHarta={(kodi) => setPamja({ lloji: 'harta', kodi, kthehu: pamja })}
         />
       );
+    }
+
+    if (pamja.lloji === 'harta') {
+      const kthehu = pamja.kthehu;
+      return <OrientimiDemo kodiFillestar={pamja.kodi} onKthehu={() => setPamja(kthehu)} />;
     }
 
     if (pamja.lloji === 'kartela') {
@@ -207,8 +223,11 @@ export default function KujdesiApp({
               ? () => setPamja({ lloji: 'radha', filtri: ngaRadha })
               : pamja.ngaEskalimi
                 ? () => setPamja({ lloji: 'eskalimi', id: pamja.ngaEskalimi as string })
-                : home
+                : pamja.ngaEkrani
+                  ? () => setPamja({ lloji: pamja.ngaEkrani as 'raundi' | 'konsultimet' })
+                  : home
           }
+          onHarta={(kodi) => setPamja({ lloji: 'harta', kodi, kthehu: pamja })}
           onFto={(etiketa) => {
             setKartelaEFundit(pamja.id);
             setPamja({ lloji: 'ftese_e_re', hospitalizimi: pamja.id, etiketa });
@@ -255,6 +274,13 @@ export default function KujdesiApp({
       return (
         <FtesaERe hospitalizimiId={pamja.hospitalizimi} etiketa={pamja.etiketa} termini={pamja.termini} onKthehu={kthehu} />
       );
+    }
+
+    if (pamja.lloji === 'raundi') {
+      return <RaundiIMjekut onKthehu={home} onHapKartelen={(id) => setPamja({ lloji: 'kartela', id, ngaEkrani: 'raundi' })} />;
+    }
+    if (pamja.lloji === 'konsultimet') {
+      return <Konsultimet userId={userId} onKthehu={home} onHapKartelen={(id) => setPamja({ lloji: 'kartela', id, ngaEkrani: 'konsultimet' })} />;
     }
 
     if (pamja.lloji === 'zgjidh_pacientin') {
@@ -307,6 +333,7 @@ export default function KujdesiApp({
           eskalimiId={eskalimiId}
           onKthehu={home}
           onHapPacientin={(id) => setPamja({ lloji: 'kartela', id, ngaEskalimi: eskalimiId })}
+          onHarta={(kodi) => setPamja({ lloji: 'harta', kodi, kthehu: pamja })}
         />
       );
     }
@@ -329,6 +356,7 @@ export default function KujdesiApp({
           eshteMjek={roli === 'DOCTOR'}
           onHap={(id) => setPamja({ lloji: 'kartela', id })}
           onFtesat={() => setPamja({ lloji: 'ftesat' })}
+          onHarta={(kodi) => setPamja({ lloji: 'harta', kodi, kthehu: pamja })}
         />
       );
     }
@@ -363,7 +391,9 @@ export default function KujdesiApp({
       );
     }
     if (roli !== 'DOCTOR' && skeda === 'termin') return <TerminIRi key={rifresko} userId={userId} />;
-    if (roli !== 'DOCTOR' && skeda === 'ndihma') return <NdihmaEInfermieres />;
+    // Skeda e katert e infermieres: skema DEMO e spitalit dhe orientimi deri te dhoma.
+    if (roli !== 'DOCTOR' && skeda === 'ndihma') return <OrientimiDemo key={rifresko} />;
+    if (roli === 'DOCTOR' && skeda === 'harta') return <OrientimiDemo key={rifresko} />;
 
     if (roli === 'DOCTOR') {
       return (
@@ -384,6 +414,8 @@ export default function KujdesiApp({
                   else setSkeda(d);
                 }}
               />
+              <KartaEKonsultimeve onHap={() => setPamja({ lloji: 'konsultimet' })} />
+              <KartaERezultateve onHap={(id, detyra) => setPamja({ lloji: 'kartela', id, detyra })} />
               <RaportetEPaKonfirmuara
                 onHap={(id) => setPamja({ lloji: 'kartela', id, seksioni: 'dokumentimi' })}
               />
@@ -393,6 +425,8 @@ export default function KujdesiApp({
             <>
               <VeprimetEShpejta
                 veprimet={[
+                  { celesi: 'raundi', label: t('m27_qa_round'), ikona: 'carcafe', onPress: () => setPamja({ lloji: 'raundi' }) },
+                  { celesi: 'konsultimet', label: t('m27_qa_consults'), ikona: 'mjeku', onPress: () => setPamja({ lloji: 'konsultimet' }) },
                   { celesi: 'skano', label: t('m24_qa_scan'), ikona: 'qr', onPress: () => setPamja({ lloji: 'skaneri', kthehuNeKreu: true }) },
                   { celesi: 'vendi', label: t('m24_qa_invite'), ikona: 'dergo', onPress: () => setPamja({ lloji: 'zgjidh_pacientin' }) },
                   { celesi: 'pacientet', label: t('m10_tab_patients'), ikona: 'carcafe', onPress: () => setSkeda('pacientet') },
@@ -431,6 +465,13 @@ export default function KujdesiApp({
             <AgjendaESotme userId={userId} roli="infermiere" onHap={() => setSkeda('termin')} />
             <KartaEFtesave onHap={() => setPamja({ lloji: 'ftesat' })} />
             <KartaEDhomave onHap={() => setPamja({ lloji: 'dhomat' })} />
+            {roli === 'HEAD_NURSE' ? (
+              <KartaETurnit
+                onRadha={(filtri) => setPamja({ lloji: 'radha', filtri })}
+                onDhomat={() => setPamja({ lloji: 'dhomat' })}
+                onDorezimi={() => setPamja({ lloji: 'dorezimi' })}
+              />
+            ) : null}
             {roli === 'HEAD_NURSE' ? (
               <KerkesatEVonuara
                 onHap={(id) => setPamja({ lloji: 'kerkesa', id })}

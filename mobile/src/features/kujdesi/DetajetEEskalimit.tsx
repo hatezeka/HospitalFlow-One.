@@ -17,6 +17,7 @@ import {
   type Eskalimi,
   type StatusiEskalimit,
 } from './api';
+import { PamjaESbar } from './Sbar';
 import { useNdryshimeLive } from './useNdryshimeLive';
 import { KATEGORITE_E_PERGJIGJES, oraEData, useEtiketat } from './etiketat';
 import {
@@ -50,8 +51,11 @@ export default function DetajetEEskalimit({
   eskalimiId,
   onKthehu,
   onHapPacientin,
+  onHarta,
 }: {
   eskalimiId: string;
+  /** Faza 8: hap dhomen e kerkeses ne harte (rruga llogaritet ne server sipas rolit). */
+  onHarta?: (dhoma: string) => void;
   onKthehu: () => void;
   /** UX04: hap kartelen e pacientit kur kerkesa lidhet me nje hospitalizim (serveri e kontrollon qasjen). */
   onHapPacientin?: (hospitalizimiId: string) => void;
@@ -213,7 +217,7 @@ export default function DetajetEEskalimit({
             />
           </View>
           <Text style={stilet.muted}>{t('m5_nurse_reason')}</Text>
-          <Text style={stilet.body}>{eskalimi.arsyeja}</Text>
+          <PamjaESbar e={eskalimi} meEtikete={false} />
           <View style={stilet.gap} />
           <Rreshti label={t('m5_nurse')} vlera={emrat[eskalimi.infermieri_id] ?? t('m5_nurse')} />
           <Rreshti label={t('m5_sent')} vlera={oraEData(eskalimi.krijuar_me)} />
@@ -225,6 +229,9 @@ export default function DetajetEEskalimit({
           <Rreshti label={t('m5_type')} vlera={emriIKategorise(kerkesa.kategoria)} />
           <Rreshti label={t('m5_room')} vlera={kerkesa.dhoma} />
           {kerkesa.shtrati ? <Rreshti label={t('m5_bed')} vlera={kerkesa.shtrati} /> : null}
+          {onHarta && kerkesa.dhoma ? (
+            <Butoni titulli={t('m30_open_map')} lloji="dytesor" kerkonLidhje={false} onPress={() => onHarta(kerkesa.dhoma)} />
+          ) : null}
         </Seksioni>
 
         {pergjigjetEKetij.map((p) => {

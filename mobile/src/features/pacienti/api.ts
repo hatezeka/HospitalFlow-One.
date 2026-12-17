@@ -9,7 +9,8 @@ import { gabimNgaServeri } from '../../errors/gabimiIServerit';
  * Ketu gjithcka shkon permes RPC te Supabase (pa backend te dyte).
  */
 
-export const LLOJET = ['ndihme', 'uje', 'levizje', 'higjiene', 'pastrim', 'shqetesim'] as const;
+/** M29: 'pyetje' = pyetje jo urgjente per infermieren; teksti eshte i detyrueshem. */
+export const LLOJET = ['ndihme', 'uje', 'levizje', 'higjiene', 'pastrim', 'shqetesim', 'pyetje'] as const;
 export type LlojiIPacientit = (typeof LLOJET)[number];
 
 export type StatusiPublik = 'DERGUAR' | 'PRANUAR' | 'NE_PROCES' | 'PERFUNDUAR' | 'ANULUAR';
@@ -31,6 +32,9 @@ export type KerkesaEPacientit = {
   krijuar_me: string;
   perditesuar_me: string;
   infermierja: string | null;
+  /** M29: pergjigjja qe infermierja shkroi per pacientin (jo shenimet e brendshme te stafit). */
+  pergjigjja?: string | null;
+  pergjigjur_me?: string | null;
 };
 
 export type RezultatiILidhjes =

@@ -26,7 +26,8 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.SYSTEM_ALERT_WINDOW"
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.ACCESS_BACKGROUND_LOCATION"
       ]
     },
     "web": {
@@ -76,6 +77,16 @@
         "expo-local-authentication",
         {
           "faceIDPermission": "HospitalFlow One përdor Face ID vetëm për të shkyçur aplikacionin në këtë telefon."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "HospitalFlow One përdor GPS-in vetëm kur hap hartën dhe e lejon ti, për të treguar drejtimin deri te hyrja e spitalit. Vendndodhja nuk largohet nga telefoni.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false
         }
       ]
     ],

@@ -26,7 +26,8 @@ export type PrioritetiIDetyres = 'ulet' | 'normal' | 'larte';
 export type AnetariIEkipit = {
   stafi_id: string;
   emri: string | null;
-  lloji: 'MJEK' | 'INFERMIERE';
+  /** M27: KONSULENT = mjek konsulent, ne ekip vetem gjate konsultimit. */
+  lloji: 'MJEK' | 'INFERMIERE' | 'KONSULENT';
   disponueshmeria: Disponueshmeria | null;
   perditesuar_me: string | null;
 };
@@ -92,6 +93,10 @@ export type Matja = {
   spo2: number | null;
   frymemarrja: number | null;
   shenimi: string | null;
+  /** M26: korrigjimi lidhet me matjen e pare; e para nuk ndryshon. */
+  korrigjon_id?: string | null;
+  arsyeja_e_korrigjimit?: string | null;
+  burimi?: 'MANUAL';
 };
 
 export type KerkesaEKarteles = {
@@ -200,6 +205,19 @@ export const konfirmoMesazhin = (id: string) => rpc<Mesazhi>('konfirmo_mesazhin'
 export const regjistroShenjat = (h: string, v: VleratEMatjes) =>
   rpc<Matja>('regjistro_shenjat', {
     p_hospitalizimi: h,
+    p_ta_sistolike: v.ta_sistolike,
+    p_ta_diastolike: v.ta_diastolike,
+    p_pulsi: v.pulsi,
+    p_temperatura: v.temperatura,
+    p_spo2: v.spo2,
+    p_frymemarrja: v.frymemarrja,
+    p_shenimi: v.shenimi,
+  });
+
+export const korrigjoShenjat = (matjaId: string, arsyeja: string, v: VleratEMatjes) =>
+  rpc<Matja>('korrigjo_shenjat', {
+    p_matja: matjaId,
+    p_arsyeja: arsyeja.trim(),
     p_ta_sistolike: v.ta_sistolike,
     p_ta_diastolike: v.ta_diastolike,
     p_pulsi: v.pulsi,

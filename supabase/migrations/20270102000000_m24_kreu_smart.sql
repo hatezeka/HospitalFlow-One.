@@ -141,6 +141,9 @@ $$;
 -- Kerkesat/detyrat e marra nga nje kolege tjeter nuk shfaqen ketu.
 -- ---------------------------------------------------------------
 
+-- M25 i shton kolona radha_ime(); DROP e mban kete migrim te riekzekutueshem pas M25.
+DROP FUNCTION IF EXISTS public.radha_ime();
+
 CREATE OR REPLACE FUNCTION public.radha_ime()
 RETURNS TABLE (
   lloji text,

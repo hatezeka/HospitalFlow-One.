@@ -6,7 +6,8 @@ import { gabimNgaServeri } from '../../errors/gabimiIServerit';
  * pranimi/shkarkimi i pacientit nga infermierja dhe Merre → Fillo → U krye nga pastruesi.
  * Asgje nuk llogaritet ne telefon dhe asgje nuk simulohet.
  */
-export type StatusiIDhomes = 'E_ZENE' | 'PER_PASTRIM' | 'NE_PASTRIM' | 'PER_INSPEKTIM' | 'E_GATSHME';
+/** M29: ME_PENGESE = do te ishte e gatshme, por ka pengese te hapur qe pengon. */
+export type StatusiIDhomes = 'E_ZENE' | 'PER_PASTRIM' | 'NE_PASTRIM' | 'PER_INSPEKTIM' | 'ME_PENGESE' | 'E_GATSHME';
 
 export type DhomaMeStatus = {
   id: string;
@@ -31,11 +32,11 @@ export async function merrDhomat(): Promise<DhomaMeStatus[]> {
   return (data ?? []) as DhomaMeStatus[];
 }
 
-export const STATUSET_E_DHOMES: readonly StatusiIDhomes[] = ['PER_PASTRIM', 'NE_PASTRIM', 'PER_INSPEKTIM', 'E_ZENE', 'E_GATSHME'];
+export const STATUSET_E_DHOMES: readonly StatusiIDhomes[] = ['PER_PASTRIM', 'NE_PASTRIM', 'PER_INSPEKTIM', 'ME_PENGESE', 'E_ZENE', 'E_GATSHME'];
 
 /** Sa dhoma ka ne secilin status (per filtrat dhe karten ne kryefaqe). */
 export function numeroStatuset(dhomat: readonly Pick<DhomaMeStatus, 'statusi'>[]): Record<StatusiIDhomes, number> {
-  const n: Record<StatusiIDhomes, number> = { E_ZENE: 0, PER_PASTRIM: 0, NE_PASTRIM: 0, PER_INSPEKTIM: 0, E_GATSHME: 0 };
+  const n: Record<StatusiIDhomes, number> = { E_ZENE: 0, PER_PASTRIM: 0, NE_PASTRIM: 0, PER_INSPEKTIM: 0, ME_PENGESE: 0, E_GATSHME: 0 };
   for (const d of dhomat) n[d.statusi] += 1;
   return n;
 }
@@ -178,4 +179,43 @@ export async function vendosPozicionin(dhoma: string, p: Pozicioni): Promise<voi
     p_lartesia: k.lartesia,
   });
   if (error) throw gabimNgaServeri(error, 'Pozicioni nuk u ruajt.');
+}
+
+/**
+ * M29: pengesat e dhomes (pajisje, uje, energji, dyer/dritare, tjeter). Nje pengese qe "pengon"
+ * e mban dhomen "Me pengese" ne vend te "E gatshme" derisa kryeinfermierja ose administratori ta zgjidhe.
+ */
+export const LLOJET_E_PENGESES = ['PAJISJE', 'UJE', 'ENERGJI', 'DYER_DRITARE', 'TJETER'] as const;
+export type LlojiIPengeses = (typeof LLOJET_E_PENGESES)[number];
+
+export type Pengesa = {
+  id: string;
+  dhoma_id: string;
+  dhoma: string;
+  lloji: LlojiIPengeses;
+  pershkrimi: string;
+  pengon: boolean;
+  raportuar_nga: string | null;
+  raportuar_me: string;
+};
+
+export async function merrPengesat(dhomaId?: string): Promise<Pengesa[]> {
+  const { data, error } = await supabase.rpc('pengesat_e_hapura', dhomaId ? { p_dhoma: dhomaId } : {});
+  if (error) throw gabimNgaServeri(error);
+  return (data ?? []) as Pengesa[];
+}
+
+export async function raportoPengesen(dhomaId: string, lloji: LlojiIPengeses, pershkrimi: string, pengon: boolean) {
+  const { error } = await supabase.rpc('raporto_pengesen', {
+    p_dhoma: dhomaId,
+    p_lloji: lloji,
+    p_pershkrimi: pershkrimi.trim(),
+    p_pengon: pengon,
+  });
+  if (error) throw gabimNgaServeri(error);
+}
+
+export async function zgjidhPengesen(id: string, shenimi?: string) {
+  const { error } = await supabase.rpc('zgjidh_pengesen', { p_pengesa: id, p_shenimi: shenimi?.trim() || null });
+  if (error) throw gabimNgaServeri(error);
 }

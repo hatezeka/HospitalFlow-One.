@@ -9,7 +9,7 @@ import { useTema } from '@/tema/tema';
 import { merrKerkesat, type Kerkesa } from './api';
 import { merrEkipinTim } from '../kartela/api';
 import { eshteUrgjenteEHapur } from '../dokumentimi/api';
-import { KATEGORITE, eshteAktive, filtroRadhen, numeroKategorite, type ElementIRadhes, type FiltriIRadhes } from '../smart/api';
+import { KATEGORITE, eshteAktive, eshteUrgjent, filtroRadhen, numeroKategorite, type ElementIRadhes, type FiltriIRadhes } from '../smart/api';
 import { RreshtiIRadhes, useRadha } from '../smart/RadhaEInfermieres';
 import type { CelesiM5 } from '@/i18n/tekstiM5';
 import { useNdryshimeLive } from './useNdryshimeLive';
@@ -31,6 +31,7 @@ const siElementIRadhes = (k: Kerkesa): ElementIRadhes => ({
   lloji: 'KERKESE',
   id: k.id,
   kategoria: 'PERFUNDUAR',
+  gjendja: 'PERFUNDUAR',
   renditja: 0,
   me_vonese: false,
   hospitalizimi_id: k.hospitalizimi_id ?? null,
@@ -122,7 +123,7 @@ export default function InfermieriHome({
     const zgjedhur = filtri === 'PERFUNDUAR' ? perfunduara : filtroRadhen(elementet, filtri);
     // Ndihma urgjente nuk fshihet kurre nga filtri "Pacientet e mi".
     return vetemTeMiat
-      ? zgjedhur.filter((e) => e.kategoria === 'URGJENTE' || (!!e.hospitalizimi_id && ekipi.has(e.hospitalizimi_id)))
+      ? zgjedhur.filter((e) => eshteUrgjent(e) || (!!e.hospitalizimi_id && ekipi.has(e.hospitalizimi_id)))
       : zgjedhur;
   }, [filtri, perfunduara, elementet, vetemTeMiat, ekipi]);
   const aktive = elementet.filter((e) => eshteAktive(e.kategoria)).length;

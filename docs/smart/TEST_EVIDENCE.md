@@ -98,3 +98,144 @@ Gjetje gjatë testimit: çelësat e rinj me prefiks `ux0_` nuk gjendeshin nga `g
 | Tema e errët: chip-at e zgjedhur me tekst të errët, kufiri i fushës së shkrimit i dukshëm | Shfletues (emulim `prefers-color-scheme: dark`), infermier1 | Passed |
 | Çelësi `Switch` "Ka nevojë për shoqërim" (40×20 në web) | Komponent i React Native; në telefon ka madhësinë e sistemit | Web: Failed (i njohur); native: Not Tested |
 | Gjithsej | Jest 184/184; tsc 0; ESLint 0 gabime | Passed |
+
+## Programi SMART, hapat 2–6 (17.12.2026, lokal, pa commit, M25–M29 jo në prove)
+
+| Kontrolli | Rezultati | Si |
+|---|---|---|
+| T48 (M25): kërkesa urgjente që pret konfirmim mbetet URGJENTE me gjendjen PRET_KONFIRMIM | Passed | Postgres 18 lokal (port 56123), migrimet dy herë |
+| T49 (M26): SBAR (fushat e detyrueshme, kufijtë), korrigjimi i matjes (24 orë, një herë, origjinali i paprekur), administrimet e urdhrit; infermierja nuk ndryshon urdhrin (42501) | Passed | i njëjti ekzekutim |
+| T50 (M27): rezultatet për shqyrtim, raundi, cikli i konsultimit (qasja para/pas pranimit, dalja pas mbylljes, tranzicionet e ndaluara P0001) | Passed | i njëjti ekzekutim |
+| T51 (M28): pa licencë nuk lexohen kërkesat/eskalimet e veta; rinovimi e kthen qasjen; detyra e kolegeve nuk mbyllet (42501); mjeku pa licencë nuk merr eskalim ose caktim (P0001); konsulenti i caktuar mjek mbetet në ekip | Passed | i njëjti ekzekutim |
+| T52 (M29): pengesa → "Me pengesë", pengesa jo-pengonjëse nuk e ndal dhomën, zgjidhja vetëm nga kryeinfermierja/admini, pacienti pa qasje; pyetja e pacientit, përgjigjja vetëm nga infermierja dhe vetëm për kërkesat e pacientit; pasqyra e turnit vetëm për kryeinfermieren (infermierja dhe admini 42501) | Passed | i njëjti ekzekutim |
+| Regresioni T01–T47 | Passed ("TE GJITHA TESTET KALUAN") | i njëjti ekzekutim |
+| Jest | Passed (191/191, 29 suite; të reja: `smart/api.test.ts` M25, `smart/apiMjeku.test.ts`) | `npx jest` |
+| TypeScript | Passed (0 gabime) | `npx tsc --noEmit` |
+| ESLint (smart, dhomat, pacienti, kujdesi, kartela, dokumentimi) | 0 gabime, 32 paralajmërime (modeli `set-state-in-effect`) | `npx eslint` |
+| Dy testet që u përditësuan: `dhomat/api.test.ts` pret statusin e ri `ME_PENGESE: 0`; T52 pohon se pacienti nuk sheh rreshta te `service_requests` (RLS filtron, nuk refuzon) | Ndryshim i qëllimshëm, jo fshehje gabimi | — |
+| Shfletues / telefon: SBAR, korrigjimi, administrimet, Raundi, Konsultimet, karta e rezultateve, pengesat, pyetja e pacientit, pasqyra e turnit | **Not Tested**: M25–M29 nuk janë në prove; kërkojnë miratim për aplikim | — |
+| Android / iOS fizik | Not Tested | pa publikim |
+
+## M25–M29 në prove (17.12.2026, "Po, aplikoji")
+
+| Kontrolli | Rezultati | Si |
+|---|---|---|
+| Aplikimi M25 → M29, një nga një, pa gabim; 5 rreshta në historinë e migrimeve | Passed | `supabase db query --linked -f`, projekti i lidhur i verifikuar si prove |
+| 20 funksionet ekzistojnë; asnjë për `anon`; `_m28_mjek_i_vlefshem` as për `authenticated`; 4 tabelat e reja me RLS dhe pa `SELECT` direkt | Passed | katalogu i Postgres |
+| mjek1: `rezultatet_per_shqyrtim` 1, `raundi_im` 2, `konsultimet_e_mia` 0 | Passed | impersonim, vetëm lexim |
+| infermier1: `radha_ime` 12 elemente, të gjitha me `gjendja`, 1 urgjente | Passed | impersonim |
+| kryeinfermier1: `pasqyra_e_turnit` kthen numrat | Passed | impersonim |
+| infermier1 dhe admin1 → `pasqyra_e_turnit`, pastrues1 → `raundi_im`, infermier1 → tabela `konsultimet`: 42501 | Passed | impersonim |
+| Shfletues, mjek1: karta "Rezultate për shqyrtim (1)", veprimet e shpejta Raundi / Konsultimet, ekrani Raundi me të dhëna reale, "Hap pacientin" | Passed | localhost:8082 |
+| "Prapa" nga kartela e hapur nga Raundi/Konsultimet kthente te Kreu | Failed → u rregullua (`ngaEkrani`) → Passed | shfletues |
+| Formulari "Kërko konsultim": lista bosh e mjekëve (prove ka 1 mjek) tani shpjegohet; dërgimi pa pacient → "Zgjidh pacientin." pa thirrje serveri | Passed | shfletues |
+| Veprimet që shkruajnë në prove (Shqyrtuar, Shëno vizitën, SBAR, korrigjimi, pengesat, pyetja/përgjigjja, konsultimi me 2 mjekë) | Not Tested: nuk u shkrua asgjë në prove pa miratim; konsultimi kërkon një mjek të dytë | — |
+| Ekranet e infermieres, kryeinfermieres, pastruesit dhe pacientit në shfletues | Not Tested: kërkojnë kyçje nga përdoruesi | — |
+
+## Veprimet e infermieres në prove (17.12.2026, "Po, provoji", infermier1, të dhëna sintetike)
+
+| Kontrolli | Rezultati | Si |
+|---|---|---|
+| Përgjigjja për pacientin te kërkesa e pacientit (Dhoma 103, higjienë): "Përgjigjja u ruajt.", teksti dhe ora shfaqen pas rileximit nga serveri | Passed | shfletues |
+| Kërkesë e re sintetike (Koordinim mjekësor, 102 B) → Prano → Fillo → "Eskalo te mjeku" me SBAR | Passed | shfletues |
+| SBAR pa "S" → "Shkruaj situatën (të paktën 5 shkronja)." pa thirrje serveri | Passed | shfletues |
+| SBAR i plotë → statusi "Te mjeku"; S/B/A/R shfaqen veç e veç pas rileximit; historiku Krijuar → Pranuar → Në proces → Te mjeku | Passed | shfletues |
+| "Shto matjen e fundit" mungon te kërkesa e stafit pa pacient të shtruar | Passed (sjellje e pritur) | shfletues |
+| Lidhja "Korrigjo" shfaqej edhe te matja më e vjetër se 24 orë (që serveri e refuzon) | Failed → u rregullua (`mundTeKorrigjohet`, 3 teste Jest) | shfletues + Jest |
+| Korrigjimi i një matjeje brenda 24 orëve | Not Tested: testi u ndërpre nga klikimet e njëkohshme në panel | — |
+| Verifikimi direkt në databazë i SBAR-it dhe i përgjigjes | Not Tested: token-i i Supabase CLI skadoi gjatë testit (`supabase login` kërkon përdoruesin) | — |
+
+### Vazhdimi (17.12.2026, "Po, vazhdo")
+
+| Kontrolli | Rezultati | Si |
+|---|---|---|
+| "Korrigjo" nuk shfaqet te matja e 16.12 (> 24 orë) pas rregullimit | Passed | shfletues |
+| Matje e re sintetike (TA 118/76, P 72) → "U ruajt."; "Korrigjo" shfaqet vetëm te kjo | Passed | shfletues |
+| Formulari i korrigjimit mbush të gjitha vlerat e origjinalit (118, 76, 72, shënimi) | Passed | vlerat e fushave në faqe |
+| Ruajtja pa arsye → "Shkruaj arsyen e korrigjimit (5 deri 300 shkronja)." | Passed | shfletues |
+| Korrigjimi P 72 → 74 me arsye: origjinali mbetet "U korrigjua", korrigjimi shfaq arsyen; asnjë "Korrigjo" më | Passed | shfletues |
+| Databaza: korrigjimi lidhet me origjinalin (72 → 74), ruan `matur_me` të origjinalit, burimi `MANUAL`, arsyeja e ruajtur | Passed | `supabase db query --linked` |
+| Databaza: SBAR (S dhe R në kolonat e veta, arsyeja e përbërë "S: …"), statusi `ESCALATED` | Passed | idem |
+| Databaza: përgjigjja për pacientin e ruajtur; kërkesa mbetet `PENDING` (përgjigjja nuk e ndryshon statusin) | Passed | idem |
+
+## Skeda "Harta": skema DEMO e spitalit dhe orientimi (17.12.2026)
+
+Skeda "Ndihmë" e infermieres dhe e kryeinfermieres u zëvendësua me "Harta" (`OrientimiDemo`), me kërkesë të ekipit. Ndihma për përdorimin e aplikacionit dhe versioni i ndërmjetëm "Ndihma smart" u hoqën. Skema dhe rruga vijnë nga të dhënat ekzistuese: `katet_me_planimetri`, `planimetria_e_katit`, `dhomat_me_status` dhe hierarkia `lokacionet` me udhëzimet e shkruara nga stafi. Asnjë migrim. Pa gjurmim: aplikacioni nuk tregon "ju jeni këtu".
+
+| Kontrolli | Rezultati | Si |
+|---|---|---|
+| `vendiNeSkeme`: ana e korridorit dhe radha nga pozicionet; dhoma pa pozicion → asgjë e sajuar; `katiIDhomes` përmes repartit | Passed (3 teste) | Jest |
+| Skeda "Harta" shfaq katet, etiketën "Skemë DEMO" dhe legjendën e statuseve me tekst | Passed | shfletues, infermier1, prove |
+| Kërkimi "102" kalon vetë te Kati 1, thekson dhomën dhe tregon statusin "Për pastrim" | Passed | shfletues |
+| Rruga Ndërtesa → Kati → Reparti → Dhoma me udhëzimet e stafit, vendi në skemë (DEMO), "Rrugë pa shkallë" | Passed | shfletues |
+| Prekja e dhomës 106 në skemë ndërron rrugën te Dhoma 106 | Passed | shfletues |
+| Kodi "999" → "Nuk u gjet asnjë dhomë me këtë kod.", pa rrugë | Passed | shfletues |
+| tsc; Jest 31 suite, 197 teste | Passed | — |
+| Paralajmërim zhvillimi në web "Unknown event handler property" nga prekja te `react-native-svg` (ekzistonte edhe më parë te skema) | Not Tested në telefon | — |
+| Tekstet në 12 gjuhët e tjera | Not Tested: shfaqen në anglisht | — |
+
+## M30: harta dixhitale dhe navigimi (17.12.2026, vetëm lokal)
+
+Autorizim: "Po, nisi lokalisht". M30 **nuk** është aplikuar në prove; prandaj veçoritë e reja nuk mund të provohen deri në fund në shfletues.
+
+| Kontrolli | Rezultati | Si |
+|---|---|---|
+| Migrimet M1–M30 dy herë rresht + seed-et (përfshirë grafin DEMO) | Passed | Postgres 18 lokal |
+| T53: vetëm admini ndërton; një draft; nyja e palidhur → VALIDIMI_DESHTOI dhe publikimi refuzohet; ndryshimi e kthen në DRAFT; v1 publikohet dhe nuk ndryshon; drafti v2 kopjon 7 nyje/6 lidhje; v2 → v1 arkivohet; rikthimi; auditimi; stafi sheh vetëm versionin e publikuar; A01 → A03 = 36 m; pa pikënisje → KERKOHET_PIKENISJA | Passed | Postgres lokal |
+| T54: tre kate; më e shkurtra me shkallë 29 m; pa shkallë me ashensor 33 m; preferencat; shkallët kurrë pa shkallë; mbyllja vetëm nga kryeinfermierja/admini me arsye dhe ≤ 30 ditë; ashensori i mbyllur → pa rrugë pa shkallë, preferenca e ashensorit 41 m; heqja e mbylljes; spitale të ndryshme | Passed | Postgres lokal |
+| T55: dy ndërtesa; mjeku përmes laboratorit 63 m; infermierja e shmang 73 m dhe nuk merr rrugë drejt tij (42501) dhe nuk e sheh në hartë; pikënisja me QR; pacienti: pa hartë, pa rrugë pa ftesë, pa pikënisje me dorë; me ftesë 79 m nga dhoma e vet, pa zonat e stafit dhe pa koordinata; `rruga_e_fteses`; pacient tjetër refuzohet; shoqërimi → SHOQERIM | Passed | Postgres lokal |
+| T56: grafi DEMO i publikuar nga seed-i; 101 → 201 pa shkallë me ashensor, i shënuar DEMO; zyrat me shkallë: pa rrugë pa shkallë, me rrugë të zakonshme | Passed | Postgres lokal |
+| Regresioni T01–T52 (T13 përditësuar: dy tabelat e reja Realtime) | Passed ("TE GJITHA TESTET KALUAN") | Postgres lokal |
+| Ndihmësit e hartës (6 teste) | Passed | Jest |
+| tsc; Jest 32 suite, 203 teste; ESLint 0 gabime | Passed | — |
+| Skeda "Harta": karta "Rruga në hartë", pikënisja me dorë "201" → "zgjedhur me dorë, jo pozicion i verifikuar" | Passed | shfletues, infermier1, prove |
+| "Gjej rrugën" në prove pa M30 → "Ky funksion ende nuk është aktivizuar në server.", pa rrugë dhe pa sukses | Passed | shfletues |
+| "Jo live" pa lidhje | Not Tested | — |
+| Ndërtuesi i administratorit; "Hap në hartë"; "Shiko rrugën" e pacientit | Not Tested në shfletues | — |
+
+### Pas aplikimit në prove (18.12.2026, "Po, aplikoje")
+
+| Kontrolli | Rezultati | Si |
+|---|---|---|
+| M30 + seed-i në prove: versioni 1 PUBLIKUAR pa gabime; 46 nyje, 47 lidhje (të gjitha DEMO); 22 dhoma në fotografinë e versionit; paralajmërimet Zyra 201/202 pa rrugë pa shkallë dhe 47 distanca DEMO; RLS në të gjitha tabelat; `harta_versionet` dhe `harta_mbylljet` në Realtime; `anon` pa `EXECUTE` | Passed | `supabase db query --linked` |
+| 201 → 102, më e shkurtra: Kati 2 11 m → ashensori → Kati 1 17 m, ≈ 36 m, v1, etiketa DEMO; pikënisja "zgjedhur me dorë, jo pozicion i verifikuar" | Passed | shfletues, infermier1 |
+| Vija në Katin 2 (dera e 201 → ashensori) dhe në Katin 1 (ashensori → dera e 102, dhoma e theksuar) | Passed | shfletues (pamje ekrani) |
+| "Me shkallë": "Merr shkallët: Kati 2 → Kati 1", ≈ 40 m | Passed | shfletues |
+| Z-201 "Pa shkallë" → "Nuk u gjet rrugë me këtë mënyrë…", pa rrugë; "Më e shkurtra" → ≈ 30 m | Passed | shfletues |
+| Mbyllje testuese e ashensorit (admini, arsyeja "Test sintetik M30", 1 orë): rruga e hapur merr live "Harta ose mbylljet ndryshuan…"; rruga e re 201 → 102 kalon në shkallë (40 m) | Passed | shfletues + `vendos_mbylljen` |
+| Heqja e mbylljes (`hiq_mbylljen`, 0 mbyllje aktive): njoftimi live; "Llogarit përsëri" kthen ashensorin dhe e heq njoftimin | Passed | idem |
+| Telefon fizik, matje performance, spital real | Not Tested | — |
+
+## M31: GPS vetëm jashtë, deri te hyrja (18.12.2026, vetëm lokal)
+
+| Kontrolli | Rezultati | Si |
+|---|---|---|
+| Migrimet dy herë + seed-et + T01–T57 (T57: matja vetëm te HYRJE dhe në draft, pasaktësia ≤ 50 m, auditimi, 42501 për jo-adminin, drafti nuk shihet, publikimi e bën të dukshme, pacienti nuk sheh hyrjen e stafit, `anon` 42501, drafti i ri trashëgon, kufizimi i tabelës, asnjë kolonë koordinatash jashtë `harta_nyjet`) | Passed | Postgres lokal |
+| `tsc --noEmit` | Passed (0 gabime) | mobile |
+| ESLint | Passed (0 gabime; paralajmërime `set-state-in-effect` si në pjesën tjetër të kodit) | mobile |
+| Jest: 33 suite / 209 teste (përfshirë `gps.test.ts`: distanca, drejtimi, busulla, drejtimi relativ, hyrja më e afërt, pranë, larg, sinjal i dobët, pa hyrje, lidhja e hartave pa origjinë) | Passed | Jest |
+| Karta "Deri te hyrja e spitalit" te Harta (infermier1, prove pa M31): "Nis GPS-in" → "Ky funksion ende nuk është aktivizuar në server", pa sukses të rremë | Passed | shfletues |
+| Leja e vendndodhjes e refuzuar nga shfletuesi → teksti "Leja … nuk u dha" dhe "Provo përsëri" | Passed | shfletues |
+| Pamja aktive me **të dhëna sintetike të futura në faqe** (përgjigjja e serverit dhe GPS-i i shfletuesit u zëvendësuan me JavaScript vetëm për testim): hyrja më e afërt ≈ 330 m "Drejt lindjes", shigjeta djathtas, saktësia ±8 m; pranë hyrjes A → "Je pranë hyrjes…"; ±65 m → "Sinjali GPS është i dobët"; "Ndalo GPS-in" e kthen butonin "Nis GPS-in" | Passed (me të dhëna sintetike) | shfletues |
+| Gjatë 3 lëvizjeve të pozicionit: 0 kërkesa rrjeti (fetch dhe XHR) | Passed | shfletues |
+| Ndërtuesi "Mat këtu (te hyrja)", busulla e telefonit, leja në Android/iOS, GPS real jashtë spitalit | Not Tested | kërkon telefon dhe hyrje reale |
+
+### M31 pas aplikimit në prove (18.12.2026, "Po, aplikoje")
+
+| Kontrolli | Rezultati | Si |
+|---|---|---|
+| Para: migrimi i fundit M30, pa kolona GPS. Pas: 4 kolona `gps_*`, kufizimi `hn_gps`, trigger-i `m31_trashego_gps`; `anon` pa `EXECUTE` te `hyrjet_e_spitalit`; trigger-i i pathirrshëm nga klientët; 0 hyrje me koordinata | Passed | `supabase db query --linked` |
+| `hyrjet_e_spitalit()` si infermiere dhe si pacient (në transaksion të kthyer mbrapsht): pa gabim, 0 hyrje | Passed | idem |
+| Karta në shfletues kundër prove me M31 (infermier1): "Nis GPS-in" → "Koordinatat e hyrjeve mungojnë: administratori duhet t'i masë te hyrja reale."; GPS-i nuk niset dhe nuk shfaqet asnjë drejtim i sajuar; një prekje = 1 thirrje `hyrjet_e_spitalit` dhe 1 njoftim | Passed | shfletues |
+
+## Faza 8: harta te mjeku (18.12.2026, aplikacioni lokal kundër prove)
+
+| Kontrolli | Rezultati | Si |
+|---|---|---|
+| `tsc --noEmit`, ESLint (0 gabime), Jest 33/209 | Passed | mobile |
+| Mjeku (Dr. Arben Dervishi): skeda "Harta" me skemën, "Gjej dhomën" dhe kartën GPS | Passed | shfletues |
+| Rruga si mjek 201 → 102: ashensori, ≈ 36 m, v1, DEMO, "zgjedhur me dorë" | Passed | shfletues |
+| Eskalimi "Dhoma 102" → "Hap në hartë" → Dhoma 102 e theksuar me rrugën; "Prapa" kthehet te eskalimi | Passed | shfletues |
+| Kartela PAC-002 (Dhoma 103) → "Hap në hartë" → "Rruga deri te Dhoma 103"; "Prapa" kthehet te kartela | Passed | shfletues |
+| Lista "Pacientët": "Hap kartelën" dhe "Hap në hartë" krah për krah; Dhoma 102 → "Rruga deri te Dhoma 102"; "Prapa" kthehet te lista (tsc, ESLint 0 gabime, Jest 209/209) | Passed | shfletues |
+| Telefon fizik | Not Tested | — |

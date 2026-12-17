@@ -607,6 +607,8 @@ END;
 $$;
 
 -- Projeksioni i pacientit: pa eskalime, pa pergjigje te mjekut, pa shenime.
+-- M29 i shton kolonat e pergjigjes; DROP e mban kete migrim te riekzekutueshem pas M29.
+DROP FUNCTION IF EXISTS public.kerkesat_e_mia_si_pacient();
 CREATE OR REPLACE FUNCTION public.kerkesat_e_mia_si_pacient()
 RETURNS TABLE (
   id uuid,

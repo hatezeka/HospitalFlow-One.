@@ -50,7 +50,16 @@ export type Kerkesa = {
   hospitalizimi_id?: string | null;
   /** M10/M15: lloji i kerkeses se pacientit; 'urgjent' = "Kërko ndihmë tani". */
   lloji_pacientit?: string | null;
+  /** M29: pergjigjja e shkruar per pacientin (e vetmja qe pacienti sheh nga stafi). */
+  pergjigjja_per_pacientin?: string | null;
+  pergjigjur_pacientit_me?: string | null;
 };
+
+/** M29: infermierja i pergjigjet pacientit; serveri pranon vetem kerkesat e pacientit. */
+export async function pergjigjuPacientit(kerkesaId: string, teksti: string): Promise<void> {
+  const { error } = await supabase.rpc('pergjigju_pacientit', { p_kerkesa: kerkesaId, p_teksti: teksti.trim() });
+  if (error) throw gabimNgaServeri(error);
+}
 
 export type Eskalimi = {
   id: string;
@@ -64,7 +73,26 @@ export type Eskalimi = {
   pranuar_me: string | null;
   refuzuar_me?: string | null;
   arsyeja_e_refuzimit?: string | null;
+  /** M26: SBAR (mungon te eskalimet e vjetra me arsye te lire). */
+  sbar_situata?: string | null;
+  sbar_sfondi?: string | null;
+  sbar_vleresimi?: string | null;
+  sbar_kerkesa?: string | null;
 };
+
+export type Sbar = { situata: string; sfondi: string; vleresimi: string; kerkesa: string };
+
+/** Teksti i perbere, i njejte me ate qe ruan serveri ne `arsyeja` (S/B/A/R, pa fushat bosh). */
+export const tekstiISbar = (s: Sbar) =>
+  [
+    ['S', s.situata],
+    ['B', s.sfondi],
+    ['A', s.vleresimi],
+    ['R', s.kerkesa],
+  ]
+    .filter(([, v]) => v.trim())
+    .map(([k, v]) => `${k}: ${v.trim()}`)
+    .join('\n');
 
 export type EskalimiMeKerkese = Eskalimi & { kerkesa: Kerkesa | null };
 
@@ -258,6 +286,24 @@ export const eskaloTeMjeku = (kerkesaId: string, mjekuId: string, arsyeja: strin
     p_mjeku: mjekuId,
     p_arsyeja: arsyeja,
   });
+
+/**
+ * M26: eskalimi me SBAR. Serveri ben te njejtat kontrolle si eskalo_te_mjeku.
+ * Nese serveri nuk e ka ende M26 (funksioni mungon), dergohet i njejti tekst si arsye e lire.
+ */
+export async function eskaloMeSbar(kerkesaId: string, mjekuId: string, s: Sbar): Promise<Eskalimi> {
+  const { data, error } = await supabase.rpc('eskalo_me_sbar', {
+    p_kerkesa: kerkesaId,
+    p_mjeku: mjekuId,
+    p_situata: s.situata.trim(),
+    p_sfondi: s.sfondi.trim() || null,
+    p_vleresimi: s.vleresimi.trim() || null,
+    p_kerkesa_tekst: s.kerkesa.trim(),
+  });
+  if (error?.code === 'PGRST202') return eskaloTeMjeku(kerkesaId, mjekuId, tekstiISbar(s));
+  if (error) throw gabimi(error);
+  return data as Eskalimi;
+}
 
 export const mjekuPranon = (eskalimiId: string) =>
   rpc<Eskalimi>('mjeku_pranon_eskalimin', { p_eskalimi: eskalimiId });
