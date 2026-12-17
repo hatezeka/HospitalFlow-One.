@@ -7,7 +7,7 @@ import type { CelesiM5 } from '@/i18n/tekstiM5';
 
 import type { StatusiKerkeses } from '../kujdesi/api';
 import { oraEData, useEtiketat } from '../kujdesi/etiketat';
-import { Butoni, DukeNgarkuar, Gabim, KokaEDetajit, njofto, useKonfirmim } from '../kujdesi/ui';
+import { Butoni, DukeNgarkuar, Gabim, KokaEDetajit, njofto, useKonfirmim, useKontrolliILidhjes } from '../kujdesi/ui';
 import {
   fillimiINderrimit,
   konfirmoDorezimin,
@@ -55,7 +55,9 @@ export default function DorezimiINderrimit({ onKthehu }: { onKthehu: () => void 
     void ngarko();
   }, [ngarko]);
 
+  const kaLidhje = useKontrolliILidhjes();
   const veprim = async (id: string, fn: () => Promise<unknown>, sukses: string) => {
+    if (!kaLidhje()) return; // UX-S0 (R-03): pa internet veprimi nuk nis
     setZene(id);
     try {
       await fn();

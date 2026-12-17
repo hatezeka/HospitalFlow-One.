@@ -5,6 +5,7 @@ import { useGjuha } from '@/i18n/gjuha';
 
 import { useStiletEKarteles } from '../kartela/stilet';
 import { femijet, type Lokacioni } from './api';
+import { ZONA_E_PREKJES } from '@/tema/tema';
 
 /**
  * Zgjedhja e vendit nga hierarkia: ndertesa → kati → reparti → dhoma.
@@ -64,8 +65,7 @@ export function ZgjedhesiIVendit({
             onZgjidh(iPari.id);
           }}
           accessibilityRole="button"
-          hitSlop={6}
-        >
+          hitSlop={12} style={ZONA_E_PREKJES}>
           <Text style={s.link}>‹ {t('m13_up')}</Text>
         </Pressable>
       ) : null}

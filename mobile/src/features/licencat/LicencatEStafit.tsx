@@ -241,13 +241,17 @@ export function KartaELicencave({ onHap }: { onHap: () => void }) {
   const { s, c } = useStiletEKarteles();
   const { t } = useGjuha();
   const [pa, setPa] = useState<number | null>(null);
+  const [gabim, setGabim] = useState(false);
   useEffect(() => {
     let aktiv = true;
     merrLicencatEStafit()
       .then((l) => {
         if (aktiv) setPa(l.filter((x) => x.statusi === "MUNGON" || x.statusi === "SKADUAR").length);
       })
-      .catch(() => undefined);
+      // UX-S0 (R-01): gabimi shfaqet; ekrani i licencave ka "Provo perseri".
+      .catch(() => {
+        if (aktiv) setGabim(true);
+      });
     return () => {
       aktiv = false;
     };
@@ -260,6 +264,8 @@ export function KartaELicencave({ onHap }: { onHap: () => void }) {
           <Text style={[s.muted, pa > 0 ? { color: c.danger } : null]}>
             {pa > 0 ? t("m22_card_missing", { n: pa }) : t("m22_card_ok")}
           </Text>
+        ) : gabim ? (
+          <Text style={[s.muted, { color: c.danger }]}>{t("m5_load_failed")}</Text>
         ) : null}
       </View>
       <Text style={{ color: c.accent, fontWeight: "700" }}>›</Text>

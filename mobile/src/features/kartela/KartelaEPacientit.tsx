@@ -8,7 +8,7 @@ import type { CelesiM5 } from '@/i18n/tekstiM5';
 
 import { celesIRi, type StatusiKerkeses } from '../kujdesi/api';
 import { oraEData, useEtiketat } from '../kujdesi/etiketat';
-import { Butoni, DukeNgarkuar, Etiketa, Gabim, KokaEDetajit, njofto, useKonfirmim } from '../kujdesi/ui';
+import { Butoni, DukeNgarkuar, Etiketa, Gabim, KokaEDetajit, njofto, useKonfirmim, useKontrolliILidhjes } from '../kujdesi/ui';
 import { useNdryshimeLive } from '../kujdesi/useNdryshimeLive';
 import {
   anuloDetyren,
@@ -49,6 +49,7 @@ import {
   type Mesazhi,
   type NgjarjaEHistorise,
   type ShenimiInfermieror,
+  eshteIZene,
 } from './api';
 import { useStiletEKarteles } from './stilet';
 import { gjejDhomen, merrShoqerimin, repartiI, vendosShoqerimin } from '../lokacionet/api';
@@ -56,6 +57,7 @@ import { prefiksiIRepartit } from '../lokacionet/etiketat';
 import { useLokacionet } from '../lokacionet/useLokacionet';
 import DokumentimiMjekesor from '../dokumentimi/DokumentimiMjekesor';
 import { kerkoPastrimin } from '../dokumentimi/api';
+import { ZONA_E_PREKJES } from '@/tema/tema';
 
 type Seksioni = 'detyrat' | 'dokumentimi' | 'shenimet' | 'komunikimi' | 'shenjat' | 'kerkesat' | 'historiku';
 const SEKSIONET: { celesi: Seksioni; emri: CelesiM5 }[] = [
@@ -81,7 +83,13 @@ export default function KartelaEPacientit({
   eshteMjek,
   onKthehu,
   onFto,
+  seksioniFillestar,
+  detyraFokus,
 }: {
+  /** UX04: detyra e hapur nga radha del e para dhe e theksuar. */
+  detyraFokus?: string;
+  /** UX04: "Vazhdo raportin" e hap kartelen direkt te dokumentimi. */
+  seksioniFillestar?: Seksioni;
   hospitalizimiId: string;
   userId: string;
   eshteMjek: boolean;
@@ -107,7 +115,7 @@ export default function KartelaEPacientit({
   const [duke, setDuke] = useState(true);
   const [rifreskim, setRifreskim] = useState(false);
   const [gabim, setGabim] = useState<string | null>(null);
-  const [seksioni, setSeksioni] = useState<Seksioni>('detyrat');
+  const [seksioni, setSeksioni] = useState<Seksioni>(seksioniFillestar ?? 'detyrat');
   const [zene, setZene] = useState<string | null>(null);
   const [koha, setKoha] = useState(() => Date.now());
 
@@ -132,9 +140,12 @@ export default function KartelaEPacientit({
   const [aRendesishem, setARendesishem] = useState(false);
   // Celesi mbetet i njejte derisa serveri ta pranoje kerkesen (pa dyfishim pas gabimi rrjeti).
   const celesiA = useRef<string | null>(null);
+  // UX-S0 (R-08): vetem pergjigjja e leximit te fundit vendoset ne ekran.
+  const leximiIFundit = useRef(0);
 
   const ngarko = useCallback(
     async (heshtur = false) => {
+      const nr = ++leximiIFundit.current;
       if (!heshtur) setGabim(null);
       try {
         // Smart Round: detyra e radhes e kontrolleve te perseritura krijohet ketu, pa cron.
@@ -149,6 +160,7 @@ export default function KartelaEPacientit({
           merrShenimet(hospitalizimiId),
           merrKontrollet(hospitalizimiId),
         ]);
+        if (nr !== leximiIFundit.current) return; // pergjigje e vonuar e nje leximi te meparshem
         setKartela(k);
         setDetyrat(d);
         setMesazhet(m);
@@ -160,10 +172,12 @@ export default function KartelaEPacientit({
         setShoqerim(await merrShoqerimin(hospitalizimiId).catch(() => false));
         setKoha(Date.now());
       } catch (e) {
-        if (!heshtur) setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
+        if (!heshtur && nr === leximiIFundit.current) setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
       } finally {
-        setDuke(false);
-        setRifreskim(false);
+        if (nr === leximiIFundit.current) {
+          setDuke(false);
+          setRifreskim(false);
+        }
       }
     },
     [hospitalizimiId, t]
@@ -185,7 +199,9 @@ export default function KartelaEPacientit({
     () => void ngarko(true)
   );
 
+  const kaLidhje = useKontrolliILidhjes();
   const veprim = async (id: string, fn: () => Promise<unknown>, sukses?: string) => {
+    if (!kaLidhje()) return; // UX-S0 (R-03): pa internet veprimi nuk nis
     setZene(id);
     try {
       await fn();
@@ -201,7 +217,15 @@ export default function KartelaEPacientit({
   const emriI = (id: string | null) => kartela?.ekipi.find((e) => e.stafi_id === id)?.emri ?? null;
   const aktive = kartela?.statusi === 'AKTIV';
 
-  if (duke) return <DukeNgarkuar />;
+  if (duke) {
+    // UX-S0: edhe gjate ngarkimit ka koke dhe "prapa".
+    return (
+      <SafeAreaView edges={['bottom']} style={s.screen}>
+        <KokaEDetajit titulli={t('m11_chart')} onKthehu={onKthehu} />
+        <DukeNgarkuar />
+      </SafeAreaView>
+    );
+  }
   if (gabim || !kartela) {
     return (
       <SafeAreaView edges={['bottom']} style={s.screen}>
@@ -250,7 +274,7 @@ export default function KartelaEPacientit({
   };
   const lidhjaPer = (shkruaj: () => void) =>
     aktive ? (
-      <Pressable onPress={shkruaj} accessibilityRole="button" hitSlop={6}>
+      <Pressable onPress={shkruaj} accessibilityRole="button" hitSlop={12} style={s.lidhja}>
         <Text style={s.link}>{t('m12_write_about')}</Text>
       </Pressable>
     ) : null;
@@ -262,7 +286,16 @@ export default function KartelaEPacientit({
     const mundMbyll = !eshteMjek && d.statusi === 'PRANUAR' && d.pranuar_nga === userId;
     const mundAnuloj = eHapur && d.krijuar_nga === userId;
     return (
-      <View key={d.id} style={[s.card, !eHapur && s.cardDone, vonuar && s.cardUrgent]}>
+      <View
+        key={d.id}
+        style={[
+          s.card,
+          !eHapur && s.cardDone,
+          vonuar && s.cardUrgent,
+          d.id === detyraFokus && { borderColor: c.accent, borderWidth: 2 },
+        ]}
+      >
+        {d.id === detyraFokus ? <Text style={[s.label, { color: c.accent }]}>{t('m25_opened_task')}</Text> : null}
         <Text style={s.body}>{d.pershkrimi}</Text>
         <View style={s.wrap}>
           <Etiketa label={t(`m11_ts_${d.statusi}` as CelesiM5)} fg={c.accent} bg={c.accentSoft} />
@@ -332,8 +365,7 @@ export default function KartelaEPacientit({
               if (po) void veprim(d.id, () => anuloDetyren(d.id));
             }}
             accessibilityRole="button"
-            hitSlop={6}
-          >
+            hitSlop={12} style={ZONA_E_PREKJES}>
             <Text style={s.danger}>{t('m11_cancel')}</Text>
           </Pressable>
         ) : null}
@@ -354,8 +386,10 @@ export default function KartelaEPacientit({
     </Pressable>
   );
 
+  const fokusi = detyraFokus ? detyrat.find((d) => d.id === detyraFokus) : undefined;
   const seksioniDetyrave = (
     <>
+      {fokusi ? kartaEDetyres(fokusi) : null}
       {aktive ? (
         <View style={s.card}>
           <Text style={s.title}>{t('m11_new_task')}</Text>
@@ -430,16 +464,19 @@ export default function KartelaEPacientit({
                     if (po) void veprim(k.id, () => ndaloKontrollin(k.id), t('m12_check_stopped'));
                   }}
                   accessibilityRole="button"
-                  hitSlop={6}
-                >
+                  hitSlop={12} style={ZONA_E_PREKJES}>
                   <Text style={s.danger}>{t('m12_check_stop')}</Text>
                 </Pressable>
               </View>
             ))}
         </View>
       ) : null}
-      {hapura.length === 0 ? <Text style={s.muted}>{t('m11_no_tasks')}</Text> : hapura.map(kartaEDetyres)}
-      {mbyllura.map(kartaEDetyres)}
+      {hapura.length === 0 ? (
+        <Text style={s.muted}>{t('m11_no_tasks')}</Text>
+      ) : (
+        hapura.filter((d) => d.id !== fokusi?.id).map(kartaEDetyres)
+      )}
+      {mbyllura.filter((d) => d.id !== fokusi?.id).map(kartaEDetyres)}
     </>
   );
 
@@ -485,7 +522,7 @@ export default function KartelaEPacientit({
               <Text style={[s.muted, s.flex]} numberOfLines={2}>
                 ↳ {t('m12_msg_about', { teksti: lidhja.teksti })}
               </Text>
-              <Pressable onPress={() => setLidhja(null)} accessibilityRole="button" accessibilityLabel={t('m5_no')} hitSlop={8}>
+              <Pressable onPress={() => setLidhja(null)} accessibilityRole="button" accessibilityLabel={t('m5_no')} hitSlop={12} style={ZONA_E_PREKJES}>
                 <Text style={s.danger}>✕</Text>
               </Pressable>
             </View>
@@ -665,7 +702,7 @@ export default function KartelaEPacientit({
   const seksioniIKerkesave = (
     <>
       {aktive ? (
-        <Butoni titulli={t('m15_request_cleaning')} lloji="dytesor" duke={zene === 'pastrim'} onPress={() => void kerkoPastrim()} />
+        <Butoni titulli={t('m15_request_cleaning')} lloji="dytesor" kerkonLidhje duke={zene === 'pastrim'} onPress={() => void kerkoPastrim()} />
       ) : null}
       {aktive && !asistenca ? (
         <Butoni titulli={t('m12_ask_help')} lloji="dytesor" onPress={() => setAsistenca(true)} />
@@ -744,7 +781,7 @@ export default function KartelaEPacientit({
           {korrigjon ? (
             <View style={s.row}>
               <Text style={[s.muted, s.flex]}>{t('m12_note_correcting', { ora: oraEData(korrigjon.krijuar_me) })}</Text>
-              <Pressable onPress={() => setKorrigjon(null)} accessibilityRole="button" accessibilityLabel={t('m5_no')} hitSlop={8}>
+              <Pressable onPress={() => setKorrigjon(null)} accessibilityRole="button" accessibilityLabel={t('m5_no')} hitSlop={12} style={ZONA_E_PREKJES}>
                 <Text style={s.danger}>✕</Text>
               </Pressable>
             </View>
@@ -784,7 +821,7 @@ export default function KartelaEPacientit({
               {emriI(n.autori_id) ? ` · ${emriI(n.autori_id)}` : ''}
             </Text>
             {aktive && !eshteMjek && korrigjon?.id !== n.id ? (
-              <Pressable onPress={() => setKorrigjon(n)} accessibilityRole="button" hitSlop={6}>
+              <Pressable onPress={() => setKorrigjon(n)} accessibilityRole="button" hitSlop={12} style={ZONA_E_PREKJES}>
                 <Text style={s.link}>{t('m12_note_correct')}</Text>
               </Pressable>
             ) : null}
@@ -882,8 +919,8 @@ export default function KartelaEPacientit({
                   <Text style={[s.body, s.flex]}>{e.emri ?? '—'}</Text>
                   <Etiketa
                     label={d ? t(`m11_av_${d}` as CelesiM5) : t('m11_av_unknown')}
-                    fg={d === 'I_LIRE' ? c.success : d === 'I_ZENE' ? c.warning : c.textMuted}
-                    bg={d === 'I_LIRE' ? c.successSoft : d === 'I_ZENE' ? c.warningSoft : c.background}
+                    fg={d === 'I_LIRE' ? c.success : eshteIZene(d) ? c.warning : c.textMuted}
+                    bg={d === 'I_LIRE' ? c.successSoft : eshteIZene(d) ? c.warningSoft : c.background}
                   />
                 </View>
               );

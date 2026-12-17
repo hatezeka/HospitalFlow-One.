@@ -15,7 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../../../lib/supabase';
 import { Radius } from '@/constants/theme';
-import { ngjyratERolit, useTema, type Ngjyrat, type RoliINgjyres } from '@/tema/tema';
+import { ngjyratERolit, useTema, type Ngjyrat, type RoliINgjyres, ZONA_E_PREKJES } from '@/tema/tema';
 import { ButoniTemes } from '@/tema/ButoniTemes';
 import { Logo } from '@/components/Logo';
 import { useGjuha } from '@/i18n/gjuha';
@@ -194,10 +194,9 @@ export default function LoginScreen() {
                 <Text style={styles.roleChipText}>{t(roliZgjedhur.emri)}</Text>
               </View>
               <Pressable
-                hitSlop={8}
+                hitSlop={12}
                 disabled={loading}
-                onPress={() => setRoliHyrjes(null)}
-              >
+                onPress={() => setRoliHyrjes(null)} style={ZONA_E_PREKJES}>
                 <Text style={styles.showText}>{t('m5_change_role')}</Text>
               </Pressable>
             </View>
@@ -245,7 +244,7 @@ export default function LoginScreen() {
               <Pressable
                 style={styles.showButton}
                 onPress={() => setShowPassword((v) => !v)}
-                hitSlop={8}
+                hitSlop={12}
               >
                 <Text style={styles.showText}>
                   {showPassword ? t('hide') : t('show')}
@@ -270,7 +269,7 @@ export default function LoginScreen() {
                 }}
               >
                 <Text style={{ color: c.danger, fontWeight: '700' }}>!</Text>
-                <Text style={{ flex: 1, color: c.text, fontSize: 13.5, lineHeight: 19 }}>{gabimi}</Text>
+                <Text style={{ flex: 1, color: c.text, fontSize: 14, lineHeight: 19 }}>{gabimi}</Text>
               </View>
             ) : null}
 

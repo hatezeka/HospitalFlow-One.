@@ -124,7 +124,7 @@ export default function NewRequestScreen({
             style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
             onPress={onCancel}
             disabled={loading}
-            hitSlop={8}
+            hitSlop={12}
           >
             <Ikona emri="prapa" ngjyra={c.text} />
           </Pressable>

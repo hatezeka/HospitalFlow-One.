@@ -304,6 +304,17 @@ Kërkesë e ekipit më 17.12.2026 ("Smart Administration Center"). Administrator
 - **Nuk përfshihet** (kërkon vendim ose cloud): krijimi/ftesa e llogarive të reja (kërkon `service_role` në një Edge Function), turnet (nuk ka model turnesh), shumë spitale (projekti ka një spital), eksporti i raporteve.
 - **Testet:** T46.
 
+### M24 / SMART-02: Kreu i mjekut dhe radha e infermieres
+
+Kërkesë e ekipit më 17.12.2026 (specifikimi "Smart Mobile Clinical Experience", faza SMART-02). Vetëm lexime të agreguara nga tabelat ekzistuese dhe dy statuse të reja disponueshmërie; asnjë tabelë e re. Renditja dhe kategoritë janë rregulla të fiksuara në SQL, pa AI. Dokumentet e fazës: `docs/smart/`.
+
+- **Kreu i mjekut** `mjeku_kreu(nga, deri)`: vetëm `DOCTOR`, vetëm të dhënat e veta: eskalimet e reja (urgjente) dhe në shqyrtim, detyrat që ka dhënë (pa pranuar, në punë, me vonesë, nuk u kryen në 24 orë), raportet draft, kontrollet e planifikuara me vonesë (numërohen më vete, si te `detyrat_e_mia_te_derguara`), terminet e sotme dhe në pritje, numri i pacientëve në ekip, specialiteti, reparti dhe statusi. `nga`/`deri` janë kufijtë e ditës lokale të telefonit (maks. 2 ditë).
+- **Radha e infermieres** `radha_ime()`: vetëm `NURSE` / `HEAD_NURSE`. Bashkon kërkesat (të lira ose të sajat) dhe detyrat (të lira, të caktuara asaj ose të pranuara prej saj) në kategoritë: Urgjente → Pret konfirmimin → Prioritet i lartë → Në progres → Te mjeku → Rutinë → Të përfunduara (12 orët e fundit). Detyra me afat të kaluar del si "Prioritet i lartë" me shenjën "Me vonesë". Puna e marrë nga një kolege nuk shfaqet. Pranimi mbetet atomik (`prano_kerkesen`, `prano_detyren`).
+- **Disponueshmëria**: + `NE_VIZITE` ("Në vizitë"), `NE_KONSULTIM` ("Në konsultim"). Statusi e vendos vetë personi dhe nuk është vendndodhje.
+- **Aplikacioni**: karta "Kërkon vëmendjen tënde" dhe veprimet e shpejta te kreu i mjekut; karta "Radha ime", ekrani i radhës me filtra dhe veprimet e shpejta te kreu i infermieres. Asgjë ekzistuese nuk u hoq.
+- **Kufizim i njohur**: `admin_pasqyra` (M23) numëron si "I zënë" vetëm `I_ZENE`; dy statuset e reja nuk hyjnë te ai numër.
+- **Testet:** T47.
+
 ## Testet lokale të databazës
 
 Testet ekzekutohen vetëm në një Postgres **lokal dhe të përkohshëm**. Runner-i refuzon çdo host tjetër.

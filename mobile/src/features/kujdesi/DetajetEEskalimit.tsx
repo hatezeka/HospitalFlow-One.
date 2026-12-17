@@ -49,9 +49,12 @@ type KategoriaPergjigjes = (typeof KATEGORITE_E_PERGJIGJES)[number]['value'];
 export default function DetajetEEskalimit({
   eskalimiId,
   onKthehu,
+  onHapPacientin,
 }: {
   eskalimiId: string;
   onKthehu: () => void;
+  /** UX04: hap kartelen e pacientit kur kerkesa lidhet me nje hospitalizim (serveri e kontrollon qasjen). */
+  onHapPacientin?: (hospitalizimiId: string) => void;
 }) {
   const { c } = useTema();
   const { t } = useGjuha();
@@ -193,6 +196,13 @@ export default function DetajetEEskalimit({
           uEskalua
           hapiTjeter={t(HAPI_TJETER[eskalimi.statusi])}
         />
+        {onHapPacientin && kerkesa.hospitalizimi_id ? (
+          <Butoni
+            titulli={t('m25_open_patient')}
+            lloji="dytesor"
+            onPress={() => onHapPacientin(kerkesa.hospitalizimi_id as string)}
+          />
+        ) : null}
         <Seksioni titulli={t('m5_sec_esc')}>
           <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>
             <Etiketa label={pe.label} fg={pe.fg} bg={pe.bg} />

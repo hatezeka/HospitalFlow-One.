@@ -5,6 +5,7 @@ import { useGjuha } from "@/i18n/gjuha";
 import type { CelesiM5 } from "@/i18n/tekstiM5";
 import { useTema } from "@/tema/tema";
 
+import { eshteIZene } from "../kartela/api";
 import { useStiletEKarteles } from "../kartela/stilet";
 import { Butoni, Etiketa, KokaEDetajit, njofto, useKonfirmim } from "../kujdesi/ui";
 import StafiDheRepartet from "../stafi/StafiDheRepartet";
@@ -135,8 +136,8 @@ function RreshtiIStafit({ a, onPress }: { a: AnetariINgarkeses; onPress: () => v
         {!a.aktive ? <Etiketa label={t("m23_deactivated")} fg={c.danger} bg={c.dangerSoft} /> : null}
         <Etiketa
           label={disp}
-          fg={a.disponueshmeria === "I_LIRE" ? c.success : a.disponueshmeria === "I_ZENE" ? c.warning : c.textMuted}
-          bg={a.disponueshmeria === "I_LIRE" ? c.successSoft : a.disponueshmeria === "I_ZENE" ? c.warningSoft : c.background}
+          fg={a.disponueshmeria === "I_LIRE" ? c.success : eshteIZene(a.disponueshmeria) ? c.warning : c.textMuted}
+          bg={a.disponueshmeria === "I_LIRE" ? c.successSoft : eshteIZene(a.disponueshmeria) ? c.warningSoft : c.background}
         />
         {a.licenca ? (
           <Etiketa

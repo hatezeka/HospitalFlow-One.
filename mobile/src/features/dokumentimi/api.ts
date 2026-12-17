@@ -1,4 +1,5 @@
 import { supabase } from '../../../lib/supabase';
+import { gabimNgaServeri } from '../../errors/gabimiIServerit';
 
 /**
  * M15 / V-1: dokumentimi nga mjeku. Raporti dhe urdhri i terapise jane tekst i lire
@@ -61,7 +62,7 @@ export const INTERVALET_E_TERAPISE: readonly (number | null)[] = [null, 4, 6, 8,
 
 async function rpc<T>(emri: string, parametrat: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await supabase.rpc(emri, parametrat);
-  if (error) throw new Error(error.message || 'Veprimi dështoi.');
+  if (error) throw gabimNgaServeri(error, 'Veprimi dështoi.');
   return data as T;
 }
 

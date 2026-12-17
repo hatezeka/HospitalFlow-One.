@@ -30,6 +30,8 @@ import {
   KokaEDetajit,
   njofto,
   useKonfirmim,
+  useKontrolliILidhjes,
+  GabimIKartes,
 } from "../kujdesi/ui";
 import { useNdryshimeLive } from "../kujdesi/useNdryshimeLive";
 import { kodiIVendit } from "../lokacionet/api";
@@ -482,7 +484,9 @@ function KartaEDhomes({
   const p = PAMJA[d.statusi];
   const [fg, bg] = p.ngjyra(c);
 
+  const kaLidhje = useKontrolliILidhjes();
   const veprim = async (emri: string, fn: () => Promise<unknown>) => {
+    if (!kaLidhje()) return; // UX-S0 (R-03): pa internet veprimi nuk nis
     setZene(emri);
     try {
       await fn();
@@ -599,7 +603,7 @@ function KartaEDhomes({
         <View style={s.flex}>
           <Butoni
             titulli={t("m17_release")}
-            lloji="dytesor"
+            lloji="dytesor" kerkonLidhje
             duke={zene === "lesho"}
             onPress={() => lesho(id)}
           />
@@ -689,6 +693,7 @@ function KartaEInspektimit({
   const { s, c } = useStiletEKarteles();
   const { t } = useGjuha();
   const [zene, setZene] = useState(false);
+  const kaLidhje = useKontrolliILidhjes();
   const aktiv = cilesimi?.aktiv ?? false;
   return (
     <View style={s.card}>
@@ -702,6 +707,7 @@ function KartaEInspektimit({
             value={aktiv}
             disabled={zene}
             onValueChange={(v) => {
+              if (!kaLidhje()) return; // UX-S0 (R-03)
               setZene(true);
               void onNdryshim(v).finally(() => setZene(false));
             }}
@@ -726,21 +732,37 @@ export function KartaEDhomave({ onHap }: { onHap: () => void }) {
   const [numrat, setNumrat] = useState<ReturnType<
     typeof numeroStatuset
   > | null>(null);
+  const [gabim, setGabim] = useState<string | null>(null);
+  const [provo, setProvo] = useState(0);
 
   useEffect(() => {
     let aktiv = true;
     merrDhomat()
       .then((d) => {
-        if (aktiv) setNumrat(numeroStatuset(d));
+        if (!aktiv) return;
+        setNumrat(numeroStatuset(d));
+        setGabim(null);
       })
-      .catch(() => {
-        if (aktiv) setNumrat(null);
+      .catch((e: unknown) => {
+        // UX-S0 (R-01): karta nuk zhduket kur leximi deshton.
+        if (aktiv) setGabim(e instanceof Error ? e.message : "");
       });
     return () => {
       aktiv = false;
     };
-  }, []);
+  }, [provo]);
 
+  if (gabim !== null) {
+    return (
+      <View style={[s.card, { marginHorizontal: 16, marginTop: 6 }]}>
+        <View style={s.row}>
+          <Ikona emri="pastrim" ngjyra={c.textMuted} madhesia={18} />
+          <Text style={[s.title, s.flex]}>{t("m16_tab_rooms")}</Text>
+        </View>
+        <GabimIKartes mesazhi={gabim} onProvo={() => setProvo((x) => x + 1)} />
+      </View>
+    );
+  }
   if (!numrat) return null;
   const neRadhe = numrat.PER_PASTRIM + numrat.NE_PASTRIM;
   return (

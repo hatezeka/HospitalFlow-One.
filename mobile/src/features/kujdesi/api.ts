@@ -1,4 +1,5 @@
 import { supabase } from '../../../lib/supabase';
+import { gabimNgaServeri } from '../../errors/gabimiIServerit';
 
 // ---------------------------------------------------------------
 // Tipet (pasqyrojne tabelat e supabase/migrations/20261125000000_m5_motori_kerkesave.sql)
@@ -106,15 +107,8 @@ export type DetajetEKerkeses = {
 // Gabimet: mesazh i kuptueshem, asnjehere sukses i rreme (AC-21)
 // ---------------------------------------------------------------
 
-function gabimi(error: { message?: string } | null | undefined): Error {
-  const mesazhi = error?.message ?? '';
-  if (/network|fetch failed|failed to fetch/i.test(mesazhi)) {
-    return new Error('Nuk u lidh me serverin. Kontrollo internetin dhe provo përsëri.');
-  }
-  if (/schema cache|does not exist/i.test(mesazhi)) {
-    return new Error('Terminet ende nuk janë aktivizuar në server (duhet ekzekutuar migrimi M6).');
-  }
-  return new Error(mesazhi || 'Veprimi dështoi. Provo përsëri.');
+function gabimi(error: { message?: string; code?: string } | null | undefined): Error {
+  return gabimNgaServeri(error);
 }
 
 async function rpc<T>(emri: string, parametrat: Record<string, unknown>): Promise<T> {

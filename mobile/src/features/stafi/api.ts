@@ -1,4 +1,5 @@
 import { supabase } from "../../../lib/supabase";
+import { gabimNgaServeri } from '../../errors/gabimiIServerit';
 
 /** M17 (A8): stafi i kujdesit dhe reparti ku punon; disponueshmeria e vendosur nga vete personi. */
 export type AnetariIStafit = {
@@ -13,7 +14,7 @@ export type AnetariIStafit = {
 
 export async function merrStafin(): Promise<AnetariIStafit[]> {
   const { data, error } = await supabase.rpc("stafi_me_repartet");
-  if (error) throw new Error(error.message || "Stafi nuk u lexua.");
+  if (error) throw gabimNgaServeri(error, "Stafi nuk u lexua.");
   return (data ?? []) as AnetariIStafit[];
 }
 
@@ -26,7 +27,7 @@ export async function caktoRepartin(
     p_perdoruesi: perdoruesi,
     p_reparti: reparti,
   });
-  if (error) throw new Error(error.message || "Reparti nuk u ruajt.");
+  if (error) throw gabimNgaServeri(error, "Reparti nuk u ruajt.");
 }
 
 /** Grupimi per ekranin: sipas repartit, "pa repart" ne fund; brenda grupit sipas emrit. */

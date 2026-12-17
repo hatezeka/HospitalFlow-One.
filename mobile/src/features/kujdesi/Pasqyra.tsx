@@ -304,9 +304,9 @@ const krijoS = (c: Ngjyrat) =>
       elevation: 2,
     },
     actionIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-    actionTitle: { fontSize: 15.5, fontWeight: '700', color: c.text, marginBottom: 2 },
+    actionTitle: { fontSize: 16, fontWeight: '700', color: c.text, marginBottom: 2 },
     badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
-    badgeText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+    badgeText: { color: c.onDanger, fontSize: 12, fontWeight: '700' },
     step: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
     stepNum: {
       width: 22,
@@ -317,7 +317,7 @@ const krijoS = (c: Ngjyrat) =>
       justifyContent: 'center',
     },
     stepNumText: { color: c.primaryText, fontSize: 12, fontWeight: '700' },
-    stepText: { flex: 1, fontSize: 13.5, color: c.text, lineHeight: 19 },
+    stepText: { flex: 1, fontSize: 14, color: c.text, lineHeight: 19 },
     flowRow: { flexDirection: 'row', gap: 12 },
     flowRail: { alignItems: 'center', width: 34 },
     flowIcon: { width: 34, height: 34, borderRadius: 12, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
@@ -327,8 +327,8 @@ const krijoS = (c: Ngjyrat) =>
     flowNum: { fontSize: 12, fontWeight: '800', color: c.textFaint },
     flowTitle: { fontSize: 15, fontWeight: '700', color: c.text },
     flowTag: { borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
-    flowTagText: { fontSize: 11, fontWeight: '700' },
-    flowText: { fontSize: 13.5, color: c.textMuted, lineHeight: 19 },
+    flowTagText: { fontSize: 12, fontWeight: '700' },
+    flowText: { fontSize: 14, color: c.textMuted, lineHeight: 19 },
     flowNote: {
       flexDirection: 'row',
       gap: 8,
@@ -338,5 +338,5 @@ const krijoS = (c: Ngjyrat) =>
       borderRadius: 12,
       backgroundColor: c.surfaceAlt,
     },
-    flowNoteText: { flex: 1, fontSize: 12.5, color: c.textMuted, lineHeight: 18 },
+    flowNoteText: { flex: 1, fontSize: 13, color: c.textMuted, lineHeight: 18 },
   });

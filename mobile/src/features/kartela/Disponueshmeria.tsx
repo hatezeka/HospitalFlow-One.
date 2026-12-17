@@ -3,11 +3,10 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useGjuha } from '@/i18n/gjuha';
 
-import { njofto } from '../kujdesi/ui';
-import { merrDisponueshmerine, vendosDisponueshmerine, type Disponueshmeria } from './api';
+import { njofto, useKontrolliILidhjes } from '../kujdesi/ui';
+import { STATUSET_E_DISPONUESHMERISE, merrDisponueshmerine, vendosDisponueshmerine, type Disponueshmeria } from './api';
 import { useStiletEKarteles } from './stilet';
 
-const STATUSET: Disponueshmeria[] = ['I_LIRE', 'I_ZENE', 'NE_PUSHIM', 'JASHTE_SHERBIMIT'];
 
 /** Smart Availability: statusi qe personi e vendos vete. Nuk eshte vendndodhje. */
 export function ZgjedhesiIDisponueshmerise() {
@@ -28,7 +27,9 @@ export function ZgjedhesiIDisponueshmerise() {
     };
   }, []);
 
+  const kaLidhje = useKontrolliILidhjes();
   const vendos = async (v: Disponueshmeria) => {
+    if (!kaLidhje()) return; // UX-S0 (R-03)
     if (zene || v === statusi) return;
     setZene(true);
     try {
@@ -45,7 +46,7 @@ export function ZgjedhesiIDisponueshmerise() {
     <View style={s.card}>
       <Text style={s.title}>{t('m11_my_status')}</Text>
       <View style={s.wrap}>
-        {STATUSET.map((v) => {
+        {STATUSET_E_DISPONUESHMERISE.map((v) => {
           const aktiv = v === statusi;
           return (
             <Pressable

@@ -6,7 +6,7 @@ import type { CelesiM5 } from '@/i18n/tekstiM5';
 
 import { oraEData } from '../kujdesi/etiketat';
 import { htmlIDokumentit, printoDokumentin } from './printimi';
-import { Butoni, DukeNgarkuar, Etiketa, Gabim, njofto, useKonfirmim } from '../kujdesi/ui';
+import { Butoni, DukeNgarkuar, Etiketa, Gabim, njofto, useKonfirmim, useKontrolliILidhjes } from '../kujdesi/ui';
 import { useStiletEKarteles } from '../kartela/stilet';
 import {
   fshiDraftin,
@@ -87,7 +87,9 @@ export default function DokumentimiMjekesor({
     void ngarko();
   }, [ngarko, versioni]);
 
+  const kaLidhje = useKontrolliILidhjes();
   const veprim = async (id: string, fn: () => Promise<unknown>, sukses?: string) => {
+    if (!kaLidhje()) return; // UX-S0 (R-03): pa internet veprimi nuk nis
     setZene(id);
     try {
       await fn();
@@ -131,6 +133,9 @@ export default function DokumentimiMjekesor({
         'raporti',
         async () => {
           const { id } = await ruajRaportin(hospitalizimiId, forma.id, forma.r, forma.korrigjon);
+          // UX-S0 (R-04): formulari e mban id-ne e draftit te ruajtur. Nese konfirmimi deshton,
+          // ripërpjekja perditeson te njejtin draft dhe nuk krijon nje te dyte.
+          setForma((f) => (f ? { ...f, id } : f));
           if (konfirmo) await konfirmoRaportin(id);
           setForma(null);
         },
@@ -163,7 +168,7 @@ export default function DokumentimiMjekesor({
         <View style={s.flex}>
           <Butoni
             titulli={t('m15_save_draft')}
-            lloji="dytesor"
+            lloji="dytesor" kerkonLidhje
             duke={zene === 'raporti'}
             onPress={() => (raportiEshteBosh(forma.r) ? undefined : ruaj(false))}
           />

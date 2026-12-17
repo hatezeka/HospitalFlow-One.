@@ -9,10 +9,17 @@ import { useGjuha } from './gjuha';
 import { GJUHET } from './teksti';
 
 /**
- * Zgjedhesi i gjuhes: nje buton i vogel (per sfond navy) qe hap
- * listen me te gjitha gjuhet.
+ * Zgjedhesi i gjuhes: nje buton i vogel (per sfond navy) ose nje rresht i plote
+ * (te Rregullimet / Profili) qe hap listen vertikale me te gjitha gjuhet.
  */
-export function ZgjedhesiGjuhes({ mbiSfondTeErret = false }: { mbiSfondTeErret?: boolean }) {
+export function ZgjedhesiGjuhes({
+  mbiSfondTeErret = false,
+  pamja = 'buton',
+}: {
+  mbiSfondTeErret?: boolean;
+  /** "rresht": fushe e plote me emrin e gjuhes aktuale, si nje liste zgjedhjeje. */
+  pamja?: 'buton' | 'rresht';
+}) {
   const { gjuha, ndrysho } = useGjuha();
   const { c } = useTema();
   const s = useMemo(() => krijoStilet(c), [c]);
@@ -34,16 +41,34 @@ export function ZgjedhesiGjuhes({ mbiSfondTeErret = false }: { mbiSfondTeErret?:
 
   return (
     <>
-      <Pressable
-        style={({ pressed }) => [s.button, !mbiSfondTeErret && s.buttonLight, pressed && s.pressed]}
-        onPress={() => setHapur(true)}
-        accessibilityRole="button"
-        accessibilityLabel={`Gjuha: ${aktuale.emri}`}
-        hitSlop={6}
-      >
-        <Ikona emri="gjuha" madhesia={15} ngjyra={mbiSfondTeErret ? '#FFFFFF' : c.text} />
-        <Text style={[s.buttonText, !mbiSfondTeErret && s.buttonTextLight]}>{aktuale.shkurt} ▾</Text>
-      </Pressable>
+      {pamja === 'rresht' ? (
+        <Pressable
+          style={({ pressed }) => [s.field, pressed && s.pressed]}
+          onPress={() => setHapur(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`Gjuha: ${aktuale.emri}`}
+        >
+          <View style={[s.code, s.codeActive]}>
+            <Text style={[s.codeText, s.codeTextActive]}>{aktuale.shkurt}</Text>
+          </View>
+          <View style={s.names}>
+            <Text style={s.name}>{aktuale.emri}</Text>
+            {aktuale.kodi !== 'sq' ? <Text style={s.nameSq}>{aktuale.shqip}</Text> : null}
+          </View>
+          <Text style={s.chevron}>▾</Text>
+        </Pressable>
+      ) : (
+        <Pressable
+          style={({ pressed }) => [s.button, !mbiSfondTeErret && s.buttonLight, pressed && s.pressed]}
+          onPress={() => setHapur(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`Gjuha: ${aktuale.emri}`}
+          hitSlop={12}
+        >
+          <Ikona emri="gjuha" madhesia={15} ngjyra={mbiSfondTeErret ? '#FFFFFF' : c.text} />
+          <Text style={[s.buttonText, !mbiSfondTeErret && s.buttonTextLight]}>{aktuale.shkurt} ▾</Text>
+        </Pressable>
+      )}
 
       <Modal visible={hapur} transparent animationType="fade" onRequestClose={mbyll}>
         <View style={s.backdrop}>
@@ -121,6 +146,22 @@ const krijoStilet = (c: Ngjyrat) =>
   },
   pressed: {
     opacity: 0.8,
+  },
+  field: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surface,
+  },
+  chevron: {
+    fontSize: 16,
+    color: c.textMuted,
+    fontWeight: '700',
   },
   backdrop: {
     flex: 1,

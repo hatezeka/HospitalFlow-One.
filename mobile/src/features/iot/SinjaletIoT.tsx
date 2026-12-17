@@ -13,7 +13,7 @@ import { useGjuha } from "@/i18n/gjuha";
 
 import { useStiletEKarteles } from "../kartela/stilet";
 import { useEtiketat } from "../kujdesi/etiketat";
-import { Butoni, Etiketa, njofto } from "../kujdesi/ui";
+import { Butoni, Etiketa, njofto, useKontrolliILidhjes, GabimIKartes } from "../kujdesi/ui";
 import {
   caktivizoPajisjen,
   dergoSinjalDemo,
@@ -70,11 +70,16 @@ export function KartaESinjaleve({
   const [injoron, setInjoron] = useState<string | null>(null);
   const [shenimi, setShenimi] = useState("");
   const [zene, setZene] = useState<string | null>(null);
+  const [gabim, setGabim] = useState<string | null>(null);
 
   const ngarko = useCallback(() => {
     merrSinjaletEHapura()
-      .then(setSinjalet)
-      .catch(() => setSinjalet([]));
+      .then((x) => {
+        setSinjalet(x);
+        setGabim(null);
+      })
+      // UX-S0 (R-01): gabimi nuk fshihet si "asnje sinjal".
+      .catch((e: unknown) => setGabim(e instanceof Error ? e.message : ""));
   }, []);
 
   useEffect(() => {
@@ -109,6 +114,14 @@ export function KartaESinjaleve({
     }
   };
 
+  if (gabim !== null) {
+    return (
+      <View style={s.card}>
+        <Text style={s.title}>{t("m19_signals")}</Text>
+        <GabimIKartes mesazhi={gabim} onProvo={ngarko} />
+      </View>
+    );
+  }
   if (sinjalet === null || (sinjalet.length === 0 && !menaxher)) return null;
 
   return (
@@ -222,7 +235,9 @@ function PajisjetDemo({ dhomat, onNdryshim }: { dhomat: readonly DhomaPerPajisje
     ngarko();
   }, [ngarko]);
 
+  const kaLidhje = useKontrolliILidhjes();
   const bej = async (celesi: string, veprimi: () => Promise<unknown>, mesazhi?: string) => {
+    if (!kaLidhje()) return; // UX-S0 (R-03): pa internet veprimi nuk nis
     setZene(celesi);
     try {
       await veprimi();
@@ -286,7 +301,7 @@ function PajisjetDemo({ dhomat, onNdryshim }: { dhomat: readonly DhomaPerPajisje
                     ) : null}
                     <Butoni
                       titulli={t(p.demo ? "m20_iot_make_real" : "m20_iot_new_key")}
-                      lloji="dytesor"
+                      lloji="dytesor" kerkonLidhje
                       duke={zene === `k-${p.id}`}
                       onPress={() =>
                         bej(`k-${p.id}`, async () => setCelesiIRi(await regjistroPajisjenReale(d.id, p.lloji)))
@@ -295,7 +310,7 @@ function PajisjetDemo({ dhomat, onNdryshim }: { dhomat: readonly DhomaPerPajisje
                     {p.aktive ? (
                       <Butoni
                         titulli={t("m19_deactivate")}
-                        lloji="dytesor"
+                        lloji="dytesor" kerkonLidhje
                         duke={zene === `c-${p.id}`}
                         onPress={() => bej(`c-${p.id}`, () => caktivizoPajisjen(p.id))}
                       />

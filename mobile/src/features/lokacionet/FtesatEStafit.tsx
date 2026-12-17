@@ -6,7 +6,7 @@ import { Ikona } from '@/components/Ikona';
 import { useGjuha } from '@/i18n/gjuha';
 
 import { oraEData } from '../kujdesi/etiketat';
-import { Butoni, DukeNgarkuar, Etiketa, Gabim, KokaEDetajit, njofto, useKonfirmim } from '../kujdesi/ui';
+import { Butoni, DukeNgarkuar, Etiketa, Gabim, KokaEDetajit, njofto, useKonfirmim, useKontrolliILidhjes, GabimIKartes } from '../kujdesi/ui';
 import { useNdryshimeLive } from '../kujdesi/useNdryshimeLive';
 import { useStiletEKarteles } from '../kartela/stilet';
 import {
@@ -93,7 +93,9 @@ export default function FtesatEStafit({
 
   useNdryshimeLive([{ tabela: 'ftesat_e_lokacionit' }], () => void ngarko(true));
 
+  const kaLidhje = useKontrolliILidhjes();
   const veprim = async (id: string, fn: () => Promise<unknown>) => {
+    if (!kaLidhje()) return; // UX-S0 (R-03): pa internet veprimi nuk nis
     setZene(id);
     try {
       await fn();
@@ -134,7 +136,7 @@ export default function FtesatEStafit({
             <View style={s.actions}>
               {st !== 'KONFIRMUAR' ? (
                 <View style={s.flex}>
-                  <Butoni titulli={t('m13_confirm')} lloji="dytesor" duke={zene === `k${f.id}`} onPress={() => void veprim(`k${f.id}`, () => konfirmoFtesen(f.id))} />
+                  <Butoni titulli={t('m13_confirm')} lloji="dytesor" kerkonLidhje duke={zene === `k${f.id}`} onPress={() => void veprim(`k${f.id}`, () => konfirmoFtesen(f.id))} />
                 </View>
               ) : null}
               <View style={s.flex}>
@@ -174,7 +176,7 @@ export default function FtesatEStafit({
             <View style={s.flex}>
               <Butoni
                 titulli={t('m13_cancel')}
-                lloji="dytesor"
+                lloji="dytesor" kerkonLidhje
                 duke={zene === `x${f.id}`}
                 onPress={async () => {
                   const po = await pyet({ titulli: t('m13_cancel'), teksti: f.destinacioni, po: t('m6_cx_confirm'), jo: t('m6_cx_keep') });
@@ -231,13 +233,16 @@ export function KartaEFtesave({ onHap }: { onHap: () => void }) {
   const { s, c } = useStiletEKarteles();
   const { t } = useGjuha();
   const [hapura, setHapura] = useState(0);
+  const [gabim, setGabim] = useState<string | null>(null);
 
   const ngarko = useCallback(async () => {
     try {
       const tani = Date.now();
       setHapura((await merrFtesatEMia()).filter((f) => eshteEHapur(statusiEfektiv(f, tani))).length);
-    } catch {
-      setHapura(0);
+      setGabim(null);
+    } catch (e) {
+      // UX-S0 (R-01): nje ftese e pamarre nuk fshihet pas nje gabimi leximi.
+      setGabim(e instanceof Error ? e.message : "");
     }
   }, []);
 
@@ -246,6 +251,14 @@ export function KartaEFtesave({ onHap }: { onHap: () => void }) {
   }, [ngarko]);
   useNdryshimeLive([{ tabela: 'ftesat_e_lokacionit' }], () => void ngarko());
 
+  if (gabim !== null) {
+    return (
+      <View style={[s.card, { marginHorizontal: 16, marginTop: 6 }]}>
+        <Text style={s.title}>{t("m13_invitations")}</Text>
+        <GabimIKartes mesazhi={gabim} onProvo={() => void ngarko()} />
+      </View>
+    );
+  }
   if (hapura === 0) return null;
   return (
     <Pressable

@@ -6,13 +6,17 @@ import { Ikona, type EmriIkones } from '@/components/Ikona';
 import { useGjuha } from '@/i18n/gjuha';
 import { useTema } from '@/tema/tema';
 
-import { merrEmrat, merrEskalimet, type EskalimiMeKerkese } from './api';
+import type { CelesiM5 } from '@/i18n/tekstiM5';
+
+import { GrafikuIKolonave, ListaEShiritave } from '../smart/Diagramet';
+import { eskalimetSipasDites, kohaDeriNePranim, sipasStatusit } from '../smart/grafiket';
+import { merrEmrat, merrEskalimet, type EskalimiMeKerkese, type StatusiEskalimit } from './api';
 import { useNdryshimeLive } from './useNdryshimeLive';
 import { useEtiketat } from './etiketat';
 import { Aktiviteti, Hapat, HapatMeDetaje, Progresi, RreshtiIPasqyres, Seksion, kohezgjatja } from './Pasqyra';
 import { useSesioni } from '@/providers/sesioni';
 
-import { Butoni, DukeNgarkuar, Gabim, KokaEDetajit, ZgjedhjetEPerdoruesit } from './ui';
+import { Butoni, DukeNgarkuar, Gabim, KokaEDetajit, Skedat, ZgjedhjetEPerdoruesit } from './ui';
 
 /**
  * Faqet qe hapen nga shiriti poshte: Pasqyra, Aktiviteti dhe Ndihma.
@@ -50,19 +54,53 @@ function useEskalimetEMia(userId: string) {
   return { eskalimet, emrat, duke, gabim, ngarko };
 }
 
-function Faqja({ titulli, children }: { titulli: string; children: React.ReactNode }) {
+function Faqja({
+  titulli,
+  nenKoke,
+  children,
+}: {
+  titulli: string;
+  nenKoke?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   const { c } = useTema();
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: c.background }}>
       <KokaEDetajit titulli={titulli} />
+      {nenKoke}
       {children}
     </SafeAreaView>
   );
 }
 
-export function PasqyraEMjekut({ userId }: { userId: string }) {
+/**
+ * UX04: Pasqyra dhe Aktiviteti e lexojne te njejten liste eskalimesh; tani jane
+ * nje skede e shiritit me nderrues lart, ne vend te dy skedave.
+ */
+export function PasqyraDheAktiviteti({ userId, onHap }: { userId: string; onHap: (eskalimiId: string) => void }) {
+  const { t } = useGjuha();
+  const [pamja, setPamja] = useState<'pasqyra' | 'aktiviteti'>('pasqyra');
+  const nderruesi = (
+    <Skedat
+      vlera={pamja}
+      onNdrysho={setPamja}
+      opsionet={[
+        { value: 'pasqyra', label: t('m6_tab_overview') },
+        { value: 'aktiviteti', label: t('m6_tab_activity') },
+      ]}
+    />
+  );
+  return pamja === 'pasqyra' ? (
+    <PasqyraEMjekut userId={userId} nenKoke={nderruesi} />
+  ) : (
+    <AktivitetiIMjekut userId={userId} onHap={onHap} nenKoke={nderruesi} />
+  );
+}
+
+export function PasqyraEMjekut({ userId, nenKoke }: { userId: string; nenKoke?: React.ReactNode }) {
   const { c } = useTema();
   const { t } = useGjuha();
+  const { statusiEskalimit } = useEtiketat();
   const { eskalimet, duke, gabim, ngarko } = useEskalimetEMia(userId);
 
   const urgjente = eskalimet.filter((e) => e.prioriteti === 'larte' && e.statusi === 'PENDING_REVIEW').length;
@@ -81,7 +119,7 @@ export function PasqyraEMjekut({ userId }: { userId: string }) {
     : '–';
 
   return (
-    <Faqja titulli={t('m6_tab_overview')}>
+    <Faqja titulli={t('m6_tab_overview')} nenKoke={nenKoke}>
       {duke ? (
         <DukeNgarkuar />
       ) : gabim ? (
@@ -94,6 +132,41 @@ export function PasqyraEMjekut({ userId }: { userId: string }) {
             <RreshtiIPasqyres ikona="urgjent" label={t('m5_urgent_active')} vlera={String(urgjente)} ngjyra={c.danger} />
             <RreshtiIPasqyres ikona="kohe" label={t('m5_avg_accept')} vlera={mesatarja} ngjyra={c.accent} />
             <Progresi label={t('m5_reply_rate')} vlera={eskalimet.length ? mePergjigje / eskalimet.length : 0} />
+          </Seksion>
+          {/* SMART-02: diagramet. Ne kohe → kolona; ku ndodhen tani (rendi i rrjedhes) dhe sa shpejt → shirita. */}
+          <Seksion titulli={t('m24_chart_week_t')} ikona="grafik">
+            <GrafikuIKolonave
+              kolonat={eskalimetSipasDites(eskalimet, new Date())}
+              udhezimi={t('m24_chart_hint')}
+              pershkrimi={(k) => t('m24_chart_day_value', { dita: k.label, n: k.vlera })}
+            />
+          </Seksion>
+          <Seksion titulli={t('m24_chart_status_t')} ikona="historia">
+            {eskalimet.length === 0 ? (
+              <Text style={{ color: c.textMuted }}>{t('m24_chart_empty')}</Text>
+            ) : (
+              <ListaEShiritave
+                rreshtat={sipasStatusit(eskalimet).map((r) => ({
+                  celesi: r.statusi,
+                  label: statusiEskalimit(c)[r.statusi as StatusiEskalimit].label,
+                  vlera: r.vlera,
+                }))}
+              />
+            )}
+          </Seksion>
+          <Seksion titulli={t('m24_chart_time_t')} ikona="kohe">
+            {kohet.length === 0 ? (
+              <Text style={{ color: c.textMuted }}>{t('m24_chart_empty')}</Text>
+            ) : (
+              <ListaEShiritave
+                rreshtat={kohaDeriNePranim(eskalimet).map((r) => ({
+                  celesi: r.grupi,
+                  label: t(`m24_b_${r.grupi}` as CelesiM5),
+                  vlera: r.vlera,
+                }))}
+              />
+            )}
+            <Text style={{ color: c.textFaint, fontSize: 13 }}>{t('m24_chart_time_note')}</Text>
           </Seksion>
           <Seksion titulli={t('m5_how_it_works')} ikona="info">
             <HapatMeDetaje
@@ -112,7 +185,15 @@ export function PasqyraEMjekut({ userId }: { userId: string }) {
   );
 }
 
-export function AktivitetiIMjekut({ userId, onHap }: { userId: string; onHap: (eskalimiId: string) => void }) {
+export function AktivitetiIMjekut({
+  userId,
+  onHap,
+  nenKoke,
+}: {
+  userId: string;
+  onHap: (eskalimiId: string) => void;
+  nenKoke?: React.ReactNode;
+}) {
   const { c } = useTema();
   const { t } = useGjuha();
   const { statusiEskalimit, kohaMePare } = useEtiketat();
@@ -130,7 +211,7 @@ export function AktivitetiIMjekut({ userId, onHap }: { userId: string; onHap: (e
     }));
 
   return (
-    <Faqja titulli={t('m6_tab_activity')}>
+    <Faqja titulli={t('m6_tab_activity')} nenKoke={nenKoke}>
       {duke ? (
         <DukeNgarkuar />
       ) : gabim ? (
@@ -165,7 +246,7 @@ export function NdihmaEInfermieres() {
         </Seksion>
         <View style={[s.hint, { backgroundColor: c.warningSoft }]}>
           <Ikona emri="info" ngjyra={c.warning} madhesia={16} />
-          <Text style={{ flex: 1, fontSize: 13.5, lineHeight: 19, color: c.text }}>{t('m5_no_real_names')}</Text>
+          <Text style={{ flex: 1, fontSize: 14, lineHeight: 19, color: c.text }}>{t('m5_no_real_names')}</Text>
         </View>
       </ScrollView>
     </Faqja>
@@ -205,7 +286,7 @@ export function PasqyraEPastrimit({
                 <View key={d.dhoma} style={{ gap: 5 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                     <Text style={{ color: c.text, fontWeight: '600' }}>{`${t('room')} ${d.dhoma}`}</Text>
-                    <Text style={{ color: c.textMuted, fontSize: 12.5 }}>{t('m6_cl_n_requests', { n: d.n })}</Text>
+                    <Text style={{ color: c.textMuted, fontSize: 13 }}>{t('m6_cl_n_requests', { n: d.n })}</Text>
                   </View>
                   <View style={{ height: 6, borderRadius: 3, backgroundColor: c.borderSoft, overflow: 'hidden' }}>
                     <View style={{ height: 6, borderRadius: 3, width: `${(d.n / maks) * 100}%`, backgroundColor: c.accent }} />
@@ -245,7 +326,7 @@ export function FaqjaEProfilit({
   const { session } = useSesioni();
   const rreshti = (label: string, vlera: string) => (
     <View style={[s.infoRow, { borderTopColor: c.borderSoft }]}>
-      <Text style={{ color: c.textMuted, fontSize: 13.5 }}>{label}</Text>
+      <Text style={{ color: c.textMuted, fontSize: 14 }}>{label}</Text>
       <Text style={{ color: c.text, fontSize: 14, fontWeight: '600', flexShrink: 1 }} numberOfLines={1}>
         {vlera}
       </Text>
@@ -260,7 +341,7 @@ export function FaqjaEProfilit({
           </View>
           <Text style={{ color: c.text, fontSize: 20, fontWeight: '800', marginTop: 12, textAlign: 'center' }}>{emri}</Text>
           <View style={[s.rolePill, { backgroundColor: c.accentSoft }]}>
-            <Text style={{ color: c.primary, fontSize: 12.5, fontWeight: '700' }}>
+            <Text style={{ color: c.primary, fontSize: 13, fontWeight: '700' }}>
               {specialiteti ? `${roli} · ${specialiteti}` : roli}
             </Text>
           </View>
@@ -338,7 +419,7 @@ export function ShiritiPoshte({
                 <Ikona emri={k.ikona} ngjyra={on ? c.primary : c.textFaint} madhesia={22} />
                 {k.numri ? (
                   <View style={[s.badge, { backgroundColor: c.danger, borderColor: c.surface }]}>
-                    <Text style={s.badgeText}>{k.numri}</Text>
+                    <Text style={[s.badgeText, { color: c.onDanger }]}>{k.numri}</Text>
                   </View>
                 ) : null}
               </View>
@@ -363,7 +444,7 @@ const s = StyleSheet.create({
   bar: { flexDirection: 'row', paddingTop: 6, paddingBottom: 6 },
   tab: { flex: 1, alignItems: 'center', gap: 2 },
   tabIcon: { width: 56, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  tabText: { fontSize: 11.5, fontWeight: '600' },
+  tabText: { fontSize: 12, fontWeight: '600' },
   badge: {
     position: 'absolute',
     top: -2,
@@ -376,5 +457,5 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
+  badgeText: { fontSize: 12, fontWeight: '700' },
 });

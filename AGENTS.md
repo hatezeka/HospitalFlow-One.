@@ -328,6 +328,15 @@ Kërkesë e ekipit më 17.12.2026. Specifikimi: `supabase/README.md`, seksioni M
 - Ngarkesa është numër pune, jo vlerësim performance.
 - Jashtë fushës (kërkojnë miratim): krijimi i llogarive nga aplikacioni, turnet, shumë spitale.
 
+### M24 — SMART-02: Kreu i mjekut dhe radha e infermieres
+
+Kërkesë e ekipit më 17.12.2026 (specifikimi SMART, faza SMART-02; auditimi dhe plani te `docs/smart/`). Branch: `feature/hospitalflow-one-smart-clinical-mobile`. Specifikimi: `supabase/README.md`, seksioni M24.
+
+- Kreu i mjekut tregon sipas rëndësisë çfarë pret veprimin e tij; numrat vijnë nga serveri.
+- Radha e unifikuar e infermieres (kërkesat + detyrat) me kategori dhe filtra; renditja është rregull SQL, pa AI.
+- Disponueshmëria: "Në vizitë" dhe "Në konsultim". Statusi nuk është vendndodhje.
+- Pjesët e bllokuara të SMART (zëri, katalogët e barnave/diagnozave, fotot klinike, turnet, alarmi, draftet offline) presin vendimet G1–G6 te `docs/smart/IMPLEMENTATION_ROADMAP.md`.
+
 ---
 
 ## 7. Rrjedha kryesore e biznesit

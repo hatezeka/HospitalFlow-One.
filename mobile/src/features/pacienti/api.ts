@@ -1,4 +1,5 @@
 import { supabase } from '../../../lib/supabase';
+import { gabimNgaServeri } from '../../errors/gabimiIServerit';
 
 /**
  * Moduli i pacientit (M10). Dizajni vjen nga moduli i pacientit ne branch-in
@@ -46,7 +47,7 @@ async function rpc<T>(emri: string, parametrat: Record<string, unknown> = {}): P
   if (error) {
     const mesazhi = error.message ?? '';
     if (/network|fetch failed|failed to fetch|timeout/i.test(mesazhi)) throw new GabimRrjeti(mesazhi);
-    throw new Error(mesazhi || 'Veprimi dështoi.');
+    throw gabimNgaServeri(error, 'Veprimi dështoi.');
   }
   return data as T;
 }
@@ -211,6 +212,6 @@ export type VizitaEPacientit = {
 
 export async function merrVizitatEMia(): Promise<VizitaEPacientit[]> {
   const { data, error } = await supabase.rpc('terminet_e_pacientit');
-  if (error) throw new Error(error.message || 'Vizitat nuk u lexuan.');
+  if (error) throw gabimNgaServeri(error, 'Vizitat nuk u lexuan.');
   return (data ?? []) as VizitaEPacientit[];
 }

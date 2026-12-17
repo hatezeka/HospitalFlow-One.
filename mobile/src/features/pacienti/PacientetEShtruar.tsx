@@ -11,7 +11,7 @@ import { useEtiketat } from '../kujdesi/etiketat';
 import { gjejDhomen, repartiI } from '../lokacionet/api';
 import { prefiksiIRepartit } from '../lokacionet/etiketat';
 import { useLokacionet } from '../lokacionet/useLokacionet';
-import { Bosh, Butoni, DukeNgarkuar, Etiketa, Gabim, KokaEDetajit, njofto, useKonfirmim, Zgjedhjet } from '../kujdesi/ui';
+import { Bosh, Butoni, DukeNgarkuar, Etiketa, Gabim, KokaEDetajit, njofto, useKonfirmim, Zgjedhjet, useKontrolliILidhjes } from '../kujdesi/ui';
 import { useNdryshimeLive } from '../kujdesi/useNdryshimeLive';
 import { ZgjedhesiIDisponueshmerise } from '../kartela/Disponueshmeria';
 import {
@@ -128,7 +128,9 @@ export default function PacientetEShtruar({
     }
   };
 
+  const kaLidhje = useKontrolliILidhjes();
   const veprim = async (id: string, fn: () => Promise<void>) => {
+    if (!kaLidhje()) return; // UX-S0 (R-03): pa internet veprimi nuk nis
     setZene(id);
     try {
       await fn();
@@ -325,7 +327,7 @@ const krijoStilet = (c: Ngjyrat) =>
     flex: { flex: 1 },
     row: { flexDirection: 'row', gap: 10 },
     gap: { height: 10 },
-    muted: { color: c.textMuted, fontSize: 13.5, lineHeight: 19 },
+    muted: { color: c.textMuted, fontSize: 14, lineHeight: 19 },
     card: {
       backgroundColor: c.surface,
       borderRadius: 16,

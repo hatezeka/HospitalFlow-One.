@@ -22,6 +22,7 @@ import {
   Gabim,
   KokaEDetajit,
   njofto,
+  useKontrolliILidhjes,
 } from "../kujdesi/ui";
 import { useLokacionet } from "../lokacionet/useLokacionet";
 import {
@@ -92,7 +93,9 @@ export default function StafiDheRepartet({
     };
   }, [t]);
 
+  const kaLidhje = useKontrolliILidhjes();
   const cakto = async (reparti: string | null) => {
+    if (!kaLidhje()) return; // UX-S0 (R-03)
     if (!zgjedhur) return;
     setZene(true);
     try {
@@ -220,7 +223,7 @@ export default function StafiDheRepartet({
             {zgjedhur?.reparti_id ? (
               <Butoni
                 titulli={t("m17_clear_ward")}
-                lloji="dytesor"
+                lloji="dytesor" kerkonLidhje
                 duke={zene}
                 onPress={() => void cakto(null)}
               />

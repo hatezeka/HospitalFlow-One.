@@ -35,7 +35,7 @@ export function ZgjedhjaEKycjes() {
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 12 }}>
       <View style={{ flex: 1 }}>
         <Text style={{ color: c.text, fontWeight: '700', fontSize: 14 }}>{t('m20_bio_title')}</Text>
-        <Text style={{ color: c.textMuted, fontSize: 12.5, lineHeight: 17 }}>{t('m20_bio_hint')}</Text>
+        <Text style={{ color: c.textMuted, fontSize: 13, lineHeight: 17 }}>{t('m20_bio_hint')}</Text>
       </View>
       <Switch
         value={aktive}

@@ -2033,4 +2033,143 @@ SELECT hf_test.pritet_gabim($$UPDATE public.auditimi_admin SET veprimi = 'X'$$, 
 SELECT hf_test.pritet_gabim($$TRUNCATE public.auditimi_admin$$, '42501');
 \echo 'T46 PASS'
 
+-- ---------------------------------------------------------------
+\echo 'T47 SMART-02 (M24): kreu i mjekut, radha e unifikuar e infermieres, disponueshmeria'
+SELECT hf_test.perdorues('mjek24@t.hf', 'DOCTOR');
+SELECT hf_test.perdorues('inf24@t.hf', 'NURSE');
+SELECT hf_test.perdorues('inf25@t.hf', 'NURSE');
+SELECT id AS m24 FROM auth.users WHERE email = 'mjek24@t.hf' \gset
+SELECT id AS i24 FROM auth.users WHERE email = 'inf24@t.hf' \gset
+SELECT id AS i25 FROM auth.users WHERE email = 'inf25@t.hf' \gset
+
+-- 1. Disponueshmeria: dy statuset e reja; statusi i panjohur refuzohet.
+SELECT hf_test.si('mjek24@t.hf');
+SELECT hf_test.pohim((public.vendos_disponueshmerine('NE_VIZITE')).statusi = 'NE_VIZITE', 'mjeku vendos "Ne vizite"');
+SELECT hf_test.pohim((public.vendos_disponueshmerine('NE_KONSULTIM')).statusi = 'NE_KONSULTIM', 'mjeku vendos "Ne konsultim"');
+SELECT hf_test.pritet_gabim($$SELECT public.vendos_disponueshmerine('NE_SALLE')$$, 'P0001');
+SELECT hf_test.pohim(
+  (public.mjeku_kreu() #>> '{eskalimet,te_reja}')::int = 0
+  AND (public.mjeku_kreu() ->> 'pacientet')::int = 0
+  AND (public.mjeku_kreu() ->> 'raportet_draft')::int = 0
+  AND public.mjeku_kreu() #>> '{profili,disponueshmeria}' = 'NE_KONSULTIM',
+  'kreu i mjekut te ri: zero dhe statusi i vet');
+SELECT hf_test.pritet_gabim($$SELECT public.mjeku_kreu(now(), now() - interval '1 hour')$$, '22023');
+SELECT hf_test.pritet_gabim($$SELECT public.mjeku_kreu(now(), now() + interval '10 days')$$, '22023');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.radha_ime()$$, '42501');
+RESET ROLE;
+SELECT hf_test.si('pac1@t.hf');
+SELECT hf_test.pritet_gabim($$SELECT public.mjeku_kreu()$$, '42501');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.radha_ime()$$, '42501');
+RESET ROLE;
+SELECT hf_test.si('pastr1@t.hf');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.radha_ime()$$, '42501');
+RESET ROLE;
+SELECT hf_test.si('admin1@t.hf');
+SELECT hf_test.pritet_gabim($$SELECT public.mjeku_kreu()$$, '42501');
+SELECT hf_test.pritet_gabim($$SELECT * FROM public.radha_ime()$$, '42501');
+RESET ROLE;
+
+-- 2. Infermierja pranon pacientin, cakton mjekun, krijon dhe eskalon nje kerkese.
+SELECT hf_test.si('inf24@t.hf');
+SELECT hf_test.pritet_gabim($$SELECT public.mjeku_kreu()$$, '42501');
+SELECT id AS h24 FROM public.prano_pacientin('PAC-024', '424', 'A') \gset
+SELECT public.cakto_mjekun(:'h24', :'m24');
+SELECT id AS k_rut FROM public.krijo_kerkese('asistence', '424', 'T47 rutine', 'normal') \gset
+SELECT id AS k_lart FROM public.krijo_kerkese('pajisje', '424', 'T47 prioritet i larte', 'larte') \gset
+SELECT id AS k_esk FROM public.krijo_kerkese('koordinim_mjekesor', '424', 'T47 per mjekun', 'larte') \gset
+SELECT public.prano_kerkesen(:'k_esk');
+SELECT public.fillo_kerkesen(:'k_esk');
+SELECT id AS e24 FROM public.eskalo_te_mjeku(:'k_esk', :'m24', 'T47 rishikim') \gset
+RESET ROLE;
+
+-- 3. Mjeku: eskalimi urgjent, pacienti i ekipit, detyra dhe raporti draft dalin ne kreu.
+SELECT hf_test.si('mjek24@t.hf');
+SELECT id AS d_lart FROM public.krijo_detyren(:'h24', 'T47 detyre e mjekut', 'larte', now() + interval '1 hour', 'DETYRE', NULL) \gset
+SELECT id AS d_tjeter FROM public.krijo_detyren(:'h24', 'T47 detyre per inf25', 'normal', now() + interval '2 hours', 'DETYRE', :'i25') \gset
+SELECT id AS d_rut FROM public.krijo_detyren(:'h24', 'T47 detyre rutine', 'normal', now() + interval '3 hours', 'DETYRE', NULL) \gset
+SELECT public.ruaj_raportin(:'h24', NULL, 'Anamneza sintetike T47', '', '', '');
+SELECT id AS kk24 FROM public.krijo_kontrollin_e_perseritur(:'h24', 'T47 kontroll i planifikuar', 4) \gset
+SELECT hf_test.pohim(
+  (public.mjeku_kreu() #>> '{eskalimet,te_reja}')::int = 1
+  AND (public.mjeku_kreu() #>> '{eskalimet,urgjente}')::int = 1
+  AND (public.mjeku_kreu() #>> '{detyrat,pa_pranuar}')::int = 3
+  AND (public.mjeku_kreu() ->> 'raportet_draft')::int = 1
+  AND (public.mjeku_kreu() ->> 'pacientet')::int = 1,
+  'kreu i mjekut: 1 eskalim urgjent, 3 detyra pa pranuar, 1 raport draft, 1 pacient');
+RESET ROLE;
+-- Kontrolli i planifikuar nuk numerohet te "detyrat"; kur kalon afatin, numerohet me vete.
+UPDATE public.detyrat_e_kujdesit SET afati = now() - interval '1 minute' WHERE kontrolli_id = :'kk24';
+SELECT hf_test.si('mjek24@t.hf');
+SELECT hf_test.pohim(
+  (public.mjeku_kreu() #>> '{detyrat,pa_pranuar}')::int = 3 AND (public.mjeku_kreu() ->> 'kontrollet_me_vonese')::int = 1,
+  'kontrolli me vonese numerohet vecmas, jo te detyrat');
+SELECT public.mjeku_pranon_eskalimin(:'e24');
+SELECT hf_test.pohim(
+  (public.mjeku_kreu() #>> '{eskalimet,te_reja}')::int = 0 AND (public.mjeku_kreu() #>> '{eskalimet,ne_rishikim}')::int = 1,
+  'pas pranimit eskalimi kalon "ne rishikim"');
+RESET ROLE;
+-- Mjeku tjeter nuk sheh asgje nga ky pacient (pritja llogaritet si superuser, para impersonimit).
+SELECT count(*) AS m2_pa FROM public.detyrat_e_kujdesit d
+JOIN public.hospitalizimet h ON h.id = d.hospitalizimi_id AND h.statusi = 'AKTIV'
+WHERE d.krijuar_nga = :'mjek2_id' AND d.statusi = 'KRIJUAR' \gset
+SELECT hf_test.si('mjek2@t.hf');
+SELECT hf_test.pohim(
+  NOT EXISTS (SELECT 1 FROM public.task_escalations WHERE id = :'e24')
+  AND (public.mjeku_kreu() #>> '{detyrat,pa_pranuar}')::int = :m2_pa,
+  'mjeku tjeter: eskalimi dhe detyrat e mjek24 nuk numerohen');
+RESET ROLE;
+
+-- 4. Radha e infermieres: kategorite deterministike.
+SELECT hf_test.si('inf24@t.hf');
+SELECT hf_test.pohim((SELECT kategoria FROM public.radha_ime() WHERE id = :'k_rut') = 'RUTINE', 'kerkesa normale -> RUTINE');
+SELECT hf_test.pohim((SELECT kategoria FROM public.radha_ime() WHERE id = :'k_lart') = 'PRIORITET_I_LARTE', 'kerkesa e larte -> PRIORITET_I_LARTE');
+SELECT hf_test.pohim((SELECT kategoria FROM public.radha_ime() WHERE id = :'k_esk') = 'TE_MJEKU', 'e eskaluara -> TE_MJEKU');
+SELECT hf_test.pohim((SELECT kategoria = 'PRIORITET_I_LARTE' AND nga_mjeku AND lloji = 'DETYRE' FROM public.radha_ime() WHERE id = :'d_lart'),
+  'detyra e larte nga mjeku -> PRIORITET_I_LARTE, nga_mjeku');
+SELECT hf_test.pohim(NOT EXISTS (SELECT 1 FROM public.radha_ime() WHERE id = :'d_tjeter'), 'detyra e caktuar te kolegia nuk del');
+SELECT hf_test.pohim((SELECT etiketa = 'PAC-024' AND dhoma = '424' FROM public.radha_ime() WHERE id = :'d_rut'), 'detyra mbart kodin e pacientit dhe dhomen');
+SELECT public.prano_detyren(:'d_rut');
+SELECT hf_test.pohim((SELECT kategoria FROM public.radha_ime() WHERE id = :'d_rut') = 'NE_PROGRES', 'detyra e pranuar -> NE_PROGRES');
+SELECT hf_test.pohim(
+  (SELECT bool_and(a.renditja <= b.renditja)
+   FROM (SELECT renditja, row_number() OVER () AS n FROM public.radha_ime()) a
+   JOIN (SELECT renditja, row_number() OVER () AS n FROM public.radha_ime()) b ON b.n = a.n + 1),
+  'radha vjen e renditur sipas kategorise');
+RESET ROLE;
+-- Afati i kaluar e ngre detyren rutine dhe e shenon me vonese.
+UPDATE public.detyrat_e_kujdesit SET afati = now() - interval '5 minutes' WHERE id = :'d_lart';
+UPDATE public.detyrat_e_kujdesit SET prioriteti = 'normal' WHERE id = :'d_lart';
+SELECT hf_test.si('inf24@t.hf');
+SELECT hf_test.pohim((SELECT kategoria = 'PRIORITET_I_LARTE' AND me_vonese FROM public.radha_ime() WHERE id = :'d_lart'),
+  'detyra normale me afat te kaluar -> PRIORITET_I_LARTE, me vonese');
+RESET ROLE;
+
+-- 5. Mjeku pergjigjet -> PRET_KONFIRMIM; pas konfirmimit -> NE_PROGRES; pas mbylljes -> PERFUNDUAR.
+SELECT hf_test.si('mjek24@t.hf');
+SELECT hf_test.pohim((public.mjeku_kreu() #>> '{detyrat,me_vonese}')::int = 1, 'kreu i mjekut numeron detyren me vonese');
+SELECT id AS p24 FROM public.mjeku_pergjigjet(:'e24', 'vazhdim_infermieror', 'T47 vazhdo') \gset
+RESET ROLE;
+SELECT hf_test.si('inf24@t.hf');
+SELECT hf_test.pohim((SELECT kategoria FROM public.radha_ime() WHERE id = :'k_esk') = 'PRET_KONFIRMIM', 'pergjigjja e mjekut -> PRET_KONFIRMIM');
+SELECT public.infermieri_konfirmon(:'p24');
+SELECT hf_test.pohim((SELECT kategoria FROM public.radha_ime() WHERE id = :'k_esk') = 'NE_PROGRES', 'pas konfirmimit -> NE_PROGRES');
+SELECT public.mbyll_detyren(:'d_rut', true, NULL);
+SELECT hf_test.pohim((SELECT kategoria FROM public.radha_ime() WHERE id = :'d_rut') = 'PERFUNDUAR', 'detyra e kryer -> PERFUNDUAR');
+RESET ROLE;
+-- Kolegia nuk e sheh kerkesen qe e mori inf24, as detyren e kryer prej saj; e sheh kerkesen e lire.
+SELECT hf_test.si('inf25@t.hf');
+SELECT hf_test.pohim(NOT EXISTS (SELECT 1 FROM public.radha_ime() WHERE id IN (:'k_esk', :'d_rut')), 'kolegia nuk sheh punen e marre nga inf24');
+SELECT hf_test.pohim(EXISTS (SELECT 1 FROM public.radha_ime() WHERE id = :'k_rut'), 'kolegia sheh kerkesen e lire');
+SELECT hf_test.pohim(EXISTS (SELECT 1 FROM public.radha_ime() WHERE id = :'d_tjeter'), 'kolegia sheh detyren e caktuar asaj');
+RESET ROLE;
+-- Pranimi i njekohshem mbetet atomik: e dyta deshton.
+SELECT hf_test.si('inf25@t.hf');
+SELECT public.prano_kerkesen(:'k_rut');
+RESET ROLE;
+SELECT hf_test.si('inf24@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.prano_kerkesen(%L)', :'k_rut'), 'P0001');
+SELECT hf_test.pohim(NOT EXISTS (SELECT 1 FROM public.radha_ime() WHERE id = :'k_rut'), 'pas pranimit nga kolegia kerkesa del nga radha ime');
+RESET ROLE;
+\echo 'T47 PASS'
+
 \echo 'TE GJITHA TESTET KALUAN'

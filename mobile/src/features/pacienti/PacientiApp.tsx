@@ -22,7 +22,7 @@ import { useGjuha } from '@/i18n/gjuha';
 import type { CelesiM5 } from '@/i18n/tekstiM5';
 import { ZgjedhesiGjuhes } from '@/i18n/ZgjedhesiGjuhes';
 import { ButoniTemes } from '@/tema/ButoniTemes';
-import { TemaERolit, useTema, type Ngjyrat } from '@/tema/tema';
+import { TemaERolit, useTema, type Ngjyrat, ZONA_E_PREKJES } from '@/tema/tema';
 
 import { celesIRi } from '../kujdesi/api';
 import {
@@ -41,7 +41,8 @@ import {
 import { htmlIDokumentit, printoDokumentin } from '../dokumentimi/printimi';
 import { SkaneriIVendit } from '../lokacionet/SkaneriIVendit';
 import { oraEData, useEtiketat } from '../kujdesi/etiketat';
-import { Butoni, Gabim, njofto, useKonfirmim } from '../kujdesi/ui';
+import { Butoni, Gabim, njofto, useKonfirmim, useKontrolliILidhjes } from '../kujdesi/ui';
+import { useLidhja } from '@/providers/lidhja';
 import {
   kerkoNdihmeUrgjente,
   merrRaportetEMia,
@@ -179,7 +180,7 @@ function Permbajtja({
             onPress={onDil}
             accessibilityRole="button"
             accessibilityLabel={t('m10_sign_out')}
-            hitSlop={8}
+            hitSlop={12}
             style={({ pressed }) => [s.iconBtn, pressed && s.pressed]}
           >
             <Ikona emri="dil" ngjyra="#FFFFFF" madhesia={18} />
@@ -315,6 +316,8 @@ function Paneli({
   const { c } = useTema();
   const s = useMemo(() => krijoStilet(c, aksesueshem), [c, aksesueshem]);
   const { t } = useGjuha();
+  const kaLidhje = useKontrolliILidhjes();
+  const { neLinje } = useLidhja();
   const { kohaMePare } = useEtiketat();
 
   const [skeda, setSkeda] = useState<Skeda>(hapKerkesat ? 'kerkesat' : 'kreu');
@@ -467,12 +470,17 @@ function Paneli({
 
   // V-4: nje kerkese urgjente per te gjitha infermieret; nuk zevendeson zilen e shtratit ose 112.
   const kerkoUrgjent = async () => {
+    // Pa lidhje kerkesa nuk dergohet; paralajmerimi per zilen dhe 112 shfaqet gjithmone.
+    if (!neLinje) {
+      njofto(t('m20_offline_title'), t('m15_urgent_warn'));
+      return;
+    }
     const po = await pyet({ titulli: t('m15_urgent_q'), teksti: t('m15_urgent_body'), po: t('m15_send'), jo: t('m5_no') });
     if (!po) return;
     setDukeUrgjent(true);
     try {
-      await kerkoNdihmeUrgjente();
-      njofto(t('m15_urgent_sent'), t('m15_urgent_warn'));
+      const r = await kerkoNdihmeUrgjente();
+      njofto(t(r.ekzistonte ? 'm25_urgent_exists' : 'm15_urgent_sent'), t('m15_urgent_warn'));
     } catch (e) {
       njofto(t('m5_something_wrong'), `${e instanceof Error ? e.message : ''}\n${t('m15_urgent_warn')}`);
     } finally {
@@ -482,6 +490,7 @@ function Paneli({
   };
 
   const anulo = async (k: KerkesaEPacientit) => {
+    if (!kaLidhje()) return; // UX-S0 (R-03)
     try {
       await anuloKerkesenTime(k.id);
     } catch (e) {
@@ -494,6 +503,7 @@ function Paneli({
   const renditura = renditKerkesat(kerkesat);
   const ftesatEHapura = ftesat.filter((f) => eshteEHapur(statusiEfektiv(f, koha)));
   const aktive = renditura.filter((k) => eshteAktive(k.statusi));
+  const urgjenteAktive = kerkesat.find((k) => k.lloji === 'urgjent' && eshteAktive(k.statusi));
   const paLexuara = numriIPalexuarave(njoftimet, pareMe);
   const butonat = aksesueshem ? BUTONAT.filter((b) => LLOJET_E_THJESHTA.includes(b.lloji)) : BUTONAT;
 
@@ -522,7 +532,7 @@ function Paneli({
         )}
         {k.infermierja && hapi >= 1 ? <Text style={s.hint}>{t('m10_accepted_by', { emri: k.infermierja })}</Text> : null}
         {k.statusi === 'DERGUAR' ? (
-          <Pressable onPress={() => void anulo(k)} accessibilityRole="button" hitSlop={8}>
+          <Pressable onPress={() => void anulo(k)} accessibilityRole="button" hitSlop={12} style={ZONA_E_PREKJES}>
             <Text style={s.cancel}>{t('m10_cancel_req')}</Text>
           </Pressable>
         ) : null}
@@ -574,9 +584,10 @@ function Paneli({
       ) : null}
 
       <View style={[s.req, { borderColor: c.danger, gap: 8 }]}>
-        {kerkesat.some((k) => k.lloji === 'urgjent' && eshteAktive(k.statusi)) ? (
+        {urgjenteAktive ? (
+          // UX-S0 (R-02): teksti ndjek statusin e konfirmuar nga serveri; "pranoi" vetem pas pranimit.
           <Text style={[s.reqTitle, { color: c.danger }]} accessibilityRole="alert">
-            {t('m15_urgent_open')}
+            {t(urgjenteAktive.statusi === 'DERGUAR' ? 'm25_urgent_waiting' : 'm25_urgent_accepted')}
           </Text>
         ) : (
           <Pressable
@@ -589,7 +600,7 @@ function Paneli({
               (pressed || dukeUrgjent) && s.pressed,
             ]}
           >
-            <Text style={{ color: '#FFFFFF', fontSize: aksesueshem ? 20 : 17, fontWeight: '800' }}>{t('m15_urgent_btn')}</Text>
+            <Text style={{ color: c.onDanger, fontSize: aksesueshem ? 20 : 17, fontWeight: '800' }}>{t('m15_urgent_btn')}</Text>
           </Pressable>
         )}
         <Text style={s.muted}>{t('m15_urgent_warn')}</Text>
@@ -700,7 +711,7 @@ function Paneli({
         <>
           <View style={s.reqHead}>
             <Text style={s.section}>{t('m12_active_requests')}</Text>
-            <Pressable onPress={() => hapSkeden('kerkesat')} accessibilityRole="button" hitSlop={8}>
+            <Pressable onPress={() => hapSkeden('kerkesat')} accessibilityRole="button" hitSlop={12} style={ZONA_E_PREKJES}>
               <Text style={s.link}>{t('m12_see_all')}</Text>
             </Pressable>
           </View>
@@ -843,7 +854,7 @@ function Paneli({
       >
         {vendiNgaLinku ? (
           <>
-            <Pressable onPress={() => setVendiNgaLinku(null)} accessibilityRole="button" hitSlop={8}>
+            <Pressable onPress={() => setVendiNgaLinku(null)} accessibilityRole="button" hitSlop={12} style={ZONA_E_PREKJES}>
               <Text style={s.link}>‹ {t('m11_back')}</Text>
             </Pressable>
             <SkaneriIVendit kodiFillestar={vendiNgaLinku} onArritje={() => void ngarko()} />
@@ -921,7 +932,9 @@ function FtesaEPacientit({ id, aksesueshem, onMbyll }: { id: string; aksesueshem
     };
   }, [id, t]);
 
+  const kaLidhje = useKontrolliILidhjes();
   const veprim = async (emri: string, fn: () => Promise<unknown>) => {
+    if (!kaLidhje()) return; // UX-S0 (R-03): pa internet veprimi nuk nis
     setZene(emri);
     try {
       await fn();
@@ -934,7 +947,7 @@ function FtesaEPacientit({ id, aksesueshem, onMbyll }: { id: string; aksesueshem
   };
 
   const mbrapa = (
-    <Pressable onPress={onMbyll} accessibilityRole="button" hitSlop={8}>
+    <Pressable onPress={onMbyll} accessibilityRole="button" hitSlop={12} style={ZONA_E_PREKJES}>
       <Text style={s.link}>‹ {t('m11_back')}</Text>
     </Pressable>
   );
@@ -971,7 +984,18 @@ function FtesaEPacientit({ id, aksesueshem, onMbyll }: { id: string; aksesueshem
         <View style={s.emergency}>
           <Ikona emri="infermiere" ngjyra={c.warning} madhesia={18} />
           <View style={s.flex}>
-            <Text style={s.emergencyText}>{t('m13_escort_coming')}</Text>
+            {/* UX-S0 (R-02): "do te vije dikush" vetem pasi stafi e ka pranuar shoqerimin. */}
+            {shoqerimi !== 'PERFUNDUAR' ? (
+              <Text style={s.emergencyText}>
+                {t(
+                  shoqerimi === 'ANULUAR'
+                    ? 'm25_escort_cancelled'
+                    : shoqerimi === 'PRANUAR' || shoqerimi === 'NE_PROCES'
+                      ? 'm13_escort_coming'
+                      : 'm25_escort_waiting',
+                )}
+              </Text>
+            ) : null}
             {shoqerimi ? (
               <Text style={s.hint}>{t('m13_escort_status', { statusi: t(`m10_st_${shoqerimi}`) })}</Text>
             ) : null}
@@ -1001,10 +1025,10 @@ function FtesaEPacientit({ id, aksesueshem, onMbyll }: { id: string; aksesueshem
       {hapur ? (
         <>
           {ftesa.statusi !== 'KONFIRMUAR' ? (
-            <Butoni titulli={t('m13_confirm')} lloji="dytesor" duke={zene === 'k'} onPress={() => void veprim('k', () => konfirmoFtesen(id))} />
+            <Butoni titulli={t('m13_confirm')} lloji="dytesor" kerkonLidhje duke={zene === 'k'} onPress={() => void veprim('k', () => konfirmoFtesen(id))} />
           ) : null}
           {!ftesa.kerkon_shoqerim ? (
-            <Butoni titulli={t('m13_need_escort')} lloji="dytesor" duke={zene === 's'} onPress={() => void veprim('s', () => kerkoShoqerim(id))} />
+            <Butoni titulli={t('m13_need_escort')} lloji="dytesor" kerkonLidhje duke={zene === 's'} onPress={() => void veprim('s', () => kerkoShoqerim(id))} />
           ) : null}
           {skano ? (
             <SkaneriIVendit
@@ -1051,9 +1075,9 @@ const krijoStilet = (c: Ngjyrat, a11y = false) => {
     brandOne: { fontWeight: '400' },
     topActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     iconBtn: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: 'rgba(255,255,255,0.16)',
@@ -1218,6 +1242,6 @@ const krijoStilet = (c: Ngjyrat, a11y = false) => {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    badgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
+    badgeText: { color: c.onDanger, fontSize: 12, fontWeight: '800' },
   });
 };

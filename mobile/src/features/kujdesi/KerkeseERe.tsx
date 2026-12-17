@@ -281,7 +281,7 @@ const krijoS = (c: Ngjyrat) =>
       justifyContent: 'center',
     },
     tileIconActive: { backgroundColor: c.accent },
-    tileText: { fontSize: 12.5, fontWeight: '600', color: c.text, textAlign: 'center' },
+    tileText: { fontSize: 13, fontWeight: '600', color: c.text, textAlign: 'center' },
     tileTextActive: { color: c.accent },
     pressed: { opacity: 0.85 },
     row: { flexDirection: 'row', gap: 10 },
@@ -298,7 +298,7 @@ const krijoS = (c: Ngjyrat) =>
       borderRadius: 12,
       backgroundColor: c.warningSoft,
     },
-    hint: { flex: 1, fontSize: 12.5, color: c.text, lineHeight: 18 },
+    hint: { flex: 1, fontSize: 13, color: c.text, lineHeight: 18 },
     prioRow: { flexDirection: 'row', gap: 8 },
     prio: {
       flex: 1,
@@ -315,7 +315,7 @@ const krijoS = (c: Ngjyrat) =>
     prioDot: { width: 8, height: 8, borderRadius: 4 },
     prioText: { fontSize: 14, fontWeight: '600', color: c.text },
     prioTextActive: { color: '#FFFFFF' },
-    counter: { alignSelf: 'flex-end', fontSize: 11, color: c.textFaint, marginTop: 6 },
+    counter: { alignSelf: 'flex-end', fontSize: 12, color: c.textFaint, marginTop: 6 },
     footer: {
       paddingHorizontal: 16,
       paddingTop: 10,

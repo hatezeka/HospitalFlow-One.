@@ -19,11 +19,11 @@ import { prekje } from '@/hooks/prekja';
 import { useLidhja } from '@/providers/lidhja';
 import { ZgjedhjaEKycjes } from '@/providers/kycja-zgjedhja';
 import { useGjuha } from '@/i18n/gjuha';
-import { GJUHET } from '@/i18n/teksti';
+import { ZgjedhesiGjuhes } from '@/i18n/ZgjedhesiGjuhes';
 import type { CelesiM5 } from '@/i18n/tekstiM5';
 import { useSesioni } from '@/providers/sesioni';
 import { ButoniTemes } from '@/tema/ButoniTemes';
-import { useTema, type Ngjyrat, type ZgjedhjaETemes } from '@/tema/tema';
+import { PREKJA_MIN, TEKSTI, useTema, type Ngjyrat, type ZgjedhjaETemes, ZONA_E_PREKJES } from '@/tema/tema';
 
 import type { Historia, StatusiKerkeses } from './api';
 import { oraEData, useEtiketat } from './etiketat';
@@ -78,7 +78,7 @@ export function Hero({
           onPress={() => setRregullimet(true)}
           accessibilityRole="button"
           accessibilityLabel={t('m5_settings')}
-          hitSlop={6}
+          hitSlop={12}
         >
           <Ikona emri="rregullime" ngjyra="#FFFFFF" madhesia={18} />
         </Pressable>
@@ -108,27 +108,13 @@ export function Hero({
 /** Gjuha dhe tema: perdoren ne Rregullimet dhe ne faqen Profili. */
 export function ZgjedhjetEPerdoruesit() {
   const { s, c } = useS();
-  const { t, gjuha, ndrysho } = useGjuha();
+  const { t } = useGjuha();
   const { zgjedhja, vendos } = useTema();
   return (
     <>
     <Text style={s.settingsLabel}>{t('m5_language')}</Text>
-    <View style={s.chips}>
-      {GJUHET.map((g) => {
-        const aktiv = g.kodi === gjuha;
-        return (
-          <Pressable
-            key={g.kodi}
-            style={[s.chip, s.langChip, aktiv && s.chipActive]}
-            onPress={() => ndrysho(g.kodi)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: aktiv }}
-          >
-            <Text style={[s.chipText, aktiv && s.chipTextActive]}>{g.emri}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
+    {/* Lista vertikale e gjuheve (lart-poshte, me kerkim), si te faqja e kyçjes. */}
+    <ZgjedhesiGjuhes pamja="rresht" />
 
     <Text style={s.settingsLabel}>{t('m5_theme')}</Text>
     <View style={s.chips}>
@@ -178,7 +164,7 @@ export function Rregullimet({
         <View style={[s.modalCard, s.settingsCard]}>
           <View style={s.settingsHead}>
             <Text style={s.modalTitle}>{t('m5_settings')}</Text>
-            <Pressable onPress={onMbyll} hitSlop={8} accessibilityLabel={t('m5_close')}>
+            <Pressable onPress={onMbyll} hitSlop={12} accessibilityLabel={t('m5_close')} style={ZONA_E_PREKJES}>
               <Ikona emri="anuluar" ngjyra={c.textMuted} madhesia={20} />
             </Pressable>
           </View>
@@ -330,7 +316,7 @@ export function Kartela({
         </View>
         {urgjente ? (
           <View style={[s.urgentTag, { backgroundColor: c.danger }]}>
-            <Ikona emri="urgjent" ngjyra="#FFFFFF" madhesia={12} />
+            <Ikona emri="urgjent" ngjyra={c.onDanger} madhesia={12} />
           </View>
         ) : null}
       </View>
@@ -343,6 +329,47 @@ export function Kartela({
       </View>
     </Pressable>
     </Animated.View>
+  );
+}
+
+/**
+ * UX-S0 (R-03): kontrolli i lidhjes per veprimet qe shkruajne ne server
+ * dhe nuk kalojne nga `Butoni` (Switch, cipa, ndihmesit `veprim` te ekraneve).
+ * Kthen `false` dhe e njofton perdoruesin kur nuk ka internet: veprimi nuk nis.
+ */
+export function useKontrolliILidhjes(): () => boolean {
+  const { neLinje } = useLidhja();
+  const { t } = useGjuha();
+  return useCallback(() => {
+    if (neLinje) return true;
+    njofto(t('m20_offline_title'), t('m20_offline_body'));
+    return false;
+  }, [neLinje, t]);
+}
+
+/**
+ * UX-S0 (R-01): gabim leximi brenda nje karte te Kreut. Karta nuk fshihet dhe nuk
+ * shfaq "asgje" kur leximi deshton: perdoruesi e sheh gabimin dhe mund ta provoje perseri.
+ */
+export function GabimIKartes({ mesazhi, onProvo }: { mesazhi?: string | null; onProvo: () => void }) {
+  const { c } = useTema();
+  const { t } = useGjuha();
+  return (
+    <View accessibilityRole="alert" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <Ikona emri="info" ngjyra={c.danger} madhesia={16} />
+      <Text style={{ flex: 1, color: c.danger, fontSize: 14 }}>
+        {t("m5_load_failed")}
+        {mesazhi ? ` ${mesazhi}` : ""}
+      </Text>
+      <Pressable
+        onPress={onProvo}
+        accessibilityRole="button"
+        hitSlop={12}
+        style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 4 }}
+      >
+        <Text style={{ color: c.accent, fontWeight: "700" }}>{t("m5_retry_btn")}</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -438,7 +465,8 @@ export function Gabim({ mesazhi, onProvo }: { mesazhi: string; onProvo: () => vo
       <Text style={s.stateTitle}>{t('m5_something_wrong')}</Text>
       <Text style={s.message}>{mesazhi}</Text>
       <View style={s.retryWrap}>
-        <Butoni titulli={t('m5_retry_btn')} onPress={onProvo} />
+        {/* Rileximi lejohet edhe pa lidhje: thjesht tregon gabimin perseri (UX-S0). */}
+        <Butoni titulli={t('m5_retry_btn')} onPress={onProvo} kerkonLidhje={false} />
       </View>
     </View>
   );
@@ -466,7 +494,7 @@ export function KokaEDetajit({ titulli, onKthehu }: { titulli: string; onKthehu?
         <Pressable
           style={({ pressed }) => [s.heroIconBtn, pressed && s.pressed]}
           onPress={onKthehu}
-          hitSlop={8}
+          hitSlop={12}
           accessibilityRole="button"
         >
           <Ikona emri="prapa" ngjyra="#FFFFFF" madhesia={18} />
@@ -724,9 +752,10 @@ const krijoStilet = (c: Ngjyrat) =>
       backgroundColor: c.surface,
       borderRadius: 10,
       borderWidth: 1,
-      borderColor: c.border,
+      borderColor: c.borderInput,
       padding: 13,
-      fontSize: 16,
+      minHeight: PREKJA_MIN,
+      fontSize: TEKSTI.titull,
       color: c.text,
     },
     textArea: { minHeight: 90, textAlignVertical: 'top' },
@@ -758,9 +787,9 @@ const krijoS = (c: Ngjyrat) =>
     brandText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
     brandOne: { color: c.brandOne },
     heroIconBtn: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
+      width: PREKJA_MIN,
+      height: PREKJA_MIN,
+      borderRadius: PREKJA_MIN / 2,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: 'rgba(255,255,255,0.14)',
@@ -769,7 +798,7 @@ const krijoS = (c: Ngjyrat) =>
     },
     actions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     ghost: {
-      height: 34,
+      minHeight: PREKJA_MIN,
       justifyContent: 'center',
       paddingHorizontal: 10,
       borderRadius: 10,
@@ -819,7 +848,7 @@ const krijoS = (c: Ngjyrat) =>
       justifyContent: 'center',
       marginBottom: 6,
     },
-    statLabel: { color: c.textMuted, fontSize: 11, fontWeight: '600', marginTop: 1 },
+    statLabel: { color: c.textMuted, fontSize: TEKSTI.vogel, fontWeight: '600', marginTop: 1 },
     statNumber: { fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
 
     // Skedat
@@ -827,6 +856,8 @@ const krijoS = (c: Ngjyrat) =>
     segment: { flexDirection: 'row', gap: 8 },
     segmentItem: {
       flex: 1,
+      minHeight: PREKJA_MIN,
+      justifyContent: 'center',
       paddingVertical: 9,
       borderRadius: 999,
       alignItems: 'center',
@@ -935,8 +966,8 @@ const krijoS = (c: Ngjyrat) =>
       borderBottomRightRadius: 24,
     },
     backButton: {
-      width: 38,
-      height: 38,
+      width: PREKJA_MIN,
+      height: PREKJA_MIN,
       borderRadius: 10,
       borderWidth: 1,
       borderColor: c.border,
@@ -974,6 +1005,8 @@ const krijoS = (c: Ngjyrat) =>
     timelineMeta: { color: c.textFaint, fontSize: 12, marginBottom: 12, marginTop: 1 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     chip: {
+      minHeight: PREKJA_MIN,
+      justifyContent: 'center',
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
@@ -1021,7 +1054,7 @@ const krijoS = (c: Ngjyrat) =>
     flowDotRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
     flowLine: { flex: 1, height: 2, backgroundColor: c.border },
     flowDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2 },
-    flowText: { fontSize: 11, fontWeight: '600', marginTop: 5 },
+    flowText: { fontSize: 12, fontWeight: '600', marginTop: 5 },
     flowNext: {
       marginTop: 12,
       marginHorizontal: 6,
@@ -1029,7 +1062,7 @@ const krijoS = (c: Ngjyrat) =>
       borderRadius: 10,
       backgroundColor: c.accentSoft,
     },
-    flowNextLabel: { fontSize: 11, fontWeight: '800', color: c.accent, textTransform: 'uppercase', letterSpacing: 0.5 },
+    flowNextLabel: { fontSize: 12, fontWeight: '800', color: c.accent, textTransform: 'uppercase', letterSpacing: 0.5 },
     flowNextText: { fontSize: 14, color: c.text, marginTop: 3, lineHeight: 19 },
 
     // Rregullimet

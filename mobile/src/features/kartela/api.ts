@@ -1,4 +1,5 @@
 import { supabase } from '../../../lib/supabase';
+import { gabimNgaServeri } from '../../errors/gabimiIServerit';
 
 /**
  * Kartela e pacientit dhe puna e infermieres (M11 / K1). Shkrimi vetem me RPC;
@@ -6,7 +7,18 @@ import { supabase } from '../../../lib/supabase';
  * Aplikacioni dokumenton; nuk vlereson vlerat dhe nuk merr vendime klinike.
  */
 
-export type Disponueshmeria = 'I_LIRE' | 'I_ZENE' | 'NE_PUSHIM' | 'JASHTE_SHERBIMIT';
+export type Disponueshmeria = 'I_LIRE' | 'I_ZENE' | 'NE_VIZITE' | 'NE_KONSULTIM' | 'NE_PUSHIM' | 'JASHTE_SHERBIMIT';
+/** Statuset qe personi zgjedh vete (M11, M17, M24). Asnjeri nuk eshte vendndodhje. */
+export const STATUSET_E_DISPONUESHMERISE: readonly Disponueshmeria[] = [
+  'I_LIRE',
+  'I_ZENE',
+  'NE_VIZITE',
+  'NE_KONSULTIM',
+  'NE_PUSHIM',
+  'JASHTE_SHERBIMIT',
+];
+/** "Ne vizite" dhe "Ne konsultim" jane forma te "I zene" per ngjyren dhe numrat. */
+export const eshteIZene = (d: string | null | undefined) => d === 'I_ZENE' || d === 'NE_VIZITE' || d === 'NE_KONSULTIM';
 export type StatusiIDetyres = 'KRIJUAR' | 'PRANUAR' | 'KRYER' | 'NUK_U_KRYE' | 'ANULUAR';
 export type LlojiIDetyres = 'DETYRE' | 'KONTROLL';
 export type PrioritetiIDetyres = 'ulet' | 'normal' | 'larte';
@@ -128,7 +140,7 @@ export type Dorezimi = {
 
 async function rpc<T>(emri: string, parametrat: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await supabase.rpc(emri, parametrat);
-  if (error) throw new Error(error.message || 'Veprimi dështoi.');
+  if (error) throw gabimNgaServeri(error, 'Veprimi dështoi.');
   return data as T;
 }
 
@@ -139,7 +151,7 @@ async function lexo<T>(tabela: string, hospitalizimi: string, renditja: string, 
     .eq('hospitalizimi_id', hospitalizimi)
     .order(renditja, { ascending: rritese })
     .limit(200);
-  if (error) throw new Error(error.message);
+  if (error) throw gabimNgaServeri(error);
   return (data ?? []) as T[];
 }
 

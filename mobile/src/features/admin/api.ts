@@ -1,4 +1,5 @@
 import { supabase } from "../../../lib/supabase";
+import { gabimNgaServeri } from '../../errors/gabimiIServerit';
 
 /**
  * M23: qendra e administrimit. Cdo funksion therret nje RPC qe kerkon rolin
@@ -194,7 +195,7 @@ export function kohezgjatja(min: number | null): string {
   return mm ? `${h} h ${mm} min` : `${h} h`;
 }
 
-const gabimi = (e: { message?: string } | null, mesazhi: string) => new Error(e?.message || mesazhi);
+const gabimi = (e: { message?: string; code?: string } | null, mesazhi: string) => gabimNgaServeri(e, mesazhi);
 
 export async function merrPasqyren(reparti: string | null, nga: string | null): Promise<Pasqyra> {
   const { data, error } = await supabase.rpc("admin_pasqyra", { p_reparti: reparti, p_nga: nga });

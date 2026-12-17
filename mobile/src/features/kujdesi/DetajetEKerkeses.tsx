@@ -399,7 +399,7 @@ export default function DetajetEKerkeses({
             {roli === 'HEAD_NURSE' && mundTeRicaktohet(kerkesa.statusi) && !eskalim && !anulim ? (
               <Butoni
                 titulli={t('m17_reassign')}
-                lloji="dytesor"
+                lloji="dytesor" kerkonLidhje
                 duke={veprimi === 'ricakto'}
                 onPress={async () => {
                   const id = await ricaktimi.zgjidh(kerkesa.infermieri_id);

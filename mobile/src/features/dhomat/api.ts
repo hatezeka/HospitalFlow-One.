@@ -1,4 +1,5 @@
 import { supabase } from '../../../lib/supabase';
+import { gabimNgaServeri } from '../../errors/gabimiIServerit';
 
 /**
  * M16 (A3): statusi i dhomes, i nxjerre nga veprimet e konfirmuara te stafit:
@@ -26,7 +27,7 @@ export type DhomaMeStatus = {
 
 export async function merrDhomat(): Promise<DhomaMeStatus[]> {
   const { data, error } = await supabase.rpc('dhomat_me_status');
-  if (error) throw new Error(error.message || 'Dhomat nuk u lexuan.');
+  if (error) throw gabimNgaServeri(error, 'Dhomat nuk u lexuan.');
   return (data ?? []) as DhomaMeStatus[];
 }
 
@@ -66,20 +67,20 @@ export type RezultatiIDhomesQR =
 /** A4: QR ne deren e dhomes (ose te shtratit) → statusi i asaj dhome. */
 export async function dhomaNgaQr(kodi: string): Promise<RezultatiIDhomesQR> {
   const { data, error } = await supabase.rpc('dhoma_nga_qr', { p_kodi: kodi });
-  if (error) throw new Error(error.message || 'Kodi nuk u kontrollua.');
+  if (error) throw gabimNgaServeri(error, 'Kodi nuk u kontrollua.');
   return data as RezultatiIDhomesQR;
 }
 
 /** A5: pastruesi qe e mori e leshon, qe ta marre nje koleg. */
 export async function leshoPastrimin(id: string): Promise<void> {
   const { error } = await supabase.rpc('lesho_pastrimin', { p_id: id });
-  if (error) throw new Error(error.message || 'Veprimi dështoi.');
+  if (error) throw gabimNgaServeri(error, 'Veprimi dështoi.');
 }
 
 /** A8: reparti im (nga profili); null kur s'eshte caktuar. */
 export async function merrRepartinIm(): Promise<{ id: string; emri: string } | null> {
   const { data, error } = await supabase.rpc('reparti_im');
-  if (error) throw new Error(error.message || 'Reparti nuk u lexua.');
+  if (error) throw gabimNgaServeri(error, 'Reparti nuk u lexua.');
   return (data as { id: string; emri: string } | null) ?? null;
 }
 
@@ -102,20 +103,20 @@ export const eshtePastrimIHapur = (d: Pick<DhomaMeStatus, 'statusi' | 'pastrimi_
 /** D-8: infermierja konfirmon pastrimin ose e kthen per ripastrim (me shenim). */
 export async function inspektoDhomen(pastrimi: string, ok: boolean, shenim?: string): Promise<void> {
   const { error } = await supabase.rpc('inspekto_dhomen', { p_pastrimi: pastrimi, p_ok: ok, p_shenim: shenim ?? null });
-  if (error) throw new Error(error.message || 'Inspektimi nuk u ruajt.');
+  if (error) throw gabimNgaServeri(error, 'Inspektimi nuk u ruajt.');
 }
 
 export type Cilesimi = { celesi: 'inspektimi_pas_pastrimit'; aktiv: boolean; demo: boolean; perditesuar_me: string | null };
 
 export async function merrCilesimet(): Promise<Cilesimi[]> {
   const { data, error } = await supabase.rpc('cilesimet_e_spitalit_lista');
-  if (error) throw new Error(error.message || 'Cilësimet nuk u lexuan.');
+  if (error) throw gabimNgaServeri(error, 'Cilësimet nuk u lexuan.');
   return (data ?? []) as Cilesimi[];
 }
 
 export async function vendosCilesimin(celesi: Cilesimi['celesi'], aktiv: boolean): Promise<void> {
   const { error } = await supabase.rpc('vendos_cilesimin', { p_celesi: celesi, p_aktiv: aktiv });
-  if (error) throw new Error(error.message || 'Cilësimi nuk u ruajt.');
+  if (error) throw gabimNgaServeri(error, 'Cilësimi nuk u ruajt.');
 }
 
 /** N4: kati me skeme dhe dhomat e tij (koordinata 0–100 te katit). demo = jo planimetri reale. */
@@ -134,13 +135,13 @@ export type DhomaNeSkeme = {
 
 export async function merrKatet(): Promise<KatiMeSkeme[]> {
   const { data, error } = await supabase.rpc('katet_me_planimetri');
-  if (error) throw new Error(error.message || 'Katet nuk u lexuan.');
+  if (error) throw gabimNgaServeri(error, 'Katet nuk u lexuan.');
   return (data ?? []) as KatiMeSkeme[];
 }
 
 export async function merrSkemen(kati: string): Promise<DhomaNeSkeme[]> {
   const { data, error } = await supabase.rpc('planimetria_e_katit', { p_kati: kati });
-  if (error) throw new Error(error.message || 'Skema nuk u lexua.');
+  if (error) throw gabimNgaServeri(error, 'Skema nuk u lexua.');
   // numeric vjen si tekst nga PostgREST ne disa raste: kthehet ne numer.
   return ((data ?? []) as DhomaNeSkeme[]).map((d) => ({
     ...d,
@@ -176,5 +177,5 @@ export async function vendosPozicionin(dhoma: string, p: Pozicioni): Promise<voi
     p_gjeresia: k.gjeresia,
     p_lartesia: k.lartesia,
   });
-  if (error) throw new Error(error.message || 'Pozicioni nuk u ruajt.');
+  if (error) throw gabimNgaServeri(error, 'Pozicioni nuk u ruajt.');
 }
