@@ -320,4 +320,9 @@ Shfletues në 375×812 dhe 651×949, databaza lokale `hf_ui`, serveri prove, të
 | Realtime dhe push për M34 | Not Tested | serveri lokal nuk i ka |
 | Prove (databaza): migrimi, RLS, pa qasje për `anon`, pa shkrim direkt, Realtime i regjistruar, rreshtat ekzistues të paprekur | Passed | lexim nga databaza |
 | Prove (databaza): specialiteti, drejtimi te infermierja, lista e mjekëve, Merre / U krye / Nuk mundem, përgjigjja te pacienti, historiku me pagesa; infermierja dhe pacienti refuzohen | Passed | transaksion i kthyer mbrapsht, 0 rreshta të mbetur |
-| Prove nga ekrani, telefon fizik | Not Tested | kërkon kyçje / pajisje |
+| Prove nga ekrani, recepsioni: grafikët (1 pacient) dhe historiku me pagesën 20,00 € | Passed | shfletues 651×949, vetëm lexim |
+| Prove nga ekrani, infermierja: fusha "Kirurgji" e caktuar me dorë; kodi për telefonin | Passed | infermier1 |
+| Prove nga ekrani, pacienti: "Kërko mjekun" → kërkesa te Dr. Arben Dervishi; "Higjienë" → "Shkoi te Arta H.", te infermierja "Për ty" | Passed | pacient anonim, të dhëna sintetike |
+| Gabim i gjetur: pacienti shihte "I zënë" nga një status i mjekut 3 ditë i vjetër | U ndreq ("I lirë" / "I zënë" vlejnë 12 orë; T61); aplikuar në prove; pacienti nuk e sheh më "I zënë" | T01–T62 Passed |
+| Kufizim: pacienti me telefon të ri merr "kërkesa është dërguar tashmë" për një kërkesë të telefonit të vjetër, por nuk e sheh në listë | E hapur | prove |
+| Prove nga ekrani i mjekut, telefon fizik | Not Tested | kërkon kyçje / pajisje |

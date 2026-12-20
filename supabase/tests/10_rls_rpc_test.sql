@@ -3187,6 +3187,18 @@ SELECT hf_test.pohim((SELECT NOT (m ->> 'i_fushes')::boolean FROM jsonb_array_el
 SELECT hf_test.pohim((SELECT mjeku = 'Gazmend Gastri' FROM public.pacienti_im()), 'mjeku im me emer dhe mbiemer');
 SELECT hf_test.pohim((SELECT count(*) FROM public.kerkesat_per_mjekun) = 0, 'RLS: pacienti nuk e lexon tabelen direkt');
 
+-- Disponueshmeria: e fresket del, me e vjeter se 12 ore jo; "jashte sherbimit" mbetet.
+RESET ROLE;
+INSERT INTO public.disponueshmeria (user_id, statusi, perditesuar_me) VALUES (:'d60a', 'NE_PUSHIM', now())
+  ON CONFLICT (user_id) DO UPDATE SET statusi = excluded.statusi, perditesuar_me = excluded.perditesuar_me;
+SELECT hf_test.pohim(public._m34_disponueshmeria_publike(:'d60a') = 'I_ZENE', 'pushimi i fresket: i zene, pa arsyen');
+UPDATE public.disponueshmeria SET perditesuar_me = now() - interval '13 hours' WHERE user_id = :'d60a';
+SELECT hf_test.pohim(public._m34_disponueshmeria_publike(:'d60a') IS NULL, 'statusi i vjeter nuk i shfaqet pacientit');
+UPDATE public.disponueshmeria SET statusi = 'JASHTE_SHERBIMIT' WHERE user_id = :'d60a';
+SELECT hf_test.pohim(public._m34_disponueshmeria_publike(:'d60a') = 'JO_NE_SHERBIM', 'jashte sherbimit mbetet');
+DELETE FROM public.disponueshmeria WHERE user_id = :'d60a';
+SELECT hf_test.si('pac60@t.hf');
+
 -- Validimi.
 SELECT hf_test.pritet_gabim('SELECT public.pacienti_kerkon_mjekun(NULL, NULL, ''Dua mjekun'')', '22023');
 SELECT hf_test.pritet_gabim(format('SELECT public.pacienti_kerkon_mjekun(%L, ''interne'', ''Dua mjekun'')', :'d60a'), '22023');

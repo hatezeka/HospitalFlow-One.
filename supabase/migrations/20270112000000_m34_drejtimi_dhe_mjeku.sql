@@ -596,6 +596,7 @@ AS $$
 $$;
 
 -- Pacienti nuk sheh statusin e brendshem te stafit (pushimi etj.), vetem tre gjendje.
+-- "I lire" dhe "I zene" vlejne 12 ore, si te stafi; me i vjeter nuk shfaqet. "Jo ne sherbim" mbetet derisa ta ndryshoje vete.
 CREATE OR REPLACE FUNCTION public._m34_disponueshmeria_publike(p_user uuid)
 RETURNS text
 LANGUAGE sql
@@ -603,7 +604,11 @@ STABLE
 SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
-  SELECT CASE d.statusi WHEN 'I_LIRE' THEN 'I_LIRE' WHEN 'JASHTE_SHERBIMIT' THEN 'JO_NE_SHERBIM' ELSE 'I_ZENE' END
+  SELECT CASE
+    WHEN d.statusi = 'JASHTE_SHERBIMIT' THEN 'JO_NE_SHERBIM'
+    WHEN d.perditesuar_me < now() - interval '12 hours' THEN NULL
+    WHEN d.statusi = 'I_LIRE' THEN 'I_LIRE'
+    ELSE 'I_ZENE' END
   FROM public.disponueshmeria d WHERE d.user_id = p_user;
 $$;
 
