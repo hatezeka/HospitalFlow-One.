@@ -40,6 +40,8 @@ import {
 } from '../lokacionet/api';
 import { htmlIDokumentit, printoDokumentin } from '../dokumentimi/printimi';
 import { RrugaEFteses } from '../harta/RrugaEFteses';
+import { KartaEKerkesesPerMjekun, KerkoMjekun } from './KerkoMjekun';
+import { eshteEHapurPerMjekun, merrKerkesatPerMjekun, type KerkesaPerMjekun } from './apiMjeket';
 import { VendiIUrgjences } from './VendiIUrgjences';
 import { SkaneriIVendit } from '../lokacionet/SkaneriIVendit';
 import { oraEData, useEtiketat } from '../kujdesi/etiketat';
@@ -357,6 +359,9 @@ function Paneli({
   const [raportet, setRaportet] = useState<RaportiIPacientit[]>([]);
   const [terapite, setTerapite] = useState<TerapiaEPacientit[]>([]);
   const [vizitat, setVizitat] = useState<VizitaEPacientit[]>([]);
+  // M34: kerkesat per mjekun dhe ekrani "Kërko mjekun".
+  const [perMjekun, setPerMjekun] = useState<KerkesaPerMjekun[]>([]);
+  const [kerkoMjekunHapur, setKerkoMjekunHapur] = useState(false);
   const { pyet, dritarja } = useKonfirmim();
   // Nje celes per cdo kerkese logjike: ruhet derisa serveri ta konfirmoje,
   // qe "Provo perseri" pas nje deshtimi rrjeti te mos e dyfishoje.
@@ -371,7 +376,7 @@ function Paneli({
 
   const ngarko = useCallback(async () => {
     try {
-      const [sh, k, n, f, r, te, vz] = await Promise.all([
+      const [sh, k, n, f, r, te, vz, pm] = await Promise.all([
         merrShtratinTim(),
         merrKerkesatEMia(),
         merrNjoftimet().catch(() => [] as NjoftimiIPacientit[]),
@@ -379,6 +384,8 @@ function Paneli({
         merrRaportetEMia().catch(() => [] as RaportiIPacientit[]),
         merrTerapiteEMia().catch(() => [] as TerapiaEPacientit[]),
         merrVizitatEMia().catch(() => [] as VizitaEPacientit[]),
+        // null = leximi deshtoi: lista e fundit mbetet ne ekran.
+        merrKerkesatPerMjekun().catch(() => null),
       ]);
       if (!sh) {
         // Pacienti u shkarkua ose lidhja u mbyll nga stafi.
@@ -391,6 +398,7 @@ function Paneli({
       setRaportet(r);
       setTerapite(te);
       setVizitat(vz);
+      if (pm) setPerMjekun(pm);
       setKoha(Date.now());
       if (skedaRef.current === 'njoftimet') shenoSiTePara();
     } catch {
@@ -422,6 +430,7 @@ function Paneli({
     setSkeda(sk);
     setFtesaEHapur(null);
     setVendiNgaLinku(null);
+    setKerkoMjekunHapur(false);
   };
 
   const hapZgjedhjen = (lloji: LlojiIPacientit) => {
@@ -521,6 +530,20 @@ function Paneli({
   const paLexuara = numriIPalexuarave(njoftimet, pareMe);
   const butonat = aksesueshem ? BUTONAT.filter((b) => LLOJET_E_THJESHTA.includes(b.lloji)) : BUTONAT;
 
+  const perMjekunHapur = perMjekun.filter((k) => eshteEHapurPerMjekun(k.statusi));
+  const perMjekunKarta = (k: KerkesaPerMjekun) => (
+    <KartaEKerkesesPerMjekun key={k.id} k={k} aksesueshem={aksesueshem} onNdryshim={ngarko} />
+  );
+
+  // M34: te kush shkoi kerkesa, derisa ta marre dikush (pastaj del emri i atij qe e pranoi).
+  const drejtimi = (k: KerkesaEPacientit): string | null => {
+    if (k.statusi !== 'DERGUAR') return null;
+    if (k.drejtuar_per === 'PERSONI' && k.drejtuar_emri) return t('m34_to_person', { emri: k.drejtuar_emri });
+    if (k.drejtuar_per === 'FUSHA' && k.drejtuar_fusha)
+      return t('m34_to_field', { fusha: t(`m6_sp_${k.drejtuar_fusha}` as CelesiM5) });
+    return k.drejtuar_per === 'TE_GJITHE' ? t('m34_to_all') : null;
+  };
+
   const kartaEKerkeses = (k: KerkesaEPacientit) => {
     const hapi = hapiIStatusit(k.statusi);
     return (
@@ -544,6 +567,7 @@ function Paneli({
             ))}
           </View>
         )}
+        {drejtimi(k) ? <Text style={s.hint}>{drejtimi(k)}</Text> : null}
         {k.infermierja && hapi >= 1 ? <Text style={s.hint}>{t('m10_accepted_by', { emri: k.infermierja })}</Text> : null}
         {k.pergjigjja ? (
           <View style={{ gap: 2, marginTop: 4 }} accessibilityLabel={`${t('m29_q_reply')}: ${k.pergjigjja}`}>
@@ -580,6 +604,7 @@ function Paneli({
         <View style={s.flex}>
           <Text style={s.bedTitle}>{vendi}</Text>
           {shtrati.infermierja ? <Text style={s.muted}>{t('m10_your_nurse', { emri: shtrati.infermierja })}</Text> : null}
+          {shtrati.mjeku ? <Text style={s.muted}>{t('m10_your_doctor', { emri: shtrati.mjeku })}</Text> : null}
         </View>
       </View>
 
@@ -633,6 +658,18 @@ function Paneli({
       {dritarja}
 
       {emergjenca}
+
+      <Pressable
+        onPress={() => setKerkoMjekunHapur(true)}
+        accessibilityRole="button"
+        style={({ pressed }) => [s.bedCard, { borderColor: c.accent }, pressed && s.pressed]}
+      >
+        <View style={[s.bedIcon, { backgroundColor: c.accentSoft }]}>
+          <Ikona emri="mjeku" ngjyra={c.accent} madhesia={aksesueshem ? 28 : 22} />
+        </View>
+        <Text style={[s.reqTitle, s.flex]}>{t('m34_find_doctor')}</Text>
+        <Ikona emri="perpara" ngjyra={c.accent} madhesia={aksesueshem ? 26 : 20} />
+      </Pressable>
 
       <Text style={s.section}>{t('m10_what_need')}</Text>
       {derguar ? (
@@ -735,6 +772,7 @@ function Paneli({
         </KeyboardAvoidingView>
       </Modal>
 
+      {perMjekunHapur.map(perMjekunKarta)}
       {aktive.length > 0 ? (
         <>
           <View style={s.reqHead}>
@@ -753,6 +791,8 @@ function Paneli({
     <>
       <Text style={s.section}>{t('m10_my_requests')}</Text>
       {renditura.length === 0 ? <Text style={s.muted}>{t('m10_no_requests')}</Text> : renditura.map(kartaEKerkeses)}
+      {perMjekun.length > 0 ? <Text style={s.section}>{t('m34_doctor_requests')}</Text> : null}
+      {perMjekun.map(perMjekunKarta)}
     </>
   );
 
@@ -859,7 +899,7 @@ function Paneli({
 
   const SKEDAT: { celesi: Skeda; label: CelesiM5; ikona: EmriIkones; numri?: number }[] = [
     { celesi: 'kreu', label: 'm12_tab_home', ikona: 'shtepi' },
-    { celesi: 'kerkesat', label: 'm12_tab_requests', ikona: 'historia', numri: aktive.length },
+    { celesi: 'kerkesat', label: 'm12_tab_requests', ikona: 'historia', numri: aktive.length + perMjekunHapur.length },
     { celesi: 'njoftimet', label: 'm12_tab_notifications', ikona: 'pergjigje', numri: skeda === 'njoftimet' ? 0 : paLexuara },
     { celesi: 'profili', label: 'm12_tab_profile', ikona: 'pacient' },
   ];
@@ -896,6 +936,14 @@ function Paneli({
               setFtesaEHapur(null);
               void ngarko();
             }}
+          />
+        ) : kerkoMjekunHapur ? (
+          <KerkoMjekun
+            kerkesat={perMjekun}
+            aksesueshem={aksesueshem}
+            onKthehu={() => setKerkoMjekunHapur(false)}
+            onNdryshim={ngarko}
+            paralajmerimi={emergjenca}
           />
         ) : (
           { kreu, kerkesat: listaEKerkesave, njoftimet: listaENjoftimeve, profili }[skeda]

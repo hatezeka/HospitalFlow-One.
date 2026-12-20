@@ -199,6 +199,9 @@ Shtigjet e ekraneve janë nën `mobile/src/`.
 | ID | Moduli | Roli | Ekrani | Operacioni backend | Tabelat | Autorizimi | Teste DB | Evidenca runtime | Statusi |
 |---|---|---|---|---|---|---|---|---|---|
 | F-140 | Recepsioni i klinikës (M33, 20.12.2026): regjistrimi, terminet, pritorja, arka | RECEPTIONIST (DOCTOR për vizitat e veta, ADMIN për çmimet) | `features/recepsioni/*`, `features/admin/Klinika.tsx` | `recepsioni_*`, `vizita_veprim`, `mjeku_vizitat_e_klinikes`, `admin_klinika`, `admin_ruaj_sherbimin`, `vendos_institucionin` | `klientet_/sherbimet_/vizitat_/pagesat_e_klinikes` | `R(RECEPTIONIST)`; mjeku vetëm vizitat e veta; pa INSERT/UPDATE nga klienti | T59 | `TEST_EVIDENCE.md` M33 (web, server lokal) | VERIFIED (vetëm lokalisht); shtrimin në spital e bën ende infermierja (F-030) |
+| F-148 | Drejtimi i kërkesave të pacientit (M34) | PATIENT → NURSE | `RadhaEInfermieres.tsx`, `PacientetEShtruar.tsx` | trigger te `service_requests`, `radha_ime`, `cakto_fushen_e_pacientit`, `cakto_specialitetin` | `service_requests`, `hospitalizimet` | vendoset në server; urgjentja te të gjitha | T60 | `TEST_EVIDENCE.md` M34 (web, server lokal) | VERIFIED (vetëm lokalisht) |
+| F-149 | "Kërko mjekun" (M34) | PATIENT, DOCTOR | `KerkoMjekun.tsx`, `KerkesatEPacienteve.tsx` | `pacienti_mjeket`, `pacienti_kerkon_mjekun`, `mjeku_vepro_kerkesen` | `kerkesat_per_mjekun` | pacienti vetëm të vetat; mjeku të vetat ose të fushës | T61 | idem | VERIFIED (vetëm lokalisht) |
+| F-150 | Grafikët dhe historiku i pagesave (M34) | RECEPTIONIST | `recepsioni/Grafiket.tsx`, `dritaret.tsx` | `recepsioni_klienti` | `vizitat_/pagesat_e_klinikes` | `R(RECEPTIONIST)`; pa të dhëna klinike | T62 | idem | VERIFIED (vetëm lokalisht) |
 | F-141 | Konsultimi me specialist (mjek → mjek) | DOCTOR | — | — | — | — | — | — | MISSING: vetëm kategoria `referim_specialist` te `doctor_responses` dhe ftesa e lokacionit te kolegu |
 | F-142 | Krijimi i llogarive nga aplikacioni | ADMIN | — | — | — | — | — | — | OUT OF SCOPE (M23) |
 | F-143 | Turnet | stafi | — | — | — | — | — | — | OUT OF SCOPE (M23); BLOCKED në SMART (G-vendimet) |
@@ -211,7 +214,7 @@ Shtigjet e ekraneve janë nën `mobile/src/`.
 
 | Statusi | Numri |
 |---|---|
-| VERIFIED (përfshirë F-140, vetëm lokalisht) | 35 |
+| VERIFIED (përfshirë F-140 dhe F-148–F-150, vetëm lokalisht) | 38 |
 | IMPLEMENTED BUT UNVERIFIED | 49 |
 | IMPLEMENTED BUT UNVERIFIED (native) | 9 |
 | PARTIAL | 6 |
@@ -219,7 +222,7 @@ Shtigjet e ekraneve janë nën `mobile/src/`.
 | MISSING | 1 |
 | BLOCKED | 2 |
 | OUT OF SCOPE | 4 |
-| **Gjithsej** | **112** |
+| **Gjithsej** | **115** |
 
 Rolet: DOCTOR, NURSE, HEAD_NURSE, PATIENT, CLEANER dhe ADMIN janë të mbuluara. Për CLEANER dhe HEAD_NURSE nuk ka asnjë test runtime të regjistruar (R1: "Rolet … pastrues, kryeinfermiere … Not Tested"); për ADMIN ka vetëm R4 (lexim).
 
@@ -246,6 +249,7 @@ Rolet: DOCTOR, NURSE, HEAD_NURSE, PATIENT, CLEANER dhe ADMIN janë të mbuluara.
 | WF-13 | Kryeinfermierja → caktimi i stafit | `cakto_repartin`; `infermieret_per_ricaktim` | `staff_profiles.reparti_id` | `R(HEAD_NURSE,ADMIN)` | reparti A → B | asnjë | `StafiDheRepartet.tsx` | `auditimi_admin` `REPARTI_NDRYSHUAR` (m23:185) | T40, T46 | PARTIAL | Nuk ka RPC që kryeinfermierja të caktojë infermieren në ekipin e një pacienti (`ekipi_i_kujdesit` ndryshon vetëm nga pranimi, `cakto_mjekun`, dorëzimi); reparti nuk kufizon qasjen |
 | WF-14 | Kryeinfermierja → ricaktimi | `ricakto_kerkesen`, `ricakto_detyren` | `service_requests.infermieri_id`, `detyrat_e_kujdesit.caktuar_te` | `R(HEAD_NURSE)`; marrësja infermiere me licencë; kërkesa ACCEPTED/IN_PROGRESS/FOLLOW_UP; detyra KRIJUAR/PRANUAR | kërkesa: statusi mbetet; detyra: → KRIJUAR | push te marrësja e re (m17:135, m17:167) | `Ricaktimi.tsx`, `DetajetEKerkeses.tsx`, `RadhaEDetyrave.tsx` | `tsh`, `detyrat_historia` ("Ricaktuar nga kryeinfermierja") | T40 | IMPLEMENTED BUT UNVERIFIED | Infermierja e mëparshme nuk njoftohet; serveri nuk kontrollon "Jashtë shërbimit" |
 | WF-15 | Recepsioni → mjeku → arka (M33) | `recepsioni_cakto` → `vizita_veprim` (MBERRITI, FILLO, PERFUNDO) → `recepsioni_paguaj` | `vizitat_e_klinikes`, `pagesat_e_klinikes` | `R(RECEPTIONIST)`; mjeku vetëm FILLO/PERFUNDO për vizitat e veta; pa mbivendosje termini | I caktuar → Në pritore → Te mjeku → I përfunduar (ose Anuluar / Nuk erdhi) | asnjë push; `live` `vizitat_e_klinikes` | `RecepsioniApp.tsx`, `KartaEMjekut.tsx` | anulimi i pagesës te `auditimi_admin` | T59 | VERIFIED (vetëm lokalisht, pa live) | Pacienti nuk njoftohet për terminin; Realtime pa provë |
+| WF-16 | Pacienti → mjeku (M34) | `pacienti_kerkon_mjekun` → `mjeku_vepro_kerkesen` (PRANO, PERFUNDO, REFUZO) | `kerkesat_per_mjekun` | `R(PATIENT)` / `R(DOCTOR)`; mjeku i zgjedhur ose i fushës | E dërguar → E pranuar → E kryer (ose Refuzuar / Anuluar) | push te mjeku dhe te pacienti, pa provë; `live` `kerkesat_per_mjekun` | `KerkoMjekun.tsx`, `KerkesatEPacienteve.tsx` | — | T61 | VERIFIED (vetëm lokalisht, pa live) | Realtime dhe push pa provë |
 | WF-16 | Recepsioni → pranimi → ekipi i kujdesit | — (ekuivalenti: `prano_pacientin` + `cakto_mjekun` nga infermierja) | `hospitalizimet`, `ekipi_i_kujdesit` | infermierja `R(NURSE,HEAD_NURSE)` | — | asnjë | `PacientetEShtruar.tsx` | `ekipi_i_kujdesit` (filloi/perfundoi) | T14 | MISSING / OUT OF SCOPE | Pa rol recepsioni; mjeku i caktuar nuk njoftohet |
 | WF-17 | Ndryshimi i mbulimit → përditësimi i marrësit | `cakto_mjekun`, `prano_dorezimin`, `vendos_disponueshmerine` | `ekipi_i_kujdesit`, `disponueshmeria` | si në WF-12/WF-16 | mjeku i vjetër `perfundoi_me`; ekipi i ri | asnjë push; `_m15_infermieret` përdor ekipin aktual në çastin e njoftimit | `PacientetEShtruar.tsx`, `DorezimiINderrimit.tsx`, `Disponueshmeria.tsx` | `ekipi_i_kujdesit`, `detyrat_historia` | T14, T22, T40 | PARTIAL | Eskalimet e hapura mbeten te mjeku i vjetër; pa njoftim te mjeku/infermierja e re; "Jashtë shërbimit" nuk ridrejton asgjë |
 | WF-18 | Njoftimi → link → autorizimi | trigger `_m15_push_*` → `dergo-njoftimet` → `destinacioniINjoftimit` (`push.ts`) → RPC e ekranit | `njoftimet_push`, `pajisjet_push` | njoftimi mbart `lloji` + uuid (i validuar në klient); qasjen e vendos RPC/RLS | — | push (Expo), tekst i përgjithshëm | `push.ts`, `app/ftesa/[id].tsx`, `app/vend/[kodi].tsx`, `KujdesiApp.tsx` | `njoftimet_push.derguar_me / gabimi` | T38 | IMPLEMENTED BUT UNVERIFIED (native, pa deploy) | Njoftime edhe për llogari të çaktivizuara/pa licencë (Gjetja 2) |

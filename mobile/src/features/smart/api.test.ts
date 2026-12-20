@@ -151,3 +151,21 @@ describe('kufijteEDites', () => {
     expect(new Date(nga).getHours()).toBe(0);
   });
 });
+
+describe('M34: kerkesat e drejtuara te koleget', () => {
+  const baze: ElementIRadhes = { ...element('a', 'RUTINE'), gjendja: 'NE_PRITJE', urgjent: false, prioritet_i_larte: false };
+  const imja = { ...baze, id: 'imja', per_mua: true, per_kolege: false };
+  const kolegu = { ...baze, id: 'kolegu', per_kolege: true };
+  const urgjente = { ...element('u', 'URGJENTE'), gjendja: 'NE_PRITJE' as const, urgjent: true, per_kolege: true };
+
+  it('dalin vetem te filtri "Për kolegët" dhe nuk numerohen te kategorite', () => {
+    expect(filtroRadhen([imja, kolegu], 'AKTIVE').map((e) => e.id)).toEqual(['imja']);
+    expect(filtroRadhen([imja, kolegu], 'KOLEGET').map((e) => e.id)).toEqual(['kolegu']);
+    expect(numeroKategorite([imja, kolegu]).RUTINE).toBe(1);
+  });
+
+  it('ndihma urgjente nuk fshihet kurre', () => {
+    expect(filtroRadhen([urgjente], 'AKTIVE')).toHaveLength(1);
+    expect(filtroRadhen([urgjente], 'KOLEGET')).toHaveLength(0);
+  });
+});

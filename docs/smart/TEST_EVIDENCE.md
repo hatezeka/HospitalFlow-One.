@@ -296,3 +296,26 @@ Shfletuesi u lidh me databazën lokale (Postgres `hf_ui`, llogari dhe pacientë 
 | Rifreskimi live në prove: veprimi në një skedë e ndryshon tjetrën vetë, pa klikim dhe pa ndërrim dukshmërie | Passed | dy skeda me të njëjtën llogari recepsionisti |
 | Prove nga ekrani i mjekut: "Thirr" / "Përfundo vizitën" | Not Tested | kërkon kyçje si mjek |
 | Telefon fizik | Not Tested | kërkon pajisje |
+
+## M34: drejtimi, "Kërko mjekun", grafikët dhe historiku (20.12.2026, vetëm lokalisht)
+
+Shfletues në 375×812 dhe 651×949, databaza lokale `hf_ui`, serveri prove, të dhëna sintetike.
+
+| Kontrolli | Rezultati | Si |
+|---|---|---|
+| Migrimet dy herë + seed-et + T01–T62 | Passed | Postgres lokal |
+| `tsc --noEmit`, ESLint (0 gabime, 47 paralajmërime), Jest 34 suite / 223 teste | Passed | mobile |
+| Infermierja cakton fushën "Gastroenterologji" | Passed | shfletues |
+| Pacienti: mjekët e fushës të parët, pastaj të tjerët; emri, reparti, disponueshmëria; kërkimi "kardio" | Passed | shfletues |
+| Pacienti: kërkesë te një mjek dhe te fusha; pa arsye refuzohet | Passed | shfletues |
+| Kërkesa "Ujë" shkon te infermierja e caktuar; kolegia e sheh vetëm te "Për kolegët" | Passed | shfletues |
+| Mjeku i fushës: "Merre" → "U krye"; mjeku i zgjedhur: "Nuk mundem" me arsye | Passed | shfletues + databaza |
+| Përgjigjja e mjekut del te pacienti | Passed | ekrani i pacientit; përgjigjja u dërgua me RPC lokal |
+| Administratori ndryshon specialitetin e mjekut | Passed | shfletues |
+| Recepsioni: grafiku sipas orës me detajin e kolonës, grafiku sipas mjekut | Passed | shfletues |
+| Recepsioni: historiku sipas mjekut me datë dhe pagesë | Passed | shfletues |
+| Grafikët: tema e errët, dita tjetër (bosh) dhe kthimi te dita e sotme | Passed | shfletues 375×812 |
+| Drejtimi te infermieret e fushës, 15 minutat, jashtë shërbimit | Passed (vetëm databaza) | T60 |
+| "Ktheja fushës", pamja e kryeinfermieres, pagesa e anuluar në historik | Not Tested në ekran | — |
+| Realtime dhe push për M34 | Not Tested | serveri lokal nuk i ka |
+| Prove, telefon fizik | Not Tested | M34 nuk është aplikuar në cloud |

@@ -77,7 +77,7 @@ function Zbrazet({ ikona, teksti, children }: { ikona: EmriIkones; teksti: strin
   );
 }
 
-function DukeLexuar({ gabim, onProvo }: { gabim: string | null; onProvo: () => void }) {
+export function DukeLexuar({ gabim, onProvo }: { gabim: string | null; onProvo: () => void }) {
   const { c } = useStiletERecepsionit();
   const { t } = useGjuha();
   if (!gabim) return <ActivityIndicator style={{ marginTop: 40 }} size="large" color={c.accent} />;

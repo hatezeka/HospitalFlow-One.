@@ -126,13 +126,15 @@ export default function InfermieriHome({
       ? zgjedhur.filter((e) => eshteUrgjent(e) || (!!e.hospitalizimi_id && ekipi.has(e.hospitalizimi_id)))
       : zgjedhur;
   }, [filtri, perfunduara, elementet, vetemTeMiat, ekipi]);
-  const aktive = elementet.filter((e) => eshteAktive(e.kategoria)).length;
+  const aktive = filtroRadhen(elementet, 'AKTIVE').length;
+  const koleget = filtroRadhen(elementet, 'KOLEGET').length;
   const filtrat: { v: FiltriIRadhes; label: string }[] = [
     { v: 'AKTIVE', label: `${t('m24_filter_active')} (${aktive})` },
     ...KATEGORITE.filter((k) => eshteAktive(k) && (numrat[k] > 0 || filtri === k)).map((k) => ({
       v: k as FiltriIRadhes,
       label: `${t(`m24_cat_${k}` as CelesiM5)} (${numrat[k]})`,
     })),
+    ...(koleget > 0 || filtri === 'KOLEGET' ? [{ v: 'KOLEGET' as const, label: `${t('m34_colleagues')} (${koleget})` }] : []),
     { v: 'PERFUNDUAR', label: t('m5_completed_tab') },
   ];
   const hap = (e: ElementIRadhes) => {
@@ -204,7 +206,7 @@ export default function InfermieriHome({
         <Text style={[b.titulli, { color: c.text }]}>{t('m24_queue_title')}</Text>
         <Text style={[b.nentitulli, { color: c.textMuted }]}>{t('m24_queue_sub')}</Text>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={b.filtrat}>
+      <ScrollView horizontal style={{ flexGrow: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={b.filtrat}>
         {filtrat.map((f) => {
           const aktiv = f.v === filtri;
           return (
@@ -237,7 +239,7 @@ export default function InfermieriHome({
           >
             <Ikona emri="carcafe" ngjyra={vetemTeMiat ? c.accent : c.textMuted} madhesia={14} />
             <Text style={[b.filterText, { color: vetemTeMiat ? c.accent : c.textMuted }]}>
-              {t('m12_my_patients')} ({elementet.filter((e) => eshteAktive(e.kategoria) && iEkipit(e)).length})
+              {t('m12_my_patients')} ({filtroRadhen(elementet, 'AKTIVE').filter(iEkipit).length})
             </Text>
           </Pressable>
         </View>

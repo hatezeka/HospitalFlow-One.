@@ -63,7 +63,19 @@ export type Klienti = {
   vizita_e_fundit?: string | null;
 };
 
-export type ProfiliIKlientit = Klienti & { publik: boolean; vizitat: Vizita[] };
+/** M34: nje pagese e vizites, per historikun e pacientit. */
+export type PagesaEVizites = {
+  id: string;
+  numri: number;
+  shuma: number;
+  menyra: MenyraEPageses;
+  marre_me: string;
+  anuluar_me: string | null;
+};
+/** `pagesat` mungon kur serveri nuk e ka ende M34. */
+export type VizitaMePagesa = Vizita & { pagesat?: PagesaEVizites[] };
+
+export type ProfiliIKlientit = Klienti & { publik: boolean; vizitat: VizitaMePagesa[] };
 
 export type Pagesa = {
   id: string;
@@ -194,6 +206,64 @@ export function oraLokale(iso: string): string {
   const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Belgrade', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(iso));
   const m = (t: string) => p.find((x) => x.type === t)?.value ?? '';
   return `${m('hour')}:${m('minute')}`;
+}
+
+export type NumriIPacienteve = { erdhen: number; priten: number };
+export type GrafikuIDites = {
+  gjithsej: number;
+  erdhen: number;
+  /** Kane termin te mbetur sot; mund te kene ardhur edhe me heret, prandaj s'eshte diference. */
+  meTermin: number;
+  nukErdhen: number;
+  oret: ({ ora: number } & NumriIPacienteve)[];
+  mjeket: ({ id: string; emri: string } & NumriIPacienteve)[];
+};
+
+/**
+ * M34: pacientet e dites. Numrohen personat, jo vizitat. Brenda nje ore ose nje mjeku kush erdhi nuk
+ * numrohet edhe te "me termin", qe shtylla te jete numri i pacienteve.
+ * Ora: e mberritjes per ata qe erdhen, e terminit per te tjeret. Vizitat e anuluara nuk numrohen.
+ */
+export function grafikuIDites(d: Pick<DitaERecepsionit, 'vizitat' | 'mjeket'>): GrafikuIDites {
+  const numero = (lista: readonly Vizita[]): NumriIPacienteve => {
+    const erdhen = new Set(lista.filter((v) => v.mberriti_me).map((v) => v.klienti_id));
+    const priten = new Set(lista.filter((v) => !v.mberriti_me && !erdhen.has(v.klienti_id)).map((v) => v.klienti_id));
+    return { erdhen: erdhen.size, priten: priten.size };
+  };
+  const aktive = d.vizitat.filter((v) => v.statusi !== 'ANULUAR' && v.statusi !== 'NUK_ERDHI');
+  const mePjese = new Set(aktive.map((v) => v.klienti_id));
+  const nukErdhen = new Set(d.vizitat.filter((v) => v.statusi === 'NUK_ERDHI' && !mePjese.has(v.klienti_id)).map((v) => v.klienti_id)).size;
+
+  const oraE = (v: Vizita) => Number(oraLokale(v.mberriti_me ?? v.fillon_me).slice(0, 2));
+  const oret = aktive.map(oraE);
+  // Dita e punes 8–16 shihet gjithmone; zgjerohet kur dikush vjen para ose pas saj.
+  const nga = Math.min(8, ...oret);
+  const deri = Math.max(16, ...oret);
+
+  const emrat = new Map(d.mjeket.filter((m) => m.fillon).map((m) => [m.id, m.emri]));
+  for (const v of aktive) emrat.set(v.mjeku_id, v.mjeku);
+
+  return {
+    gjithsej: mePjese.size,
+    erdhen: numero(aktive).erdhen,
+    meTermin: new Set(aktive.filter((v) => !v.mberriti_me).map((v) => v.klienti_id)).size,
+    nukErdhen,
+    oret: Array.from({ length: deri - nga + 1 }, (_, i) => ({ ora: nga + i, ...numero(aktive.filter((v) => oraE(v) === nga + i)) })),
+    mjeket: [...emrat]
+      .map(([id, emri]) => ({ id, emri, ...numero(aktive.filter((v) => v.mjeku_id === id)) }))
+      .sort((a, b) => b.erdhen + b.priten - (a.erdhen + a.priten) || a.emri.localeCompare(b.emri)),
+  };
+}
+
+/** M34: mjeket te te cilet ka qene pacienti, me numrin e vizitave; me te shpeshtit te parat. */
+export function mjeketEHistorikut(vizitat: readonly Vizita[]): { id: string; emri: string; n: number }[] {
+  const m = new Map<string, { id: string; emri: string; n: number }>();
+  for (const v of vizitat) {
+    const x = m.get(v.mjeku_id) ?? { id: v.mjeku_id, emri: v.mjeku, n: 0 };
+    x.n += 1;
+    m.set(v.mjeku_id, x);
+  }
+  return [...m.values()].sort((a, b) => b.n - a.n || a.emri.localeCompare(b.emri));
 }
 
 export function shtoDite(data: string, n: number): string {

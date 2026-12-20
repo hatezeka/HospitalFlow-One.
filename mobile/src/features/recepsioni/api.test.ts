@@ -2,12 +2,14 @@ import {
   dataLokale,
   ditaEJaves,
   euro,
+  grafikuIDites,
   inicialet,
   kolonaEVizites,
   lexoDaten,
   lexoShumen,
   mbetja,
   minutaPritje,
+  mjeketEHistorikut,
   ndajSipasKolonave,
   oraLokale,
   shtoDite,
@@ -80,5 +82,57 @@ describe('recepsioni: shumat dhe datat', () => {
     expect(minutaPritje('2026-12-20T08:00:00Z', Date.parse('2026-12-20T08:12:59Z'))).toBe(12);
     expect(minutaPritje(null, 0)).toBe(0);
     expect(inicialet('Dr. Besnik Krasniqi')).toBe('BK');
+  });
+});
+
+describe('M34: grafiket e dites', () => {
+  // 2026-12-20 ne Prishtine eshte UTC+1.
+  const mjeket = [
+    { id: 'm1', emri: 'Dr. A', specialiteti: null, disponueshmeria: null, fillon: '08:00:00', mbaron: '16:00:00' },
+    { id: 'm2', emri: 'Dr. B', specialiteti: null, disponueshmeria: null, fillon: '08:00:00', mbaron: '16:00:00' },
+    { id: 'm3', emri: 'Dr. C', specialiteti: null, disponueshmeria: null, fillon: null, mbaron: null },
+  ];
+  const vizitat = [
+    v({ id: '1', klienti_id: 'k1', mjeku_id: 'm1', mjeku: 'Dr. A', statusi: 'PERFUNDUAR', fillon_me: '2026-12-20T08:00:00Z', mberriti_me: '2026-12-20T07:50:00Z' }),
+    // I njejti pacient, vizite e dyte me termin: personi numrohet nje here per dite.
+    v({ id: '2', klienti_id: 'k1', mjeku_id: 'm1', mjeku: 'Dr. A', fillon_me: '2026-12-20T13:00:00Z' }),
+    v({ id: '3', klienti_id: 'k2', mjeku_id: 'm1', mjeku: 'Dr. A', fillon_me: '2026-12-20T17:00:00Z' }),
+    v({ id: '4', klienti_id: 'k3', mjeku_id: 'm1', mjeku: 'Dr. A', statusi: 'NUK_ERDHI' }),
+    v({ id: '5', klienti_id: 'k4', mjeku_id: 'm1', mjeku: 'Dr. A', statusi: 'ANULUAR', mberriti_me: '2026-12-20T08:00:00Z' }),
+  ];
+  const g = grafikuIDites({ vizitat, mjeket });
+
+  it('numeron personat, jo vizitat; te anuluarat jashte', () => {
+    // k1 erdhi dhe ka edhe nje termin: del te dy numrat, por nje here te gjithsej.
+    expect([g.gjithsej, g.erdhen, g.meTermin, g.nukErdhen]).toEqual([2, 1, 2, 1]);
+  });
+
+  it('ora eshte e mberritjes ose e terminit, ne kohen e klinikes, pa boshlleqe', () => {
+    expect(g.oret.map((o) => o.ora)).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
+    expect(g.oret.filter((o) => o.erdhen + o.priten > 0)).toEqual([
+      { ora: 8, erdhen: 1, priten: 0 },
+      { ora: 14, erdhen: 0, priten: 1 },
+      { ora: 18, erdhen: 0, priten: 1 },
+    ]);
+  });
+
+  it('sipas mjekut: ai qe punon pa paciente del me 0, ai qe nuk punon nuk del', () => {
+    expect(g.mjeket).toEqual([
+      { id: 'm1', emri: 'Dr. A', erdhen: 1, priten: 1 },
+      { id: 'm2', emri: 'Dr. B', erdhen: 0, priten: 0 },
+    ]);
+  });
+
+  it('dita bosh mban oret e punes', () => {
+    const b = grafikuIDites({ vizitat: [], mjeket: [] });
+    expect(b.oret).toHaveLength(9);
+    expect(b.mjeket).toEqual([]);
+  });
+
+  it('historiku: mjeket me numrin e vizitave', () => {
+    expect(mjeketEHistorikut([...vizitat, v({ mjeku_id: 'm2', mjeku: 'Dr. B' })])).toEqual([
+      { id: 'm1', emri: 'Dr. A', n: 5 },
+      { id: 'm2', emri: 'Dr. B', n: 1 },
+    ]);
   });
 });

@@ -20,7 +20,9 @@ export type TabelaLive =
   | 'harta_versionet'
   | 'harta_mbylljet'
   // M33: pritorja e recepsionit (rreshti nuk ka emer; emrat vijne nga RPC).
-  | 'vizitat_e_klinikes';
+  | 'vizitat_e_klinikes'
+  // M34: pacientet qe kerkojne mjekun (RLS: vetem mjeku i zgjedhur ose mjeket e fushes).
+  | 'kerkesat_per_mjekun';
 
 /** Nje tabele dhe, sipas deshires, nje filter Realtime (p.sh. `id=eq.<uuid>`). */
 export type BurimiLive = { tabela: TabelaLive; filtri?: string };

@@ -17,6 +17,7 @@ const VEPRIMET: Record<string, CelesiM5> = {
   LICENCA_NDRYSHUAR: "m23_a_lic_upd",
   LICENCA_HEQUR: "m23_a_lic_del",
   REPARTI_NDRYSHUAR: "m23_a_ward",
+  SPECIALITETI_NDRYSHUAR: "m34_a_specialty",
   LOKACIONI_SHTUAR: "m23_a_place_add",
   LOKACIONI_AKTIVIZUAR: "m23_a_place_on",
   LOKACIONI_CAKTIVIZUAR: "m23_a_place_off",

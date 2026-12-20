@@ -19,6 +19,7 @@ import {
   MENYRAT_E_PAGESES,
   merrKlientin,
   merrOret,
+  mjeketEHistorikut,
   oraLokale,
   paguajViziten,
   ruajKlientin,
@@ -31,6 +32,7 @@ import {
   type MjekuIRecepsionit,
   type VeprimiIVizites,
   type Vizita,
+  type VizitaMePagesa,
 } from './api';
 import {
   Avatari,
@@ -746,6 +748,9 @@ export function DritarjaEPacientit({
   const { t } = useGjuha();
   const { data: k, gabim, rifresko } = useLeximi(() => merrKlientin(id), id);
   const [ndrysho, setNdrysho] = useState(false);
+  const [mjeku, setMjeku] = useState<string | null>(null);
+  const mjeket = mjeketEHistorikut(k?.vizitat ?? []);
+  const vizitat = (k?.vizitat ?? []).filter((v) => !mjeku || v.mjeku_id === mjeku);
   const borxhi = (k?.vizitat ?? []).filter((v) => v.statusi === 'PERFUNDUAR').reduce((a, v) => a + mbetja(v), 0);
 
   return (
@@ -785,27 +790,67 @@ export function DritarjaEPacientit({
           {borxhi > 0 && !k.publik ? (
             <Text style={{ color: c.danger, fontWeight: '700', fontSize: 15 }}>{t('m33_debt', { shuma: euro(borxhi) })}</Text>
           ) : null}
-          <Text style={s.titull}>{t('m33_visits')}</Text>
+          <Text style={s.titull}>{t('m34_history')}</Text>
           {k.vizitat.length === 0 ? <Text style={s.muted}>{t('m33_no_visits')}</Text> : null}
-          {k.vizitat.map((v) => (
+          {mjeket.length > 1 ? (
+            <View style={s.mbeshtjell}>
+              <Cipi label={t('m34_all_doctors')} nen={t('m34_visits_n', { n: k.vizitat.length })} aktiv={!mjeku} onPress={() => setMjeku(null)} />
+              {mjeket.map((m) => (
+                <Cipi key={m.id} label={m.emri} nen={t('m34_visits_n', { n: m.n })} aktiv={mjeku === m.id} onPress={() => setMjeku(m.id)} />
+              ))}
+            </View>
+          ) : null}
+          {vizitat.length > 0 && !k.publik ? (
+            <Text style={s.metrika}>
+              {`${t('m34_visits_n', { n: vizitat.length })} · ${t('m34_paid_total', { shuma: euro(vizitat.reduce((x, v) => x + v.paguar, 0)) })}`}
+            </Text>
+          ) : null}
+          {vizitat.map((v) => (
             <Pressable
               key={v.id}
               onPress={() => onHapViziten(v)}
               accessibilityRole="button"
-              style={({ pressed }) => [s.blloku, { padding: 12, gap: 6 }, pressed && { opacity: 0.75 }]}
+              style={({ pressed }) => [s.blloku, { padding: 14, gap: 8 }, pressed && { opacity: 0.75 }]}
             >
               <View style={[s.mbeshtjell, { justifyContent: 'space-between' }]}>
                 <Text style={s.emri}>{`${shfaqDaten(dataLokale(v.fillon_me))} · ${oraLokale(v.fillon_me)}`}</Text>
                 <StatusiIVizitesEtiketa statusi={v.statusi} />
               </View>
-              <Text style={s.muted}>
-                {v.mjeku} · {v.sherbimi}
-                {k.publik ? '' : ` · ${euro(v.paguar)} / ${euro(v.cmimi)}`}
-              </Text>
+              <Text style={s.muted}>{`${v.mjeku} · ${v.sherbimi}`}</Text>
+              {k.publik ? null : <PagesatEVizites v={v} />}
             </Pressable>
           ))}
         </>
       ) : null}
     </Dritarja>
+  );
+}
+
+/** M34: pagesat e nje vizite: data, menyra, numri i vertetimit dhe shuma; e anuluara mbetet e shenuar. */
+function PagesatEVizites({ v }: { v: VizitaMePagesa }) {
+  const { s, c } = useStiletERecepsionit();
+  const { t } = useGjuha();
+  const pret = v.statusi === 'PERFUNDUAR' ? mbetja(v) : 0;
+  if (!v.pagesat) return <Text style={s.muted}>{`${euro(v.paguar)} / ${euro(v.cmimi)}`}</Text>;
+  return (
+    <View style={{ gap: 6, borderTopWidth: 1, borderTopColor: c.borderSoft, paddingTop: 8 }}>
+      {v.pagesat.length === 0 && pret === 0 ? <Text style={s.muted}>{t('m34_no_payment')}</Text> : null}
+      {v.pagesat.map((p) => (
+        <View key={p.id} style={[s.rreshti, { justifyContent: 'space-between' }]}>
+          <Text style={[s.muted, { flexShrink: 1 }]}>
+            {[
+              `${shfaqDaten(dataLokale(p.marre_me))} ${oraLokale(p.marre_me)}`,
+              t(`m33_pm_${p.menyra}` as CelesiM5),
+              t('m34_receipt_no', { n: p.numri }),
+              p.anuluar_me ? t('m34_voided') : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
+          <Text style={[s.emri, { fontSize: 15 }, !!p.anuluar_me && { color: c.textFaint, textDecorationLine: 'line-through' }]}>{euro(p.shuma)}</Text>
+        </View>
+      ))}
+      {pret > 0 ? <Text style={{ color: c.danger, fontWeight: '700', fontSize: 14 }}>{t('m33_debt', { shuma: euro(pret) })}</Text> : null}
+    </View>
   );
 }

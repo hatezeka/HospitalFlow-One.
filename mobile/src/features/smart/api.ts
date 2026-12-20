@@ -71,12 +71,19 @@ export type ElementIRadhes = {
   gjendja?: GjendjaERadhes;
   urgjent?: boolean;
   prioritet_i_larte?: boolean;
+  /** M34: drejtimi i kerkeses se pacientit; serveri vendos se kush e sheh si te veten. */
+  per_mua?: boolean;
+  /** E drejtuar te dikush tjeter qe eshte ne sherbim dhe ende pa u vonuar 15 minuta. */
+  per_kolege?: boolean;
+  drejtuar_per?: 'PERSONI' | 'FUSHA' | 'TE_GJITHE' | null;
+  drejtuar_emri?: string | null;
+  drejtuar_fusha?: string | null;
 };
 
 /** Gjendja e rrjedhes, e ndare nga urgjenca dhe prioriteti (M25). */
 export type GjendjaERadhes = 'NE_PRITJE' | 'NE_PROGRES' | 'TE_MJEKU' | 'PRET_KONFIRMIM' | 'PERFUNDUAR';
 
-export type FiltriIRadhes = KategoriaERadhes | 'AKTIVE';
+export type FiltriIRadhes = KategoriaERadhes | 'AKTIVE' | 'KOLEGET';
 
 /** Kategorite qe kerkojne veprim (pa "Te perfunduara"). */
 export const eshteAktive = (k: KategoriaERadhes) => k !== 'PERFUNDUAR';
@@ -91,6 +98,10 @@ export const eshteUrgjent = (e: ElementIRadhes) =>
  * "Pret konfirmimin tend". Asnje rregull klinik ketu: vetem leximi i fushave te serverit.
  */
 export function iPerketFiltrit(e: ElementIRadhes, filtri: FiltriIRadhes): boolean {
+  // M34: kerkesat e drejtuara te koleget rrine vetem te filtri i tyre; urgjentja nuk fshihet kurre.
+  const eKolegut = !!e.per_kolege && !eshteUrgjent(e);
+  if (filtri === 'KOLEGET') return eKolegut;
+  if (eKolegut) return false;
   if (filtri === 'AKTIVE') return eshteAktive(e.kategoria);
   if (!e.gjendja) return e.kategoria === filtri;
   switch (filtri) {

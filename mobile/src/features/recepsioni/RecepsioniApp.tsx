@@ -20,9 +20,10 @@ import {
   GabimiNeDritare,
   type FillimiICaktimit,
 } from './dritaret';
+import { FaqjaEGrafikeve } from './Grafiket';
 import { FaqjaEArkes, FaqjaEPacienteve, FaqjaETermineve, FaqjaSot, GJERE } from './faqet';
 
-type Skeda = 'sot' | 'terminet' | 'pacientet' | 'arka' | 'profili';
+type Skeda = 'sot' | 'terminet' | 'pacientet' | 'arka' | 'grafiket' | 'profili';
 
 /**
  * M33: aplikacioni i recepsionistit. Lidh pacientin, mjekun dhe arken:
@@ -84,6 +85,7 @@ function Paneli({ emri, onDil }: { emri: string; onDil: () => void }) {
     { celesi: 'terminet', label: t('m33_tab_bookings'), ikona: 'kalendar' },
     { celesi: 'pacientet', label: t('m33_tab_patients'), ikona: 'pacient' },
     ...(dita?.publik ? [] : [{ celesi: 'arka', label: t('m33_tab_cash'), ikona: 'arka' } as SkedaEShiritit]),
+    { celesi: 'grafiket', label: t('m34_tab_charts'), ikona: 'grafik' },
     { celesi: 'profili', label: t('m6_tab_profile'), ikona: 'rregullime' },
   ];
 
@@ -94,6 +96,8 @@ function Paneli({ emri, onDil }: { emri: string; onDil: () => void }) {
       <FaqjaEPacienteve versioni={versioni} onHap={setPacienti} />
     ) : skeda === 'arka' && !dita?.publik ? (
       <FaqjaEArkes versioni={versioni} onPaguaj={setPagesa} onHap={setVizita} onNdryshim={ndryshoi} />
+    ) : skeda === 'grafiket' ? (
+      <FaqjaEGrafikeve versioni={versioni} />
     ) : skeda === 'profili' ? (
       <FaqjaEProfilit emri={emri} roli={t('m33_role')} inicialet={inicialetE(emri, 'RE')} onDil={onDil} />
     ) : (

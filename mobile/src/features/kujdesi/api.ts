@@ -372,6 +372,8 @@ export const SPECIALITETET = [
   'interne',
   'gjinekologji',
   'orl',
+  'gastroenterologji',
+  'oftalmologji',
 ] as const;
 export type Specialiteti = (typeof SPECIALITETET)[number];
 

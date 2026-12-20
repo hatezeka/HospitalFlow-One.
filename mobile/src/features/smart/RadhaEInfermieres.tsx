@@ -47,6 +47,15 @@ export function useRadha() {
   }, [ngarko]);
   useNdryshimeLive(BURIMET, () => void ngarko(true));
 
+  // M34: kerkesa e nje kolegu del ne radhen time pas 15 minutash pa asnje ndryshim ne databaze,
+  // prandaj sa kohe ka te tilla, radha rilexohet cdo minute.
+  const kaPerKoleget = !!radha?.some((e) => e.per_kolege);
+  useEffect(() => {
+    if (!kaPerKoleget) return;
+    const id = setInterval(() => void ngarko(true), 60_000);
+    return () => clearInterval(id);
+  }, [kaPerKoleget, ngarko]);
+
   return { radha, gabim, duke, ngarko };
 }
 
@@ -67,7 +76,7 @@ export function KartaERadhes({ onHap }: { onHap: (f: FiltriIRadhes) => void }) {
   }
   if (!radha) return null;
   const numrat = numeroKategorite(radha);
-  const aktive = radha.filter((e) => eshteAktive(e.kategoria)).length;
+  const aktive = filtroRadhen(radha, 'AKTIVE').length;
 
   return (
     <View style={[s.card, { marginHorizontal: 16, marginTop: 6 }]}>
@@ -122,6 +131,15 @@ export function RreshtiIRadhes({
   const gjendja =
     item.gjendja && item.gjendja !== 'NE_PRITJE' && item.gjendja !== item.kategoria ? item.gjendja : null;
   const pg = gjendja ? pamjaEKategorise(gjendja, c) : null;
+  // M34: kujt i drejtohet kerkesa, derisa te merret.
+  const drejtimi =
+    item.gjendja !== 'NE_PRITJE' || !item.drejtuar_per || item.drejtuar_per === 'TE_GJITHE'
+      ? null
+      : item.per_mua
+        ? t(item.drejtuar_per === 'PERSONI' ? 'm34_for_you' : 'm34_for_field')
+        : item.drejtuar_per === 'PERSONI'
+          ? t('m34_for_person', { emri: item.drejtuar_emri ?? '' })
+          : t('m34_for_field_n', { fusha: t(`m6_sp_${item.drejtuar_fusha}` as CelesiM5) });
   const vendi = [t('m5_room_n', { n: item.dhoma }), item.shtrati, item.etiketa].filter(Boolean).join(' · ');
   const pershkrimi =
     item.lloji === 'KERKESE' ? `${emriIKategorise(item.tipi)} — ${item.pershkrimi}` : item.pershkrimi;
@@ -144,6 +162,9 @@ export function RreshtiIRadhes({
             fg={c.textMuted}
             bg={c.background}
           />
+          {drejtimi ? (
+            <Etiketa label={drejtimi} fg={item.per_mua ? c.accent : c.textMuted} bg={item.per_mua ? c.accentSoft : c.background} />
+          ) : null}
           {item.me_vonese ? <Etiketa label={t('m11_overdue')} fg={c.danger} bg={c.dangerSoft} /> : null}
           {item.nga_mjeku ? <Etiketa label={t('m24_from_doctor')} fg={c.accent} bg={c.accentSoft} /> : null}
           {ngaEkipi ? <Etiketa label={t('m12_my_patient')} fg={c.accent} bg={c.accentSoft} /> : null}
@@ -177,10 +198,12 @@ export function RadhaEInfermieres({
 
   const numrat = useMemo(() => numeroKategorite(radha ?? []), [radha]);
   const lista = useMemo(() => filtroRadhen(radha ?? [], filtri), [radha, filtri]);
-  const aktive = (radha ?? []).filter((e) => eshteAktive(e.kategoria)).length;
+  const aktive = filtroRadhen(radha ?? [], 'AKTIVE').length;
+  const koleget = filtroRadhen(radha ?? [], 'KOLEGET').length;
   const filtrat: { v: FiltriIRadhes; label: string }[] = [
     { v: 'AKTIVE', label: `${t('m24_filter_active')} (${aktive})` },
     ...KATEGORITE.map((k) => ({ v: k as FiltriIRadhes, label: `${t(`m24_cat_${k}` as CelesiM5)} (${numrat[k]})` })),
+    ...(koleget > 0 || filtri === 'KOLEGET' ? [{ v: 'KOLEGET' as const, label: `${t('m34_colleagues')} (${koleget})` }] : []),
   ];
 
   const hap = (e: ElementIRadhes) => {

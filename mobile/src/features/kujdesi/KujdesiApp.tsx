@@ -41,6 +41,7 @@ import { KartaEKonsultimeve, KartaERezultateve, Konsultimet, RaundiIMjekut } fro
 import { KartaETurnit } from '../smart/PasqyraETurnit';
 import { ZgjedhPacientin } from '../smart/ZgjedhPacientin';
 import { KartaEPacienteveTeKlinikes } from '../recepsioni/KartaEMjekut';
+import { KartaEKerkesaveTePacienteve } from '../smart/KerkesatEPacienteve';
 import { KokaEDetajit } from './ui';
 
 /**
@@ -400,6 +401,7 @@ export default function KujdesiApp({
           vemendja={(zgjidhSkeden) => (
             <>
               <KartaEPacienteveTeKlinikes userId={userId} />
+              <KartaEKerkesaveTePacienteve onHapKartelen={(id) => setPamja({ lloji: 'kartela', id })} />
               <KreuIMjekutSmart
                 userId={userId}
                 onDestinacioni={(d) => {

@@ -340,8 +340,8 @@ SELECT hf_test.pohim(
   (SELECT array_agg(tablename::text ORDER BY tablename) FROM pg_publication_tables
    WHERE pubname = 'supabase_realtime')
   = ARRAY['appointments', 'detyrat_e_kujdesit', 'ftesat_e_lokacionit', 'harta_mbylljet', 'harta_versionet', 'hospitalizimet',
-          'kerkesat_pastrimit', 'mesazhet_e_kujdesit', 'service_requests', 'shenimet_infermierore', 'shenjat_vitale', 'task_escalations', 'vizitat_e_klinikes'],
-  'publikimi permban sakte tabelat e rrjedhes (M9), te kartelës (M11), shenimet (M12), ftesat (M13), pastrimi dhe dhomat (M17), versionet dhe mbylljet e hartes (M30), vizitat e klinikes pa emra (M33)');
+          'kerkesat_pastrimit', 'kerkesat_per_mjekun', 'mesazhet_e_kujdesit', 'service_requests', 'shenimet_infermierore', 'shenjat_vitale', 'task_escalations', 'vizitat_e_klinikes'],
+  'publikimi permban sakte tabelat e rrjedhes (M9), te kartelës (M11), shenimet (M12), ftesat (M13), pastrimi dhe dhomat (M17), versionet dhe mbylljet e hartes (M30), vizitat e klinikes pa emra (M33), kerkesat per mjekun (M34)');
 -- Realtime respekton RLS: ajo qe klienti merr live nuk mund te jete me shume se SELECT-i i tij.
 SELECT hf_test.anonim();
 SELECT hf_test.pritet_gabim('SELECT count(*) FROM public.task_escalations', '42501');
@@ -3058,4 +3058,237 @@ SELECT hf_test.pritet_gabim('SELECT public.recepsioni_dita()', '42501');
 SELECT hf_test.pritet_gabim('SELECT count(*) FROM public.vizitat_e_klinikes', '42501');
 RESET ROLE;
 \echo 'T59 PASS'
+-- ---------------------------------------------------------------
+\echo 'T60 M34: kerkesa e pacientit shkon te infermierja e caktuar, perndryshe te fusha, perndryshe te te gjitha'
+SELECT hf_test.perdorues('inf60a@t.hf', 'NURSE') AS n60a \gset
+SELECT hf_test.perdorues('inf60b@t.hf', 'NURSE') AS n60b \gset
+SELECT hf_test.perdorues('inf60c@t.hf', 'NURSE') AS n60c \gset
+SELECT hf_test.perdorues('krye60@t.hf', 'HEAD_NURSE');
+SELECT hf_test.perdorues('admin60@t.hf', 'ADMIN');
+SELECT hf_test.perdorues('mjek60@t.hf', 'DOCTOR') AS d60a \gset
+SELECT hf_test.perdorues('mjek60b@t.hf', 'DOCTOR') AS d60b \gset
+SELECT hf_test.perdorues('mjek60c@t.hf', 'DOCTOR') AS d60c \gset
+SELECT hf_test.perdorues('pac60@t.hf', NULL);
+SELECT hf_test.perdorues('pac60b@t.hf', NULL);
+INSERT INTO public.staff_profiles (user_id, emri, mbiemri, specialiteti) VALUES
+  (:'n60a', 'Arta', 'Caktuara', NULL), (:'n60b', 'Besa', 'Gastro', NULL), (:'n60c', 'Cana', 'Tjeter', NULL),
+  (:'d60a', 'Gazmend', 'Gastri', NULL), (:'d60b', 'Goneta', 'Gastri', 'gastroenterologji'), (:'d60c', 'Orges', 'Syri', 'oftalmologji');
+INSERT INTO public.pajisjet_push (token, user_id, platforma) VALUES
+  ('ExponentPushToken[T60a_test0000000000000]', :'n60a', 'android'), ('ExponentPushToken[T60b_test0000000000000]', :'n60b', 'android'),
+  ('ExponentPushToken[T60c_test0000000000000]', :'n60c', 'android'), ('ExponentPushToken[T60da_test000000000000]', :'d60a', 'android'),
+  ('ExponentPushToken[T60db_test000000000000]', :'d60b', 'android'), ('ExponentPushToken[T60dc_test000000000000]', :'d60c', 'android');
+
+-- Specialiteti: mjekut ia cakton vetem administratori, infermieres edhe kryeinfermierja; ndryshimi auditohet.
+SELECT hf_test.si('krye60@t.hf');
+SELECT public.cakto_specialitetin(:'n60b', 'gastroenterologji');
+SELECT hf_test.pritet_gabim(format('SELECT public.cakto_specialitetin(%L, ''gastroenterologji'')', :'d60a'), '42501');
+SELECT hf_test.pritet_gabim(format('SELECT public.cakto_specialitetin(%L, ''magji'')', :'n60b'), '22023');
+SELECT hf_test.pohim((SELECT specialiteti = 'gastroenterologji' FROM public.stafi_me_repartet() WHERE user_id = :'n60b'), 'specialiteti del te lista e stafit');
+RESET ROLE;
+SELECT hf_test.si('inf60a@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.cakto_specialitetin(%L, ''interne'')', :'n60a'), '42501');
+RESET ROLE;
+SELECT hf_test.si('admin60@t.hf');
+SELECT public.cakto_specialitetin(:'d60a', 'gastroenterologji');
+RESET ROLE;
+SELECT hf_test.pohim((SELECT count(*) FROM public.auditimi_admin WHERE veprimi = 'SPECIALITETI_NDRYSHUAR' AND objekti_id IN (:'n60b', :'d60a')) = 2, 'ndryshimi i specialitetit auditohet');
+
+-- Pacienti i pranuar nga inf60a, fusha gastroenterologji.
+SELECT hf_test.si('inf60a@t.hf');
+SELECT id AS h60 FROM public.prano_pacientin('PAC-060', '660', 'A') \gset
+SELECT kodi AS kodi60 FROM public.krijo_kodin_e_lidhjes(:'h60') \gset
+SELECT hf_test.pritet_gabim(format('SELECT public.cakto_fushen_e_pacientit(%L, ''magji'')', :'h60'), '22023');
+SELECT hf_test.pohim((SELECT fusha IS NULL AND NOT fusha_e_caktuar FROM public.pacientet_e_shtruar() WHERE hospitalizimi_id = :'h60'), 'pa fushe ne fillim');
+SELECT public.cakto_fushen_e_pacientit(:'h60', 'gastroenterologji');
+SELECT hf_test.pohim((SELECT fusha = 'gastroenterologji' AND fusha_e_caktuar FROM public.pacientet_e_shtruar() WHERE hospitalizimi_id = :'h60'), 'fusha e caktuar nga stafi');
+RESET ROLE;
+SELECT hf_test.si('pac60@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.cakto_fushen_e_pacientit(%L, ''interne'')', :'h60'), '42501');
+SELECT public.lidhu_me_kodin(:'kodi60');
+
+-- 1) Infermierja e caktuar.
+SELECT public.pacienti_kerkon('uje') ->> 'id' AS r60a \gset
+SELECT hf_test.pohim((SELECT drejtuar_per = 'PERSONI' AND drejtuar_emri = 'Arta C.' FROM public.kerkesat_e_mia_si_pacient() WHERE id = :'r60a'), 'pacienti sheh te kush shkoi');
+RESET ROLE;
+SELECT hf_test.pohim((SELECT drejtuar_te = :'n60a' FROM public.service_requests WHERE id = :'r60a'), 'kerkesa i shkon infermieres se caktuar');
+SELECT hf_test.pohim((SELECT array_agg(marresi_id) = ARRAY[:'n60a'::uuid] FROM public.njoftimet_push WHERE te_dhenat ->> 'id' = :'r60a'), 'njoftimi vetem te infermierja e caktuar');
+SELECT hf_test.si('inf60a@t.hf');
+SELECT hf_test.pohim((SELECT per_mua AND NOT per_kolege FROM public.radha_ime() WHERE id = :'r60a'), 'e caktuara: per mua');
+RESET ROLE;
+SELECT hf_test.si('inf60b@t.hf');
+SELECT hf_test.pohim((SELECT NOT per_mua AND per_kolege AND drejtuar_emri = 'Arta Caktuara' FROM public.radha_ime() WHERE id = :'r60a'), 'kolegia: per koleget');
+RESET ROLE;
+SELECT hf_test.si('krye60@t.hf');
+SELECT hf_test.pohim((SELECT NOT per_kolege FROM public.radha_ime() WHERE id = :'r60a'), 'kryeinfermierja e sheh ne radhen kryesore');
+RESET ROLE;
+-- Pas 15 minutash e pa marre, ose kur e caktuara del jashte sherbimit, u del te gjithave.
+UPDATE public.service_requests SET krijuar_me = now() - interval '16 minutes' WHERE id = :'r60a';
+SELECT hf_test.si('inf60b@t.hf');
+SELECT hf_test.pohim((SELECT NOT per_kolege FROM public.radha_ime() WHERE id = :'r60a'), 'pas 15 minutash u del te gjithave');
+RESET ROLE;
+UPDATE public.service_requests SET krijuar_me = now() WHERE id = :'r60a';
+SELECT hf_test.si('inf60a@t.hf');
+SELECT public.vendos_disponueshmerine('JASHTE_SHERBIMIT');
+RESET ROLE;
+SELECT hf_test.si('inf60b@t.hf');
+SELECT hf_test.pohim((SELECT NOT per_kolege FROM public.radha_ime() WHERE id = :'r60a'), 'e caktuara jashte sherbimit: u del te gjithave');
+RESET ROLE;
+
+-- 2) Infermierja e caktuar jashte sherbimit: shkon te fusha.
+SELECT hf_test.si('pac60@t.hf');
+SELECT public.pacienti_kerkon('levizje') ->> 'id' AS r60b \gset
+RESET ROLE;
+SELECT hf_test.pohim((SELECT drejtuar_per = 'FUSHA' AND drejtuar_fusha = 'gastroenterologji' AND drejtuar_te IS NULL FROM public.service_requests WHERE id = :'r60b'), 'pa infermiere ne sherbim: te fusha');
+SELECT hf_test.pohim((SELECT array_agg(marresi_id) = ARRAY[:'n60b'::uuid] FROM public.njoftimet_push WHERE te_dhenat ->> 'id' = :'r60b'), 'njoftimi te infermieret e fushes');
+SELECT hf_test.si('inf60b@t.hf');
+SELECT hf_test.pohim((SELECT per_mua FROM public.radha_ime() WHERE id = :'r60b'), 'infermierja e fushes: per mua');
+RESET ROLE;
+SELECT hf_test.si('inf60c@t.hf');
+SELECT hf_test.pohim((SELECT per_kolege AND drejtuar_fusha = 'gastroenterologji' FROM public.radha_ime() WHERE id = :'r60b'), 'infermierja e nje fushe tjeter: per koleget');
+RESET ROLE;
+
+-- 3) Asnje infermiere e fushes: te te gjitha.
+SELECT hf_test.si('inf60c@t.hf');
+SELECT public.cakto_fushen_e_pacientit(:'h60', 'oftalmologji');
+RESET ROLE;
+SELECT hf_test.si('pac60@t.hf');
+SELECT public.pacienti_kerkon('higjiene') ->> 'id' AS r60c \gset
+-- 4) Ndihma urgjente: gjithmone te te gjitha.
+SELECT public.pacienti_kerkon_ndihme_urgjente() ->> 'id' AS r60u \gset
+RESET ROLE;
+SELECT hf_test.pohim((SELECT bool_and(drejtuar_per = 'TE_GJITHE') FROM public.service_requests WHERE id IN (:'r60c', :'r60u')), 'pa njeri te fushes dhe urgjenca: te te gjitha');
+SELECT hf_test.si('inf60c@t.hf');
+SELECT hf_test.pohim((SELECT count(*) = 2 AND bool_and(NOT per_kolege) FROM public.radha_ime() WHERE id IN (:'r60c', :'r60u')), 'te gjitha e shohin');
+RESET ROLE;
+-- Drejtimi nuk mund te jete i paqarte, dhe kerkesat e stafit nuk preken.
+SELECT hf_test.pritet_gabim(format('UPDATE public.service_requests SET drejtuar_per = ''PERSONI'', drejtuar_te = NULL WHERE id = %L', :'r60c'), '23514');
+SELECT hf_test.si('inf60c@t.hf');
+SELECT id AS r60s FROM public.krijo_kerkese('asistence', '660', 'Kerkese e stafit T60', 'normal') \gset
+SELECT hf_test.pohim((SELECT drejtuar_per IS NULL AND NOT per_kolege FROM public.radha_ime() WHERE id = :'r60s'), 'kerkesa e stafit: pa drejtim, si me pare');
+RESET ROLE;
+-- Fusha e mjekut pergjegjes perdoret kur stafi nuk ka caktuar fushe.
+SELECT hf_test.si('inf60c@t.hf');
+SELECT public.cakto_fushen_e_pacientit(:'h60', NULL);
+SELECT public.cakto_mjekun(:'h60', :'d60a');
+SELECT hf_test.pohim((SELECT fusha = 'gastroenterologji' AND NOT fusha_e_caktuar FROM public.pacientet_e_shtruar() WHERE hospitalizimi_id = :'h60'), 'fusha nga specialiteti i mjekut');
+RESET ROLE;
+\echo 'T60 PASS'
+
+-- ---------------------------------------------------------------
+\echo 'T61 M34: pacienti kerkon mjekun (i veti, i fushes, tjeter), mjeku e merr, e kryen ose e refuzon'
+UPDATE public.staff_profiles SET reparti_id = :'rep_int' WHERE user_id = :'d60a';
+SELECT hf_test.si('pac60@t.hf');
+SELECT public.pacienti_mjeket() AS lm \gset
+SELECT hf_test.pohim((:'lm'::jsonb ->> 'fusha') = 'gastroenterologji', 'fusha ne liste');
+SELECT hf_test.pohim((SELECT (m ->> 'id') = :'d60a' AND (m ->> 'i_imi')::boolean AND (m ->> 'emri') = 'Gazmend' AND (m ->> 'mbiemri') = 'Gastri'
+  AND (m ->> 'vendi') IS NOT NULL AND strpos(m ->> 'vendi', ' · ') > 0 FROM (SELECT :'lm'::jsonb -> 'mjeket' -> 0 AS m) x), 'i pari: mjeku i vet, me emer, mbiemer dhe vend');
+SELECT hf_test.pohim((SELECT (m ->> 'id') = :'d60b' AND (m ->> 'i_fushes')::boolean AND NOT (m ->> 'i_imi')::boolean FROM (SELECT :'lm'::jsonb -> 'mjeket' -> 1 AS m) x), 'i dyti: mjeku tjeter i fushes');
+SELECT hf_test.pohim((SELECT NOT (m ->> 'i_fushes')::boolean FROM jsonb_array_elements(:'lm'::jsonb -> 'mjeket') m WHERE m ->> 'id' = :'d60c'), 'mjeku i nje fushe tjeter eshte ne liste, por jo i fushes');
+SELECT hf_test.pohim((SELECT mjeku = 'Gazmend Gastri' FROM public.pacienti_im()), 'mjeku im me emer dhe mbiemer');
+SELECT hf_test.pohim((SELECT count(*) FROM public.kerkesat_per_mjekun) = 0, 'RLS: pacienti nuk e lexon tabelen direkt');
+
+-- Validimi.
+SELECT hf_test.pritet_gabim('SELECT public.pacienti_kerkon_mjekun(NULL, NULL, ''Dua mjekun'')', '22023');
+SELECT hf_test.pritet_gabim(format('SELECT public.pacienti_kerkon_mjekun(%L, ''interne'', ''Dua mjekun'')', :'d60a'), '22023');
+SELECT hf_test.pritet_gabim(format('SELECT public.pacienti_kerkon_mjekun(%L, NULL, ''  '')', :'d60a'), 'P0001');
+SELECT hf_test.pritet_gabim(format('SELECT public.pacienti_kerkon_mjekun(%L, NULL, ''Dua mjekun'')', :'n60a'), 'P0001');
+SELECT hf_test.pritet_gabim('SELECT public.pacienti_kerkon_mjekun(NULL, ''neurokimi'', ''Dua mjekun'')', 'P0001');
+
+-- Te nje mjek tjeter; e njejta kerkese nuk dyfishohet.
+SELECT gen_random_uuid() AS ik \gset
+SELECT public.pacienti_kerkon_mjekun(:'d60c', NULL, 'Me dhemb syri', :'ik') ->> 'id' AS m1 \gset
+SELECT hf_test.pohim((public.pacienti_kerkon_mjekun(:'d60c', NULL, 'Me dhemb syri', :'ik') ->> 'ekzistonte')::boolean, 'i njejti celes: nje kerkese');
+SELECT hf_test.pohim((public.pacienti_kerkon_mjekun(:'d60c', NULL, 'Perseri') ->> 'id') = :'m1', 'i njejti mjek: kerkesa e hapur');
+-- Te fusha.
+SELECT public.pacienti_kerkon_mjekun(NULL, 'gastroenterologji', 'Kam pyetje per ushqimin') ->> 'id' AS m2 \gset
+SELECT public.pacienti_kerkon_mjekun(:'d60a', NULL, 'Dua te flas me mjekun tim') ->> 'id' AS m3 \gset
+SELECT hf_test.pritet_gabim(format('SELECT public.pacienti_kerkon_mjekun(%L, NULL, ''E katerta'')', :'d60b'), 'P0001');
+SELECT hf_test.pohim((SELECT count(*) = 3 FROM public.pacienti_kerkesat_per_mjekun()), 'pacienti sheh tri kerkesat e veta');
+RESET ROLE;
+SELECT hf_test.pohim((SELECT array_agg(marresi_id ORDER BY id) @> ARRAY[:'d60c'::uuid, :'d60a'::uuid, :'d60b'::uuid]
+  AND bool_and(teksti = 'Një pacient ka kërkuar mjekun.') FROM public.njoftimet_push WHERE te_dhenat ->> 'lloji' = 'kerkese_per_mjekun'), 'njoftimet te mjeku dhe te fusha, pa te dhena');
+
+-- Kush e sheh: RLS dhe RPC.
+SELECT hf_test.si('mjek60c@t.hf');
+SELECT hf_test.pohim((SELECT count(*) = 1 AND bool_and(kodi = 'PAC-060' AND dhoma = '660' AND hospitalizimi_id IS NULL AND NOT per_fushen) FROM public.mjeku_kerkesat_e_pacienteve()), 'okulisti sheh vetem te tijen, pa kartele');
+SELECT hf_test.pohim((SELECT count(*) FROM public.kerkesat_per_mjekun) = 1, 'RLS: vetem te tijen');
+SELECT hf_test.pritet_gabim(format('SELECT public.mjeku_vepro_kerkesen(%L, ''PRANO'')', :'m2'), 'P0002');
+SELECT hf_test.pritet_gabim(format('SELECT public.kartela_e_pacientit(%L)', :'h60'), '42501');
+SELECT hf_test.pritet_gabim(format('UPDATE public.kerkesat_per_mjekun SET statusi = ''PRANUAR'' WHERE id = %L', :'m1'), '42501');
+RESET ROLE;
+SELECT hf_test.si('inf60a@t.hf');
+SELECT hf_test.pohim((SELECT count(*) FROM public.kerkesat_per_mjekun) = 0, 'RLS: infermierja nuk i lexon');
+SELECT hf_test.pritet_gabim('SELECT public.mjeku_kerkesat_e_pacienteve()', '42501');
+SELECT hf_test.pritet_gabim('SELECT public.pacienti_mjeket()', '42501');
+RESET ROLE;
+SELECT hf_test.anonim();
+SELECT hf_test.pritet_gabim('SELECT count(*) FROM public.kerkesat_per_mjekun', '42501');
+SELECT hf_test.pritet_gabim('SELECT public.pacienti_mjeket()', '42501');
+RESET ROLE;
+
+-- Fusha: i pari qe e merr e mban; tjetri nuk mundet; kthimi e hap perseri per fushen.
+SELECT hf_test.si('mjek60b@t.hf');
+SELECT hf_test.pohim((SELECT count(*) = 1 AND bool_and(per_fushen) FROM public.mjeku_kerkesat_e_pacienteve()), 'mjeku i fushes sheh kerkesen e fushes');
+SELECT hf_test.pritet_gabim(format('SELECT public.mjeku_vepro_kerkesen(%L, ''REFUZO'', ''Jam i zene'')', :'m2'), 'P0001');
+SELECT hf_test.pritet_gabim(format('SELECT public.mjeku_vepro_kerkesen(%L, ''PERFUNDO'')', :'m2'), 'P0001');
+SELECT hf_test.pohim(public.mjeku_vepro_kerkesen(:'m2', 'PRANO') = 'PRANUAR', 'e merr');
+RESET ROLE;
+SELECT hf_test.si('mjek60@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.mjeku_vepro_kerkesen(%L, ''PRANO'')', :'m2'), 'P0001');
+SELECT hf_test.pohim((SELECT count(*) = 1 AND bool_and(id = :'m3' AND hospitalizimi_id = :'h60') FROM public.mjeku_kerkesat_e_pacienteve()), 'mjeku pergjegjes: kerkesa e tij me kartele');
+RESET ROLE;
+SELECT hf_test.si('pac60@t.hf');
+SELECT hf_test.pohim((SELECT statusi = 'PRANUAR' AND mjeku = 'Goneta Gastri' FROM public.pacienti_kerkesat_per_mjekun() WHERE id = :'m2'), 'pacienti sheh kush e mori');
+SELECT hf_test.pritet_gabim(format('SELECT public.pacienti_anulon_kerkesen_per_mjekun(%L)', :'m2'), 'P0001');
+RESET ROLE;
+SELECT hf_test.si('mjek60b@t.hf');
+SELECT hf_test.pohim(public.mjeku_vepro_kerkesen(:'m2', 'REFUZO') = 'DERGUAR', 'kthehet te fusha');
+RESET ROLE;
+SELECT hf_test.si('mjek60@t.hf');
+SELECT public.mjeku_vepro_kerkesen(:'m2', 'PRANO');
+SELECT hf_test.pohim(public.mjeku_vepro_kerkesen(:'m2', 'PERFUNDO', 'Kaloj pas raundit.') = 'PERFUNDUAR', 'e kryen me pergjigje');
+SELECT hf_test.pritet_gabim(format('SELECT public.mjeku_vepro_kerkesen(%L, ''PRANO'')', :'m2'), 'P0001');
+RESET ROLE;
+-- Refuzimi i nje kerkese personale kerkon arsye, qe pacienti e sheh.
+SELECT hf_test.si('mjek60c@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.mjeku_vepro_kerkesen(%L, ''REFUZO'')', :'m1'), 'P0001');
+SELECT public.mjeku_vepro_kerkesen(:'m1', 'REFUZO', 'Jam në sallë sot.');
+SELECT public.vendos_disponueshmerine('JASHTE_SHERBIMIT');
+RESET ROLE;
+SELECT hf_test.si('pac60@t.hf');
+SELECT hf_test.pohim((SELECT statusi = 'REFUZUAR' AND pergjigjja = 'Jam në sallë sot.' FROM public.pacienti_kerkesat_per_mjekun() WHERE id = :'m1'), 'pacienti sheh arsyen');
+SELECT hf_test.pohim((SELECT statusi = 'PERFUNDUAR' AND pergjigjja = 'Kaloj pas raundit.' FROM public.pacienti_kerkesat_per_mjekun() WHERE id = :'m2'), 'pacienti sheh pergjigjen');
+SELECT hf_test.pritet_gabim(format('SELECT public.pacienti_kerkon_mjekun(%L, NULL, ''Perseri syri'')', :'d60c'), 'P0001');
+SELECT hf_test.pohim((SELECT m ->> 'disponueshmeria' = 'JO_NE_SHERBIM' FROM jsonb_array_elements(public.pacienti_mjeket() -> 'mjeket') m WHERE m ->> 'id' = :'d60c'), 'jashte sherbimit shihet ne karte');
+-- Anulimi nga pacienti, vetem para pranimit.
+SELECT public.pacienti_anulon_kerkesen_per_mjekun(:'m3');
+SELECT hf_test.pohim((SELECT statusi = 'ANULUAR' FROM public.pacienti_kerkesat_per_mjekun() WHERE id = :'m3'), 'anulimi');
+SELECT public.pacienti_kerkon_mjekun(:'d60b', NULL, 'Para shkarkimit') ->> 'id' AS m4 \gset
+RESET ROLE;
+-- Nje pacient tjeter nuk i prek dhe nuk i sheh.
+SELECT hf_test.si('pac60b@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.pacienti_anulon_kerkesen_per_mjekun(%L)', :'m4'), 'P0002');
+SELECT hf_test.pohim((SELECT count(*) FROM public.pacienti_kerkesat_per_mjekun()) = 0, 'pacienti tjeter nuk sheh asgje');
+SELECT hf_test.pritet_gabim('SELECT public.pacienti_mjeket()', '42501');
+RESET ROLE;
+-- Shkarkimi i mbyll kerkesat e hapura.
+SELECT hf_test.si('inf60c@t.hf');
+SELECT public.shkarko_pacientin(:'h60');
+RESET ROLE;
+SELECT hf_test.pohim((SELECT statusi = 'ANULUAR' AND mbyllur_me IS NOT NULL FROM public.kerkesat_per_mjekun WHERE id = :'m4'), 'shkarkimi i mbyll');
+\echo 'T61 PASS'
+
+-- ---------------------------------------------------------------
+\echo 'T62 M34: historiku i pacientit te recepsioni me pagesat e seciles vizite'
+SELECT hf_test.si('rec1@t.hf');
+SELECT hf_test.pohim((SELECT jsonb_array_length(v -> 'pagesat') = 2
+    AND (SELECT count(*) FROM jsonb_array_elements(v -> 'pagesat') p WHERE p ->> 'anuluar_me' IS NULL) = 1
+    AND (v ->> 'mjeku') IS NOT NULL AND (v ->> 'fillon_me') IS NOT NULL
+  FROM jsonb_array_elements(public.recepsioni_klienti(:'kl1') -> 'vizitat') v WHERE v ->> 'id' = :'vz1'), 'vizita mban te dy pagesat; e anuluara shenohet');
+SELECT hf_test.pohim((SELECT bool_and(jsonb_typeof(v -> 'pagesat') = 'array') FROM jsonb_array_elements(public.recepsioni_klienti(:'kl2') -> 'vizitat') v), 'pa pagesa: liste bosh');
+RESET ROLE;
+SELECT hf_test.si('mjekr1@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.recepsioni_klienti(%L)', :'kl1'), '42501');
+RESET ROLE;
+\echo 'T62 PASS'
 \echo 'TE GJITHA TESTET KALUAN'

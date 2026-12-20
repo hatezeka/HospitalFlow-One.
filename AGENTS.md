@@ -348,6 +348,15 @@ Kërkesë e ekipit më 20.12.2026. Specifikimi: `supabase/README.md`, seksioni M
 - Çmimet e seed-it janë **DEMO**.
 - Ekranet përdorin butona dhe veprime, jo tekste "si funksionon". Mbeten vetëm tekstet e sigurisë dhe të pasojave (112, zilja, DEMO, privatësia, konfirmimet).
 
+### M34 — Drejtimi i kërkesave, "Kërko mjekun", grafikët e recepsionit
+
+Kërkesë e ekipit më 20.12.2026. Specifikimi: `supabase/README.md`, seksioni M34. Gjendja: vetëm lokalisht; jo në prove dhe jo në projektin e ekipit.
+
+- Kërkesa e pacientit shkon te infermierja e caktuar; pa të, te infermieret e fushës; pa to, te të gjitha. Urgjentja shkon gjithmonë te të gjitha. Pas 15 minutash pa pranim e shohin të gjitha.
+- Fushën e pacientit e vendos stafi. Aplikacioni nuk e nxjerr nga diagnoza.
+- Pacienti e kërkon mjekun sipas emrit ose profesionit dhe sheh emrin, mbiemrin, repartin dhe disponueshmërinë. Reparti nuk është vendndodhje live.
+- Recepsioni: pacientët gjatë ditës, pacientët sipas mjekut, historiku i vizitave me datë dhe pagesat e secilës vizitë. Pa të dhëna klinike.
+
 ---
 
 ## 7. Rrjedha kryesore e biznesit

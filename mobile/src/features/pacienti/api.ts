@@ -35,6 +35,10 @@ export type KerkesaEPacientit = {
   /** M29: pergjigjja qe infermierja shkroi per pacientin (jo shenimet e brendshme te stafit). */
   pergjigjja?: string | null;
   pergjigjur_me?: string | null;
+  /** M34: te kush shkoi kerkesa; mungon kur serveri nuk e ka ende M34. */
+  drejtuar_per?: 'PERSONI' | 'FUSHA' | 'TE_GJITHE' | null;
+  drejtuar_emri?: string | null;
+  drejtuar_fusha?: string | null;
 };
 
 export type RezultatiILidhjes =
@@ -179,6 +183,9 @@ export type PacientiIShtruar = {
   ne_ekip: boolean;
   pajisja_e_lidhur: boolean;
   kerkesa_te_hapura: number;
+  /** M34: fusha e caktuar nga stafi, ose specialiteti i mjekut (`fusha_e_caktuar` = false). */
+  fusha?: string | null;
+  fusha_e_caktuar?: boolean;
 };
 
 export type KodiILidhjes = { kodi: string; skadon_me: string };
@@ -192,6 +199,10 @@ export const pranoPacientin = (kodi: string, dhoma: string, shtrati: string | nu
 
 export const caktoMjekun = (hospitalizimi: string, mjeku: string) =>
   rpc<null>('cakto_mjekun', { p_hospitalizimi: hospitalizimi, p_mjeku: mjeku });
+
+/** M34: fushen e cakton stafi; aplikacioni nuk e nxjerr nga diagnoza. */
+export const caktoFushen = (hospitalizimi: string, fusha: string | null) =>
+  rpc<null>('cakto_fushen_e_pacientit', { p_hospitalizimi: hospitalizimi, p_fusha: fusha });
 
 export async function krijoKodinELidhjes(hospitalizimi: string): Promise<KodiILidhjes> {
   const r = await rpc<KodiILidhjes[]>('krijo_kodin_e_lidhjes', { p_hospitalizimi: hospitalizimi });

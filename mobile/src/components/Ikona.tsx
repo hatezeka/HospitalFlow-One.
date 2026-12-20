@@ -52,6 +52,8 @@ export const IKONAT = {
   sp_interne: ik('stethoscope', 'medical_services'),
   sp_gjinekologji: ik('figure.dress.line.vertical.figure', 'pregnant_woman'),
   sp_orl: ik('ear', 'hearing'),
+  sp_gastroenterologji: ik('fork.knife', 'restaurant'),
+  sp_oftalmologji: ik('eye', 'visibility'),
   // Rolet
   infermiere: ik('cross.case', 'medical_information'),
   pacient: ik('person', 'person'),

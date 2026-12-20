@@ -46,6 +46,8 @@ const NGJYRAT_SP: Record<Specialiteti, string> = {
   interne: '#0F6E56',
   gjinekologji: '#A0436B',
   orl: '#3B6D11',
+  gastroenterologji: '#8A5A00',
+  oftalmologji: '#0E6C8C',
 };
 
 // ---------------------------------------------------------------
