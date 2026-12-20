@@ -325,4 +325,6 @@ Shfletues në 375×812 dhe 651×949, databaza lokale `hf_ui`, serveri prove, të
 | Prove nga ekrani, pacienti: "Kërko mjekun" → kërkesa te Dr. Arben Dervishi; "Higjienë" → "Shkoi te Arta H.", te infermierja "Për ty" | Passed | pacient anonim, të dhëna sintetike |
 | Gabim i gjetur: pacienti shihte "I zënë" nga një status i mjekut 3 ditë i vjetër | U ndreq ("I lirë" / "I zënë" vlejnë 12 orë; T61); aplikuar në prove; pacienti nuk e sheh më "I zënë" | T01–T62 Passed |
 | Kufizim: pacienti me telefon të ri merr "kërkesa është dërguar tashmë" për një kërkesë të telefonit të vjetër, por nuk e sheh në listë | E hapur | prove |
-| Prove nga ekrani i mjekut, telefon fizik | Not Tested | kërkon kyçje / pajisje |
+| Prove nga ekrani i mjekut: kërkesa "Për ty" → Merre ("E ke marrë") → U krye me përgjigje | Passed | mjek1, shfletues |
+| Prove: përgjigjja e mjekut te pacienti (statusi PERFUNDUAR, përgjigjja, mjeku, specialiteti) | Passed (databaza) | lexim si pacienti; ekrani i pacientit u humb kur hyri mjeku në të njëjtin shfletues |
+| Telefon fizik, push, rifreskimi live i kërkesave për mjekun | Not Tested | kërkon pajisje |
