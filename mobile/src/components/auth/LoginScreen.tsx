@@ -135,6 +135,7 @@ export default function LoginScreen() {
                 <Text style={styles.roleChipText}>{t(roliZgjedhur.emri)}</Text>
               </View>
               <Pressable
+                accessibilityRole="button"
                 hitSlop={12}
                 disabled={loading}
                 onPress={() => {
@@ -189,6 +190,7 @@ export default function LoginScreen() {
                 onSubmitEditing={() => void handleSubmit()}
               />
               <Pressable
+                accessibilityRole="button"
                 style={styles.showButton}
                 onPress={() => setShowPassword((v) => !v)}
                 hitSlop={12}
@@ -221,6 +223,7 @@ export default function LoginScreen() {
             ) : null}
 
             <Pressable
+              accessibilityRole="button"
               style={({ pressed }) => [
                 styles.button,
                 pressed && styles.pressed,

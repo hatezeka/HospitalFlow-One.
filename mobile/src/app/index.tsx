@@ -651,12 +651,14 @@ export default function HomeScreen() {
           <Text style={styles.modalBody}>{t('done_body')}</Text>
           <View style={styles.modalActions}>
             <Pressable
+              accessibilityRole="button"
               style={({ pressed }) => [styles.ghostButton, styles.modalButton, pressed && styles.pressed]}
               onPress={() => setPerTuKryer(null)}
             >
               <Text style={styles.ghostButtonText}>{t('no')}</Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
               style={({ pressed }) => [styles.successButton, styles.modalButton, pressed && styles.pressed]}
               onPress={() => perTuKryer && void konfirmoKryerjen(perTuKryer)}
             >
@@ -693,6 +695,7 @@ export default function HomeScreen() {
     <View style={styles.titleRow}>
       {pershendetjaTekst}
       <Pressable
+        accessibilityRole="button"
         style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
         onPress={() => hapKerkesen()}
       >
@@ -749,6 +752,7 @@ export default function HomeScreen() {
     <View style={styles.kpis}>
       {FILTRAT.slice(0, 4).map((f) => (
         <Pressable
+          accessibilityRole="button"
           key={f.value}
           onPress={() => setFiltri(f.value)}
           style={[styles.kpi, filtri === f.value && { borderColor: f.ngjyra }]}
@@ -773,6 +777,8 @@ export default function HomeScreen() {
             key={l.id}
             style={({ pressed }) => [styles.quickButton, pressed && styles.pressed]}
             onPress={() => hapKerkesen(l.id)}
+            accessibilityRole="button"
+            accessibilityLabel={t(l.label)}
           >
             <View style={styles.quickIcon}>
               <Ikona emri={l.id} ngjyra={c.accent} madhesia={17} />
@@ -794,6 +800,7 @@ export default function HomeScreen() {
           const aktiv = filtri === f.value;
           return (
             <Pressable
+              accessibilityRole="button"
               key={f.value}
               onPress={() => setFiltri(f.value)}
               style={[styles.tab, aktiv && styles.tabActive]}
@@ -805,7 +812,7 @@ export default function HomeScreen() {
           );
         })}
       </View>
-      <Pressable onPress={() => void merrKerkesat()} hitSlop={12} style={ZONA_E_PREKJES}>
+      <Pressable accessibilityRole="button" onPress={() => void merrKerkesat()} hitSlop={12} style={ZONA_E_PREKJES}>
         <Text style={styles.refreshText}>{t('refresh')}</Text>
       </Pressable>
     </View>
@@ -826,6 +833,7 @@ export default function HomeScreen() {
           <Text style={styles.stateTitle}>{t('error_title')}</Text>
           <Text style={styles.message}>{error}</Text>
           <Pressable
+            accessibilityRole="button"
             style={({ pressed }) => [styles.primaryButton, styles.retry, pressed && styles.pressed]}
             onPress={() => void merrKerkesat()}
           >
@@ -919,6 +927,7 @@ export default function HomeScreen() {
         style={({ pressed }) => [styles.doneButton, pressed && styles.pressed]}
         onPress={() => setPerTuKryer(item)}
         disabled={dukeKryer === item.id}
+        accessibilityRole="button"
       >
         {dukeKryer === item.id ? (
           <ActivityIndicator size="small" color={c.success} />
@@ -928,6 +937,7 @@ export default function HomeScreen() {
       </Pressable>
     ) : (
       <Pressable
+        accessibilityRole="button"
         style={({ pressed }) => [styles.doneButton, pressed && styles.pressed]}
         onPress={() => void ndryshoStatusin(item.id, 'ne_pritje')}
         disabled={dukeKryer === item.id}
@@ -1026,7 +1036,7 @@ export default function HomeScreen() {
               <Text style={styles.userName} numberOfLines={1}>
                 {emri}
               </Text>
-              <Pressable onPress={() => void handleLogout()} hitSlop={12} style={ZONA_E_PREKJES}>
+              <Pressable accessibilityRole="button" onPress={() => void handleLogout()} hitSlop={12} style={ZONA_E_PREKJES}>
                 <Text style={styles.logoutLink}>{t('logout')}</Text>
               </Pressable>
             </View>
@@ -1156,7 +1166,7 @@ export default function HomeScreen() {
                 </Text>
                 {/* Etiketat kalojne ne rresht te ri kur s'kane vend; butoni ka rreshtin e vet, qe te mos dale nga karta. */}
                 <View style={styles.mobileMeta}>
-                  {statusi(item)}
+                  <View>{statusi(item)}</View>
                   {prioriteti(item)}
                   {udhezimi(item)}
                   {burimiIKerkeses(item)}
@@ -1168,6 +1178,7 @@ export default function HomeScreen() {
 
           <View style={styles.fabWrap}>
             <Pressable
+              accessibilityRole="button"
               style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
               onPress={() => hapKerkesen()}
             >
@@ -1385,13 +1396,13 @@ const krijoStilet = (c: Ngjyrat) =>
       flexBasis: 140,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 9,
+      gap: 7,
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
       borderRadius: 10,
       paddingVertical: 11,
-      paddingHorizontal: 12,
+      paddingHorizontal: 9,
     },
     quickIcon: {
       width: 30,

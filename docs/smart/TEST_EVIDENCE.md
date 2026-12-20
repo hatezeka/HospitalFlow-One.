@@ -284,9 +284,12 @@ Shfletuesi u lidh me databazën lokale (Postgres `hf_ui`, llogari dhe pacientë 
 | Administratori: ndryshimi i çmimit (heq DEMO), kalimi në institucion publik; pastaj recepsioni pa arkë dhe pa "Për pagesë" | Passed | shfletues |
 | Telefon 375×812 dhe tema e errët (recepsioni) | Passed | shfletues |
 | Kontrasti i skedës aktive në temën e errët: 1.8–2.6 → 5.0–6.6 (të gjitha rolet) | Passed | llogaritje nga ngjyrat |
-| Printimi i dëftesës | Not Tested | dritarja e printimit nuk u hap |
+| Dëftesa: "Printo" thirret një herë; teksti ka numrin, pacientin, shërbimin, shumën dhe "nuk është kupon fiskal" | Passed | shfletues, databaza lokale; dritarja u zëvendësua nga prova |
+| Dëftesa në printer real ose PDF | Not Tested | dritarja e sistemit nuk u hap |
 | Rifreskimi live (Realtime) në serverin lokal | Not Tested | serveri lokal nuk ka Realtime; shih prove më poshtë |
-| Ekranet e pacientit dhe të pastruesit pas heqjes së teksteve | Not Tested | vetëm tsc, ESLint, Jest |
+| Pacienti: hyrja me kod, kërkesa e pastrimit, "Kërko ndihmë tani" dhe vendi i konfirmuar me QR (M32), Kërkesat, Njoftimet, Profili | Passed | shfletues, databaza lokale |
+| Pastruesi: kërkesa e pacientit → Merre → Fillo → U krye; kërkesa e pacientit mbyllet; Dhomat, Pasqyra, Profili | Passed | shfletues, databaza lokale |
+| Etiketat e butonave për lexuesit e ekranit (kyçja, pastruesi), "Mbeturina" e plotë, etiketa e statusit në rresht | Passed | shfletues 651×949; tsc, ESLint, Jest 213 |
 | Prove (databaza): migrimi, 5 shërbime DEMO, RLS, pa qasje për `anon`, pa qasje direkte te emrat dhe pagesat | Passed | lexim nga databaza |
 | Prove (databaza): regjistrimi → radha → mjeku → pagesa → anulimi; mbipagesa, infermierja dhe pacienti refuzohen | Passed | transaksion i kthyer mbrapsht, 0 rreshta të mbetur; numri i parë i pagesës u konsumua |
 | Prove nga ekrani si recepsionist: regjistrimi → radha #1 → te mjeku → përfundimi → pagesa kesh 20 € me kusur 30 € → Arka; i njëjti rezultat në databazë | Passed | shfletues 651×949, pacient sintetik |
