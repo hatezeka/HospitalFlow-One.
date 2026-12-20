@@ -18,7 +18,9 @@ export type TabelaLive =
   | 'hospitalizimet'
   // M30: publikimi i versionit te hartes dhe mbylljet e perkohshme (pa gjeometri).
   | 'harta_versionet'
-  | 'harta_mbylljet';
+  | 'harta_mbylljet'
+  // M33: pritorja e recepsionit (rreshti nuk ka emer; emrat vijne nga RPC).
+  | 'vizitat_e_klinikes';
 
 /** Nje tabele dhe, sipas deshires, nje filter Realtime (p.sh. `id=eq.<uuid>`). */
 export type BurimiLive = { tabela: TabelaLive; filtri?: string };

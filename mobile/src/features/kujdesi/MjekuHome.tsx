@@ -145,7 +145,6 @@ export default function MjekuHome({
           ListEmptyComponent={
             <Bosh
               titulli={skeda === 'te_reja' ? t('m5_empty_esc') : t('m5_nothing')}
-              teksti={t('m5_esc_hint')}
             />
           }
           renderItem={({ item }) => {

@@ -338,6 +338,16 @@ Kërkesë e ekipit më 17.12.2026 (specifikimi SMART, faza SMART-02; auditimi dh
 - Disponueshmëria: "Në vizitë" dhe "Në konsultim". Statusi nuk është vendndodhje.
 - Pjesët e bllokuara të SMART (zëri, katalogët e barnave/diagnozave, fotot klinike, turnet, alarmi, draftet offline) presin vendimet G1–G6 te `docs/smart/IMPLEMENTATION_ROADMAP.md`.
 
+### M33 — Recepsioni i klinikës dhe ndërfaqja pa tekste shpjeguese
+
+Kërkesë e ekipit më 20.12.2026. Specifikimi: `supabase/README.md`, seksioni M33. Gjendja: aplikuar në prove më 20.12.2026; jo në projektin e ekipit.
+
+- Roli `RECEPTIONIST` lidh pacientin, mjekun dhe arkën: regjistrimi → termini → mbërritja → te mjeku → pagesa. Kryesisht për klinikë private; në institucion publik pa pagesa.
+- Recepsionisti nuk ka qasje në asnjë të dhënë klinike.
+- Pagesa vetëm regjistrohet: pa procesim kartelash dhe pa kupon fiskal.
+- Çmimet e seed-it janë **DEMO**.
+- Ekranet përdorin butona dhe veprime, jo tekste "si funksionon". Mbeten vetëm tekstet e sigurisë dhe të pasojave (112, zilja, DEMO, privatësia, konfirmimet).
+
 ---
 
 ## 7. Rrjedha kryesore e biznesit

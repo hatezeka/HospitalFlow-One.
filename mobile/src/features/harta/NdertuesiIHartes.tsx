@@ -186,7 +186,6 @@ export default function NdertuesiIHartes({ onKthehu }: { onKthehu: () => void })
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={false} onRefresh={() => setRifresko((n) => n + 1)} />}
       >
-        <Text style={s.faint}>{t('m30_builder_hint')}</Text>
         {spitalet.gabim ? <Text style={s.danger}>{spitalet.gabim}</Text> : null}
         {spitalet.dukeNgarkuar ? <Text style={s.muted}>{t('loading')}</Text> : null}
         {(spitalet.data?.length ?? 0) > 1 ? (
@@ -282,7 +281,6 @@ export default function NdertuesiIHartes({ onKthehu }: { onKthehu: () => void })
             </View>
             {iHapur ? (
               <>
-                <Text style={s.faint}>{t('m30_draft_hint')}</Text>
                 <View style={s.actions}>
                   <View style={s.flex}>
                     <Butoni

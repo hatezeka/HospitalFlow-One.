@@ -115,7 +115,7 @@ Shtigjet e ekraneve janë nën `mobile/src/`.
 | F-061 | Lista e eskalimeve | DOCTOR | `features/kujdesi/MjekuHome.tsx` | lexim direkt (RLS `m5_te_leximi`, `m5_sr_leximi`) | `task_escalations`, `service_requests` | RLS `mjeku_id = uid` | T07 | R6 "Eskalimet dalin menjëherë…" | VERIFIED |
 | F-062 | Pranimi i eskalimit dhe përgjigjja | DOCTOR | `features/kujdesi/DetajetEEskalimit.tsx` | `mjeku_pranon_eskalimin`, `mjeku_pergjigjet` | `task_escalations`, `doctor_responses`, `tsh` | `R(DOCTOR)`; `mjeku_id = uid`; PENDING_REVIEW → ACCEPTED → RESPONDED | T07, T39, T48* | R1: "Rolet mjek … Not Tested"; R5/R6 nuk e regjistrojnë përgjigjen | IMPLEMENTED BUT UNVERIFIED |
 | F-063 | Refuzimi i eskalimit | DOCTOR | idem | `mjeku_refuzon_eskalimin` | idem | `mjeku_id = uid`; PENDING_REVIEW/ACCEPTED; arsye 5–300 | T40 | — | IMPLEMENTED BUT UNVERIFIED |
-| F-064 | Pasqyra e mjekut (diagrami 7-ditor) | DOCTOR | `features/kujdesi/Pasqyra.tsx`, `features/smart/Diagramet.tsx` | lexim direkt (RLS) | `task_escalations` | RLS | — (pa test specifik) | R5 "Pasqyra e mjekut" | IMPLEMENTED BUT UNVERIFIED |
+| F-064 | Pasqyra e mjekut (diagrami 7-ditor) | DOCTOR | — (u hoq më 18.12.2026 me kërkesë të ekipit) | — | — | — | — | — | REMOVED: skeda, statistikat, grafikët dhe "Aktiviteti"; eskalimet mbeten te Kreu |
 | F-065 | "Detyrat që kam dërguar" | DOCTOR (edhe NURSE) | `features/kartela/DetyratEDerguara.tsx` | `detyrat_e_mia_te_derguara` | `detyrat_e_kujdesit` | `R(...)`; `krijuar_nga = uid`; pa kontrollet | T26 | — (R5 regjistron vetëm një mospërputhje të rregulluar) | IMPLEMENTED BUT UNVERIFIED |
 | F-066 | Raporti mjekësor: draft, konfirmim, korrigjim, fshirje drafti | DOCTOR | `features/dokumentimi/DokumentimiMjekesor.tsx`, `features/smart/RaportetEPaKonfirmuara.tsx` | `ruaj_raportin`, `konfirmo_raportin`, `fshi_draftin`, `raportet_e_hospitalizimit` | `raportet_mjekesore` | `Q(DOCTOR)` = mjeku i ekipit; vetëm autori; i konfirmuari nuk ndryshon | T35, T47 | R1 "Raporti & terapia (lexim)" (infermierja); R6 "me draft real Not Tested" | IMPLEMENTED BUT UNVERIFIED (demo, pa validim klinik) |
 | F-067 | Ndarja e raportit me pacientin | DOCTOR → PATIENT | idem; `features/pacienti/PacientiApp.tsx` | `ndaj_raportin_me_pacientin`, `raportet_e_mia` | idem | autori; KONFIRMUAR; pacienti sheh vetëm të ndarat e hospitalizimit të vet | T35 | — | IMPLEMENTED BUT UNVERIFIED |
@@ -172,7 +172,7 @@ Shtigjet e ekraneve janë nën `mobile/src/`.
 | F-115 | Kreu / pasqyra live | ADMIN | `features/admin/KreuIAdminit.tsx` | `admin_pasqyra` | lexim | `R(ADMIN)`; vetëm numra | T46 | R4 Passed | VERIFIED |
 | F-116 | Operacionet + historia e kërkesës | ADMIN | `features/admin/Operacionet.tsx` | `admin_operacionet`, `admin_historia_e_kerkeses` | lexim | `R(ADMIN)` | T46 | R4 "Live, historia" | VERIFIED |
 | F-117 | Ngarkesa e stafit | ADMIN | `features/admin/StafiIAdminit.tsx` | `admin_ngarkesa` | lexim | `R(ADMIN)` | T46 | R4 "Stafi" | VERIFIED |
-| F-118 | Ndryshimi i rolit | ADMIN | idem | `ndrysho_rolin` | `user_roles`, `auditimi_admin` | `R(ADMIN)`; jo vetja; vetëm DOCTOR/NURSE/HEAD_NURSE/CLEANER | T46 | — | PARTIAL: punët e hapura nuk lirohen (Gjetja 2) |
+| F-118 | Ndryshimi i rolit | ADMIN | idem | `ndrysho_rolin` | `user_roles`, `auditimi_admin` | `R(ADMIN)`; jo vetja; vetëm DOCTOR/NURSE/HEAD_NURSE/CLEANER/RECEPTIONIST | T46 | — | PARTIAL: punët e hapura nuk lirohen (Gjetja 2) |
 | F-119 | Çaktivizimi / aktivizimi i llogarisë | ADMIN | idem | `caktivizo_llogarine`, `aktivizo_llogarine` | `llogarite_e_caktivizuara`, `auditimi_admin` | `R(ADMIN)`; jo vetja; vetëm stafi; arsye 3–200 | T46 | — | PARTIAL: RLS dhe push vazhdojnë (Gjetjet 1, 2) |
 | F-120 | Licencat e stafit | ADMIN | `features/licencat/LicencatEStafit.tsx` | `licencat_e_stafit`, `vendos_licencen`, `hiq_licencen` | `licencat_profesionale`, `auditimi_admin` | `R(ADMIN)`; numër unik për Odë; afat në të ardhmen | T45 | — | IMPLEMENTED BUT UNVERIFIED |
 | F-121 | Licencat e llogarive test | DOCTOR, NURSE | seed `m22-01-licencat-demo.sql` | — | `licencat_profesionale` (`demo = true`) | — | T45 | — | DEMO ONLY |
@@ -198,7 +198,7 @@ Shtigjet e ekraneve janë nën `mobile/src/`.
 
 | ID | Moduli | Roli | Ekrani | Operacioni backend | Tabelat | Autorizimi | Teste DB | Evidenca runtime | Statusi |
 |---|---|---|---|---|---|---|---|---|---|
-| F-140 | Recepsioni: regjistrimi, takimet, pranimi | (RECEPTIONIST nuk ekziston) | — | — | — | — | — | — | MISSING / OUT OF SCOPE: `app_role` = ADMIN, DOCTOR, NURSE, PATIENT, CLEANER (+HEAD_NURSE, m5:20); pranimin e bën infermierja (F-030) |
+| F-140 | Recepsioni i klinikës (M33, 20.12.2026): regjistrimi, terminet, pritorja, arka | RECEPTIONIST (DOCTOR për vizitat e veta, ADMIN për çmimet) | `features/recepsioni/*`, `features/admin/Klinika.tsx` | `recepsioni_*`, `vizita_veprim`, `mjeku_vizitat_e_klinikes`, `admin_klinika`, `admin_ruaj_sherbimin`, `vendos_institucionin` | `klientet_/sherbimet_/vizitat_/pagesat_e_klinikes` | `R(RECEPTIONIST)`; mjeku vetëm vizitat e veta; pa INSERT/UPDATE nga klienti | T59 | `TEST_EVIDENCE.md` M33 (web, server lokal) | VERIFIED (vetëm lokalisht); shtrimin në spital e bën ende infermierja (F-030) |
 | F-141 | Konsultimi me specialist (mjek → mjek) | DOCTOR | — | — | — | — | — | — | MISSING: vetëm kategoria `referim_specialist` te `doctor_responses` dhe ftesa e lokacionit te kolegu |
 | F-142 | Krijimi i llogarive nga aplikacioni | ADMIN | — | — | — | — | — | — | OUT OF SCOPE (M23) |
 | F-143 | Turnet | stafi | — | — | — | — | — | — | OUT OF SCOPE (M23); BLOCKED në SMART (G-vendimet) |
@@ -211,12 +211,12 @@ Shtigjet e ekraneve janë nën `mobile/src/`.
 
 | Statusi | Numri |
 |---|---|
-| VERIFIED | 34 |
+| VERIFIED (përfshirë F-140, vetëm lokalisht) | 35 |
 | IMPLEMENTED BUT UNVERIFIED | 49 |
 | IMPLEMENTED BUT UNVERIFIED (native) | 9 |
 | PARTIAL | 6 |
 | DEMO ONLY | 6 |
-| MISSING (përfshirë F-140) | 2 |
+| MISSING | 1 |
 | BLOCKED | 2 |
 | OUT OF SCOPE | 4 |
 | **Gjithsej** | **112** |
@@ -245,7 +245,7 @@ Rolet: DOCTOR, NURSE, HEAD_NURSE, PATIENT, CLEANER dhe ADMIN janë të mbuluara.
 | WF-12 | Infermierja që del → infermierja që hyn (pranimi i dorëzimit) | `draft_i_dorezimit` → `konfirmo_dorezimin` → `dorezimet_e_hapura` → `prano_dorezimin` | `dorezimet_e_nderrimit`, `ekipi_i_kujdesit`, `detyrat_e_kujdesit` | `R(NURSE,HEAD_NURSE)`; marrësja ≠ dorëzuesja; një pranim | dorëzimi i hapur → pranuar; ekipi dhe detyrat kalojnë te marrësja | asnjë push | `DorezimiINderrimit.tsx` | `detyrat_historia` ("Transferuar me dorëzimin"); `ekipi_i_kujdesit.perfundoi_me`; dorëzimi vetë pa histori | T22 | IMPLEMENTED BUT UNVERIFIED (pranimi pa runtime) | Pa marrëse të caktuar (çdo infermiere e pranon); kërkesat ACCEPTED/IN_PROGRESS të dorëzueses nuk transferohen (Gjetja 10) |
 | WF-13 | Kryeinfermierja → caktimi i stafit | `cakto_repartin`; `infermieret_per_ricaktim` | `staff_profiles.reparti_id` | `R(HEAD_NURSE,ADMIN)` | reparti A → B | asnjë | `StafiDheRepartet.tsx` | `auditimi_admin` `REPARTI_NDRYSHUAR` (m23:185) | T40, T46 | PARTIAL | Nuk ka RPC që kryeinfermierja të caktojë infermieren në ekipin e një pacienti (`ekipi_i_kujdesit` ndryshon vetëm nga pranimi, `cakto_mjekun`, dorëzimi); reparti nuk kufizon qasjen |
 | WF-14 | Kryeinfermierja → ricaktimi | `ricakto_kerkesen`, `ricakto_detyren` | `service_requests.infermieri_id`, `detyrat_e_kujdesit.caktuar_te` | `R(HEAD_NURSE)`; marrësja infermiere me licencë; kërkesa ACCEPTED/IN_PROGRESS/FOLLOW_UP; detyra KRIJUAR/PRANUAR | kërkesa: statusi mbetet; detyra: → KRIJUAR | push te marrësja e re (m17:135, m17:167) | `Ricaktimi.tsx`, `DetajetEKerkeses.tsx`, `RadhaEDetyrave.tsx` | `tsh`, `detyrat_historia` ("Ricaktuar nga kryeinfermierja") | T40 | IMPLEMENTED BUT UNVERIFIED | Infermierja e mëparshme nuk njoftohet; serveri nuk kontrollon "Jashtë shërbimit" |
-| WF-15 | Recepsioni → takimi | — | — | — | — | — | — | — | — | MISSING / OUT OF SCOPE | Nuk ka rol recepsioni; terminet krijohen vetëm nga infermierja (`kerko_termin`) |
+| WF-15 | Recepsioni → mjeku → arka (M33) | `recepsioni_cakto` → `vizita_veprim` (MBERRITI, FILLO, PERFUNDO) → `recepsioni_paguaj` | `vizitat_e_klinikes`, `pagesat_e_klinikes` | `R(RECEPTIONIST)`; mjeku vetëm FILLO/PERFUNDO për vizitat e veta; pa mbivendosje termini | I caktuar → Në pritore → Te mjeku → I përfunduar (ose Anuluar / Nuk erdhi) | asnjë push; `live` `vizitat_e_klinikes` | `RecepsioniApp.tsx`, `KartaEMjekut.tsx` | anulimi i pagesës te `auditimi_admin` | T59 | VERIFIED (vetëm lokalisht, pa live) | Pacienti nuk njoftohet për terminin; Realtime pa provë |
 | WF-16 | Recepsioni → pranimi → ekipi i kujdesit | — (ekuivalenti: `prano_pacientin` + `cakto_mjekun` nga infermierja) | `hospitalizimet`, `ekipi_i_kujdesit` | infermierja `R(NURSE,HEAD_NURSE)` | — | asnjë | `PacientetEShtruar.tsx` | `ekipi_i_kujdesit` (filloi/perfundoi) | T14 | MISSING / OUT OF SCOPE | Pa rol recepsioni; mjeku i caktuar nuk njoftohet |
 | WF-17 | Ndryshimi i mbulimit → përditësimi i marrësit | `cakto_mjekun`, `prano_dorezimin`, `vendos_disponueshmerine` | `ekipi_i_kujdesit`, `disponueshmeria` | si në WF-12/WF-16 | mjeku i vjetër `perfundoi_me`; ekipi i ri | asnjë push; `_m15_infermieret` përdor ekipin aktual në çastin e njoftimit | `PacientetEShtruar.tsx`, `DorezimiINderrimit.tsx`, `Disponueshmeria.tsx` | `ekipi_i_kujdesit`, `detyrat_historia` | T14, T22, T40 | PARTIAL | Eskalimet e hapura mbeten te mjeku i vjetër; pa njoftim te mjeku/infermierja e re; "Jashtë shërbimit" nuk ridrejton asgjë |
 | WF-18 | Njoftimi → link → autorizimi | trigger `_m15_push_*` → `dergo-njoftimet` → `destinacioniINjoftimit` (`push.ts`) → RPC e ekranit | `njoftimet_push`, `pajisjet_push` | njoftimi mbart `lloji` + uuid (i validuar në klient); qasjen e vendos RPC/RLS | — | push (Expo), tekst i përgjithshëm | `push.ts`, `app/ftesa/[id].tsx`, `app/vend/[kodi].tsx`, `KujdesiApp.tsx` | `njoftimet_push.derguar_me / gabimi` | T38 | IMPLEMENTED BUT UNVERIFIED (native, pa deploy) | Njoftime edhe për llogari të çaktivizuara/pa licencë (Gjetja 2) |

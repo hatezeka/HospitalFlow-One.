@@ -45,6 +45,7 @@ import {
   useKonfirmim,
   useStilet,
 } from './ui';
+import { VendiIKerkeses } from './VendiIKerkeses';
 
 /**
  * Detajet e kerkeses per infermierin (NU-03, NU-05..NU-09) dhe per
@@ -274,7 +275,11 @@ export default function DetajetEKerkeses({
           <View style={stilet.gap} />
           <Rreshti label={t('m5_type')} vlera={emriIKategorise(kerkesa.kategoria)} />
           <Rreshti label={t('m5_room')} vlera={kerkesa.dhoma} />
-          {onHarta ? <Butoni titulli={t('m30_open_map')} lloji="dytesor" onPress={() => onHarta(kerkesa.dhoma)} /> : null}
+          {kerkesa.vendi_burimi ? (
+            <VendiIKerkeses kerkesa={kerkesa} onHarta={onHarta} />
+          ) : onHarta ? (
+            <Butoni titulli={t('m30_open_map')} lloji="dytesor" onPress={() => onHarta(kerkesa.dhoma)} />
+          ) : null}
           {kerkesa.shtrati ? <Rreshti label={t('m5_bed')} vlera={kerkesa.shtrati} /> : null}
           <Rreshti label={t('m5_created')} vlera={oraEData(kerkesa.krijuar_me)} />
           <Rreshti

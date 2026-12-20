@@ -374,6 +374,29 @@ Kërkesë e ekipit më 18.12.2026 ("lidhe me GPS"), miratuar si "Po, nise lokali
 - **Aplikacioni:** karta "Deri te hyrja e spitalit" te Harta (stafi) dhe te rruga e ftesës (pacienti). GPS-i niset vetëm me butonin dhe me lejen e telefonit ("vetëm kur përdoret"; vendndodhja në sfond është e bllokuar në `app.json`), dhe ndalet me butonin ose kur mbyllet ekrani. Tregon hyrjen më të afërt (ose atë që zgjedh përdoruesi; pa shkallë: vetëm hyrjet e aksesueshme), distancën, drejtimin (sipas busullës së telefonit; në web nga veriu), "Je pranë hyrjes" brenda pasaktësisë, dhe "sinjal i dobët" mbi ±40 m. Lidhja "Hap në aplikacionin e hartave" mbart vetëm hyrjen si destinacion.
 - **Ndërtuesi:** te nyja "Hyrje", seksioni "GPS i hyrjes" me "Mat këtu (te hyrja)".
 
+### M32: kërkesa urgjente me vend të konfirmuar (18.12.2026)
+
+Faza 8 e promptit të hartës ("emergency notifications with confirmed location"), nisur pas zgjedhjes "Të dyja: commit, pastaj njoftimet". Aplikuar në prove (`ldfelmxvlsnlhdvcnuwn`) më 18.12.2026 me miratim ("Po, aplikoje") dhe regjistruar te `schema_migrations`. **Nuk është aplikuar** në projektin e ekipit.
+
+- `service_requests` merr `vendi_lokacioni_id`, `vendi_burimi` (`DHOMA_E_CAKTUAR` ose `QR`) dhe `vendi_konfirmuar_me` (kufizimi `sr_vendi`: QR kërkon vend dhe kohë).
+- `pacienti_kerkon_ndihme_urgjente()` (M15) ruan rrjedhën e njëjtë dhe shton vendin: QR-ja e pacientit nga 15 minutat e fundit (e paskaduar), përndryshe dhoma e shtratit nga pranimi.
+- `konfirmo_vendin_e_urgjences(kodi)`: vetëm pacienti, vetëm për kërkesën e vet urgjente të hapur; shënohet në historikun e kërkesës.
+- Klienti nuk e ndryshon vendin direkt (pa të drejtë UPDATE). Asgjë nga GPS; njoftimi push mbetet i përgjithshëm, pa vend.
+- Aplikacioni: te detajet e kërkesës dhe te eskalimi del "Vendi: …" me burimin ("dhoma e shtratit, jo pozicion live" ose "konfirmuar me QR në HH:MM") dhe "Hap në hartë" kur vendi është dhomë. Te pacienti, pas "Kërko ndihmë tani": "Nuk je në shtrat? Shkruaj kodin nën QR-në…".
+
+### M33: recepsioni i klinikës (20.12.2026)
+
+Kërkesë e ekipit: recepsionisti si ndërlidhje mes pacientit, mjekut dhe arkës, kryesisht për klinikë private. Migrimi: `20270111000000_m33_recepsioni.sql`. **Aplikuar në prove më 20.12.2026 (bashkë me seed-in DEMO); jo në projektin e ekipit.** Llogaria `recepsionist1@test.hf` u krijua dhe mori rolin RECEPTIONIST nga seed-i.
+
+- **Roli `RECEPTIONIST`:** regjistron pacientë (emri, telefoni, datëlindja), cakton, zhvendos dhe anulon terminë, shënon mbërritjen (numri i radhës), e dërgon pacientin te mjeku dhe regjistron pagesën. Nuk ka qasje në kartela, raporte, terapi, kërkesa kujdesi ose mesazhe. Roli jepet nga administratori dhe nuk kërkon licencë nga Oda.
+- **Tabelat:** `klientet_e_klinikes`, `sherbimet_e_klinikes`, `vizitat_e_klinikes`, `pagesat_e_klinikes`. Klienti nuk shkruan direkt në to; çdo veprim bëhet me RPC (`recepsioni_*`, `vizita_veprim`) me kontroll roli në server.
+- **Kalendari i mjekut është i përbashkët:** terminet e spitalit dhe të klinikës nuk mbivendosen (trigger `m33_pa_perplasje`); `oret_e_lira` i sheh të dyja.
+- **Mjeku** sheh vetëm vizitat e veta të ditës (`mjeku_vizitat_e_klinikes`): "Thirr" dhe "Përfundo vizitën".
+- **Pagesa vetëm regjistrohet** (kesh, kartelë në POS-in e klinikës, transfer, sigurim). Aplikacioni nuk procedon kartela, nuk ruan numra kartelash dhe **nuk lëshon kupon fiskal**. Pagesa nuk fshihet: anulohet me arsye dhe hyn në auditim.
+- **Klinikë private ose institucion publik** (`vendos_institucionin`, vetëm administratori): në institucion publik vizitat e reja janë pa pagesë dhe arka fshihet.
+- **Çmimet** vendosen nga administratori ("Klinika dhe çmimet"). Pesë shërbimet në `seed/m33-01-recepsioni-demo.sql` janë **DEMO**; ndryshimi i një shërbimi nga administratori e heq shenjën.
+- Seed-i kërkon llogarinë sintetike `recepsionist1@test.hf`, e krijuar më parë te Authentication.
+
 ## Testet lokale të databazës
 
 Testet ekzekutohen vetëm në një Postgres **lokal dhe të përkohshëm**. Runner-i refuzon çdo host tjetër.

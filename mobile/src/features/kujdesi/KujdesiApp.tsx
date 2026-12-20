@@ -14,7 +14,6 @@ import { inicialetE } from './Pasqyra';
 import type { CelesiM5 } from '@/i18n/tekstiM5';
 import {
   FaqjaEProfilit,
-  PasqyraDheAktiviteti,
   ShiritiPoshte,
   type SkedaEShiritit,
 } from './FaqetEPasqyres';
@@ -41,6 +40,7 @@ import { RaportetEPaKonfirmuara } from '../smart/RaportetEPaKonfirmuara';
 import { KartaEKonsultimeve, KartaERezultateve, Konsultimet, RaundiIMjekut } from '../smart/Mjeku';
 import { KartaETurnit } from '../smart/PasqyraETurnit';
 import { ZgjedhPacientin } from '../smart/ZgjedhPacientin';
+import { KartaEPacienteveTeKlinikes } from '../recepsioni/KartaEMjekut';
 import { KokaEDetajit } from './ui';
 
 /**
@@ -159,7 +159,6 @@ export default function KujdesiApp({
           { celesi: 'kreu', label: t('m6_tab_home'), ikona: 'shtepi' },
           { celesi: 'orari', label: t('m6_tab_schedule'), ikona: 'kalendar', numri: terminePritje },
           { celesi: 'pacientet', label: t('m10_tab_patients'), ikona: 'carcafe' },
-          { celesi: 'pasqyra', label: t('m6_tab_overview'), ikona: 'grafik' },
           // Faza 8 (harta): mjeku gjen dhomat e pacienteve dhe rrugen deri aty.
           { celesi: 'harta', label: t('m29_map_tab'), ikona: 'harta' },
           { celesi: 'profili', label: t('m6_tab_profile'), ikona: 'pacient' },
@@ -385,11 +384,6 @@ export default function KujdesiApp({
           }
         />
       );
-    if (roli === 'DOCTOR' && skeda === 'pasqyra') {
-      return (
-        <PasqyraDheAktiviteti key={rifresko} userId={userId} onHap={(id) => setPamja({ lloji: 'eskalimi', id })} />
-      );
-    }
     if (roli !== 'DOCTOR' && skeda === 'termin') return <TerminIRi key={rifresko} userId={userId} />;
     // Skeda e katert e infermieres: skema DEMO e spitalit dhe orientimi deri te dhoma.
     if (roli !== 'DOCTOR' && skeda === 'ndihma') return <OrientimiDemo key={rifresko} />;
@@ -405,6 +399,7 @@ export default function KujdesiApp({
           onTerminePritje={setTerminePritje}
           vemendja={(zgjidhSkeden) => (
             <>
+              <KartaEPacienteveTeKlinikes userId={userId} />
               <KreuIMjekutSmart
                 userId={userId}
                 onDestinacioni={(d) => {

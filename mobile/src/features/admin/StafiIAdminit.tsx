@@ -26,6 +26,7 @@ export const EMRI_I_ROLIT: Record<RoliIStafit, CelesiM5> = {
   NURSE: "m17_role_nurse",
   HEAD_NURSE: "m17_role_head_nurse",
   CLEANER: "m17_role_cleaner",
+  RECEPTIONIST: "m33_role",
 };
 
 const LICENCA: Record<string, CelesiM5> = {
@@ -81,7 +82,6 @@ export default function StafiIAdminit({
         contentContainerStyle={s.content}
         refreshControl={<RefreshControl refreshing={dukeRifreskuar} onRefresh={rifresko} />}
       >
-        <Text style={s.faint}>{t("m23_staff_hint")}</Text>
         <Cipat vlera={roli} opsionet={opsionet} onNdrysho={setRoli} />
         <FiltriIRepartit vlera={reparti} onNdrysho={setReparti} />
         <TextInput

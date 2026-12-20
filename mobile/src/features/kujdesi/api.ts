@@ -11,7 +11,8 @@ export type Roli =
   | 'NURSE'
   | 'HEAD_NURSE'
   | 'PATIENT'
-  | 'CLEANER';
+  | 'CLEANER'
+  | 'RECEPTIONIST';
 
 export type StatusiKerkeses =
   | 'PENDING'
@@ -53,6 +54,10 @@ export type Kerkesa = {
   /** M29: pergjigjja e shkruar per pacientin (e vetmja qe pacienti sheh nga stafi). */
   pergjigjja_per_pacientin?: string | null;
   pergjigjur_pacientit_me?: string | null;
+  /** M32: vendi i kerkeses urgjente dhe burimi i tij (dhoma e caktuar ose QR i pacientit). */
+  vendi_lokacioni_id?: string | null;
+  vendi_burimi?: 'DHOMA_E_CAKTUAR' | 'QR' | null;
+  vendi_konfirmuar_me?: string | null;
 };
 
 /** M29: infermierja i pergjigjet pacientit; serveri pranon vetem kerkesat e pacientit. */

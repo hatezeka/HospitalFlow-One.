@@ -35,6 +35,7 @@ import {
   useKonfirmim,
   useStilet,
 } from './ui';
+import { VendiIKerkeses } from './VendiIKerkeses';
 
 const HAPI_TJETER: Record<StatusiEskalimit, CelesiM5> = {
   PENDING_REVIEW: 'm5_nx_d_pending',
@@ -229,7 +230,9 @@ export default function DetajetEEskalimit({
           <Rreshti label={t('m5_type')} vlera={emriIKategorise(kerkesa.kategoria)} />
           <Rreshti label={t('m5_room')} vlera={kerkesa.dhoma} />
           {kerkesa.shtrati ? <Rreshti label={t('m5_bed')} vlera={kerkesa.shtrati} /> : null}
-          {onHarta && kerkesa.dhoma ? (
+          {kerkesa.vendi_burimi ? (
+            <VendiIKerkeses kerkesa={kerkesa} onHarta={onHarta} />
+          ) : onHarta && kerkesa.dhoma ? (
             <Butoni titulli={t('m30_open_map')} lloji="dytesor" kerkonLidhje={false} onPress={() => onHarta(kerkesa.dhoma)} />
           ) : null}
         </Seksioni>

@@ -93,7 +93,6 @@ export default function Operacionet({ filtriFillestar = "hapur" }: { filtriFille
         contentContainerStyle={s.content}
         refreshControl={<RefreshControl refreshing={dukeRifreskuar} onRefresh={rifreskoLive} />}
       >
-        <Text style={s.faint}>{t("m23_ops_hint")}</Text>
         <FiltriIRepartit vlera={reparti} onNdrysho={setReparti} />
         <Cipat vlera={filtri} opsionet={opsionet} onNdrysho={setFiltri} />
         <KohaELeximit iso={koha} />
@@ -173,7 +172,9 @@ function HistoriaEKerkeses({ operacioni, onMbyll }: { operacioni: Operacioni | n
               ? t("m22_rl_admin")
               : r === "CLEANER"
                 ? t("m17_role_cleaner")
-                : "";
+                : r === "RECEPTIONIST"
+                  ? t("m33_role")
+                  : "";
 
   return (
     <Modal visible={operacioni !== null} transparent animationType="fade" onRequestClose={onMbyll}>

@@ -323,9 +323,6 @@ export default function DhomatMeStatus({
         />
       }
     >
-      <Text style={s.muted}>
-        {t(pastruesi ? "m16_sub_cleaner" : "m16_sub_staff")}
-      </Text>
       <Butoni
         titulli={skanon || qr ? t("m17_scan_close") : t("m17_scan_room")}
         lloji="dytesor"
@@ -457,7 +454,6 @@ export default function DhomatMeStatus({
           )}
         </>
       )}
-      <Text style={s.faint}>{t("m16_how")}</Text>
     </ScrollView>
   );
 

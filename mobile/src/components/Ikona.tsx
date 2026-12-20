@@ -56,6 +56,14 @@ export const IKONAT = {
   infermiere: ik('cross.case', 'medical_information'),
   pacient: ik('person', 'person'),
   staf: ik('sparkles', 'cleaning_services'),
+  // M33: recepsioni
+  recepsioni: ik('person.text.rectangle', 'badge'),
+  arka: ik('creditcard', 'payments'),
+  telefoni: ik('phone', 'call'),
+  pacientIRi: ik('person.badge.plus', 'person_add'),
+  printo: ik('printer', 'print'),
+  ndrysho: ik('pencil', 'edit'),
+  grup: ik('person.2', 'groups'),
 } as const;
 
 export type EmriIkones = keyof typeof IKONAT;

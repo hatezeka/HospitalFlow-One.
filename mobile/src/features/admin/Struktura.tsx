@@ -133,7 +133,6 @@ export default function Struktura({ onKthehu }: { onKthehu: () => void }) {
         contentContainerStyle={s.content}
         refreshControl={<RefreshControl refreshing={dukeRifreskuar} onRefresh={rifresko} />}
       >
-        <Text style={s.faint}>{t("m23_structure_hint")}</Text>
         {gabim ? <Text style={s.danger}>{gabim}</Text> : null}
         {!data && !gabim ? <Text style={s.muted}>{t("loading")}</Text> : null}
         {data && lista.length === 0 ? <Text style={s.muted}>{t("m17_no_wards")}</Text> : null}

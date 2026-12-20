@@ -239,3 +239,57 @@ Autorizim: "Po, nisi lokalisht". M30 **nuk** është aplikuar në prove; prandaj
 | Kartela PAC-002 (Dhoma 103) → "Hap në hartë" → "Rruga deri te Dhoma 103"; "Prapa" kthehet te kartela | Passed | shfletues |
 | Lista "Pacientët": "Hap kartelën" dhe "Hap në hartë" krah për krah; Dhoma 102 → "Rruga deri te Dhoma 102"; "Prapa" kthehet te lista (tsc, ESLint 0 gabime, Jest 209/209) | Passed | shfletues |
 | Telefon fizik | Not Tested | — |
+
+## Heqja e Pasqyrës së mjekut (18.12.2026, kërkesë e ekipit)
+
+Skeda "Pasqyra" e mjekut u hoq me gjithë përmbajtjen: statistikat e eskalimeve, grafikët (`smart/Diagramet.tsx`, `smart/grafiket.ts` dhe testi i tyre), "Si funksionon" dhe nën-skeda "Aktiviteti". Eskalimet mbeten te Kreu i mjekut ("Të reja / Në rishikim / Përgjigjur"). Rreshtat më lart për Pasqyrën vlejnë vetëm për historikun. Asnjë ndryshim në databazë.
+
+| Kontrolli | Rezultati | Si |
+|---|---|---|
+| `tsc --noEmit`, ESLint (0 gabime), Jest 32 suite / 205 teste (4 më pak: testi i grafikëve u hoq bashkë me grafikët) | Passed | mobile |
+
+## M32: urgjenca me vend të konfirmuar (18.12.2026, vetëm lokal)
+
+| Kontrolli | Rezultati | Si |
+|---|---|---|
+| Migrimet dy herë + seed-et + T01–T58 (T58: pa QR → dhoma e caktuar pa kohë; QR i panjohur dhe pa kërkesë të hapur → P0001; konfirmimi me QR → vendi dhe koha, rresht në historik; UPDATE direkt nga pacienti → 42501; infermierja → 42501; QR brenda 15 min hyn në kërkesën e re; QR më i vjetër → dhoma e caktuar; kufizimi `sr_vendi` → 23514) | Passed | Postgres lokal |
+| `tsc --noEmit`, ESLint (0 gabime), Jest 32 suite / 205 teste | Passed | mobile |
+| Shfletues kundër prove pa M32: eskalimi i mjekut pa "Vendi", "Hap në hartë" si më parë | Passed | shfletues, mjek |
+| Rreshti "Vendi" te stafi dhe konfirmimi me QR te pacienti kundër serverit | Not Tested: kërkon M32 në prove | — |
+
+### M32 në prove (18.12.2026, "Po, aplikoje")
+
+| Kontrolli | Rezultati | Si |
+|---|---|---|
+| Migrimi aplikuar pa gabim dhe regjistruar (`20270110000000`) | Passed | CLI, prove |
+| Kolonat `vendi_burimi`, `vendi_konfirmuar_me`, `vendi_lokacioni_id`; kufizimi `sr_vendi` | Passed | katalogu i databazës |
+| `anon` pa EXECUTE te `konfirmo_vendin_e_urgjences` dhe `pacienti_kerkon_ndihme_urgjente`; `authenticated` me EXECUTE; `_m32_qr_i_fundit` jo i thirrshëm nga klienti | Passed | `has_function_privilege` |
+| Kërkesat urgjente të vjetra mbeten pa vend (`vendi_burimi` null): aplikacioni s'shfaq "Vendi", vetëm "Hap në hartë" si më parë | Passed | databazë + shfletues (mjek) |
+| Rrjedha e pacientit në server (pacienti sintetik i Dhomës 102, një bllok që përfundon me gabim, pra kthehet mbrapsht): pa kërkesë → P0001; "Kërko ndihmë tani" → `DHOMA_E_CAKTUAR`; kod i panjohur → P0001; QR i Dhomës 104 → vendi 104 me kohë, 1 rresht në historik; UPDATE direkt → 42501. Pas testit: 0 kërkesa të mbetura | Passed | CLI, prove (rollback) |
+| Rreshti "Vendi" në ekran te stafi dhe forma e kodit QR te pacienti | Not Tested: kërkon lidhjen e pacientit me kod nga infermierja | — |
+
+## M33: recepsioni dhe ndërfaqja e re (20.12.2026)
+
+Shfletuesi u lidh me databazën lokale (Postgres `hf_ui`, llogari dhe pacientë sintetikë) përmes një serveri prove që imiton Auth dhe REST; nuk është Supabase i vërtetë. Kontrollet në prove janë veç, në fund të tabelës.
+
+| Kontrolli | Rezultati | Si |
+|---|---|---|
+| Migrimet dy herë + seed-et + T01–T59 | Passed | Postgres lokal |
+| `tsc --noEmit`, ESLint (0 gabime), Jest 33 suite / 213 teste | Passed | mobile |
+| Faqja hyrëse me butona rolesh; hyrja me Enter (recepsionist, mjek, administrator, infermiere) | Passed | shfletues 1280×800 |
+| Recepsioni: regjistrimi (telefoni bosh refuzohet), pa termin → numri i radhës → te mjeku → përfundimi → pagesa kesh me kusur | Passed | shfletues |
+| Termini nga ora e lirë, zhvendosja 19:00 → 21:00 | Passed | shfletues |
+| Anulimi i pagesës me arsye: totali zbret, vizita kthehet te "Pa paguar" | Passed | shfletues |
+| Mjeku: "Pacientët e klinikës", Thirr, Përfundo vizitën | Passed | shfletues |
+| Administratori: ndryshimi i çmimit (heq DEMO), kalimi në institucion publik; pastaj recepsioni pa arkë dhe pa "Për pagesë" | Passed | shfletues |
+| Telefon 375×812 dhe tema e errët (recepsioni) | Passed | shfletues |
+| Kontrasti i skedës aktive në temën e errët: 1.8–2.6 → 5.0–6.6 (të gjitha rolet) | Passed | llogaritje nga ngjyrat |
+| Printimi i dëftesës | Not Tested | dritarja e printimit nuk u hap |
+| Rifreskimi live (Realtime) në serverin lokal | Not Tested | serveri lokal nuk ka Realtime; shih prove më poshtë |
+| Ekranet e pacientit dhe të pastruesit pas heqjes së teksteve | Not Tested | vetëm tsc, ESLint, Jest |
+| Prove (databaza): migrimi, 5 shërbime DEMO, RLS, pa qasje për `anon`, pa qasje direkte te emrat dhe pagesat | Passed | lexim nga databaza |
+| Prove (databaza): regjistrimi → radha → mjeku → pagesa → anulimi; mbipagesa, infermierja dhe pacienti refuzohen | Passed | transaksion i kthyer mbrapsht, 0 rreshta të mbetur; numri i parë i pagesës u konsumua |
+| Prove nga ekrani si recepsionist: regjistrimi → radha #1 → te mjeku → përfundimi → pagesa kesh 20 € me kusur 30 € → Arka; i njëjti rezultat në databazë | Passed | shfletues 651×949, pacient sintetik |
+| Rifreskimi live në prove: veprimi në një skedë e ndryshon tjetrën vetë, pa klikim dhe pa ndërrim dukshmërie | Passed | dy skeda me të njëjtën llogari recepsionisti |
+| Prove nga ekrani i mjekut: "Thirr" / "Përfundo vizitën" | Not Tested | kërkon kyçje si mjek |
+| Telefon fizik | Not Tested | kërkon pajisje |

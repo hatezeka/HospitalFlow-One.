@@ -53,7 +53,6 @@ export default function EtiketatQR({ onKthehu }: { onKthehu?: () => void }) {
       <View style={s.card}>
         <Text style={s.label}>{t('m14_labels_for')}</Text>
         <ZgjedhesiIVendit lokacionet={lokacionet} vlera={vendi} onZgjidh={setVendi} />
-        <Text style={s.faint}>{t('m14_labels_hint')}</Text>
         {etiketat.length > 0 && Platform.OS === 'web' ? (
           <Butoni titulli={t('m14_print', { n: Math.min(etiketat.length, MAKS) })} onPress={() => window.print()} />
         ) : etiketat.length > 0 ? (

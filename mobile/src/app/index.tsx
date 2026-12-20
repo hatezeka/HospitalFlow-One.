@@ -46,6 +46,7 @@ import { leshoPastrimin } from '../features/dhomat/api';
 import { useNdryshimeLive } from '../features/kujdesi/useNdryshimeLive';
 import DhomatMeStatus from '../features/dhomat/DhomatMeStatus';
 import AdminApp from '../features/admin/AdminApp';
+import RecepsioniApp from '../features/recepsioni/RecepsioniApp';
 import { hapjaNgaParametrat, hiqPushin, usePushNjoftimet } from '../features/njoftimet/push';
 import { licencaLejon, merrLicencenTime, odaERolit, shfaqDaten, type LicencaIme } from '../features/licencat/api';
 import { merrLlogarineTime } from '../features/admin/api';
@@ -486,6 +487,11 @@ export default function HomeScreen() {
         hapDhomat={hapja?.lloji === 'dhomat'}
       />
     );
+  }
+
+  // M33: recepsionisti (regjistrimi, terminet, pritorja, arka); pa asnje te dhene klinike.
+  if (roli === 'RECEPTIONIST') {
+    return <RecepsioniApp emri={emri} onDil={() => void handleLogout()} />;
   }
 
   // Pacienti (M10): vetem panelin e vet; lidhja me shtratin verifikohet ne server.

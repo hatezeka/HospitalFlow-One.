@@ -1,23 +1,35 @@
 import type { Roli } from '@/features/kujdesi/api';
 import type { EmriIkones } from '@/components/Ikona';
 import type { CelesiM5 } from '@/i18n/tekstiM5';
+import type { RoliINgjyres } from '@/tema/tema';
 
 /**
  * Roli qe perdoruesi zgjedh ne ekranin e pare. Roli i vertete lexohet
  * nga `user_roles`; zgjedhja perdoret vetem per te kontrolluar qe llogaria
  * perputhet me rolin e zgjedhur.
  */
-export type RoliIHyrjes = 'mjek' | 'infermiere' | 'staf' | 'admin' | 'pacient';
+export type RoliIHyrjes = 'mjek' | 'infermiere' | 'recepsion' | 'staf' | 'admin' | 'pacient';
+
+/** Ngjyra e butonit dhe e ekranit te hyrjes per cdo rol. */
+export const NGJYRA_E_HYRJES: Record<RoliIHyrjes, RoliINgjyres> = {
+  infermiere: 'infermiere',
+  mjek: 'mjek',
+  recepsion: 'recepsion',
+  staf: 'pastrim',
+  admin: 'infermiere',
+  pacient: 'infermiere',
+};
 
 export const ROLET_E_HYRJES: {
   value: RoliIHyrjes;
   emri: CelesiM5;
-  pershkrimi?: CelesiM5;
   ikona: EmriIkones;
   rolet: (Roli | null)[];
 }[] = [
-  { value: 'infermiere', emri: 'm5_rl_nurse', pershkrimi: 'm5_rl_nurse_d', ikona: 'infermiere', rolet: ['NURSE', 'HEAD_NURSE'] },
-  { value: 'mjek', emri: 'm5_rl_doctor', pershkrimi: 'm5_rl_doctor_d', ikona: 'mjeku', rolet: ['DOCTOR'] },
+  { value: 'infermiere', emri: 'm5_rl_nurse', ikona: 'infermiere', rolet: ['NURSE', 'HEAD_NURSE'] },
+  { value: 'mjek', emri: 'm5_rl_doctor', ikona: 'mjeku', rolet: ['DOCTOR'] },
+  // M33: recepsioni i klinikes (regjistrimi, terminet, pritorja, arka).
+  { value: 'recepsion', emri: 'm33_role', ikona: 'recepsioni', rolet: ['RECEPTIONIST'] },
   { value: 'staf', emri: 'm5_rl_staff', ikona: 'staf', rolet: ['CLEANER'] },
   // M22: administratori ka hyrjen e vet (licencat nga Oda, stafi, etiketat QR, dhomat).
   { value: 'admin', emri: 'm22_rl_admin', ikona: 'rregullime', rolet: ['ADMIN'] },

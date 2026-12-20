@@ -472,12 +472,12 @@ export function Gabim({ mesazhi, onProvo }: { mesazhi: string; onProvo: () => vo
   );
 }
 
-export function Bosh({ titulli, teksti }: { titulli: string; teksti: string }) {
+export function Bosh({ titulli, teksti }: { titulli: string; teksti?: string }) {
   const { s } = useS();
   return (
     <View style={s.emptyBox}>
       <Text style={s.stateTitle}>{titulli}</Text>
-      <Text style={s.message}>{teksti}</Text>
+      {teksti ? <Text style={s.message}>{teksti}</Text> : null}
     </View>
   );
 }
@@ -488,6 +488,7 @@ export function Bosh({ titulli, teksti }: { titulli: string; teksti: string }) {
 
 export function KokaEDetajit({ titulli, onKthehu }: { titulli: string; onKthehu?: () => void }) {
   const { s } = useS();
+  const { t } = useGjuha();
   return (
     <SafeAreaView edges={['top']} style={s.topBarDetail}>
       {onKthehu ? (
@@ -496,6 +497,7 @@ export function KokaEDetajit({ titulli, onKthehu }: { titulli: string; onKthehu?
           onPress={onKthehu}
           hitSlop={12}
           accessibilityRole="button"
+          accessibilityLabel={t('m33_back')}
         >
           <Ikona emri="prapa" ngjyra="#FFFFFF" madhesia={18} />
         </Pressable>

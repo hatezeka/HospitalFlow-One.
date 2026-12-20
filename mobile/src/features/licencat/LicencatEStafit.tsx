@@ -150,7 +150,6 @@ export default function LicencatEStafit({ onKthehu }: { onKthehu?: () => void })
             />
           }
         >
-          <Text style={s.muted}>{t("m22_licenses_hint")}</Text>
           {lista.length === 0 ? <Text style={s.muted}>{t("m22_no_staff")}</Text> : null}
           {grupet
             .filter((g) => g.anetaret.length > 0)

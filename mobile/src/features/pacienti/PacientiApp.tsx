@@ -40,6 +40,7 @@ import {
 } from '../lokacionet/api';
 import { htmlIDokumentit, printoDokumentin } from '../dokumentimi/printimi';
 import { RrugaEFteses } from '../harta/RrugaEFteses';
+import { VendiIUrgjences } from './VendiIUrgjences';
 import { SkaneriIVendit } from '../lokacionet/SkaneriIVendit';
 import { oraEData, useEtiketat } from '../kujdesi/etiketat';
 import { Butoni, Gabim, njofto, useKonfirmim, useKontrolliILidhjes } from '../kujdesi/ui';
@@ -625,6 +626,8 @@ function Paneli({
             <Text style={{ color: c.onDanger, fontSize: aksesueshem ? 20 : 17, fontWeight: '800' }}>{t('m15_urgent_btn')}</Text>
           </Pressable>
         )}
+        {/* M32: pacienti qe nuk eshte ne shtrat e konfirmon vendin me QR. */}
+        {urgjenteAktive ? <VendiIUrgjences key={urgjenteAktive.id} /> : null}
         <Text style={s.muted}>{t('m15_urgent_warn')}</Text>
       </View>
       {dritarja}

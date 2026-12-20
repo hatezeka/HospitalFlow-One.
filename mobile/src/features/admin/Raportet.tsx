@@ -48,7 +48,6 @@ export default function Raportet({ onKthehu }: { onKthehu: () => void }) {
         contentContainerStyle={s.content}
         refreshControl={<RefreshControl refreshing={dukeRifreskuar} onRefresh={rifresko} />}
       >
-        <Text style={s.faint}>{t("m23_reports_hint")}</Text>
         <ZgjedhesiIPeriudhes vlera={periudha} onNdrysho={setPeriudha} />
         <FiltriIRepartit vlera={reparti} onNdrysho={setReparti} />
         {gabim ? <Text style={s.danger}>{gabim}</Text> : null}

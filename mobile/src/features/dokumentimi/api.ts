@@ -173,6 +173,10 @@ export function veprimiIPastruesit(
 
 export const kerkoNdihmeUrgjente = () => rpc<{ id: string; ekzistonte: boolean }>('pacienti_kerkon_ndihme_urgjente');
 
+/** M32: pacienti konfirmon me QR ku ndodhet, per kerkesen e vet urgjente te hapur. */
+export const konfirmoVendinEUrgjences = (kodi: string) =>
+  rpc<{ id: string; emri: string; konfirmuar_me: string }>('konfirmo_vendin_e_urgjences', { p_kodi: kodi });
+
 /** Kerkesat urgjente te pacienteve (te pa-mbyllura) dalin te parat; renditja tjeter mbetet. */
 export function urgjentetTeParat<T extends { lloji_pacientit?: string | null; statusi: string }>(lista: readonly T[]): T[] {
   const urgjente = (k: T) => eshteUrgjenteEHapur(k);

@@ -37,6 +37,7 @@ const ROLET: Record<string, CelesiM5> = {
   HEAD_NURSE: "m17_role_head_nurse",
   DOCTOR: "m17_role_doctor",
   CLEANER: "m17_role_cleaner",
+  RECEPTIONIST: "m33_role",
 };
 
 /**
@@ -136,7 +137,6 @@ export default function StafiDheRepartet({
         >
           {admin ? <KartaELicencave onHap={() => setLicencat(true)} /> : null}
           <PasqyraEReparteve />
-          <Text style={s.muted}>{t("m17_staff_hint")}</Text>
           {grupoSipasRepartit(stafi).map((g) => (
             <View key={g.reparti ?? "-"} style={{ gap: 8 }}>
               <Text style={s.title}>
