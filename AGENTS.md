@@ -350,7 +350,7 @@ Kërkesë e ekipit më 20.12.2026. Specifikimi: `supabase/README.md`, seksioni M
 
 ### M34 — Drejtimi i kërkesave, "Kërko mjekun", grafikët e recepsionit
 
-Kërkesë e ekipit më 20.12.2026. Specifikimi: `supabase/README.md`, seksioni M34. Gjendja: vetëm lokalisht; jo në prove dhe jo në projektin e ekipit.
+Kërkesë e ekipit më 20.12.2026. Specifikimi: `supabase/README.md`, seksioni M34. Gjendja: aplikuar në prove më 20.12.2026; jo në projektin e ekipit.
 
 - Kërkesa e pacientit shkon te infermierja e caktuar; pa të, te infermieret e fushës; pa to, te të gjitha. Urgjentja shkon gjithmonë te të gjitha. Pas 15 minutash pa pranim e shohin të gjitha.
 - Fushën e pacientit e vendos stafi. Aplikacioni nuk e nxjerr nga diagnoza.

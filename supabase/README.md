@@ -399,7 +399,7 @@ Kërkesë e ekipit: recepsionisti si ndërlidhje mes pacientit, mjekut dhe arkë
 
 ### M34: drejtimi i kërkesave dhe "Kërko mjekun" (20.12.2026)
 
-Migrimi: `20270112000000_m34_drejtimi_dhe_mjeku.sql`. **Vetëm lokalisht; nuk është aplikuar në prove dhe as në projektin e ekipit.** Kërkon miratim; aplikohet pas M33.
+Migrimi: `20270112000000_m34_drejtimi_dhe_mjeku.sql`. **Aplikuar në prove më 20.12.2026; jo në projektin e ekipit** (kërkon miratim; aplikohet pas M33).
 
 - **Fusha:** `hospitalizimet.fusha` e vendos stafi (`cakto_fushen_e_pacientit`); pa të përdoret specialiteti i mjekut të caktuar. Nuk nxirret nga diagnoza. Specialitete të reja: `gastroenterologji`, `oftalmologji`. `cakto_specialitetin`: specialitetin e mjekut e ndryshon vetëm administratori; hyn në auditim.
 - **Drejtimi (`service_requests.drejtuar_per`)**, i vendosur në server: urgjente → të gjitha; infermierja e caktuar dhe në shërbim → `PERSONI`; infermieret e fushës → `FUSHA`; ndryshe → `TE_GJITHE`. Njoftimi push shkon te i njëjti adresim.

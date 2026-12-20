@@ -297,7 +297,7 @@ Shfletuesi u lidh me databazën lokale (Postgres `hf_ui`, llogari dhe pacientë 
 | Prove nga ekrani i mjekut: "Thirr" / "Përfundo vizitën" | Not Tested | kërkon kyçje si mjek |
 | Telefon fizik | Not Tested | kërkon pajisje |
 
-## M34: drejtimi, "Kërko mjekun", grafikët dhe historiku (20.12.2026, vetëm lokalisht)
+## M34: drejtimi, "Kërko mjekun", grafikët dhe historiku (20.12.2026)
 
 Shfletues në 375×812 dhe 651×949, databaza lokale `hf_ui`, serveri prove, të dhëna sintetike.
 
@@ -318,4 +318,6 @@ Shfletues në 375×812 dhe 651×949, databaza lokale `hf_ui`, serveri prove, të
 | Drejtimi te infermieret e fushës, 15 minutat, jashtë shërbimit | Passed (vetëm databaza) | T60 |
 | "Ktheja fushës", pamja e kryeinfermieres, pagesa e anuluar në historik | Not Tested në ekran | — |
 | Realtime dhe push për M34 | Not Tested | serveri lokal nuk i ka |
-| Prove, telefon fizik | Not Tested | M34 nuk është aplikuar në cloud |
+| Prove (databaza): migrimi, RLS, pa qasje për `anon`, pa shkrim direkt, Realtime i regjistruar, rreshtat ekzistues të paprekur | Passed | lexim nga databaza |
+| Prove (databaza): specialiteti, drejtimi te infermierja, lista e mjekëve, Merre / U krye / Nuk mundem, përgjigjja te pacienti, historiku me pagesa; infermierja dhe pacienti refuzohen | Passed | transaksion i kthyer mbrapsht, 0 rreshta të mbetur |
+| Prove nga ekrani, telefon fizik | Not Tested | kërkon kyçje / pajisje |
