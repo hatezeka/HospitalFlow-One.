@@ -359,7 +359,7 @@ Kërkesë e ekipit më 20.12.2026. Specifikimi: `supabase/README.md`, seksioni M
 
 ### M35 — Barnatorja e spitalit
 
-Kërkesë e ekipit më 20.12.2026 ("me nderto dhe userin barnatorja"). Specifikimi: `supabase/README.md`, seksioni M35. Gjendja: **vetëm lokalisht**; jo në prove dhe jo në projektin e ekipit.
+Kërkesë e ekipit më 20.12.2026 ("me nderto dhe userin barnatorja"). Specifikimi: `supabase/README.md`, seksioni M35. Gjendja: aplikuar në prove më 21.12.2026 (migrimi dhe seed-i DEMO); jo në projektin e ekipit.
 
 - Roli `PHARMACIST` merr urdhrat e terapisë që shkruan mjeku për pacientët e shtruar, i përgatit dhe i dërgon në repart; infermierja konfirmon marrjen ("E mora").
 - Hyn vetëm me licencë të vlefshme nga **Oda e Farmacistëve**, si te M22. Licenca e llogarisë test është **DEMO**.

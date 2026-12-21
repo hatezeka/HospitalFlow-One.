@@ -412,7 +412,7 @@ Migrimi: `20270112000000_m34_drejtimi_dhe_mjeku.sql`. **Aplikuar në prove më 2
 
 ### M35: barnatorja e spitalit (20.12.2026)
 
-Migrimi: `20270113000000_m35_barnatorja.sql`, seed-i: `seed/m35-01-barnatorja-demo.sql`. **Vetëm lokalisht; jo në prove dhe jo në projektin e ekipit** (secili kërkon miratim; aplikohet pas M34).
+Migrimi: `20270113000000_m35_barnatorja.sql`, seed-i: `seed/m35-01-barnatorja-demo.sql`. **Aplikuar në prove më 21.12.2026 (migrimi dhe seed-i DEMO); jo në projektin e ekipit** (kërkon miratim; aplikohet pas M34). Llogaria `farmacist1@test.hf` nuk ekziston ende në prove: pasi të krijohet te Authentication, seed-i ekzekutohet përsëri dhe i jep rolin dhe licencën DEMO.
 
 - **Roli `PHARMACIST`** me licencë nga `ODA_E_FARMACISTEVE` (`_m22_oda_e_rolit`, `lp_oda_valid`). Pa licencë të vlefshme, çdo RPC e barnatores kthen 42501.
 - **`furnizimet_e_terapise`:** një rresht për çdo urdhër aktiv (trigger `_m35_pas_urdhrit`). Statuset: E kërkuar → Në përgatitje → Gati → Dërguar → Marrë, ose Nuk ka (me arsye) / Anuluar. Vetëm një furnizim i hapur për urdhër. Ndërprerja e urdhrit dhe shkarkimi (`_m35_pas_shkarkimit`) anulojnë furnizimet e padërguara.

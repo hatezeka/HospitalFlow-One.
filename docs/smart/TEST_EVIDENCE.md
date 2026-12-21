@@ -331,7 +331,7 @@ Shfletues në 375×812 dhe 651×949, databaza lokale `hf_ui`, serveri prove, të
 
 ## M35: barnatorja e spitalit (20.12.2026)
 
-Shfletues në 651×949 dhe 1280×800, databaza lokale `hf_ui` me serverin lokal të autentikimit, të dhëna sintetike. Asgjë në prove ose në projektin e ekipit.
+Shfletues në 651×949 dhe 1280×800, databaza lokale `hf_ui` me serverin lokal të autentikimit, të dhëna sintetike. Rreshtat e fundit janë nga prove; asgjë në projektin e ekipit.
 
 | Kontrolli | Rezultati | Si |
 |---|---|---|
@@ -351,4 +351,8 @@ Shfletues në 651×949 dhe 1280×800, databaza lokale `hf_ui` me serverin lokal 
 | Licencë e skaduar, pacienti dhe `anon` refuzohen; ndërprerja e urdhrit dhe shkarkimi anulojnë; tekstet push pa të dhëna | Passed (vetëm databaza) | T63 |
 | Ndryshimi i një barne nga ekrani (heqja e DEMO), pamja e mjekut te kartela | Not Tested në ekran | T63 e mbulon në databazë |
 | Realtime, push, telefon fizik | Not Tested | serveri lokal nuk i ka |
-| Prove dhe projekti i ekipit | Not Tested | kërkon miratim |
+| Prove (21.12.2026): migrimi, seed-i (6 barna DEMO), RLS aktiv, `anon` pa lexim, klienti pa shkrim, Realtime i regjistruar | Passed | lexim nga databaza |
+| Prove: barnatorja sheh kodin, dhomën, preparatin dhe mjekun; Merre → Gati (2 copë) → Dërgo, stoku 120 → 118 dhe lëvizja −2; "Nuk ka" pa arsye refuzohet, me arsye kalon; infermierja "E mora" dhe "Kërko përsëri" | Passed | transaksion i kthyer mbrapsht me përdorues të përkohshëm, 0 rreshta të mbetur |
+| Prove: kartela, radha e barnatores për mjekun dhe infermieren, stoku për pacientin, licenca e skaduar | Passed (refuzohen me 42501) | idem |
+| Prove: pas "Kërko përsëri" brenda të njëjtit transaksion, lista e infermieres tregoi ende "Nuk ka" (dy rreshta me të njëjtën orë); kërkesa e re ekziston | Kufizim i provës, jo i përdorimit | në shfletues lokal u shfaq "E kërkuar" |
+| Prove nga ekrani, push, telefon fizik; projekti i ekipit | Not Tested | `farmacist1@test.hf` nuk ekziston ende në prove |
