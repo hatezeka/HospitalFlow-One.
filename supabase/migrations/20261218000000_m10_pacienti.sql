@@ -381,6 +381,8 @@ $$;
 
 -- Pacientet per stafin: infermieret shohin te gjithe te shtruarit (si M5, D-3),
 -- mjeku vetem ata ku eshte ne ekipin e kujdesit. Pa te dhena klinike.
+-- M34 i shton kolona pacientet_e_shtruar(); DROP e mban kete migrim te riekzekutueshem pas M34.
+DROP FUNCTION IF EXISTS public.pacientet_e_shtruar();
 CREATE OR REPLACE FUNCTION public.pacientet_e_shtruar()
 RETURNS TABLE (
   hospitalizimi_id uuid,
@@ -607,6 +609,8 @@ END;
 $$;
 
 -- Projeksioni i pacientit: pa eskalime, pa pergjigje te mjekut, pa shenime.
+-- M29 i shton kolonat e pergjigjes; DROP e mban kete migrim te riekzekutueshem pas M29.
+DROP FUNCTION IF EXISTS public.kerkesat_e_mia_si_pacient();
 CREATE OR REPLACE FUNCTION public.kerkesat_e_mia_si_pacient()
 RETURNS TABLE (
   id uuid,

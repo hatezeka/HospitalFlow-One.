@@ -1,4 +1,5 @@
 import { supabase } from "../../../lib/supabase";
+import { gabimNgaServeri } from '../../errors/gabimiIServerit';
 
 /** M17 (A8): stafi i kujdesit dhe reparti ku punon; disponueshmeria e vendosur nga vete personi. */
 export type AnetariIStafit = {
@@ -9,11 +10,13 @@ export type AnetariIStafit = {
   reparti_id: string | null;
   reparti: string | null;
   disponueshmeria: string | null;
+  /** M34; mungon kur serveri nuk e ka ende M34. */
+  specialiteti?: string | null;
 };
 
 export async function merrStafin(): Promise<AnetariIStafit[]> {
   const { data, error } = await supabase.rpc("stafi_me_repartet");
-  if (error) throw new Error(error.message || "Stafi nuk u lexua.");
+  if (error) throw gabimNgaServeri(error, "Stafi nuk u lexua.");
   return (data ?? []) as AnetariIStafit[];
 }
 
@@ -26,7 +29,16 @@ export async function caktoRepartin(
     p_perdoruesi: perdoruesi,
     p_reparti: reparti,
   });
-  if (error) throw new Error(error.message || "Reparti nuk u ruajt.");
+  if (error) throw gabimNgaServeri(error, "Reparti nuk u ruajt.");
+}
+
+/** M34: i mjekut vetem nga administratori; i infermieres edhe nga kryeinfermierja (serveri e kontrollon). */
+export async function caktoSpecialitetin(perdoruesi: string, specialiteti: string | null): Promise<void> {
+  const { error } = await supabase.rpc("cakto_specialitetin", {
+    p_perdoruesi: perdoruesi,
+    p_specialiteti: specialiteti,
+  });
+  if (error) throw gabimNgaServeri(error, "Specialiteti nuk u ruajt.");
 }
 
 /** Grupimi per ekranin: sipas repartit, "pa repart" ne fund; brenda grupit sipas emrit. */

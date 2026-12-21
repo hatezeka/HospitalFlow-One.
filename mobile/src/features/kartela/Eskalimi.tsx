@@ -6,7 +6,7 @@ import { Ikona } from '@/components/Ikona';
 import { useGjuha } from '@/i18n/gjuha';
 
 import { KATEGORITE, useEtiketat } from '../kujdesi/etiketat';
-import { Butoni, DukeNgarkuar, Etiketa, Gabim, KokaEDetajit, njofto } from '../kujdesi/ui';
+import { Butoni, DukeNgarkuar, Etiketa, Gabim, KokaEDetajit, njofto, GabimIKartes } from '../kujdesi/ui';
 import { kohezgjatja } from '../kujdesi/Pasqyra';
 import { useNdryshimeLive } from '../kujdesi/useNdryshimeLive';
 import { merrKerkesatEVonuara, merrRregullat, vendosRregullin, type KerkesaEVonuar, type RregulliIEskalimit } from './api';
@@ -26,14 +26,17 @@ export function KerkesatEVonuara({ onHap, onRregullat }: { onHap?: (kerkesaId: s
   const { emriIKategorise } = useEtiketat();
   const [lista, setLista] = useState<KerkesaEVonuar[] | null>(null);
   const [kaRregulla, setKaRregulla] = useState(false);
+  const [gabim, setGabim] = useState<string | null>(null);
 
   const ngarko = useCallback(async () => {
     try {
       const [v, r] = await Promise.all([merrKerkesatEVonuara(), merrRregullat()]);
       setLista(v);
       setKaRregulla(r.some((x) => x.aktiv));
-    } catch {
-      setLista([]);
+      setGabim(null);
+    } catch (e) {
+      // UX-S0 (R-01): deshtimi i leximit nuk shfaqet si "pa vonesa" ose "rregullat jane te fikura".
+      setGabim(e instanceof Error ? e.message : "");
     }
   }, []);
 
@@ -44,6 +47,18 @@ export function KerkesatEVonuara({ onHap, onRregullat }: { onHap?: (kerkesaId: s
   }, [ngarko]);
   useNdryshimeLive([{ tabela: 'service_requests' }], () => void ngarko());
 
+  if (lista === null && gabim === null) return null;
+  if (gabim !== null) {
+    return (
+      <View style={[s.card, { marginHorizontal: 16, marginTop: 6 }]}>
+        <View style={s.row}>
+          <Ikona emri="pritje" ngjyra={c.danger} madhesia={18} />
+          <Text style={[s.title, s.flex]}>{t("m12_late_title")}</Text>
+        </View>
+        <GabimIKartes mesazhi={gabim} onProvo={() => void ngarko()} />
+      </View>
+    );
+  }
   if (lista === null) return null;
   return (
     <View style={[s.card, { marginHorizontal: 16, marginTop: 6 }, lista.length > 0 && s.cardUrgent]}>
@@ -53,7 +68,7 @@ export function KerkesatEVonuara({ onHap, onRregullat }: { onHap?: (kerkesaId: s
           {t('m12_late_title')}
           {lista.length > 0 ? ` (${lista.length})` : ''}
         </Text>
-        <Pressable onPress={onRregullat} accessibilityRole="button" hitSlop={8}>
+        <Pressable onPress={onRregullat} accessibilityRole="button" hitSlop={12} style={s.lidhja}>
           <Text style={s.link}>{t('m12_rules_open')}</Text>
         </Pressable>
       </View>
@@ -181,6 +196,7 @@ export function RregullatEEskalimit({ onKthehu }: { onKthehu: () => void }) {
                     <Butoni
                       titulli={t(ndryshuar ? 'm21_rule_save' : aktiv ? 'm21_rule_turn_off' : 'm21_rule_turn_on')}
                       lloji={aktiv && !ndryshuar ? 'dytesor' : 'kryesor'}
+                      kerkonLidhje
                       duke={zene === value}
                       onPress={() => void ruaj(value, ndryshuar ? true : !aktiv)}
                     />

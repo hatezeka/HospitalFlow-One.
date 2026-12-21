@@ -5,6 +5,7 @@ import { useGjuha } from '@/i18n/gjuha';
 import { useTema } from '@/tema/tema';
 
 import { merrEmrat, merrEskalimet, merrTerminet, type EskalimiMeKerkese, type StatusiEskalimit } from './api';
+import { permbledhjaEEskalimit } from './Sbar';
 import { useNdryshimeLive } from './useNdryshimeLive';
 import { useEtiketat } from './etiketat';
 import { inicialetE } from './Pasqyra';
@@ -16,7 +17,6 @@ import {
   Hero,
   Kartela,
   Skedat,
-  Statistikat,
   useStilet,
 } from './ui';
 
@@ -36,6 +36,7 @@ export default function MjekuHome({
   onTerminePritje,
   onDil,
   siper,
+  vemendja,
 }: {
   userId: string;
   emri: string;
@@ -43,8 +44,10 @@ export default function MjekuHome({
   /** Sa kerkesa per termin presin (per shenjen ne shiritin poshte). */
   onTerminePritje: (n: number) => void;
   onDil: () => void;
-  /** Karte shtese poshte statistikave (p.sh. agjenda e sotme). */
+  /** UX04: kartat dytesore (veprimet e shpejta, agjenda, ftesat) dalin POSHTE listes se eskalimeve. */
   siper?: ReactNode;
+  /** SMART-02: karta "Kerkon vemendjen tende"; merr funksionin qe zgjedh skeden e eskalimeve. */
+  vemendja?: (zgjidhSkeden: (s: 'te_reja' | 'ne_rishikim') => void) => ReactNode;
 }) {
   const { c } = useTema();
   const { t } = useGjuha();
@@ -59,12 +62,14 @@ export default function MjekuHome({
   const ngarko = useCallback(async (heshtur = false) => {
     // Rifreskimi live (heshtur) nuk e fsheh ekranin pas ngarkimit dhe nuk e zevendeson me gabim.
     if (!heshtur) setDuke(true);
-    setGabim(null);
     try {
       // RLS i kthen mjekut vetem eskalimet qe i jane derguar atij.
       const te = await merrEskalimet();
       const teMiat = te.filter((e) => e.mjeku_id === userId);
       setEskalimet(teMiat);
+      // UX-S0 (R-01): gabimi hiqet vetem pas nje leximi te suksesshem,
+      // jo para tij (perndryshe nje rifreskim live fshinte gabimin dhe tregonte liste te vjeter).
+      setGabim(null);
       setEmrat(await merrEmrat(teMiat.map((e) => e.infermieri_id)));
       // Terminet (M6): nese migrimi ende nuk eshte ekzekutuar, numri mbetet 0.
       const sot = new Date();
@@ -93,6 +98,8 @@ export default function MjekuHome({
 
   const numero = (s: Skeda) => eskalimet.filter((e) => SKEDAT[s].includes(e.statusi)).length;
   const lista = eskalimet.filter((e) => SKEDAT[skeda].includes(e.statusi));
+  const meNumer = (label: string, s: Skeda) => (duke || gabim ? label : `${label} (${numero(s)})`);
+  const poshte = siper ? <View style={l.poshte}>{siper}</View> : undefined;
 
   // Koka lëviz bashkë me listën, që kartat sipër të mos e ngushtojnë listën (si te infermierja).
   const koka = (
@@ -103,21 +110,15 @@ export default function MjekuHome({
         inicialet={inicialetE(emri, 'MJ')}
         onDil={onDil}
       />
-      <Statistikat
-        te={[
-          { vlera: duke ? '–' : numero('te_reja'), label: t('m5_new'), ngjyra: c.danger, ikona: 'urgjent' },
-          { vlera: duke ? '–' : numero('ne_rishikim'), label: t('m5_in_review'), ngjyra: c.accent, ikona: 'mjeku' },
-          { vlera: duke ? '–' : numero('pergjigjur'), label: t('m5_responded'), ngjyra: c.success, ikona: 'kryer' },
-        ]}
-      />
-      {siper}
+      {/* UX04: pa pllaka numrash qe perseritin skedat; numri del te vete skeda. */}
+      {vemendja?.(setSkeda)}
       <Skedat
         vlera={skeda}
         onNdrysho={setSkeda}
         opsionet={[
-          { value: 'te_reja', label: t('m5_new') },
-          { value: 'ne_rishikim', label: t('m5_in_review') },
-          { value: 'pergjigjur', label: t('m5_responded') },
+          { value: 'te_reja', label: meNumer(t('m5_new'), 'te_reja') },
+          { value: 'ne_rishikim', label: meNumer(t('m5_in_review'), 'ne_rishikim') },
+          { value: 'pergjigjur', label: meNumer(t('m5_responded'), 'pergjigjur') },
         ]}
       />
     </>
@@ -129,6 +130,7 @@ export default function MjekuHome({
         <ScrollView contentContainerStyle={l.bosh}>
           {koka}
           {duke ? <DukeNgarkuar /> : <Gabim mesazhi={gabim ?? ''} onProvo={() => void ngarko()} />}
+          {duke ? null : <View style={l.poshteBosh}>{siper}</View>}
         </ScrollView>
       ) : (
         <FlatList
@@ -136,13 +138,13 @@ export default function MjekuHome({
           keyExtractor={(e) => e.id}
           ListHeaderComponent={koka}
           ListHeaderComponentStyle={l.koka}
+          ListFooterComponent={poshte}
           contentContainerStyle={l.lista}
           refreshing={false}
           onRefresh={() => void ngarko()}
           ListEmptyComponent={
             <Bosh
               titulli={skeda === 'te_reja' ? t('m5_empty_esc') : t('m5_nothing')}
-              teksti={t('m5_esc_hint')}
             />
           }
           renderItem={({ item }) => {
@@ -158,7 +160,7 @@ export default function MjekuHome({
                     ? `${t('m5_room_n', { n: item.kerkesa.dhoma })} · ${emriIKategorise(item.kerkesa.kategoria)}`
                     : t('m5_request')
                 }
-                nentitulli={`${t('m5_from_nurse', { emri: emrat[item.infermieri_id] ?? t('m5_nurse') })}: ${item.arsyeja}`}
+                nentitulli={`${t('m5_from_nurse', { emri: emrat[item.infermieri_id] ?? t('m5_nurse') })}: ${permbledhjaEEskalimit(item)}`}
                 koha={kohaMePare(item.krijuar_me)}
                 urgjente={larte && item.statusi === 'PENDING_REVIEW'}
                 onPress={() => onHap(item.id)}
@@ -185,4 +187,6 @@ const l = StyleSheet.create({
   koka: { marginHorizontal: -16, marginBottom: 16 },
   lista: { paddingHorizontal: 16, paddingBottom: 110 },
   bosh: { flexGrow: 1, paddingBottom: 110 },
+  poshte: { marginHorizontal: -16, marginTop: 20 },
+  poshteBosh: { marginTop: 20 },
 });

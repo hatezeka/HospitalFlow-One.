@@ -40,6 +40,7 @@ export const IKONAT = {
   kohe: ik('timer', 'timer'),
   kalendar: ik('calendar', 'calendar_month'),
   qr: ik('qrcode.viewfinder', 'qr_code_scanner'),
+  harta: ik('map', 'map'),
   shtepi: ik('house', 'home'),
   dergo: ik('paperplane', 'send'),
   sp_kirurgji: ik('scissors', 'content_cut'),
@@ -51,10 +52,23 @@ export const IKONAT = {
   sp_interne: ik('stethoscope', 'medical_services'),
   sp_gjinekologji: ik('figure.dress.line.vertical.figure', 'pregnant_woman'),
   sp_orl: ik('ear', 'hearing'),
+  sp_gastroenterologji: ik('fork.knife', 'restaurant'),
+  sp_oftalmologji: ik('eye', 'visibility'),
   // Rolet
   infermiere: ik('cross.case', 'medical_information'),
   pacient: ik('person', 'person'),
   staf: ik('sparkles', 'cleaning_services'),
+  // M33: recepsioni
+  recepsioni: ik('person.text.rectangle', 'badge'),
+  arka: ik('creditcard', 'payments'),
+  telefoni: ik('phone', 'call'),
+  pacientIRi: ik('person.badge.plus', 'person_add'),
+  printo: ik('printer', 'print'),
+  ndrysho: ik('pencil', 'edit'),
+  grup: ik('person.2', 'groups'),
+  // M35: barnatorja
+  barnatorja: ik('pills', 'medication'),
+  stoku: ik('shippingbox', 'inventory_2'),
 } as const;
 
 export type EmriIkones = keyof typeof IKONAT;

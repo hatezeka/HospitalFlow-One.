@@ -1,4 +1,5 @@
 import { supabase } from '../../../lib/supabase';
+import { gabimNgaServeri } from '../../errors/gabimiIServerit';
 
 /**
  * Lokacionet dhe ftesat (M13 / N1). Vendi zgjidhet me dore nga hierarkia;
@@ -69,7 +70,7 @@ export type Kolegu = { id: string; emri: string | null; roli: 'NURSE' | 'HEAD_NU
 
 async function rpc<T>(emri: string, parametrat: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await supabase.rpc(emri, parametrat);
-  if (error) throw new Error(error.message || 'Veprimi dështoi.');
+  if (error) throw gabimNgaServeri(error, 'Veprimi dështoi.');
   return data as T;
 }
 
@@ -80,7 +81,7 @@ export async function merrLokacionet(): Promise<Lokacioni[]> {
     .eq('aktiv', true)
     .order('kodi')
     .limit(1000);
-  if (error) throw new Error(error.message);
+  if (error) throw gabimNgaServeri(error);
   return (data ?? []) as Lokacioni[];
 }
 

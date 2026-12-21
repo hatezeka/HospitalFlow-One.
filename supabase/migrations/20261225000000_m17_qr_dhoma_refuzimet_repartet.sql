@@ -340,6 +340,8 @@ END;
 $$;
 
 -- Stafi dhe repartet (per kryeinfermieren dhe ADMIN): emrat, roli, reparti, disponueshmeria.
+-- M34 i shton kolona stafi_me_repartet(); DROP e mban kete migrim te riekzekutueshem pas M34.
+DROP FUNCTION IF EXISTS public.stafi_me_repartet();
 CREATE OR REPLACE FUNCTION public.stafi_me_repartet()
 RETURNS TABLE (user_id uuid, emri text, mbiemri text, roli text, reparti_id uuid, reparti text, disponueshmeria text)
 LANGUAGE plpgsql

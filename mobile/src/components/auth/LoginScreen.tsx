@@ -15,14 +15,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../../../lib/supabase';
 import { Radius } from '@/constants/theme';
-import { ngjyratERolit, useTema, type Ngjyrat, type RoliINgjyres } from '@/tema/tema';
+import { ngjyratERolit, useTema, type Ngjyrat, ZONA_E_PREKJES } from '@/tema/tema';
 import { ButoniTemes } from '@/tema/ButoniTemes';
 import { Logo } from '@/components/Logo';
 import { useGjuha } from '@/i18n/gjuha';
 import { ZgjedhesiGjuhes } from '@/i18n/ZgjedhesiGjuhes';
 import { Ikona } from '@/components/Ikona';
 import { arsyejaEGabimit, MESAZHI_I_GABIMIT } from './gabimet';
-import { ROLET_E_HYRJES, ruajRolinEZgjedhur, type RoliIHyrjes } from './rolet';
+import { NGJYRA_E_HYRJES, ROLET_E_HYRJES, ruajRolinEZgjedhur, type RoliIHyrjes } from './rolet';
 import FaqjaHyrese from './FaqjaHyrese';
 
 
@@ -34,17 +34,15 @@ export default function LoginScreen() {
   const [roliHyrjes, setRoliHyrjes] = useState<RoliIHyrjes | null>(null);
   const { t } = useGjuha();
   const { c: baza, eErret } = useTema();
-  // Pasi zgjidhet roli, ekrani merr ngjyren e tij (blu, teal ose qelibar).
-  const c = useMemo(() => {
-    const harta: Record<RoliIHyrjes, RoliINgjyres> = { infermiere: 'infermiere', mjek: 'mjek', staf: 'pastrim', admin: 'infermiere', pacient: 'infermiere' };
-    return roliHyrjes ? { ...baza, ...ngjyratERolit(harta[roliHyrjes], eErret) } : baza;
-  }, [baza, eErret, roliHyrjes]);
+  // Pasi zgjidhet roli, ekrani merr ngjyren e tij.
+  const c = useMemo(
+    () => (roliHyrjes ? { ...baza, ...ngjyratERolit(NGJYRA_E_HYRJES[roliHyrjes], eErret) } : baza),
+    [baza, eErret, roliHyrjes]
+  );
   const styles = useMemo(() => krijoStilet(c), [c]);
 
   const roliZgjedhur = ROLET_E_HYRJES.find((r) => r.value === roliHyrjes);
   const gabimi = useGabimiIHyrjes();
-  // M22: faqja hyrese publike del e para; pas nje gabimi hyrjeje hapet direkt formulari.
-  const [faqjaHyrese, setFaqjaHyrese] = useState(() => !gabimi);
 
   const handleSubmit = async () => {
     const cleanEmail = email.trim().toLowerCase();
@@ -93,13 +91,14 @@ export default function LoginScreen() {
     }
   };
 
-  if (faqjaHyrese) {
+  // Faqja hyrese eshte zgjedhja e rolit; aty del edhe gabimi (p.sh. rol i gabuar).
+  if (!roliZgjedhur) {
     return (
       <FaqjaHyrese
-        onKycu={() => setFaqjaHyrese(false)}
-        onPacient={() => {
-          setRoliHyrjes('pacient');
-          setFaqjaHyrese(false);
+        gabimi={gabimi}
+        onRoli={(r) => {
+          vendosGabiminEHyrjes(null);
+          setRoliHyrjes(r);
         }}
       />
     );
@@ -127,66 +126,8 @@ export default function LoginScreen() {
             <Text style={styles.logo}>
               HospitalFlow <Text style={styles.logoOne}>One</Text>
             </Text>
-            <Text style={styles.subtitle}>
-              {t('login_subtitle')}
-            </Text>
           </View>
 
-          {!roliZgjedhur ? (
-          <View style={styles.form}>
-            <Text style={styles.formTitle}>{t('m5_choose_role')}</Text>
-            <Text style={styles.roleSub}>{t('m5_choose_role_sub')}</Text>
-            {ROLET_E_HYRJES.filter((r) => r.pershkrimi).map((r) => (
-              <Pressable
-                key={r.value}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.roleCard, pressed && styles.pressed]}
-                onPress={() => setRoliHyrjes(r.value)}
-              >
-                <View style={styles.roleIcon}>
-                  <Ikona emri={r.ikona} ngjyra={c.accent} madhesia={22} />
-                </View>
-                <View style={styles.roleTexts}>
-                  <Text style={styles.roleName}>{t(r.emri)}</Text>
-                  {r.pershkrimi ? <Text style={styles.roleDesc}>{t(r.pershkrimi)}</Text> : null}
-                </View>
-                <Ikona emri="perpara" ngjyra={c.textFaint} madhesia={18} />
-              </Pressable>
-            ))}
-            <Pressable
-              accessibilityRole="button"
-              style={styles.staffLink}
-              onPress={() => setRoliHyrjes('staf')}
-            >
-              <Ikona emri="staf" ngjyra={c.textMuted} madhesia={15} />
-              <Text style={styles.staffText}>{t('m5_rl_staff')}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              style={styles.staffLink}
-              onPress={() => setRoliHyrjes('admin')}
-            >
-              <Ikona emri="rregullime" ngjyra={c.textMuted} madhesia={15} />
-              <Text style={styles.staffText}>{t('m22_rl_admin')}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              style={styles.staffLink}
-              onPress={() => setRoliHyrjes('pacient')}
-            >
-              <Ikona emri="pacient" ngjyra={c.textMuted} madhesia={15} />
-              <Text style={styles.staffText}>{t('m10_im_patient')}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              style={styles.staffLink}
-              onPress={() => setFaqjaHyrese(true)}
-            >
-              <Ikona emri="prapa" ngjyra={c.textFaint} madhesia={14} />
-              <Text style={[styles.staffText, { color: c.textFaint }]}>{t('m22_land_back')}</Text>
-            </Pressable>
-          </View>
-          ) : (
           <View style={styles.form}>
             <View style={styles.roleChipRow}>
               <View style={styles.roleChip}>
@@ -194,10 +135,14 @@ export default function LoginScreen() {
                 <Text style={styles.roleChipText}>{t(roliZgjedhur.emri)}</Text>
               </View>
               <Pressable
-                hitSlop={8}
+                accessibilityRole="button"
+                hitSlop={12}
                 disabled={loading}
-                onPress={() => setRoliHyrjes(null)}
-              >
+                onPress={() => {
+                  vendosGabiminEHyrjes(null);
+                  setRoliHyrjes(null);
+                }}
+                style={ZONA_E_PREKJES}>
                 <Text style={styles.showText}>{t('m5_change_role')}</Text>
               </Pressable>
             </View>
@@ -241,11 +186,14 @@ export default function LoginScreen() {
                 value={password}
                 onChangeText={setPassword}
                 editable={!loading}
+                returnKeyType="go"
+                onSubmitEditing={() => void handleSubmit()}
               />
               <Pressable
+                accessibilityRole="button"
                 style={styles.showButton}
                 onPress={() => setShowPassword((v) => !v)}
-                hitSlop={8}
+                hitSlop={12}
               >
                 <Text style={styles.showText}>
                   {showPassword ? t('hide') : t('show')}
@@ -270,11 +218,12 @@ export default function LoginScreen() {
                 }}
               >
                 <Text style={{ color: c.danger, fontWeight: '700' }}>!</Text>
-                <Text style={{ flex: 1, color: c.text, fontSize: 13.5, lineHeight: 19 }}>{gabimi}</Text>
+                <Text style={{ flex: 1, color: c.text, fontSize: 14, lineHeight: 19 }}>{gabimi}</Text>
               </View>
             ) : null}
 
             <Pressable
+              accessibilityRole="button"
               style={({ pressed }) => [
                 styles.button,
                 pressed && styles.pressed,
@@ -293,7 +242,6 @@ export default function LoginScreen() {
             </Pressable>
 
           </View>
-          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -337,31 +285,10 @@ const krijoStilet = (c: Ngjyrat) =>
   logoWrap: {
     marginBottom: 14,
   },
-  logoBadge: {
-    width: 64,
-    height: 64,
-    borderRadius: 22,
-    backgroundColor: c.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
-  },
-  logoBadgeText: {
-    color: c.onAccent,
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: 1,
-  },
   logo: {
     fontSize: 26,
     fontWeight: '700',
     color: '#FFFFFF',
-  },
-  subtitle: {
-    fontSize: 15,
-    color: '#A9C3D9',
-    textAlign: 'center',
-    marginTop: 6,
   },
   form: {
     backgroundColor: c.surface,
@@ -369,36 +296,6 @@ const krijoStilet = (c: Ngjyrat) =>
     padding: 22,
   },
   roleSub: { fontSize: 14, color: c.textMuted, marginTop: -10, marginBottom: 16 },
-  roleCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.surfaceAlt,
-    marginBottom: 10,
-  },
-  roleIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: c.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  roleTexts: { flex: 1 },
-  roleName: { fontSize: 16, fontWeight: '700', color: c.text },
-  roleDesc: { fontSize: 13, color: c.textMuted, marginTop: 2 },
-  staffLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingTop: 10,
-  },
-  staffText: { fontSize: 14, color: c.textMuted, fontWeight: '600' },
   roleChipRow: {
     flexDirection: 'row',
     alignItems: 'center',

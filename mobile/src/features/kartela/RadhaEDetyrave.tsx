@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Ikona } from '@/components/Ikona';
@@ -7,7 +7,7 @@ import { useGjuha } from '@/i18n/gjuha';
 import type { CelesiM5 } from '@/i18n/tekstiM5';
 
 import { oraEData, useEtiketat } from '../kujdesi/etiketat';
-import { Butoni, DukeNgarkuar, Etiketa, Gabim, KokaEDetajit, njofto } from '../kujdesi/ui';
+import { Butoni, DukeNgarkuar, Etiketa, Gabim, KokaEDetajit, njofto, useKontrolliILidhjes } from '../kujdesi/ui';
 import { useNdryshimeLive } from '../kujdesi/useNdryshimeLive';
 import { ricaktoDetyren } from '../kujdesi/api';
 import { useRicaktimi } from '../kujdesi/Ricaktimi';
@@ -28,7 +28,8 @@ export default function RadhaEDetyrave({
   userId: string;
   /** M17: kryeinfermierja mund ta ricaktoje nje detyre te hapur. */
   kryeinfermiere?: boolean;
-  onHapKartelen: (hospitalizimiId: string) => void;
+  /** UX04: kartela hapet te vete detyra. */
+  onHapKartelen: (hospitalizimiId: string, detyraId?: string) => void;
   onDorezimi: () => void;
 }) {
   const { s, c } = useStiletEKarteles();
@@ -42,6 +43,9 @@ export default function RadhaEDetyrave({
   const [zene, setZene] = useState<string | null>(null);
   const [koha, setKoha] = useState(() => Date.now());
   const ricaktimi = useRicaktimi();
+  // UX04: "Nuk u krye" edhe ketu, me arsye (serveri kerkon 3–300 shkronja).
+  const [arsyejaPer, setArsyejaPer] = useState<string | null>(null);
+  const [arsyeja, setArsyeja] = useState('');
 
   const ngarko = useCallback(
     async (heshtur = false) => {
@@ -67,7 +71,9 @@ export default function RadhaEDetyrave({
 
   useNdryshimeLive([{ tabela: 'detyrat_e_kujdesit' }], () => void ngarko(true));
 
+  const kaLidhje = useKontrolliILidhjes();
   const veprim = async (id: string, fn: () => Promise<unknown>, sukses?: string) => {
+    if (!kaLidhje()) return; // UX-S0 (R-03): pa internet veprimi nuk nis
     setZene(id);
     try {
       await fn();
@@ -143,7 +149,7 @@ export default function RadhaEDetyrave({
               // nje butoni tjeter (ne web <button> brenda <button> eshte HTML i pavlefshem).
               <View key={d.id} style={[s.card, vonuar && s.cardUrgent]}>
                 <Pressable
-                  onPress={() => onHapKartelen(d.hospitalizimi_id)}
+                  onPress={() => onHapKartelen(d.hospitalizimi_id, d.id)}
                   accessibilityRole="button"
                   accessibilityHint={t('m11_open_chart')}
                   style={{ gap: 8 }}
@@ -168,19 +174,55 @@ export default function RadhaEDetyrave({
                   {d.krijuar_nga_emri ? ` · ${t('m11_by', { emri: d.krijuar_nga_emri })}` : ''}
                 </Text>
                 </Pressable>
-                {mundPranoj || mundKryej || kryeinfermiere ? (
+                {arsyejaPer === d.id ? (
+                  <>
+                    <TextInput
+                      style={s.input}
+                      value={arsyeja}
+                      onChangeText={setArsyeja}
+                      placeholder={t('m11_reason_ph')}
+                      placeholderTextColor={c.placeholder}
+                      maxLength={300}
+                      accessibilityLabel={t('m11_reason_ph')}
+                    />
+                    <View style={s.actions}>
+                      <View style={s.flex}>
+                        <Butoni titulli={t('m5_no')} lloji="dytesor" onPress={() => setArsyejaPer(null)} />
+                      </View>
+                      <View style={s.flex}>
+                        <Butoni
+                          titulli={t('m11_not_done')}
+                          lloji="rrezik"
+                          duke={zene === d.id}
+                          onPress={() =>
+                            void veprim(d.id, async () => {
+                              await mbyllDetyren(d.id, false, arsyeja);
+                              setArsyejaPer(null);
+                              setArsyeja('');
+                            })
+                          }
+                        />
+                      </View>
+                    </View>
+                  </>
+                ) : mundPranoj || mundKryej || kryeinfermiere ? (
                   <View style={s.actions}>
                     {kryeinfermiere ? (
                       <View style={s.flex}>
                         <Butoni
                           titulli={t('m17_reassign')}
-                          lloji="dytesor"
+                          lloji="dytesor" kerkonLidhje
                           duke={zene === d.id + ':r'}
                           onPress={async () => {
                             const id = await ricaktimi.zgjidh(d.caktuar_te ?? d.pranuar_nga);
                             if (id) void veprim(d.id + ':r', () => ricaktoDetyren(d.id, id), t('m17_reassigned'));
                           }}
                         />
+                      </View>
+                    ) : null}
+                    {mundKryej ? (
+                      <View style={s.flex}>
+                        <Butoni titulli={t('m11_not_done')} lloji="dytesor" onPress={() => setArsyejaPer(d.id)} />
                       </View>
                     ) : null}
                     {mundPranoj || mundKryej ? (

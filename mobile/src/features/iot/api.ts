@@ -1,4 +1,5 @@
 import { supabase } from '../../../lib/supabase';
+import { gabimNgaServeri } from '../../errors/gabimiIServerit';
 
 /**
  * M19 — IoT DEMO. Spitali nuk ka ende pajisje te lidhura: pajisjet dhe sinjalet jane DEMO
@@ -42,29 +43,29 @@ export type RezultatiITrajtimit = {
 
 export async function merrPajisjet(): Promise<PajisjaIoT[]> {
   const { data, error } = await supabase.rpc('pajisjet_iot_lista');
-  if (error) throw new Error(error.message || 'Pajisjet nuk u lexuan.');
+  if (error) throw gabimNgaServeri(error, 'Pajisjet nuk u lexuan.');
   return (data ?? []) as PajisjaIoT[];
 }
 
 export async function merrSinjaletEHapura(): Promise<SinjaliIoT[]> {
   const { data, error } = await supabase.rpc('sinjalet_iot_hapura');
-  if (error) throw new Error(error.message || 'Sinjalet nuk u lexuan.');
+  if (error) throw gabimNgaServeri(error, 'Sinjalet nuk u lexuan.');
   return (data ?? []) as SinjaliIoT[];
 }
 
 export async function regjistroPajisjenDemo(dhoma: string, lloji: LlojiIPajisjes): Promise<void> {
   const { error } = await supabase.rpc('regjistro_pajisjen_demo', { p_dhoma: dhoma, p_lloji: lloji });
-  if (error) throw new Error(error.message || 'Pajisja nuk u shtua.');
+  if (error) throw gabimNgaServeri(error, 'Pajisja nuk u shtua.');
 }
 
 export async function caktivizoPajisjen(pajisja: string): Promise<void> {
   const { error } = await supabase.rpc('caktivizo_pajisjen', { p_pajisja: pajisja });
-  if (error) throw new Error(error.message || 'Pajisja nuk u çaktivizua.');
+  if (error) throw gabimNgaServeri(error, 'Pajisja nuk u çaktivizua.');
 }
 
 export async function dergoSinjalDemo(pajisja: string): Promise<{ id: string; ishte: boolean }> {
   const { data, error } = await supabase.rpc('dergo_sinjal_demo', { p_pajisja: pajisja });
-  if (error) throw new Error(error.message || 'Sinjali nuk u dërgua.');
+  if (error) throw gabimNgaServeri(error, 'Sinjali nuk u dërgua.');
   return data as { id: string; ishte: boolean };
 }
 
@@ -75,7 +76,7 @@ export async function trajtoSinjalin(sinjali: string, pastrim: boolean, shenim?:
     p_pastrim: pastrim,
     p_shenim: shenim ?? null,
   });
-  if (error) throw new Error(error.message || 'Sinjali nuk u ruajt.');
+  if (error) throw gabimNgaServeri(error, 'Sinjali nuk u ruajt.');
   return data as RezultatiITrajtimit;
 }
 
@@ -109,6 +110,6 @@ export async function regjistroPajisjenReale(
   lloji: LlojiIPajisjes,
 ): Promise<{ pajisja_id: string; celesi: string }> {
   const { data, error } = await supabase.rpc('regjistro_pajisjen_reale', { p_dhoma: dhoma, p_lloji: lloji });
-  if (error) throw new Error(error.message || 'Pajisja nuk u regjistrua.');
+  if (error) throw gabimNgaServeri(error, 'Pajisja nuk u regjistrua.');
   return data as { pajisja_id: string; celesi: string };
 }

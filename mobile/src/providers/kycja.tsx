@@ -4,9 +4,12 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AppState, Platform, Pressable, Text, View } from 'react-native';
 
 import { useGjuha } from '@/i18n/gjuha';
-import { useTema } from '@/tema/tema';
+import { useTema, ZONA_E_PREKJES } from '@/tema/tema';
 
 import { supabase } from '../../lib/supabase';
+import { hiqPushin } from '@/features/njoftimet/push';
+import { dilNgaLlogaria } from '@/session/dalja';
+
 import { duhetKycur, KycjaContext } from './kycja-zgjedhja';
 import { useSesioni } from './sesioni';
 
@@ -110,10 +113,13 @@ export function KycjaProvider({ children }: { children: ReactNode }) {
             accessibilityRole="button"
             onPress={() => {
               setKycur(false);
-              void supabase.auth.signOut();
+              // UX-S0 (R-06): si "Dil" kudo tjeter: pajisja hiqet nga njoftimet para daljes,
+              // qe nje telefon i perbashket te mos marre njoftimet e ketij perdoruesi.
+              void hiqPushin()
+                .catch(() => undefined)
+                .then(() => dilNgaLlogaria(supabase.auth, () => undefined));
             }}
-            hitSlop={8}
-          >
+            hitSlop={12} style={ZONA_E_PREKJES}>
             <Text style={{ color: c.textMuted, fontSize: 14 }}>{t('logout')}</Text>
           </Pressable>
         </View>

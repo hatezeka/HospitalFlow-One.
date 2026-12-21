@@ -4,17 +4,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Ikona } from '@/components/Ikona';
 import { useGjuha } from '@/i18n/gjuha';
+import type { CelesiM5 } from '@/i18n/tekstiM5';
 import { useTema, type Ngjyrat } from '@/tema/tema';
 
-import { merrMjeket } from '../kujdesi/api';
+import { merrMjeket, SPECIALITETET } from '../kujdesi/api';
 import { useEtiketat } from '../kujdesi/etiketat';
 import { gjejDhomen, repartiI } from '../lokacionet/api';
 import { prefiksiIRepartit } from '../lokacionet/etiketat';
 import { useLokacionet } from '../lokacionet/useLokacionet';
-import { Bosh, Butoni, DukeNgarkuar, Etiketa, Gabim, KokaEDetajit, njofto, useKonfirmim, Zgjedhjet } from '../kujdesi/ui';
+import { Bosh, Butoni, DukeNgarkuar, Etiketa, Gabim, KokaEDetajit, njofto, useKonfirmim, Zgjedhjet, useKontrolliILidhjes } from '../kujdesi/ui';
 import { useNdryshimeLive } from '../kujdesi/useNdryshimeLive';
 import { ZgjedhesiIDisponueshmerise } from '../kartela/Disponueshmeria';
 import {
+  caktoFushen,
   caktoMjekun,
   kodiIPacientitIVlefshem,
   krijoKodinELidhjes,
@@ -39,9 +41,12 @@ export default function PacientetEShtruar({
   eshteMjek,
   onHap,
   onFtesat,
+  onHarta,
 }: {
   eshteMjek: boolean;
   onHap: (hospitalizimiId: string) => void;
+  /** Faza 8: hap dhomen e pacientit ne harte, pa kaluar nga kartela. */
+  onHarta?: (dhoma: string) => void;
   /** Ekrani i ftesave te lokacionit (N1). */
   onFtesat?: () => void;
 }) {
@@ -60,6 +65,7 @@ export default function PacientetEShtruar({
   const [zene, setZene] = useState<string | null>(null);
   const [mjeket, setMjeket] = useState<{ id: string; emri: string }[]>([]);
   const [hapurMjekun, setHapurMjekun] = useState<string | null>(null);
+  const [hapurFushen, setHapurFushen] = useState<string | null>(null);
   const [kodi, setKodi] = useState<KodiILidhjes | null>(null);
 
   // Formulari i pranimit
@@ -128,7 +134,9 @@ export default function PacientetEShtruar({
     }
   };
 
+  const kaLidhje = useKontrolliILidhjes();
   const veprim = async (id: string, fn: () => Promise<void>) => {
+    if (!kaLidhje()) return; // UX-S0 (R-03): pa internet veprimi nuk nis
     setZene(id);
     try {
       await fn();
@@ -153,6 +161,8 @@ export default function PacientetEShtruar({
       njofto(t('m10_discharged'));
     });
   };
+
+  const emriIFushes = (f: string) => t(`m6_sp_${f}` as CelesiM5);
 
   const vendi = (p: PacientiIShtruar) =>
     `${prefiksiIRepartit(repartiI(lokacionet, gjejDhomen(lokacionet, p.dhoma)))}${t('m10_room_n', { n: p.dhoma })}${p.shtrati ? ` · ${t('m10_bed_n', { n: p.shtrati })}` : ''}`;
@@ -243,6 +253,13 @@ export default function PacientetEShtruar({
                     fg={p.mjeku ? c.text : c.warning}
                     bg={p.mjeku ? c.background : c.warningSoft}
                   />
+                  {p.fusha ? (
+                    <Etiketa
+                      label={`${t('m34_field')}: ${p.fusha_e_caktuar ? emriIFushes(p.fusha) : t('m34_field_from_doctor', { fusha: emriIFushes(p.fusha) })}`}
+                      fg={c.accent}
+                      bg={c.accentSoft}
+                    />
+                  ) : null}
                   <Etiketa
                     label={p.pajisja_e_lidhur ? t('m10_phone_linked') : t('m10_phone_not_linked')}
                     fg={p.pajisja_e_lidhur ? c.success : c.textMuted}
@@ -254,12 +271,21 @@ export default function PacientetEShtruar({
                   {p.ne_ekip && !eshteMjek ? <Etiketa label={t('m10_in_team')} fg={c.accent} bg={c.accentSoft} /> : null}
                 </View>
                 {p.infermierja ? <Text style={s.muted}>{`${t('m10_nurse')}: ${p.infermierja}`}</Text> : null}
-                <Butoni titulli={t('m11_open_chart')} lloji="dytesor" onPress={() => onHap(p.hospitalizimi_id)} />
+                <View style={s.row}>
+                  <View style={s.flex}>
+                    <Butoni titulli={t('m11_open_chart')} lloji="dytesor" onPress={() => onHap(p.hospitalizimi_id)} />
+                  </View>
+                  {onHarta && p.dhoma ? (
+                    <View style={s.flex}>
+                      <Butoni titulli={t('m30_open_map')} lloji="dytesor" onPress={() => onHarta(p.dhoma)} />
+                    </View>
+                  ) : null}
+                </View>
 
                 {!eshteMjek ? (
                   <>
-                    <View style={s.actions}>
-                      <View style={s.flex}>
+                    <View style={[s.actions, { flexWrap: 'wrap' }]}>
+                      <View style={{ flexGrow: 1, flexBasis: 150 }}>
                         <Butoni
                           titulli={t('m10_code_btn')}
                           duke={zene === p.hospitalizimi_id}
@@ -268,14 +294,46 @@ export default function PacientetEShtruar({
                           }
                         />
                       </View>
-                      <View style={s.flex}>
+                      <View style={{ flexGrow: 1, flexBasis: 150 }}>
                         <Butoni
                           titulli={t('m10_assign_doctor')}
                           lloji="dytesor"
-                          onPress={() => setHapurMjekun((h) => (h === p.hospitalizimi_id ? null : p.hospitalizimi_id))}
+                          onPress={() => {
+                            setHapurFushen(null);
+                            setHapurMjekun((h) => (h === p.hospitalizimi_id ? null : p.hospitalizimi_id));
+                          }}
                         />
                       </View>
+                      {/* M34: fusha vendos kujt i shkojne kerkesat kur pacienti nuk ka infermiere ose mjek. */}
+                      {p.fusha_e_caktuar !== undefined ? (
+                        <View style={{ flexGrow: 1, flexBasis: 150 }}>
+                          <Butoni
+                            titulli={t('m34_field_btn')}
+                            lloji="dytesor"
+                            onPress={() => {
+                              setHapurMjekun(null);
+                              setHapurFushen((h) => (h === p.hospitalizimi_id ? null : p.hospitalizimi_id));
+                            }}
+                          />
+                        </View>
+                      ) : null}
                     </View>
+                    {hapurFushen === p.hospitalizimi_id ? (
+                      <Zgjedhjet
+                        vlera={p.fusha_e_caktuar ? (p.fusha ?? '') : ''}
+                        opsionet={[
+                          { value: '', label: t('m34_field_none') },
+                          ...SPECIALITETET.map((f) => ({ value: f as string, label: emriIFushes(f) })),
+                        ]}
+                        onNdrysho={(f) =>
+                          void veprim(p.hospitalizimi_id, async () => {
+                            await caktoFushen(p.hospitalizimi_id, f || null);
+                            setHapurFushen(null);
+                            njofto(t('m34_field_saved'));
+                          })
+                        }
+                      />
+                    ) : null}
                     {hapurMjekun === p.hospitalizimi_id ? (
                       <Zgjedhjet
                         vlera={p.mjeku_id}
@@ -325,7 +383,7 @@ const krijoStilet = (c: Ngjyrat) =>
     flex: { flex: 1 },
     row: { flexDirection: 'row', gap: 10 },
     gap: { height: 10 },
-    muted: { color: c.textMuted, fontSize: 13.5, lineHeight: 19 },
+    muted: { color: c.textMuted, fontSize: 14, lineHeight: 19 },
     card: {
       backgroundColor: c.surface,
       borderRadius: 16,

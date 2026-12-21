@@ -304,6 +304,127 @@ Kërkesë e ekipit më 17.12.2026 ("Smart Administration Center"). Administrator
 - **Nuk përfshihet** (kërkon vendim ose cloud): krijimi/ftesa e llogarive të reja (kërkon `service_role` në një Edge Function), turnet (nuk ka model turnesh), shumë spitale (projekti ka një spital), eksporti i raporteve.
 - **Testet:** T46.
 
+### M24 / SMART-02: Kreu i mjekut dhe radha e infermieres
+
+Kërkesë e ekipit më 17.12.2026 (specifikimi "Smart Mobile Clinical Experience", faza SMART-02). Vetëm lexime të agreguara nga tabelat ekzistuese dhe dy statuse të reja disponueshmërie; asnjë tabelë e re. Renditja dhe kategoritë janë rregulla të fiksuara në SQL, pa AI. Dokumentet e fazës: `docs/smart/`.
+
+- **Kreu i mjekut** `mjeku_kreu(nga, deri)`: vetëm `DOCTOR`, vetëm të dhënat e veta: eskalimet e reja (urgjente) dhe në shqyrtim, detyrat që ka dhënë (pa pranuar, në punë, me vonesë, nuk u kryen në 24 orë), raportet draft, kontrollet e planifikuara me vonesë (numërohen më vete, si te `detyrat_e_mia_te_derguara`), terminet e sotme dhe në pritje, numri i pacientëve në ekip, specialiteti, reparti dhe statusi. `nga`/`deri` janë kufijtë e ditës lokale të telefonit (maks. 2 ditë).
+- **Radha e infermieres** `radha_ime()`: vetëm `NURSE` / `HEAD_NURSE`. Bashkon kërkesat (të lira ose të sajat) dhe detyrat (të lira, të caktuara asaj ose të pranuara prej saj) në kategoritë: Urgjente → Pret konfirmimin → Prioritet i lartë → Në progres → Te mjeku → Rutinë → Të përfunduara (12 orët e fundit). Detyra me afat të kaluar del si "Prioritet i lartë" me shenjën "Me vonesë". Puna e marrë nga një kolege nuk shfaqet. Pranimi mbetet atomik (`prano_kerkesen`, `prano_detyren`).
+- **Disponueshmëria**: + `NE_VIZITE` ("Në vizitë"), `NE_KONSULTIM` ("Në konsultim"). Statusi e vendos vetë personi dhe nuk është vendndodhje.
+- **Aplikacioni**: karta "Kërkon vëmendjen tënde" dhe veprimet e shpejta te kreu i mjekut; karta "Radha ime", ekrani i radhës me filtra dhe veprimet e shpejta te kreu i infermieres. Asgjë ekzistuese nuk u hoq.
+- **Kufizim i njohur**: `admin_pasqyra` (M23) numëron si "I zënë" vetëm `I_ZENE`; dy statuset e reja nuk hyjnë te ai numër.
+- **Testet:** T47.
+
+### M25–M29: programi SMART, hapat 2–6 (lokal, 17.12.2026)
+
+Autorizim: "Po, nise lokalisht"; aplikimi në prove: "Po, aplikoji" (17.12.2026). Testuar në Postgres lokal (migrimet dy herë + seed-et + T48–T52). **Aplikuar në prove** (`ldfelmxvlsnlhdvcnuwn`) më 17.12.2026, një nga një me `supabase db query --linked -f`, dhe të regjistruara në `supabase_migrations.schema_migrations`. **Jo** në projektin e ekipit. Shënim: M23 (`20270101000000`) është në prove, por nuk figuron në historinë e migrimeve.
+
+- **M25 `radha_dimensionet`:** `radha_ime()` kthen edhe `gjendja` (NE_PRITJE / NE_PROGRES / TE_MJEKU / PRET_KONFIRMIM / PERFUNDUAR), `urgjent` dhe `prioritet_i_larte`. Urgjenca ndahet nga gjendja: kërkesa urgjente që pret konfirmim del te të dy filtrat. `kategoria` dhe `renditja` mbeten si në M24. M24 tani bën `DROP FUNCTION IF EXISTS` para rikrijimit, që migrimi të mbetet i riekzekutueshëm.
+- **M26 `infermierja_sbar_vitalet_administrimi`:**
+  - `eskalo_me_sbar`: eskalim me S/B/A/R (S 5–250, R 5–200; B dhe A deri në 250). Teksti i plotë ruhet edhe si arsye e zakonshme, prandaj ekranet e vjetra e lexojnë.
+  - `korrigjo_shenjat`: korrigjimi i një matjeje brenda 24 orësh, me arsye. Matja origjinale nuk ndryshon; korrigjimi është rresht i ri me `korrigjon_id`. Burimi është gjithmonë `MANUAL` (pa pajisje).
+  - `administrimet_e_urdhrit`: historia e administrimeve të një urdhri (U krye / Nuk u krye me arsye) për infermieren dhe mjekun e ekipit.
+- **M27 `mjeku_shqyrtimi_raundi_konsultimi`:**
+  - `rezultatet_per_shqyrtim` + `shqyrto_rezultatin`: detyrat që mjeku dërgoi dhe që u mbyllën. Hapja nuk është shqyrtim; mjeku shtyp "Shqyrtuar".
+  - `raundi_im` + `shenjo_viziten`: pacientët e ekipit sipas dhomës dhe shtratit (jo vlerësim klinik), me ndryshimet që nga vizita e fundit.
+  - `konsultimet`: kërkesë → pranim/refuzim → përgjigje → mbyllje/anulim. Konsulenti hyn në ekip si `KONSULENT` vetëm pas pranimit dhe del kur mbyllet.
+- **M28 `siguria_revokimi`** (gjetjet e inventarit, të verifikuara në kod):
+  - Llogaria pa licencë ose e çaktivizuar nuk lexon më kërkesat e veta, eskalimet ose kërkesat personale të pastrimit.
+  - `mbyll_detyren` refuzon detyrën e caktuar një kolegeje (përveç kryeinfermieres).
+  - `eskalo_te_mjeku` dhe `cakto_mjekun` kërkojnë mjek me licencë të vlefshme.
+  - `cakto_mjekun` e kthen konsulentin në `MJEK`, që të mos dalë nga ekipi kur mbyllet konsultimi.
+- **M29 `pengesat_pyetjet_mbikqyrja`:**
+  - `pengesat_e_dhomes` (`raporto_pengesen`, `zgjidh_pengesen`, `pengesat_e_hapura`): pengesë pajisjeje, uji, energjie, dyersh/dritaresh ose tjetër. Pengesa që "pengon" e mban dhomën **"Me pengesë"** në vend të "E gatshme". E zgjidh kryeinfermierja ose administratori. Pacienti nuk ka qasje.
+  - Lloji i ri i pacientit `pyetje` (teksti i detyrueshëm) shkon në radhën e infermieres. `pergjigju_pacientit` ruan një përgjigje të dedikuar që pacienti e sheh te `kerkesat_e_mia_si_pacient`; shënimet e brendshme dhe komunikimi mjek–infermier nuk i shfaqen. M10 tani bën `DROP FUNCTION IF EXISTS` para rikrijimit të këtij funksioni.
+  - `pasqyra_e_turnit()`: vetëm `HEAD_NURSE`, vetëm numra (pa infermiere, urgjente, te mjeku, pret konfirmim, detyra me afat të kaluar, të pakryera sot, dorëzime, pengesa, konsultime). Pa afate të sajuara dhe pa vlerësim stafi.
+- **Jashtë këtyre migrimeve (të bllokuara ose të pabëra):**
+  - Lista e kontrollit të pastrimit: kërkon protokollin e spitalit; nuk sajohen pika.
+  - "Dita ime" e pacientit: ekrani ekzistues tregon tashmë kërkesat, vizitat dhe njoftimet; një kronologji e veçantë do t'i dyfishonte.
+  - Bedside Mode: QR → dhoma → konfirmimi i identitetit të pacientit.
+  - Gjetjet 5–9 të inventarit: lëshimi i pastrimit, njoftimet që mungojnë, dorëzimi pa marrës, detyrat periodike, realtime e `hospitalizimet`.
+- **Testet:** T48–T52.
+
+### M30: harta dixhitale dhe navigimi brenda spitalit (17–18.12.2026)
+
+Autorizim: "Po, nisi lokalisht" (fazat S1–S6 të `docs/spatial/AUDITIMI_DHE_PLANI.md`); aplikimi në prove: "Po, aplikoje". Testuar në Postgres lokal (migrimet dy herë + seed-et + T53–T56). **Aplikuar në prove** (`ldfelmxvlsnlhdvcnuwn`) më 18.12.2026 me `supabase db query --linked -f` (migrimi, pastaj seed-i `m30-01-harta-demo.sql`) dhe i regjistruar në `supabase_migrations.schema_migrations`. **Jo** në projektin e ekipit. Përshkrimi i motorit dhe kontrata e të dhënave: `docs/spatial/NAVIGATION_ENGINE.md`.
+
+- **Pa hierarki paralele:** `lokacionet` (M13) mbetet burimi i vetëm i vendeve. Harta shton vetëm grafin e navigimit mbi to; kërkesat, detyrat dhe ftesat vazhdojnë t'i referojnë `lokacionet.id`, prandaj historia nuk prishet kur harta ndryshon.
+- **Versionet** (`harta_versionet`): DRAFT → (VALIDIMI_DESHTOI | E_VALIDUAR) → PUBLIKUAR → ARKIVUAR. Një version i publikuar dhe një draft i hapur për spital (indekse unike). Versioni i publikuar nuk ndryshon; drafti i ri kopjon atë të publikuarin. Publikimi ruan gjeometrinë e dhomave (`harta_dhomat_e_versionit`); rikthimi e ripublikon versionin e arkivuar dhe e rikthen `planimetria`-n.
+- **Grafi:** `harta_nyjet` (dhomë, derë, korridor, ashensor, shkallë, hyrje, recepsion, laborator, farmaci, dalje emergjence; qasja TË_GJITHË / STAFI / KUFIZUAR sipas roleve; pa shkallë ose jo) dhe `harta_lidhjet` (korridor, derë, ashensor, shkallë, kalim ndërtese; distanca në metra; shkallët kurrë pa shkallë). Kontrolli i serverit: korridori brenda katit, ashensori/shkallët mes kateve të së njëjtës ndërtesë, kalimi mes ndërtesave.
+- **Validimi** (`valido_versionin`): gabimet bllokojnë publikimin (pa nyje, pa hyrje, nyje që nuk arrihet nga hyrja, vend joaktiv ose në kat tjetër, lidhje që nuk përputhet). Paralajmërimet nuk e bllokojnë (dhomë që nuk arrihet pa shkallë, dhoma aktive pa nyje, distanca DEMO).
+- **Graf DEMO:** `gjenero_grafin_demo` dhe seed-i `m30-01-harta-demo.sql` krijojnë grafin nga skema e kateve (M18): një nyje për dhomë, korridori në mes, ashensori dhe shkallët në fillim, hyrja në katin më të ulët. **Distancat janë të supozuara** (0,5 m për njësi skeme, 3 m dera, 8 m ashensori, 12 m shkallët, 50 m kalimi mes ndërtesave) dhe mbajnë `demo = true`. Distanca e vendosur nga administratori e heq shenjën.
+- **Motori i rrugës** (`llogarit_rrugen`): Dijkstra në server, pasi zbatohen roli, zonat e kufizuara dhe mbylljet aktive. Mënyrat: më e shkurtra, pa shkallë, preferon ashensorin, preferon shkallët (pesha ×5 për tjetrin). Kthen segmentet kat pas kati, distancën, versionin, pikënisjen me burimin e saj dhe shenjën DEMO. Gjendjet pa rrugë: KERKOHET_PIKENISJA, PA_HARTE, PA_NYJE, PA_RRUGE, SHOQERIM, SPITALE_TE_NDRYSHEM. Asnjëherë pozicion i sajuar.
+- **Pikënisja** (`konfirmo_vendndodhjen`, `vendndodhjet_e_konfirmuara`): QR (kodi publik i derës, çdo rol), me dorë (vetëm stafi) ose dhoma e caktuar (pacienti i shtruar). Skadon pas 30 minutash; rreshtat më të vjetër se 1 ditë fshihen. Asnjë gjurmim i vazhdueshëm; askush nuk sheh vendndodhjen e tjetrit.
+- **Pacienti:** rrugë vetëm drejt destinacionit të një ftese të hapur (`rruga_e_fteses`) ose dhomës së vet, pa koordinata (vetëm hapat me tekst), pa zonat e stafit. Kur duhet shoqërim, nuk jepen udhëzime për të shkuar vetë. `harta_e_katit` (gjeometria) është vetëm për stafin.
+- **Mbylljet e përkohshme** (`vendos_mbylljen`, `hiq_mbylljen`): administratori ose kryeinfermierja, me arsye, deri në 30 ditë; rruga i shmang.
+- **Qasja:** tabelat lexohen vetëm përmes RPC-ve; stafi sheh vetëm metadatat e versionit të publikuar dhe mbylljet (për Realtime). Ndryshimet e hartës regjistrohen në `auditimi_admin`. Realtime: `harta_versionet` dhe `harta_mbylljet` (pa gjeometri).
+- **Aplikacioni:** ndërtuesi i hartës te administratori ("Spitali" → "Harta e spitalit"); rruga në skedën "Harta" të infermieres/kryeinfermieres, me vijën mbi skemën e katit; "Hap në hartë" nga detajet e kërkesës; "Shiko rrugën" te ftesa e pacientit.
+- **Mjeku (Faza 8 e promptit të hartës, 18.12.2026):** skeda "Harta" (e njëjta hartë dhe rrugë si te infermierja), "Hap në hartë" te eskalimi, te kartela e pacientit dhe direkt te lista "Pacientët" (edhe për infermieren). "Prapa" kthehet te ekrani nga u hap. Vetëm ndryshime në aplikacion: RPC-të e hartës e lejonin tashmë rolin `DOCTOR`. Pa vendndodhje live të stafit.
+- **Nuk është sistem evakuimi** dhe nuk zëvendëson sinjalistikën e spitalit. Brenda ndërtesës: pa GPS, BLE, Wi-Fi ose NFC (GPS-i jashtë, deri te hyrja, vjen me M31).
+- **Testet:** T53–T56 (spitalet fiktive A, B, C dhe grafi DEMO).
+
+### M31: GPS vetëm jashtë, deri te hyrja e spitalit (18.12.2026)
+
+Kërkesë e ekipit më 18.12.2026 ("lidhe me GPS"), miratuar si "Po, nise lokalisht": GPS-i vetëm jashtë, `expo-location` si varësi e re, migrimi M31. **Aplikuar në prove** (`ldfelmxvlsnlhdvcnuwn`) më 18.12.2026 ("Po, aplikoje") dhe i regjistruar në `supabase_migrations.schema_migrations`; asnjë hyrje nuk ka ende koordinata. **Jo** në projektin e ekipit.
+
+- **Pse vetëm jashtë:** GPS-i i telefonit brenda ndërtesës nuk e di katin dhe gabon 10–50 m. Brenda, pikënisja mbetet QR-ja te dera ose zgjedhja me dorë (M30).
+- **Koordinatat e hyrjeve:** `harta_nyjet` merr `gps_lat`, `gps_lng`, `gps_saktesia_m`, `gps_matur_me`, vetëm për nyjet `HYRJE`, të plota ose aspak (kufizimi `hn_gps`). I mat administratori te hyrja reale me `vendos_gps_te_hyrjes` (vetëm në draft, pasaktësia ≤ 50 m, shkruhet në auditim) dhe i heq me `hiq_gps_te_hyrjes`. Drafti i ri i trashëgon (trigger-i `m31_trashego_gps`). Asnjë koordinatë DEMO ose e sajuar.
+- **Leximi:** `hyrjet_e_spitalit()` kthen vetëm hyrjet me koordinata të versioneve të publikuara; pacienti sheh vetëm hyrjet "për të gjithë", jo hyrjet e stafit. `anon` nuk ka qasje. `koordinatat_e_hyrjeve(versioni)` vetëm për administratorin.
+- **Vendndodhja e përdoruesit nuk dërgohet në server:** telefoni e krahason vetë me hyrjet. Nuk ka asnjë tabelë për pozicionin e përdoruesve (T57 e kontrollon).
+- **Aplikacioni:** karta "Deri te hyrja e spitalit" te Harta (stafi) dhe te rruga e ftesës (pacienti). GPS-i niset vetëm me butonin dhe me lejen e telefonit ("vetëm kur përdoret"; vendndodhja në sfond është e bllokuar në `app.json`), dhe ndalet me butonin ose kur mbyllet ekrani. Tregon hyrjen më të afërt (ose atë që zgjedh përdoruesi; pa shkallë: vetëm hyrjet e aksesueshme), distancën, drejtimin (sipas busullës së telefonit; në web nga veriu), "Je pranë hyrjes" brenda pasaktësisë, dhe "sinjal i dobët" mbi ±40 m. Lidhja "Hap në aplikacionin e hartave" mbart vetëm hyrjen si destinacion.
+- **Ndërtuesi:** te nyja "Hyrje", seksioni "GPS i hyrjes" me "Mat këtu (te hyrja)".
+
+### M32: kërkesa urgjente me vend të konfirmuar (18.12.2026)
+
+Faza 8 e promptit të hartës ("emergency notifications with confirmed location"), nisur pas zgjedhjes "Të dyja: commit, pastaj njoftimet". Aplikuar në prove (`ldfelmxvlsnlhdvcnuwn`) më 18.12.2026 me miratim ("Po, aplikoje") dhe regjistruar te `schema_migrations`. **Nuk është aplikuar** në projektin e ekipit.
+
+- `service_requests` merr `vendi_lokacioni_id`, `vendi_burimi` (`DHOMA_E_CAKTUAR` ose `QR`) dhe `vendi_konfirmuar_me` (kufizimi `sr_vendi`: QR kërkon vend dhe kohë).
+- `pacienti_kerkon_ndihme_urgjente()` (M15) ruan rrjedhën e njëjtë dhe shton vendin: QR-ja e pacientit nga 15 minutat e fundit (e paskaduar), përndryshe dhoma e shtratit nga pranimi.
+- `konfirmo_vendin_e_urgjences(kodi)`: vetëm pacienti, vetëm për kërkesën e vet urgjente të hapur; shënohet në historikun e kërkesës.
+- Klienti nuk e ndryshon vendin direkt (pa të drejtë UPDATE). Asgjë nga GPS; njoftimi push mbetet i përgjithshëm, pa vend.
+- Aplikacioni: te detajet e kërkesës dhe te eskalimi del "Vendi: …" me burimin ("dhoma e shtratit, jo pozicion live" ose "konfirmuar me QR në HH:MM") dhe "Hap në hartë" kur vendi është dhomë. Te pacienti, pas "Kërko ndihmë tani": "Nuk je në shtrat? Shkruaj kodin nën QR-në…".
+
+### M33: recepsioni i klinikës (20.12.2026)
+
+Kërkesë e ekipit: recepsionisti si ndërlidhje mes pacientit, mjekut dhe arkës, kryesisht për klinikë private. Migrimi: `20270111000000_m33_recepsioni.sql`. **Aplikuar në prove më 20.12.2026 (bashkë me seed-in DEMO); jo në projektin e ekipit.** Llogaria `recepsionist1@test.hf` u krijua dhe mori rolin RECEPTIONIST nga seed-i.
+
+- **Roli `RECEPTIONIST`:** regjistron pacientë (emri, telefoni, datëlindja), cakton, zhvendos dhe anulon terminë, shënon mbërritjen (numri i radhës), e dërgon pacientin te mjeku dhe regjistron pagesën. Nuk ka qasje në kartela, raporte, terapi, kërkesa kujdesi ose mesazhe. Roli jepet nga administratori dhe nuk kërkon licencë nga Oda.
+- **Tabelat:** `klientet_e_klinikes`, `sherbimet_e_klinikes`, `vizitat_e_klinikes`, `pagesat_e_klinikes`. Klienti nuk shkruan direkt në to; çdo veprim bëhet me RPC (`recepsioni_*`, `vizita_veprim`) me kontroll roli në server.
+- **Kalendari i mjekut është i përbashkët:** terminet e spitalit dhe të klinikës nuk mbivendosen (trigger `m33_pa_perplasje`); `oret_e_lira` i sheh të dyja.
+- **Mjeku** sheh vetëm vizitat e veta të ditës (`mjeku_vizitat_e_klinikes`): "Thirr" dhe "Përfundo vizitën".
+- **Pagesa vetëm regjistrohet** (kesh, kartelë në POS-in e klinikës, transfer, sigurim). Aplikacioni nuk procedon kartela, nuk ruan numra kartelash dhe **nuk lëshon kupon fiskal**. Pagesa nuk fshihet: anulohet me arsye dhe hyn në auditim.
+- **Klinikë private ose institucion publik** (`vendos_institucionin`, vetëm administratori): në institucion publik vizitat e reja janë pa pagesë dhe arka fshihet.
+- **Çmimet** vendosen nga administratori ("Klinika dhe çmimet"). Pesë shërbimet në `seed/m33-01-recepsioni-demo.sql` janë **DEMO**; ndryshimi i një shërbimi nga administratori e heq shenjën.
+- Seed-i kërkon llogarinë sintetike `recepsionist1@test.hf`, e krijuar më parë te Authentication.
+
+### M34: drejtimi i kërkesave dhe "Kërko mjekun" (20.12.2026)
+
+Migrimi: `20270112000000_m34_drejtimi_dhe_mjeku.sql`. **Aplikuar në prove më 20.12.2026; jo në projektin e ekipit** (kërkon miratim; aplikohet pas M33).
+
+- **Fusha:** `hospitalizimet.fusha` e vendos stafi (`cakto_fushen_e_pacientit`); pa të përdoret specialiteti i mjekut të caktuar. Nuk nxirret nga diagnoza. Specialitete të reja: `gastroenterologji`, `oftalmologji`. `cakto_specialitetin`: specialitetin e mjekut e ndryshon vetëm administratori; hyn në auditim.
+- **Drejtimi (`service_requests.drejtuar_per`)**, i vendosur në server: urgjente → të gjitha; infermierja e caktuar dhe në shërbim → `PERSONI`; infermieret e fushës → `FUSHA`; ndryshe → `TE_GJITHE`. Njoftimi push shkon te i njëjti adresim.
+- **Askush nuk mbetet pa përgjigje:** kërkesa e papranuar del te të gjitha pas 15 minutash, ose sapo personi del jashtë shërbimit. Kryeinfermierja i sheh të gjitha. Pas 15 minutash **nuk dërgohet push i dytë**.
+- **"Kërko mjekun":** `pacienti_mjeket` kthen emrin, specialitetin, repartin dhe disponueshmërinë që mjeku e vendos vetë; **jo vendndodhje live**. Kërkesa (`kerkesat_per_mjekun`) shkon te një mjek ose te mjekët e një fushe. Mjeku: "Merre", "U krye", "Nuk mundem" / "Ktheja fushës". Përgjigjen dhe arsyen i sheh pacienti. Shkarkimi i anulon kërkesat e hapura.
+- **Recepsioni:** `recepsioni_klienti` kthen pagesat e secilës vizitë. Grafikët llogariten nga vizitat e ditës, pa librari të re.
+- Pacienti që lidhet me telefon të ri nuk i sheh kërkesat e dërguara nga telefoni i vjetër (si te M10).
+- M10 dhe M17 morën `DROP FUNCTION IF EXISTS` për dy funksione që M34 i zgjeron, që zinxhiri të aplikohet dy herë.
+- Testet: T60 (drejtimi), T61 (kërkesat për mjekun), T62 (historiku me pagesa).
+
+### M35: barnatorja e spitalit (20.12.2026)
+
+Migrimi: `20270113000000_m35_barnatorja.sql`, seed-i: `seed/m35-01-barnatorja-demo.sql`. **Aplikuar në prove më 21.12.2026 (migrimi dhe seed-i DEMO); jo në projektin e ekipit** (kërkon miratim; aplikohet pas M34). Llogaria `farmacist1@test.hf` nuk ekziston ende në prove: pasi të krijohet te Authentication, seed-i ekzekutohet përsëri dhe i jep rolin dhe licencën DEMO.
+
+- **Roli `PHARMACIST`** me licencë nga `ODA_E_FARMACISTEVE` (`_m22_oda_e_rolit`, `lp_oda_valid`). Pa licencë të vlefshme, çdo RPC e barnatores kthen 42501.
+- **`furnizimet_e_terapise`:** një rresht për çdo urdhër aktiv (trigger `_m35_pas_urdhrit`). Statuset: E kërkuar → Në përgatitje → Gati → Dërguar → Marrë, ose Nuk ka (me arsye) / Anuluar. Vetëm një furnizim i hapur për urdhër. Ndërprerja e urdhrit dhe shkarkimi (`_m35_pas_shkarkimit`) anulojnë furnizimet e padërguara.
+- **Barnatorja:** `barnatorja_radha` (preparati, doza, rruga, dhoma, shtrati, kodi, mjeku; pa raporte dhe pa emra pacientësh), `barnatorja_vepro` (PERGATIT, GATI, DERGO, NUK_KA). Te "Gati" mund të zgjidhet barna nga stoku me sasi; "Dërgo" e ul stokun dhe regjistron lëvizjen.
+- **Stoku DEMO:** `barnat_e_stokut` dhe `levizjet_e_stokut` (vetëm shtim). `barnatorja_stoku`, `barnatorja_ruaj_barnen`, `barnatorja_ndrysho_sasine` (me arsye, jo nën 0), `barnatorja_levizjet`. Ndryshimi i një barne nga barnatorja e heq shenjën DEMO. Nuk është katalog barnash: pa sugjerime, pa alergji, pa ndërveprime.
+- **Infermierja dhe mjeku:** `furnizimet_e_hospitalizimit` (vetëm me qasje te pacienti, `_m11_qasja`), `konfirmo_marrjen_e_barnave` (infermierja, vetëm nga Dërguar), `kerko_furnizim_perseri` (urdhër aktiv, pacient i shtruar, pa furnizim të hapur).
+- **RLS:** klienti nuk shkruan në asnjë tabelë; `furnizimet_e_terapise` lexohet vetëm nga barnatorja e licencuar (për Realtime). Tabela është në `supabase_realtime`.
+- **Push:** "Barnatorja: Një urdhër terapie pret përgatitjen." te barnatoret në shërbim; "Barnat për një pacient janë dërguar në repart." dhe "Një urdhër terapie nuk mund të plotësohet tani." te infermieret dhe mjeku. Pa emra, kode, dhoma ose barna.
+- **Administratori:** licencat te grupi "Oda e Farmacistëve", numri i barnatoreve dhe gjendja e barnatores te pasqyra, roli `PHARMACIST` te ndryshimi i rolit.
+- Seed-i: 6 barna DEMO (vetëm kur tabela është bosh) dhe llogaria sintetike `farmacist1@test.hf` me licencë DEMO, nëse llogaria ekziston te Authentication.
+- Testet: T63; T13 përfshin tabelën e re në Realtime.
+
 ## Testet lokale të databazës
 
 Testet ekzekutohen vetëm në një Postgres **lokal dhe të përkohshëm**. Runner-i refuzon çdo host tjetër.

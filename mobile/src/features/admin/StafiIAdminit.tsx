@@ -5,6 +5,7 @@ import { useGjuha } from "@/i18n/gjuha";
 import type { CelesiM5 } from "@/i18n/tekstiM5";
 import { useTema } from "@/tema/tema";
 
+import { eshteIZene } from "../kartela/api";
 import { useStiletEKarteles } from "../kartela/stilet";
 import { Butoni, Etiketa, KokaEDetajit, njofto, useKonfirmim } from "../kujdesi/ui";
 import StafiDheRepartet from "../stafi/StafiDheRepartet";
@@ -25,6 +26,8 @@ export const EMRI_I_ROLIT: Record<RoliIStafit, CelesiM5> = {
   NURSE: "m17_role_nurse",
   HEAD_NURSE: "m17_role_head_nurse",
   CLEANER: "m17_role_cleaner",
+  RECEPTIONIST: "m33_role",
+  PHARMACIST: "m35_role",
 };
 
 const LICENCA: Record<string, CelesiM5> = {
@@ -80,7 +83,6 @@ export default function StafiIAdminit({
         contentContainerStyle={s.content}
         refreshControl={<RefreshControl refreshing={dukeRifreskuar} onRefresh={rifresko} />}
       >
-        <Text style={s.faint}>{t("m23_staff_hint")}</Text>
         <Cipat vlera={roli} opsionet={opsionet} onNdrysho={setRoli} />
         <FiltriIRepartit vlera={reparti} onNdrysho={setReparti} />
         <TextInput
@@ -135,8 +137,8 @@ function RreshtiIStafit({ a, onPress }: { a: AnetariINgarkeses; onPress: () => v
         {!a.aktive ? <Etiketa label={t("m23_deactivated")} fg={c.danger} bg={c.dangerSoft} /> : null}
         <Etiketa
           label={disp}
-          fg={a.disponueshmeria === "I_LIRE" ? c.success : a.disponueshmeria === "I_ZENE" ? c.warning : c.textMuted}
-          bg={a.disponueshmeria === "I_LIRE" ? c.successSoft : a.disponueshmeria === "I_ZENE" ? c.warningSoft : c.background}
+          fg={a.disponueshmeria === "I_LIRE" ? c.success : eshteIZene(a.disponueshmeria) ? c.warning : c.textMuted}
+          bg={a.disponueshmeria === "I_LIRE" ? c.successSoft : eshteIZene(a.disponueshmeria) ? c.warningSoft : c.background}
         />
         {a.licenca ? (
           <Etiketa

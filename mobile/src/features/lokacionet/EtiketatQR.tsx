@@ -53,7 +53,6 @@ export default function EtiketatQR({ onKthehu }: { onKthehu?: () => void }) {
       <View style={s.card}>
         <Text style={s.label}>{t('m14_labels_for')}</Text>
         <ZgjedhesiIVendit lokacionet={lokacionet} vlera={vendi} onZgjidh={setVendi} />
-        <Text style={s.faint}>{t('m14_labels_hint')}</Text>
         {etiketat.length > 0 && Platform.OS === 'web' ? (
           <Butoni titulli={t('m14_print', { n: Math.min(etiketat.length, MAKS) })} onPress={() => window.print()} />
         ) : etiketat.length > 0 ? (
@@ -98,7 +97,7 @@ function Etiketa({ lokacioni, rruga }: { lokacioni: Lokacioni; rruga: string }) 
     >
       <QRCode value={linkuIVendit(kodi)} size={132} ecl="M" color="#000000" backgroundColor="#FFFFFF" />
       <Text style={{ color: '#000000', fontSize: 15, fontWeight: '700', textAlign: 'center' }}>{lokacioni.emri}</Text>
-      {rruga ? <Text style={{ color: '#333333', fontSize: 11, textAlign: 'center' }}>{rruga}</Text> : null}
+      {rruga ? <Text style={{ color: '#333333', fontSize: 12, textAlign: 'center' }}>{rruga}</Text> : null}
       <Text style={{ color: '#000000', fontSize: 13, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', letterSpacing: 1 }}>{kodi}</Text>
     </View>
   );

@@ -27,7 +27,7 @@ import { inicialetE } from './Pasqyra';
 import { mundTeAnulojeTerminin } from './anulimi';
 import { afatiPerTerminin } from '../lokacionet/api';
 import { useNdryshimeLive } from './useNdryshimeLive';
-import { Butoni, DukeNgarkuar, Gabim, KokaEDetajit, njofto, useKonfirmim } from './ui';
+import { Butoni, DukeNgarkuar, Gabim, KokaEDetajit, njofto, useKonfirmim, GabimIKartes } from './ui';
 
 /**
  * M6 — Terminet mes infermieres dhe mjekut.
@@ -46,6 +46,8 @@ const NGJYRAT_SP: Record<Specialiteti, string> = {
   interne: '#0F6E56',
   gjinekologji: '#A0436B',
   orl: '#3B6D11',
+  gastroenterologji: '#8A5A00',
+  oftalmologji: '#0E6C8C',
 };
 
 // ---------------------------------------------------------------
@@ -195,6 +197,7 @@ export function AgjendaESotme({
   const [terminet, setTerminet] = useState<Termini[] | null>(null);
   const [emrat, setEmrat] = useState<Record<string, string>>({});
   const [versioni, setVersioni] = useState(0);
+  const [gabim, setGabim] = useState<string | null>(null);
 
   useNdryshimeLive(
     [{ tabela: 'appointments', filtri: `${roli === 'mjek' ? 'mjeku_id' : 'infermieri_id'}=eq.${userId}` }],
@@ -218,15 +221,26 @@ export function AgjendaESotme({
         if (aktiv) {
           setTerminet(sotme);
           setEmrat(em);
+          setGabim(null);
         }
       })
-      // Pa migrimin M6 karta nuk shfaqet.
-      .catch(() => aktiv && setTerminet(null));
+      // UX-S0 (R-01): karta e orarit nuk zhduket kur leximi deshton.
+      .catch((e: unknown) => {
+        if (aktiv) setGabim(e instanceof Error ? e.message : "");
+      });
     return () => {
       aktiv = false;
     };
   }, [userId, roli, versioni]);
 
+  if (gabim !== null) {
+    return (
+      <View style={{ marginHorizontal: 16, marginTop: 6, padding: 14, gap: 6, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface }}>
+        <Text style={{ color: c.text, fontWeight: "700", fontSize: 15 }}>{t("m6_tab_schedule")}</Text>
+        <GabimIKartes mesazhi={gabim} onProvo={() => setVersioni((v) => v + 1)} />
+      </View>
+    );
+  }
   if (!terminet) return null;
   const tani = Date.now();
   const tjetri = terminet.find((x) => new Date(x.fillon_me).getTime() + 30 * 60000 > tani);
@@ -298,12 +312,12 @@ export function OrariIMjekut({
   const { pyet, dritarja } = useKonfirmim();
 
   const ngarko = useCallback(async (heshtur = false) => {
-    setGabim(null);
     try {
       const [o, te] = await Promise.all([merrOrarin(userId), merrTerminet(fillimiISotit())]);
       const teMjekut = te.filter((x) => x.mjeku_id === userId);
       setOrari(o);
       setTerminet(teMjekut);
+      setGabim(null); // UX-S0 (R-01): vetem pas suksesit
       setEmrat(await merrEmrat(teMjekut.map((x) => x.infermieri_id)));
     } catch (e) {
       if (!heshtur) setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
@@ -394,7 +408,7 @@ export function OrariIMjekut({
           {!pranuar ? (
             <View style={s.actions}>
               <View style={{ flex: 1 }}>
-                <Butoni titulli={t('m6_decline')} lloji="dytesor" duke={zene === x.id} onPress={() => vendos(x, false)} />
+                <Butoni titulli={t('m6_decline')} lloji="dytesor" kerkonLidhje duke={zene === x.id} onPress={() => vendos(x, false)} />
               </View>
               <View style={{ flex: 1 }}>
                 <Butoni titulli={t('m6_accept')} duke={zene === x.id} onPress={() => vendos(x, true)} />
@@ -404,7 +418,7 @@ export function OrariIMjekut({
             <View style={s.actions}>
               {mundTeAnulojeTerminin(x, userId, tani) ? (
                 <View style={{ flex: 1 }}>
-                  <Butoni titulli={t('m6_cx_appt')} lloji="dytesor" duke={zene === x.id} onPress={() => void anulo(x)} />
+                  <Butoni titulli={t('m6_cx_appt')} lloji="dytesor" kerkonLidhje duke={zene === x.id} onPress={() => void anulo(x)} />
                 </View>
               ) : null}
               {onFtoNeZyre && afatiPerTerminin(x.fillon_me, x.mbaron_me, tani) !== null ? (
@@ -771,7 +785,7 @@ export function TerminIRi({ userId, onKthehu }: { userId: string; onKthehu?: () 
                       <View style={{ alignItems: 'flex-end', gap: 6 }}>
                         <EtiketaEStatusit statusi={x.statusi} />
                         {mundTeAnulojeTerminin(x, userId, koha) ? (
-                          <Butoni titulli={t('m6_cx_appt')} lloji="dytesor" duke={anulon === x.id} onPress={() => void anulo(x)} />
+                          <Butoni titulli={t('m6_cx_appt')} lloji="dytesor" kerkonLidhje duke={anulon === x.id} onPress={() => void anulo(x)} />
                         ) : null}
                       </View>
                     </View>
@@ -834,7 +848,7 @@ const krijoS = (c: Ngjyrat) =>
     dayNum: { fontSize: 18, color: c.text, fontWeight: '700', marginTop: 2 },
     dayDot: { width: 6, height: 6, borderRadius: 3, marginTop: 4 },
     slotRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 5 },
-    slotTime: { width: 46, fontSize: 13.5, fontWeight: '700', color: c.text, paddingTop: 10 },
+    slotTime: { width: 46, fontSize: 14, fontWeight: '700', color: c.text, paddingTop: 10 },
     slotFree: {
       flex: 1,
       borderWidth: 1,
@@ -862,7 +876,7 @@ const krijoS = (c: Ngjyrat) =>
     chipText: { fontSize: 12, fontWeight: '600' },
     reqRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
     reqDate: { width: 58, borderRadius: 12, paddingVertical: 6, alignItems: 'center' },
-    reqDay: { fontSize: 11.5, fontWeight: '700' },
+    reqDay: { fontSize: 12, fontWeight: '700' },
     reqTime: { fontSize: 14, fontWeight: '700' },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     tile: {
@@ -877,8 +891,8 @@ const krijoS = (c: Ngjyrat) =>
       gap: 6,
     },
     tileIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-    tileText: { fontSize: 12.5, fontWeight: '700', color: c.text },
-    tileSub: { fontSize: 11, color: c.textFaint },
+    tileText: { fontSize: 13, fontWeight: '700', color: c.text },
+    tileSub: { fontSize: 12, color: c.textFaint },
     doc: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -892,7 +906,7 @@ const krijoS = (c: Ngjyrat) =>
     avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
     avatarText: { fontSize: 14, fontWeight: '700' },
     check: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-    groupLabel: { fontSize: 12.5, fontWeight: '700', color: c.textMuted, marginBottom: 6, marginTop: 4 },
+    groupLabel: { fontSize: 13, fontWeight: '700', color: c.textMuted, marginBottom: 6, marginTop: 4 },
     pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 },
     pill: {
       width: '22.5%',
@@ -903,7 +917,7 @@ const krijoS = (c: Ngjyrat) =>
       paddingVertical: 8,
       alignItems: 'center',
     },
-    pillText: { fontSize: 13.5, fontWeight: '600', color: c.text },
+    pillText: { fontSize: 14, fontWeight: '600', color: c.text },
     input: {
       minHeight: 70,
       borderRadius: 14,
@@ -911,11 +925,11 @@ const krijoS = (c: Ngjyrat) =>
       borderColor: c.border,
       backgroundColor: c.surfaceAlt,
       padding: 12,
-      fontSize: 14.5,
+      fontSize: 15,
       color: c.text,
       textAlignVertical: 'top',
     },
-    hint: { fontSize: 12.5, color: c.textMuted, marginTop: 8 },
+    hint: { fontSize: 13, color: c.textMuted, marginTop: 8 },
     summaryRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -925,7 +939,7 @@ const krijoS = (c: Ngjyrat) =>
       borderRadius: 12,
       backgroundColor: c.accentSoft,
     },
-    summaryText: { fontSize: 13.5, fontWeight: '600', color: c.text },
+    summaryText: { fontSize: 14, fontWeight: '600', color: c.text },
     today: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -939,6 +953,6 @@ const krijoS = (c: Ngjyrat) =>
       borderColor: c.borderSoft,
     },
     todayDate: { width: 48, height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-    todayDay: { fontSize: 11, fontWeight: '700', opacity: 0.85 },
+    todayDay: { fontSize: 12, fontWeight: '700', opacity: 0.85 },
     todayNum: { fontSize: 19, fontWeight: '800' },
   });

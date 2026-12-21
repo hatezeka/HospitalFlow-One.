@@ -23,7 +23,11 @@ export type Ngjyrat = {
   textMuted: string;
   textFaint: string;
   placeholder: string;
+  /** UX04: kufiri i fushave te shkrimit, me kontrast >= 3:1 (WCAG 1.4.11). */
+  borderInput: string;
   danger: string;
+  /** UX04: teksti/ikona mbi sfond te kuq (c.danger), >= 4.5:1 ne te dyja temat. */
+  onDanger: string;
   dangerSoft: string;
   dangerBorder: string;
   warning: string;
@@ -44,7 +48,7 @@ export type Ngjyrat = {
 export const NGJYRAT_LIGHT: Ngjyrat = {
   primary: '#113855',
   primaryText: '#FFFFFF',
-  accent: '#3276A9',
+  accent: '#2C6A99',
   accentSoft: '#E8EFF6',
   onAccent: '#FFFFFF',
   background: '#F5F7FA',
@@ -55,9 +59,11 @@ export const NGJYRAT_LIGHT: Ngjyrat = {
   borderSoft: '#EEF2F6',
   text: '#0F2F47',
   textMuted: '#5E7487',
-  textFaint: '#8A9AA8',
-  placeholder: '#94A6B5',
+  textFaint: '#5F7384',
+  placeholder: '#5E7286',
+  borderInput: '#7A8C9D',
   danger: '#B42318',
+  onDanger: '#FFFFFF',
   dangerSoft: '#FEF3F2',
   dangerBorder: '#FECDCA',
   warning: '#B54708',
@@ -74,11 +80,12 @@ export const NGJYRAT_LIGHT: Ngjyrat = {
 };
 
 export const NGJYRAT_DARK: Ngjyrat = {
-  primary: '#3B82F6',
+  primary: '#2563EB',
   primaryText: '#FFFFFF',
   accent: '#60A5FA',
   accentSoft: '#1B3350',
-  onAccent: '#FFFFFF',
+  // UX04: tekst i erret mbi accent te hapur (bardhe mbi #60A5FA ishte 2.5:1).
+  onAccent: '#06182B',
   background: '#0B1622',
   surface: '#13243A',
   surfaceAlt: '#0F1D2E',
@@ -89,7 +96,9 @@ export const NGJYRAT_DARK: Ngjyrat = {
   textMuted: '#B8C6D6',
   textFaint: '#9AABBF',
   placeholder: '#8295AB',
+  borderInput: '#5A7899',
   danger: '#F87171',
+  onDanger: '#1A0606',
   dangerSoft: '#40201F',
   dangerBorder: '#5B2323',
   warning: '#FBBF24',
@@ -184,7 +193,7 @@ export function useTema() {
 // Ngjyrat e statusit (urgjent, pranuar, perfunduar) nuk ndryshojne.
 // ---------------------------------------------------------------
 
-export type RoliINgjyres = 'infermiere' | 'mjek' | 'pastrim';
+export type RoliINgjyres = 'infermiere' | 'mjek' | 'pastrim' | 'recepsion' | 'barnatore';
 
 const NGJYRAT_E_ROLIT: Record<RoliINgjyres, { light: Partial<Ngjyrat>; dark: Partial<Ngjyrat> }> = {
   // Infermierja mban blune e aplikacionit.
@@ -193,14 +202,14 @@ const NGJYRAT_E_ROLIT: Record<RoliINgjyres, { light: Partial<Ngjyrat>; dark: Par
   mjek: {
     light: {
       primary: '#134846',
-      accent: '#1F7A72',
+      accent: '#1B6F68',
       accentSoft: '#E1F2EF',
       loginBg: '#134846',
       loginGradient: 'linear-gradient(180deg, #08292A 0%, #134846 45%, #3A7C76 100%)',
       brandOne: '#9FE1CB',
     },
     dark: {
-      primary: '#2F8F86',
+      primary: '#1D746C',
       accent: '#4FB5AA',
       accentSoft: '#123532',
       loginBg: '#0A2826',
@@ -208,18 +217,56 @@ const NGJYRAT_E_ROLIT: Record<RoliINgjyres, { light: Partial<Ngjyrat>; dark: Par
       brandOne: '#9FE1CB',
     },
   },
+  // Recepsioni: vjollce e mbyllur.
+  recepsion: {
+    light: {
+      primary: '#332C69',
+      accent: '#5146AE',
+      accentSoft: '#ECEAF9',
+      loginBg: '#332C69',
+      loginGradient: 'linear-gradient(180deg, #171338 0%, #332C69 45%, #6A5FC4 100%)',
+      brandOne: '#C9C2FF',
+    },
+    dark: {
+      primary: '#4A41A0',
+      accent: '#A9A2F5',
+      accentSoft: '#27234F',
+      loginBg: '#171338',
+      loginGradient: 'linear-gradient(180deg, #0A0819 0%, #171338 45%, #3D3680 100%)',
+      brandOne: '#C9C2FF',
+    },
+  },
+  // Barnatorja: gjelber smerald.
+  barnatore: {
+    light: {
+      primary: '#10472F',
+      accent: '#17734A',
+      accentSoft: '#E0F3E9',
+      loginBg: '#10472F',
+      loginGradient: 'linear-gradient(180deg, #062618 0%, #10472F 45%, #3B8A62 100%)',
+      brandOne: '#A6E3C2',
+    },
+    dark: {
+      primary: '#1B7148',
+      accent: '#5BC48E',
+      accentSoft: '#12331F',
+      loginBg: '#062618',
+      loginGradient: 'linear-gradient(180deg, #021009 0%, #062618 45%, #1E5A3C 100%)',
+      brandOne: '#A6E3C2',
+    },
+  },
   // Pastrimi: qelibar i ngrohte.
   pastrim: {
     light: {
       primary: '#5A3A14',
-      accent: '#9A6B32',
+      accent: '#85592A',
       accentSoft: '#F7EBDC',
       loginBg: '#5A3A14',
       loginGradient: 'linear-gradient(180deg, #2A1A08 0%, #5A3A14 45%, #9A6B32 100%)',
       brandOne: '#F5C98A',
     },
     dark: {
-      primary: '#C08A3E',
+      primary: '#8A5E24',
       accent: '#D9A35C',
       accentSoft: '#33260F',
       loginBg: '#2A1A08',
@@ -243,3 +290,35 @@ export function TemaERolit({ roli, children }: { roli: RoliINgjyres; children: R
   }, [ctx, roli]);
   return <TemaContext.Provider value={vlera}>{children}</TemaContext.Provider>;
 }
+
+// ---------------------------------------------------------------
+// UX04: shkalla e perbashket e tekstit, hapesirave dhe prekjes.
+// Pa madhesi me presje; teksti me i vogel eshte 12.
+// ---------------------------------------------------------------
+
+/** Madhesite e tekstit (px). */
+export const TEKSTI = {
+  /** Etiketa, ora, shenime te vogla. */
+  vogel: 12,
+  /** Tekst ndihmes, chip-a, etiketa fushash. */
+  ndihmes: 13,
+  /** Tekst dytesor ne lista. */
+  dytesor: 14,
+  /** Teksti kryesor dhe butonat. */
+  trup: 15,
+  /** Fushat e shkrimit (16 shmang zmadhimin automatik ne iOS) dhe titujt e kartave. */
+  titull: 16,
+  /** Titujt e seksioneve. */
+  seksion: 18,
+  /** Titujt e ekraneve. */
+  ekran: 20,
+} as const;
+
+/** Hapesirat (px), ne shkalle 4. */
+export const HAPESIRA = { xs: 4, s: 8, m: 12, l: 16, xl: 24 } as const;
+
+/** Madhesia me e vogel e nje zone qe preket (Apple HIG 44 pt, Material 48 dp). */
+export const PREKJA_MIN = 44;
+
+/** Stili i nje Pressable-i te vogel (lidhje me tekst, ikone): zona 44×44 edhe ne web, ku hitSlop nuk vlen. */
+export const ZONA_E_PREKJES = { minHeight: PREKJA_MIN, minWidth: PREKJA_MIN, justifyContent: 'center' } as const;

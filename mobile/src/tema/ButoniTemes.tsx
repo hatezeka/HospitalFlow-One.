@@ -14,7 +14,7 @@ export function ButoniTemes({ mbiSfondTeErret = false }: { mbiSfondTeErret?: boo
       accessibilityRole="switch"
       accessibilityState={{ checked: eErret }}
       accessibilityLabel={eErret ? 'Dark mode' : 'Light mode'}
-      hitSlop={6}
+      hitSlop={12}
       style={({ pressed }) => [
         s.button,
         mbiSfondTeErret
@@ -30,8 +30,9 @@ export function ButoniTemes({ mbiSfondTeErret = false }: { mbiSfondTeErret?: boo
 
 const s = StyleSheet.create({
   button: {
-    width: 36,
-    height: 34,
+    // UX04: 44 px edhe ne web (hitSlop nuk vlen atje).
+    width: 44,
+    height: 44,
     borderRadius: 10,
     borderWidth: 1,
     alignItems: 'center',

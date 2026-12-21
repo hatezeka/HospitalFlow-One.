@@ -5,10 +5,11 @@ import { Ikona } from '@/components/Ikona';
 import { useGjuha } from '@/i18n/gjuha';
 
 import { oraEData } from '../kujdesi/etiketat';
-import { Etiketa } from '../kujdesi/ui';
+import { Etiketa, GabimIKartes } from '../kujdesi/ui';
 import { useNdryshimeLive } from '../kujdesi/useNdryshimeLive';
 import { eshteVonuar, merrDetyratEDerguara, type DetyraEDerguar } from './api';
 import { useStiletEKarteles } from './stilet';
+import { ZONA_E_PREKJES } from '@/tema/tema';
 
 const TE_DUKSHME = 3;
 
@@ -16,19 +17,29 @@ const TE_DUKSHME = 3;
  * Karta e mjekut: detyrat qe ka derguar te infermieret (te hapura dhe te
  * mbyllura ne 7 ditet e fundit), me statusin dhe arsyen kur nuk u kryen.
  */
-export function DetyratEDerguara({ onHap }: { onHap: (hospitalizimiId: string) => void }) {
+export function DetyratEDerguara({
+  onHap,
+  teGjithaFillimisht = false,
+}: {
+  onHap: (hospitalizimiId: string) => void;
+  /** Ne ekranin e vet (SMART-02) lista shfaqet e plote qe ne fillim. */
+  teGjithaFillimisht?: boolean;
+}) {
   const { s, c } = useStiletEKarteles();
   const { t } = useGjuha();
   const [lista, setLista] = useState<DetyraEDerguar[] | null>(null);
-  const [teGjitha, setTeGjitha] = useState(false);
+  const [teGjitha, setTeGjitha] = useState(teGjithaFillimisht);
   const [koha, setKoha] = useState(() => Date.now());
+  const [gabim, setGabim] = useState<string | null>(null);
 
   const ngarko = useCallback(async () => {
     try {
       setLista(await merrDetyratEDerguara());
       setKoha(Date.now());
-    } catch {
-      setLista([]);
+      setGabim(null);
+    } catch (e) {
+      // UX-S0 (R-01): gabimi nuk shfaqet si "asnje detyre e derguar".
+      setGabim(e instanceof Error ? e.message : "");
     }
   }, []);
 
@@ -37,6 +48,17 @@ export function DetyratEDerguara({ onHap }: { onHap: (hospitalizimiId: string) =
   }, [ngarko]);
   useNdryshimeLive([{ tabela: 'detyrat_e_kujdesit' }], () => void ngarko());
 
+  if (gabim !== null) {
+    return (
+      <View style={[s.card, { marginHorizontal: 16, marginTop: 6 }]}>
+        <View style={s.row}>
+          <Ikona emri="kryer" ngjyra={c.accent} madhesia={18} />
+          <Text style={[s.title, s.flex]}>{t("m12_sent_tasks")}</Text>
+        </View>
+        <GabimIKartes mesazhi={gabim} onProvo={() => void ngarko()} />
+      </View>
+    );
+  }
   if (lista === null) return null;
   const hapura = lista.filter((d) => d.statusi === 'KRIJUAR' || d.statusi === 'PRANUAR').length;
   const dukshme = teGjitha ? lista : lista.slice(0, TE_DUKSHME);
@@ -71,7 +93,7 @@ export function DetyratEDerguara({ onHap }: { onHap: (hospitalizimiId: string) =
         );
       })}
       {lista.length > TE_DUKSHME ? (
-        <Pressable onPress={() => setTeGjitha((v) => !v)} accessibilityRole="button" hitSlop={6}>
+        <Pressable onPress={() => setTeGjitha((v) => !v)} accessibilityRole="button" hitSlop={12} style={ZONA_E_PREKJES}>
           <Text style={s.link}>{t(teGjitha ? 'm12_show_less' : 'm12_show_all')}</Text>
         </Pressable>
       ) : null}

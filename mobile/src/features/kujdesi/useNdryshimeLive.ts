@@ -15,7 +15,16 @@ export type TabelaLive =
   | 'ftesat_e_lokacionit'
   // M17 (A6): radha e pastrimit dhe dhomat (pranimi/shkarkimi).
   | 'kerkesat_pastrimit'
-  | 'hospitalizimet';
+  | 'hospitalizimet'
+  // M30: publikimi i versionit te hartes dhe mbylljet e perkohshme (pa gjeometri).
+  | 'harta_versionet'
+  | 'harta_mbylljet'
+  // M33: pritorja e recepsionit (rreshti nuk ka emer; emrat vijne nga RPC).
+  | 'vizitat_e_klinikes'
+  // M34: pacientet qe kerkojne mjekun (RLS: vetem mjeku i zgjedhur ose mjeket e fushes).
+  | 'kerkesat_per_mjekun'
+  // M35: radha e barnatores (RLS: vetem barnatoret me licence; pa emra pacientesh).
+  | 'furnizimet_e_terapise';
 
 /** Nje tabele dhe, sipas deshires, nje filter Realtime (p.sh. `id=eq.<uuid>`). */
 export type BurimiLive = { tabela: TabelaLive; filtri?: string };

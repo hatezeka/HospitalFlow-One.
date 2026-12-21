@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import Svg, { G, Line, Rect, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, G, Line, Polyline, Rect, Text as SvgText } from "react-native-svg";
 
 import { useGjuha } from "@/i18n/gjuha";
 import type { Ngjyrat } from "@/tema/tema";
@@ -27,6 +27,7 @@ export const NGJYRA_E_STATUSIT: Record<
   PER_PASTRIM: (c) => [c.warning, c.warningSoft],
   NE_PASTRIM: (c) => [c.info, c.infoSoft],
   PER_INSPEKTIM: (c) => [c.danger, c.dangerSoft],
+  ME_PENGESE: (c) => [c.danger, c.dangerSoft],
   E_ZENE: (c) => [c.accent, c.accentSoft],
   E_GATSHME: (c) => [c.success, c.successSoft],
 };
@@ -44,11 +45,23 @@ export function SkemaEKatit({
   dhomat,
   onZgjidh,
   redaktues = false,
+  zgjedhur = null,
+  katiIKerkuar = null,
+  vijat = [],
+  onKati,
 }: {
   dhomat: readonly DhomaMeStatus[];
   onZgjidh: (dhomaId: string) => void;
+  /** Orientimi: dhoma qe theksohet ne skeme. */
+  zgjedhur?: string | null;
+  /** Orientimi: kati qe hapet kur zgjidhet nje dhome nga kerkimi. */
+  katiIKerkuar?: string | null;
   /** M21: administratori vendos pozicionin real te dhomes (heq DEMO-n). */
   redaktues?: boolean;
+  /** M30: pjeset e rruges qe bien ne katin e shfaqur (koordinata 0–100). */
+  vijat?: readonly (readonly { x: number; y: number }[])[];
+  /** M30: kati qe po shfaqet, per te zgjedhur pjeset e rruges. */
+  onKati?: (kati: string) => void;
 }) {
   const { s, c } = useStiletEKarteles();
   const { t } = useGjuha();
@@ -79,6 +92,14 @@ export function SkemaEKatit({
       aktiv = false;
     };
   }, [t]);
+
+  useEffect(() => {
+    if (katiIKerkuar) setKati(katiIKerkuar);
+  }, [katiIKerkuar]);
+
+  useEffect(() => {
+    if (kati) onKati?.(kati);
+  }, [kati, onKati]);
 
   useEffect(() => {
     if (!kati) return;
@@ -186,6 +207,9 @@ export function SkemaEKatit({
                       setRedakto({ id: d.id, kodi: d.kodi, p: { x: d.x, y: d.y, gjeresia: d.gjeresia, lartesia: d.lartesia } });
                   }}
                 >
+                  {d.id === zgjedhur ? (
+                    <Rect x={x - 10} y={y - 10} width={w + 20} height={h + 20} rx={16} fill="none" stroke={c.text} strokeWidth={6} />
+                  ) : null}
                   <Rect
                     x={x}
                     y={y}
@@ -194,7 +218,7 @@ export function SkemaEKatit({
                     rx={10}
                     fill={bg}
                     stroke={fg}
-                    strokeWidth={4}
+                    strokeWidth={d.id === zgjedhur ? 8 : 4}
                   />
                   <SvgText
                     x={x + w / 2}
@@ -206,6 +230,19 @@ export function SkemaEKatit({
                   >
                     {d.kodi}
                   </SvgText>
+                </G>
+              );
+            })}
+            {/* M30: rruga e llogaritur ne server, me pikenisjen dhe mberritjen ne kete kat. */}
+            {vijat.map((v, i) => {
+              const pikat = v.map((p) => `${(p.x / 100) * W},${(p.y / 100) * H}`).join(" ");
+              const fundi = v[v.length - 1];
+              return (
+                <G key={`rr${i}`}>
+                  <Polyline points={pikat} fill="none" stroke={c.surface} strokeWidth={18} strokeLinecap="round" strokeLinejoin="round" />
+                  <Polyline points={pikat} fill="none" stroke={c.text} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" />
+                  <Circle cx={(v[0].x / 100) * W} cy={(v[0].y / 100) * H} r={14} fill={c.surface} stroke={c.text} strokeWidth={6} />
+                  <Circle cx={(fundi.x / 100) * W} cy={(fundi.y / 100) * H} r={16} fill={c.text} />
                 </G>
               );
             })}

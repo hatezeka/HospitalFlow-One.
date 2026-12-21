@@ -30,6 +30,8 @@ import {
   KokaEDetajit,
   njofto,
   useKonfirmim,
+  useKontrolliILidhjes,
+  GabimIKartes,
 } from "../kujdesi/ui";
 import { useNdryshimeLive } from "../kujdesi/useNdryshimeLive";
 import { kodiIVendit } from "../lokacionet/api";
@@ -56,8 +58,9 @@ import {
 import { KartaESinjaleve } from "../iot/SinjaletIoT";
 import { FotoEPastrimit } from "./FotoEPastrimit";
 import { SkemaEKatit } from "./SkemaEKatit";
+import { PengesatEDhomes } from "./Pengesat";
 
-const PAMJA: Record<
+export const PAMJA_E_STATUSIT: Record<
   StatusiIDhomes,
   {
     celesi: CelesiM5;
@@ -78,6 +81,11 @@ const PAMJA: Record<
   PER_INSPEKTIM: {
     celesi: "m18_st_inspect",
     ikona: "kerko",
+    ngjyra: (c) => [c.danger, c.dangerSoft],
+  },
+  ME_PENGESE: {
+    celesi: "m29_st_blocked",
+    ikona: "urgjent",
     ngjyra: (c) => [c.danger, c.dangerSoft],
   },
   E_ZENE: {
@@ -260,6 +268,7 @@ export default function DhomatMeStatus({
               d={dhomaESkanuar}
               pastruesi={pastruesi}
               inspektues={inspektues}
+              menaxher={menaxher}
               onNdryshim={() => void ngarko(true)}
               theksuar
             />
@@ -314,9 +323,6 @@ export default function DhomatMeStatus({
         />
       }
     >
-      <Text style={s.muted}>
-        {t(pastruesi ? "m16_sub_cleaner" : "m16_sub_staff")}
-      </Text>
       <Butoni
         titulli={skanon || qr ? t("m17_scan_close") : t("m17_scan_room")}
         lloji="dytesor"
@@ -386,6 +392,7 @@ export default function DhomatMeStatus({
               d={dhomat.find((d) => d.id === ngaSkema) as DhomaMeStatus}
               pastruesi={pastruesi}
               inspektues={inspektues}
+              menaxher={menaxher}
               onNdryshim={() => void ngarko(true)}
               theksuar
             />
@@ -420,7 +427,7 @@ export default function DhomatMeStatus({
                 <Text style={[s.chipText, filtri === v && s.chipTextOn]}>
                   {v === "te_gjitha"
                     ? t("m16_all", { n: dhomat.length })
-                    : `${t(PAMJA[v].celesi)} · ${numrat[v]}`}
+                    : `${t(PAMJA_E_STATUSIT[v].celesi)} · ${numrat[v]}`}
                 </Text>
               </Pressable>
             ))}
@@ -440,13 +447,13 @@ export default function DhomatMeStatus({
                 d={d}
                 pastruesi={pastruesi}
                 inspektues={inspektues}
+                menaxher={menaxher}
                 onNdryshim={() => void ngarko(true)}
               />
             ))
           )}
         </>
       )}
-      <Text style={s.faint}>{t("m16_how")}</Text>
     </ScrollView>
   );
 
@@ -463,12 +470,14 @@ function KartaEDhomes({
   d,
   pastruesi,
   inspektues = false,
+  menaxher = false,
   onNdryshim,
   theksuar = false,
 }: {
   d: DhomaMeStatus;
   pastruesi: boolean;
   inspektues?: boolean;
+  menaxher?: boolean;
   onNdryshim: () => void;
   theksuar?: boolean;
 }) {
@@ -479,10 +488,12 @@ function KartaEDhomes({
   const [zene, setZene] = useState<string | null>(null);
   const [ripastrim, setRipastrim] = useState(false);
   const [shenimi, setShenimi] = useState("");
-  const p = PAMJA[d.statusi];
+  const p = PAMJA_E_STATUSIT[d.statusi];
   const [fg, bg] = p.ngjyra(c);
 
+  const kaLidhje = useKontrolliILidhjes();
   const veprim = async (emri: string, fn: () => Promise<unknown>) => {
+    if (!kaLidhje()) return; // UX-S0 (R-03): pa internet veprimi nuk nis
     setZene(emri);
     try {
       await fn();
@@ -599,7 +610,7 @@ function KartaEDhomes({
         <View style={s.flex}>
           <Butoni
             titulli={t("m17_release")}
-            lloji="dytesor"
+            lloji="dytesor" kerkonLidhje
             duke={zene === "lesho"}
             onPress={() => lesho(id)}
           />
@@ -671,6 +682,13 @@ function KartaEDhomes({
         />
       ) : null}
       {veprimetEInspektimit()}
+      <PengesatEDhomes
+        dhomaId={d.id}
+        hapur={d.statusi === "ME_PENGESE"}
+        raportues={pastruesi || inspektues || menaxher}
+        menaxher={menaxher}
+        onNdryshim={onNdryshim}
+      />
       {dritarja}
     </View>
   );
@@ -689,6 +707,7 @@ function KartaEInspektimit({
   const { s, c } = useStiletEKarteles();
   const { t } = useGjuha();
   const [zene, setZene] = useState(false);
+  const kaLidhje = useKontrolliILidhjes();
   const aktiv = cilesimi?.aktiv ?? false;
   return (
     <View style={s.card}>
@@ -702,6 +721,7 @@ function KartaEInspektimit({
             value={aktiv}
             disabled={zene}
             onValueChange={(v) => {
+              if (!kaLidhje()) return; // UX-S0 (R-03)
               setZene(true);
               void onNdryshim(v).finally(() => setZene(false));
             }}
@@ -726,21 +746,37 @@ export function KartaEDhomave({ onHap }: { onHap: () => void }) {
   const [numrat, setNumrat] = useState<ReturnType<
     typeof numeroStatuset
   > | null>(null);
+  const [gabim, setGabim] = useState<string | null>(null);
+  const [provo, setProvo] = useState(0);
 
   useEffect(() => {
     let aktiv = true;
     merrDhomat()
       .then((d) => {
-        if (aktiv) setNumrat(numeroStatuset(d));
+        if (!aktiv) return;
+        setNumrat(numeroStatuset(d));
+        setGabim(null);
       })
-      .catch(() => {
-        if (aktiv) setNumrat(null);
+      .catch((e: unknown) => {
+        // UX-S0 (R-01): karta nuk zhduket kur leximi deshton.
+        if (aktiv) setGabim(e instanceof Error ? e.message : "");
       });
     return () => {
       aktiv = false;
     };
-  }, []);
+  }, [provo]);
 
+  if (gabim !== null) {
+    return (
+      <View style={[s.card, { marginHorizontal: 16, marginTop: 6 }]}>
+        <View style={s.row}>
+          <Ikona emri="pastrim" ngjyra={c.textMuted} madhesia={18} />
+          <Text style={[s.title, s.flex]}>{t("m16_tab_rooms")}</Text>
+        </View>
+        <GabimIKartes mesazhi={gabim} onProvo={() => setProvo((x) => x + 1)} />
+      </View>
+    );
+  }
   if (!numrat) return null;
   const neRadhe = numrat.PER_PASTRIM + numrat.NE_PASTRIM;
   return (

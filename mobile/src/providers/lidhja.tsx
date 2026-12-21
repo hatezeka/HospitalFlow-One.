@@ -63,8 +63,8 @@ export function BanneriILidhjes() {
         borderBottomColor: c.warning,
       }}
     >
-      <Text style={{ color: c.text, fontWeight: '700', fontSize: 13.5, textAlign: 'center' }}>{t('m20_offline_title')}</Text>
-      <Text style={{ color: c.textMuted, fontSize: 12.5, textAlign: 'center' }}>{t('m20_offline_banner')}</Text>
+      <Text style={{ color: c.text, fontWeight: '700', fontSize: 14, textAlign: 'center' }}>{t('m20_offline_title')}</Text>
+      <Text style={{ color: c.textMuted, fontSize: 13, textAlign: 'center' }}>{t('m20_offline_banner')}</Text>
     </View>
   );
 }

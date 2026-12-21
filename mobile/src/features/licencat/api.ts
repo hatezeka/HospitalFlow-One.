@@ -1,4 +1,5 @@
 import { supabase } from "../../../lib/supabase";
+import { gabimNgaServeri } from '../../errors/gabimiIServerit';
 
 /**
  * M22: mjeket dhe infermieret hyjne vetem me licence te vlefshme nga Oda.
@@ -6,7 +7,7 @@ import { supabase } from "../../../lib/supabase";
  * kontrollon personin me Oden dhe e fut licencen. Kontrolli i qasjes behet ne
  * server (roli_im, _m5_kerko_rolin); ketu vetem lexohet statusi per ekranin.
  */
-export type Oda = "ODA_E_MJEKEVE" | "ODA_E_INFERMIERISE";
+export type Oda = "ODA_E_MJEKEVE" | "ODA_E_INFERMIERISE" | "ODA_E_FARMACISTEVE";
 export type StatusiILicences =
   | "NUK_KERKOHET"
   | "MUNGON"
@@ -39,6 +40,8 @@ export type LicencaEStafit = {
 export function odaERolit(roli: string | null | undefined): Oda | null {
   if (roli === "DOCTOR") return "ODA_E_MJEKEVE";
   if (roli === "NURSE" || roli === "HEAD_NURSE") return "ODA_E_INFERMIERISE";
+  // M35: barnatorja e spitalit.
+  if (roli === "PHARMACIST") return "ODA_E_FARMACISTEVE";
   return null;
 }
 
@@ -49,7 +52,7 @@ export function licencaLejon(statusi: StatusiILicences): boolean {
 
 export async function merrLicencenTime(): Promise<LicencaIme> {
   const { data, error } = await supabase.rpc("licenca_ime");
-  if (error) throw new Error(error.message || "Licenca nuk u lexua.");
+  if (error) throw gabimNgaServeri(error, "Licenca nuk u lexua.");
   const r = (Array.isArray(data) ? data[0] : data) as LicencaIme | undefined;
   if (!r) throw new Error("Licenca nuk u lexua.");
   return r;
@@ -57,7 +60,7 @@ export async function merrLicencenTime(): Promise<LicencaIme> {
 
 export async function merrLicencatEStafit(): Promise<LicencaEStafit[]> {
   const { data, error } = await supabase.rpc("licencat_e_stafit");
-  if (error) throw new Error(error.message || "Licencat nuk u lexuan.");
+  if (error) throw gabimNgaServeri(error, "Licencat nuk u lexuan.");
   return (data ?? []) as LicencaEStafit[];
 }
 
@@ -72,12 +75,12 @@ export async function vendosLicencen(
     p_numri: numri,
     p_vlen_deri: vlenDeri,
   });
-  if (error) throw new Error(error.message || "Licenca nuk u ruajt.");
+  if (error) throw gabimNgaServeri(error, "Licenca nuk u ruajt.");
 }
 
 export async function hiqLicencen(perdoruesi: string): Promise<void> {
   const { error } = await supabase.rpc("hiq_licencen", { p_perdoruesi: perdoruesi });
-  if (error) throw new Error(error.message || "Licenca nuk u hoq.");
+  if (error) throw gabimNgaServeri(error, "Licenca nuk u hoq.");
 }
 
 /**

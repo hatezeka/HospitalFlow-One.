@@ -1,4 +1,5 @@
 import { supabase } from '../../../lib/supabase';
+import { gabimNgaServeri } from '../../errors/gabimiIServerit';
 
 /**
  * M15 / V-1: dokumentimi nga mjeku. Raporti dhe urdhri i terapise jane tekst i lire
@@ -61,7 +62,7 @@ export const INTERVALET_E_TERAPISE: readonly (number | null)[] = [null, 4, 6, 8,
 
 async function rpc<T>(emri: string, parametrat: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await supabase.rpc(emri, parametrat);
-  if (error) throw new Error(error.message || 'Veprimi dështoi.');
+  if (error) throw gabimNgaServeri(error, 'Veprimi dështoi.');
   return data as T;
 }
 
@@ -118,6 +119,19 @@ export const urdheroTerapine = (h: string, u: HyrjaEUrdhrit) =>
     p_udhezimet: u.udhezimet.trim() || null,
   });
 
+/** M26: administrimet e nje urdhri (koha e planifikuar, kush, statusi, arsyeja). */
+export type Administrimi = {
+  detyra_id: string;
+  planifikuar_me: string | null;
+  statusi: 'KRIJUAR' | 'PRANUAR' | 'KRYER' | 'NUK_U_KRYE' | 'ANULUAR';
+  pranuar_nga: string | null;
+  mbyllur_nga: string | null;
+  mbyllur_me: string | null;
+  arsyeja: string | null;
+};
+export const merrAdministrimet = async (urdhriId: string) =>
+  (await rpc<Administrimi[]>('administrimet_e_urdhrit', { p_urdhri: urdhriId })) ?? [];
+
 export const nderpreTerapine = (id: string, arsyeja: string) =>
   rpc<unknown>('nderpre_terapine', { p_urdhri: id, p_arsyeja: arsyeja.trim() || null });
 export const ndajTerapine = (id: string, po: boolean) => rpc<unknown>('ndaj_terapine_me_pacientin', { p_urdhri: id, p_po: po });
@@ -158,6 +172,10 @@ export function veprimiIPastruesit(
 // ---------------- V-4: ndihma urgjente ----------------
 
 export const kerkoNdihmeUrgjente = () => rpc<{ id: string; ekzistonte: boolean }>('pacienti_kerkon_ndihme_urgjente');
+
+/** M32: pacienti konfirmon me QR ku ndodhet, per kerkesen e vet urgjente te hapur. */
+export const konfirmoVendinEUrgjences = (kodi: string) =>
+  rpc<{ id: string; emri: string; konfirmuar_me: string }>('konfirmo_vendin_e_urgjences', { p_kodi: kodi });
 
 /** Kerkesat urgjente te pacienteve (te pa-mbyllura) dalin te parat; renditja tjeter mbetet. */
 export function urgjentetTeParat<T extends { lloji_pacientit?: string | null; statusi: string }>(lista: readonly T[]): T[] {

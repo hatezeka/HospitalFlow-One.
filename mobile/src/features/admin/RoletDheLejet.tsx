@@ -16,6 +16,8 @@ const ROLET: { emri: CelesiM5; mundet: CelesiM5; jo: CelesiM5 }[] = [
   { emri: "m17_role_head_nurse", mundet: "m23_perm_head", jo: "m23_perm_head_no" },
   { emri: "m17_role_nurse", mundet: "m23_perm_nurse", jo: "m23_perm_nurse_no" },
   { emri: "m17_role_cleaner", mundet: "m23_perm_cleaner", jo: "m23_perm_cleaner_no" },
+  { emri: "m33_role", mundet: "m33_perm", jo: "m33_perm_no" },
+  { emri: "m35_role", mundet: "m35_perm", jo: "m35_perm_no" },
   { emri: "m23_role_patient", mundet: "m23_perm_patient", jo: "m23_perm_patient_no" },
 ];
 

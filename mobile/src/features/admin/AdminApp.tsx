@@ -13,9 +13,11 @@ import { FaqjaEProfilit, ShiritiPoshte, type SkedaEShiritit } from "../kujdesi/F
 import { inicialetE } from "../kujdesi/Pasqyra";
 import { KokaEDetajit } from "../kujdesi/ui";
 import LicencatEStafit from "../licencat/LicencatEStafit";
+import NdertuesiIHartes from "../harta/NdertuesiIHartes";
 import EtiketatQR from "../lokacionet/EtiketatQR";
 import type { RoliIStafit } from "./api";
 import Auditimi from "./Auditimi";
+import Klinika from "./Klinika";
 import KreuIAdminit from "./KreuIAdminit";
 import Operacionet, { type FiltriIOperacioneve } from "./Operacionet";
 import Raportet from "./Raportet";
@@ -24,7 +26,18 @@ import StafiIAdminit from "./StafiIAdminit";
 import Struktura from "./Struktura";
 
 type Skeda = "kreu" | "live" | "dhomat" | "stafi" | "spitali";
-type Pamja = "home" | "licencat" | "rregullat" | "etiketat" | "struktura" | "raportet" | "auditimi" | "rolet" | "profili";
+type Pamja =
+  | "home"
+  | "klinika"
+  | "licencat"
+  | "rregullat"
+  | "etiketat"
+  | "struktura"
+  | "harta"
+  | "raportet"
+  | "auditimi"
+  | "rolet"
+  | "profili";
 
 /**
  * M22–M23: qendra e administrimit. Administratori koordinon strukturen, stafin,
@@ -62,10 +75,12 @@ export default function AdminApp({
   ];
 
   const ekrani = (() => {
+    if (pamja === "klinika") return <Klinika onKthehu={home} />;
     if (pamja === "licencat") return <LicencatEStafit onKthehu={home} />;
     if (pamja === "rregullat") return <RregullatEEskalimit onKthehu={home} />;
     if (pamja === "etiketat") return <EtiketatQR onKthehu={home} />;
     if (pamja === "struktura") return <Struktura onKthehu={home} />;
+    if (pamja === "harta") return <NdertuesiIHartes onKthehu={home} />;
     if (pamja === "raportet") return <Raportet onKthehu={home} />;
     if (pamja === "auditimi") return <Auditimi onKthehu={home} />;
     if (pamja === "rolet") return <RoletDheLejet onKthehu={home} />;
@@ -126,15 +141,17 @@ function MeShume({ onHap }: { onHap: (p: Pamja) => void }) {
   return (
     <View style={s.screen}>
       <KokaEDetajit titulli={t("m22_admin_settings")} />
-      <ScrollView contentContainerStyle={[s.content, { gap: 10 }]}>
-        <Lidhja ikona="shtepi" titulli="m23_structure" pershkrimi="m23_structure_d" onPress={() => onHap("struktura")} />
-        <Lidhja ikona="grafik" titulli="m23_reports" pershkrimi="m23_reports_d" onPress={() => onHap("raportet")} />
-        <Lidhja ikona="historia" titulli="m23_audit" pershkrimi="m23_audit_d" onPress={() => onHap("auditimi")} />
-        <Lidhja ikona="info" titulli="m23_roles" pershkrimi="m23_roles_d" onPress={() => onHap("rolet")} />
-        <Lidhja ikona="staf" titulli="m22_licenses" pershkrimi="m22_admin_licenses_d" onPress={() => onHap("licencat")} />
-        <Lidhja ikona="pritje" titulli="m22_admin_rules" pershkrimi="m22_admin_rules_d" onPress={() => onHap("rregullat")} />
-        <Lidhja ikona="qr" titulli="m14_labels_tab" pershkrimi="m22_admin_labels_d" onPress={() => onHap("etiketat")} />
-        <Lidhja ikona="pacient" titulli="m6_tab_profile" pershkrimi="m23_profile_d" onPress={() => onHap("profili")} />
+      <ScrollView contentContainerStyle={[s.content, s.wrap, { gap: 12 }]}>
+        <Lidhja ikona="arka" titulli="m33_clinic" onPress={() => onHap("klinika")} />
+        <Lidhja ikona="shtepi" titulli="m23_structure" onPress={() => onHap("struktura")} />
+        <Lidhja ikona="harta" titulli="m30_builder" onPress={() => onHap("harta")} />
+        <Lidhja ikona="mjeku" titulli="m22_licenses" onPress={() => onHap("licencat")} />
+        <Lidhja ikona="pritje" titulli="m22_admin_rules" onPress={() => onHap("rregullat")} />
+        <Lidhja ikona="qr" titulli="m14_labels_tab" onPress={() => onHap("etiketat")} />
+        <Lidhja ikona="grafik" titulli="m23_reports" onPress={() => onHap("raportet")} />
+        <Lidhja ikona="historia" titulli="m23_audit" onPress={() => onHap("auditimi")} />
+        <Lidhja ikona="grup" titulli="m23_roles" onPress={() => onHap("rolet")} />
+        <Lidhja ikona="pacient" titulli="m6_tab_profile" onPress={() => onHap("profili")} />
       </ScrollView>
     </View>
   );
@@ -143,26 +160,28 @@ function MeShume({ onHap }: { onHap: (p: Pamja) => void }) {
 function Lidhja({
   ikona,
   titulli,
-  pershkrimi,
   onPress,
 }: {
   ikona: EmriIkones;
   titulli: CelesiM5;
-  pershkrimi: CelesiM5;
   onPress: () => void;
 }) {
   const { s, c } = useStiletEKarteles();
   const { t } = useGjuha();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={[s.card, s.row]}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        s.card,
+        { flexGrow: 1, flexBasis: 150, minHeight: 112, gap: 12, justifyContent: "space-between" },
+        pressed && { borderColor: c.accent, backgroundColor: c.accentSoft },
+      ]}
+    >
       <View style={s.icon}>
-        <Ikona emri={ikona} ngjyra={c.accent} madhesia={20} />
+        <Ikona emri={ikona} ngjyra={c.accent} madhesia={22} />
       </View>
-      <View style={s.flex}>
-        <Text style={s.title}>{t(titulli)}</Text>
-        <Text style={s.muted}>{t(pershkrimi)}</Text>
-      </View>
-      <Text style={{ color: c.accent, fontWeight: "700" }}>›</Text>
+      <Text style={s.title}>{t(titulli)}</Text>
     </Pressable>
   );
 }

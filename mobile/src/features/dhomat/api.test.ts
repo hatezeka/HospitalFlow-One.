@@ -12,6 +12,7 @@ describe('statusi i dhomave (M16)', () => {
       PER_PASTRIM: 1,
       NE_PASTRIM: 0,
       PER_INSPEKTIM: 0,
+      ME_PENGESE: 0,
       E_GATSHME: 0,
     });
   });

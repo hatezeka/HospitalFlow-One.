@@ -22,10 +22,13 @@ import {
   Gabim,
   KokaEDetajit,
   njofto,
+  useKontrolliILidhjes,
 } from "../kujdesi/ui";
+import { SPECIALITETET } from "../kujdesi/api";
 import { useLokacionet } from "../lokacionet/useLokacionet";
 import {
   caktoRepartin,
+  caktoSpecialitetin,
   grupoSipasRepartit,
   merrStafin,
   type AnetariIStafit,
@@ -36,6 +39,8 @@ const ROLET: Record<string, CelesiM5> = {
   HEAD_NURSE: "m17_role_head_nurse",
   DOCTOR: "m17_role_doctor",
   CLEANER: "m17_role_cleaner",
+  RECEPTIONIST: "m33_role",
+  PHARMACIST: "m35_role",
 };
 
 /**
@@ -92,11 +97,13 @@ export default function StafiDheRepartet({
     };
   }, [t]);
 
-  const cakto = async (reparti: string | null) => {
+  const kaLidhje = useKontrolliILidhjes();
+  const ruaj = async (fn: (id: string) => Promise<void>) => {
+    if (!kaLidhje()) return; // UX-S0 (R-03)
     if (!zgjedhur) return;
     setZene(true);
     try {
-      await caktoRepartin(zgjedhur.user_id, reparti);
+      await fn(zgjedhur.user_id);
       setZgjedhur(null);
       await ngarko(true);
     } catch (e) {
@@ -105,6 +112,10 @@ export default function StafiDheRepartet({
       setZene(false);
     }
   };
+
+  const cakto = (reparti: string | null) => ruaj((id) => caktoRepartin(id, reparti));
+  // Pastruesi nuk ka specialitet; `undefined` = serveri nuk e ka ende M34.
+  const kaSpecialitet = (a: AnetariIStafit) => a.specialiteti !== undefined && a.roli !== "CLEANER";
 
   const emri = (a: AnetariIStafit) =>
     `${a.emri ?? ""} ${a.mbiemri ?? ""}`.trim() || t("m17_no_name");
@@ -133,7 +144,6 @@ export default function StafiDheRepartet({
         >
           {admin ? <KartaELicencave onHap={() => setLicencat(true)} /> : null}
           <PasqyraEReparteve />
-          <Text style={s.muted}>{t("m17_staff_hint")}</Text>
           {grupoSipasRepartit(stafi).map((g) => (
             <View key={g.reparti ?? "-"} style={{ gap: 8 }}>
               <Text style={s.title}>
@@ -165,6 +175,13 @@ export default function StafiDheRepartet({
                         fg={c.textMuted}
                         bg={c.background}
                       />
+                      {a.specialiteti ? (
+                        <Etiketa
+                          label={t(`m6_sp_${a.specialiteti}` as CelesiM5)}
+                          fg={c.text}
+                          bg={c.background}
+                        />
+                      ) : null}
                     </View>
                   </Pressable>
                 );
@@ -190,15 +207,52 @@ export default function StafiDheRepartet({
         >
           <View style={[s.card, { maxHeight: "80%", gap: 10 }]}>
             <Text style={s.title}>
-              {zgjedhur ? t("m17_ward_for", { emri: emri(zgjedhur) }) : ""}
+              {zgjedhur
+                ? kaSpecialitet(zgjedhur)
+                  ? emri(zgjedhur)
+                  : t("m17_ward_for", { emri: emri(zgjedhur) })
+                : ""}
             </Text>
             {repartet.length === 0 ? (
               <Text style={s.muted}>{t("m17_no_wards")}</Text>
             ) : null}
             <ScrollView
-              style={{ maxHeight: 360 }}
+              style={{ maxHeight: 420 }}
               contentContainerStyle={{ gap: 8 }}
             >
+              {zgjedhur && kaSpecialitet(zgjedhur) ? (
+                <>
+                  <Text style={s.label}>{t("m34_specialty")}</Text>
+                  {zgjedhur.roli === "DOCTOR" && !admin ? (
+                    <Text style={s.muted}>
+                      {zgjedhur.specialiteti
+                        ? t(`m6_sp_${zgjedhur.specialiteti}` as CelesiM5)
+                        : t("m34_specialty_admin")}
+                    </Text>
+                  ) : (
+                    <View style={s.wrap}>
+                      {[null, ...SPECIALITETET].map((sp) => {
+                        const aktiv = (zgjedhur.specialiteti ?? null) === sp;
+                        return (
+                          <Pressable
+                            key={sp ?? "-"}
+                            disabled={zene}
+                            onPress={() => void ruaj((id) => caktoSpecialitetin(id, sp))}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: aktiv, busy: zene }}
+                            style={[s.chip, aktiv && s.chipOn]}
+                          >
+                            <Text style={[s.chipText, aktiv && s.chipTextOn]}>
+                              {sp ? t(`m6_sp_${sp}` as CelesiM5) : t("m34_specialty_none")}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  )}
+                  <Text style={s.label}>{t("m34_ward")}</Text>
+                </>
+              ) : null}
               {repartet.map((r) => {
                 const aktiv = zgjedhur?.reparti_id === r.id;
                 return (
@@ -220,7 +274,7 @@ export default function StafiDheRepartet({
             {zgjedhur?.reparti_id ? (
               <Butoni
                 titulli={t("m17_clear_ward")}
-                lloji="dytesor"
+                lloji="dytesor" kerkonLidhje
                 duke={zene}
                 onPress={() => void cakto(null)}
               />

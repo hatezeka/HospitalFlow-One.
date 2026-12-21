@@ -6,11 +6,15 @@ import { useGjuha } from '@/i18n/gjuha';
 import type { CelesiM5 } from '@/i18n/tekstiM5';
 import { useTema } from '@/tema/tema';
 
+import { merrMatjet } from '../kartela/api';
+import { pershkrimiIMatjes } from '../kartela/matjet';
 import { mundTeAnulojeKerkesen } from './anulimi';
+import { PamjaESbar } from './Sbar';
+import { PergjigjjaPerPacientin } from './PergjigjjaPerPacientin';
 import { useNdryshimeLive } from './useNdryshimeLive';
 import {
   anuloKerkesen,
-  eskaloTeMjeku,
+  eskaloMeSbar,
   filloKerkesen,
   infermieriKonfirmon,
   merrDetajet,
@@ -41,6 +45,7 @@ import {
   useKonfirmim,
   useStilet,
 } from './ui';
+import { VendiIKerkeses } from './VendiIKerkeses';
 
 /**
  * Detajet e kerkeses per infermierin (NU-03, NU-05..NU-09) dhe per
@@ -63,11 +68,14 @@ export default function DetajetEKerkeses({
   userId,
   roli,
   onKthehu,
+  onHarta,
 }: {
   kerkesaId: string;
   userId: string;
   roli: Roli;
   onKthehu: () => void;
+  /** M30: hap harten me dhomen e kerkeses si destinacion. */
+  onHarta?: (dhoma: string) => void;
 }) {
   const { c } = useTema();
   const { t } = useGjuha();
@@ -91,7 +99,9 @@ export default function DetajetEKerkeses({
   const [eskalim, setEskalim] = useState(false);
   const [mjeket, setMjeket] = useState<{ id: string; emri: string }[]>([]);
   const [mjeku, setMjeku] = useState<string | null>(null);
-  const [arsyeja, setArsyeja] = useState('');
+  // M26: SBAR ne vend te arsyes se lire. Asgje nuk plotesohet vete pa prekjen e infermieres.
+  const [sbar, setSbar] = useState({ situata: '', sfondi: '', vleresimi: '', kerkesa: '' });
+  const [dukeMatja, setDukeMatja] = useState(false);
 
   // Formulari i anulimit (M8): nje prekje per arsyen, pastaj konfirmimi.
   const [anulim, setAnulim] = useState(false);
@@ -168,15 +178,33 @@ export default function DetajetEKerkeses({
       njofto(t('m5_pick_doctor'), t('m5_pick_doctor_body'));
       return;
     }
-    if (arsyeja.trim().length < 5) {
-      njofto(t('m5_write_reason'), t('m5_reason_min'));
+    if (sbar.situata.trim().length < 5) {
+      njofto(t('m5_write_reason'), t('m26_sbar_need_s'));
       return;
     }
-    void kryej(
-      'eskalo',
-      () => eskaloTeMjeku(kerkesaId, mjeku, arsyeja.trim()),
-      t('m5_sent_doctor_ok')
-    );
+    if (sbar.kerkesa.trim().length < 5) {
+      njofto(t('m5_write_reason'), t('m26_sbar_need_r'));
+      return;
+    }
+    void kryej('eskalo', () => eskaloMeSbar(kerkesaId, mjeku, sbar), t('m5_sent_doctor_ok'));
+  };
+
+  /** Shton matjen e fundit te dokumentuar ne "Sfondi"; infermierja e rishikon para dergimit. */
+  const shtoMatjenEFundit = async (hospitalizimiId: string) => {
+    setDukeMatja(true);
+    try {
+      const [m] = await merrMatjet(hospitalizimiId);
+      if (!m) {
+        njofto(t('m26_sbar_no_vitals'));
+        return;
+      }
+      const rreshti = t('m26_sbar_vitals_line', { ora: oraEData(m.matur_me), vlerat: pershkrimiIMatjes(m) });
+      setSbar((x) => ({ ...x, sfondi: [x.sfondi.trim(), rreshti].filter(Boolean).join('\n').slice(0, 250) }));
+    } catch (e) {
+      njofto(t('m5_something_wrong'), e instanceof Error ? e.message : t('m5_try_again'));
+    } finally {
+      setDukeMatja(false);
+    }
   };
 
   const dergoAnulimin = async () => {
@@ -247,6 +275,11 @@ export default function DetajetEKerkeses({
           <View style={stilet.gap} />
           <Rreshti label={t('m5_type')} vlera={emriIKategorise(kerkesa.kategoria)} />
           <Rreshti label={t('m5_room')} vlera={kerkesa.dhoma} />
+          {kerkesa.vendi_burimi ? (
+            <VendiIKerkeses kerkesa={kerkesa} onHarta={onHarta} />
+          ) : onHarta ? (
+            <Butoni titulli={t('m30_open_map')} lloji="dytesor" onPress={() => onHarta(kerkesa.dhoma)} />
+          ) : null}
           {kerkesa.shtrati ? <Rreshti label={t('m5_bed')} vlera={kerkesa.shtrati} /> : null}
           <Rreshti label={t('m5_created')} vlera={oraEData(kerkesa.krijuar_me)} />
           <Rreshti
@@ -261,6 +294,16 @@ export default function DetajetEKerkeses({
           />
         </Seksioni>
 
+        {kerkesa.lloji_pacientit ? (
+          <PergjigjjaPerPacientin
+            kerkesaId={kerkesa.id}
+            pergjigjja={kerkesa.pergjigjja_per_pacientin}
+            pergjigjurMe={kerkesa.pergjigjur_pacientit_me}
+            mundTePergjigjet={eshteInfermier && kerkesa.statusi !== 'CANCELLED'}
+            onNdryshim={() => void ngarko(true)}
+          />
+        ) : null}
+
         {eskalimet.map((e) => {
           const pe = statusiEskalimit(c)[e.statusi];
           const pg = pergjigjet.filter((x) => x.eskalimi_id === e.id);
@@ -271,8 +314,7 @@ export default function DetajetEKerkeses({
               </View>
               <Rreshti label={t('m5_doctor')} vlera={emrat[e.mjeku_id] ?? t('m5_doctor')} />
               <Rreshti label={t('m5_sent')} vlera={oraEData(e.krijuar_me)} />
-              <Text style={[stilet.muted, { marginTop: 8 }]}>{t('m5_reason')}</Text>
-              <Text style={stilet.body}>{e.arsyeja}</Text>
+              <PamjaESbar e={e} />
               {e.statusi === 'REFUZUAR' && e.arsyeja_e_refuzimit ? (
                 <View style={{ marginTop: 12 }}>
                   <Text style={stilet.muted}>{t('m17_declined_title')}</Text>
@@ -357,16 +399,38 @@ export default function DetajetEKerkeses({
                     onNdrysho={setMjeku}
                   />
                 )}
-                <Text style={stilet.label}>{t('m5_reason')}</Text>
-                <TextInput
-                  style={[stilet.input, stilet.textArea, { backgroundColor: c.background }]}
-                  placeholder={t('m5_reason_ph')}
-                  placeholderTextColor={c.placeholder}
-                  value={arsyeja}
-                  onChangeText={setArsyeja}
-                  multiline
-                  maxLength={1000}
-                />
+                <Text style={[stilet.label, { marginTop: 12 }]}>{t('m26_sbar_title')}</Text>
+                <Text style={stilet.muted}>{t('m26_sbar_hint')}</Text>
+                {(
+                  [
+                    ['situata', 'm26_sbar_s', 'm26_sbar_s_ph', 250],
+                    ['sfondi', 'm26_sbar_b', 'm26_sbar_b_ph', 250],
+                    ['vleresimi', 'm26_sbar_a', 'm26_sbar_a_ph', 250],
+                    ['kerkesa', 'm26_sbar_r', 'm26_sbar_r_ph', 200],
+                  ] as const
+                ).map(([fusha, label, ph, max]) => (
+                  <View key={fusha}>
+                    <Text style={stilet.label}>{t(label)}</Text>
+                    <TextInput
+                      style={[stilet.input, stilet.textArea, { backgroundColor: c.background, minHeight: 64 }]}
+                      placeholder={t(ph)}
+                      placeholderTextColor={c.placeholder}
+                      value={sbar[fusha]}
+                      onChangeText={(v) => setSbar((x) => ({ ...x, [fusha]: v }))}
+                      multiline
+                      maxLength={max}
+                      accessibilityLabel={t(label)}
+                    />
+                    {fusha === 'sfondi' && kerkesa.hospitalizimi_id ? (
+                      <Butoni
+                        titulli={t('m26_sbar_add_vitals')}
+                        lloji="dytesor"
+                        duke={dukeMatja}
+                        onPress={() => void shtoMatjenEFundit(kerkesa.hospitalizimi_id as string)}
+                      />
+                    ) : null}
+                  </View>
+                ))}
                 <View style={{ gap: 8, marginTop: 14 }}>
                   <Butoni titulli={t('m5_send_doctor')} duke={veprimi === 'eskalo'} onPress={dergoEskalimin} />
                   <Butoni titulli={t('m5_cancel')} lloji="dytesor" onPress={() => setEskalim(false)} />
@@ -399,7 +463,7 @@ export default function DetajetEKerkeses({
             {roli === 'HEAD_NURSE' && mundTeRicaktohet(kerkesa.statusi) && !eskalim && !anulim ? (
               <Butoni
                 titulli={t('m17_reassign')}
-                lloji="dytesor"
+                lloji="dytesor" kerkonLidhje
                 duke={veprimi === 'ricakto'}
                 onPress={async () => {
                   const id = await ricaktimi.zgjidh(kerkesa.infermieri_id);

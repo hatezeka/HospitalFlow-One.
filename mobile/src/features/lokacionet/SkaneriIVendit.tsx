@@ -139,7 +139,7 @@ export function LexuesiIQR({ duke, onKod, udhezimi }: { duke: boolean; onKod: (t
         autoCorrect={false}
         maxLength={60}
       />
-      <Butoni titulli={t('m14_check')} lloji="dytesor" duke={duke} onPress={() => onKod(teksti)} />
+      <Butoni titulli={t('m14_check')} lloji="dytesor" kerkonLidhje duke={duke} onPress={() => onKod(teksti)} />
     </View>
   );
 }

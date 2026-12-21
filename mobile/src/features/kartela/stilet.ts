@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { useTema, type Ngjyrat } from '@/tema/tema';
+import { PREKJA_MIN, TEKSTI, useTema, type Ngjyrat } from '@/tema/tema';
 
 /** Stilet e perbashketa te ekraneve te kartelës, radhes dhe dorezimit. */
 export function useStiletEKarteles() {
@@ -17,10 +17,10 @@ const krijo = (c: Ngjyrat) =>
     row: { flexDirection: 'row', gap: 10, alignItems: 'center' },
     wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
     gap: { height: 8 },
-    muted: { color: c.textMuted, fontSize: 13.5, lineHeight: 19 },
-    faint: { color: c.textFaint, fontSize: 12.5 },
-    body: { color: c.text, fontSize: 15, lineHeight: 21 },
-    title: { color: c.text, fontSize: 16, fontWeight: '700' },
+    muted: { color: c.textMuted, fontSize: TEKSTI.dytesor, lineHeight: 20 },
+    faint: { color: c.textFaint, fontSize: TEKSTI.ndihmes, lineHeight: 18 },
+    body: { color: c.text, fontSize: TEKSTI.trup, lineHeight: 21 },
+    title: { color: c.text, fontSize: TEKSTI.titull, fontWeight: '700' },
     bigTitle: { color: c.text, fontSize: 19, fontWeight: '800' },
     section: { color: c.text, fontSize: 15, fontWeight: '800', marginTop: 6 },
     card: {
@@ -34,19 +34,22 @@ const krijo = (c: Ngjyrat) =>
     cardDone: { opacity: 0.6 },
     cardUrgent: { borderColor: c.danger },
     icon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accentSoft },
-    label: { fontSize: 13, fontWeight: '600', color: c.textMuted, marginBottom: 4, marginTop: 6 },
+    label: { fontSize: TEKSTI.ndihmes, fontWeight: '600', color: c.textMuted, marginBottom: 4, marginTop: 6 },
     input: {
       backgroundColor: c.background,
       borderRadius: 10,
       borderWidth: 1,
-      borderColor: c.border,
+      borderColor: c.borderInput,
       padding: 11,
-      fontSize: 15.5,
+      minHeight: PREKJA_MIN,
+      fontSize: TEKSTI.titull,
       color: c.text,
     },
     textArea: { minHeight: 70, textAlignVertical: 'top' },
     chip: {
-      paddingHorizontal: 12,
+      minHeight: PREKJA_MIN,
+      justifyContent: 'center',
+      paddingHorizontal: 14,
       paddingVertical: 7,
       borderRadius: 999,
       borderWidth: 1,
@@ -54,7 +57,7 @@ const krijo = (c: Ngjyrat) =>
       backgroundColor: c.surface,
     },
     chipOn: { backgroundColor: c.accent, borderColor: c.accent },
-    chipText: { color: c.text, fontSize: 13.5, fontWeight: '600' },
+    chipText: { color: c.text, fontSize: TEKSTI.dytesor, fontWeight: '600' },
     chipTextOn: { color: c.onAccent },
     actions: { flexDirection: 'row', gap: 8, marginTop: 2 },
     stat: { flexBasis: '47%', flexGrow: 1, backgroundColor: c.surface, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: c.borderSoft },
@@ -62,7 +65,10 @@ const krijo = (c: Ngjyrat) =>
     bubble: { maxWidth: '86%', borderRadius: 14, padding: 11, gap: 4, borderWidth: 1 },
     bubbleMine: { alignSelf: 'flex-end', backgroundColor: c.accentSoft, borderColor: c.accentSoft },
     bubbleOther: { alignSelf: 'flex-start', backgroundColor: c.surface, borderColor: c.borderSoft },
-    link: { color: c.accent, fontSize: 13.5, fontWeight: '700' },
-    danger: { color: c.danger, fontSize: 13.5, fontWeight: '700' },
+    // Lidhjet me tekst e marrin zonen 44 px nga hitSlop={12} i Pressable-it (tekst ~20 + 2×12).
+    link: { color: c.accent, fontSize: TEKSTI.dytesor, fontWeight: '700' },
+    danger: { color: c.danger, fontSize: TEKSTI.dytesor, fontWeight: '700' },
+    /** Pressable i nje lidhjeje me tekst: zona 44 px edhe ne web. */
+    lidhja: { minHeight: PREKJA_MIN, justifyContent: 'center' },
     line: { height: 1, backgroundColor: c.borderSoft, marginVertical: 2 },
   });

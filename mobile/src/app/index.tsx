@@ -32,10 +32,10 @@ import { vendosGabiminEHyrjes } from '../components/auth/gabimiIHyrjes';
 import { useGjuha } from '@/i18n/gjuha';
 import { ZgjedhesiGjuhes } from '@/i18n/ZgjedhesiGjuhes';
 import type { CelesiTekstit } from '@/i18n/teksti';
-import { TemaERolit, ngjyratERolit, useTema, type Ngjyrat } from '@/tema/tema';
+import { TemaERolit, ngjyratERolit, useTema, type Ngjyrat, ZONA_E_PREKJES } from '@/tema/tema';
 import { merrProfilin } from '../features/kujdesi/api';
 import { inicialetE } from '../features/kujdesi/Pasqyra';
-import { Rregullimet } from '../features/kujdesi/ui';
+import { Rregullimet, useKontrolliILidhjes } from '../features/kujdesi/ui';
 import { FaqjaEProfilit, PasqyraEPastrimit, ShiritiPoshte } from '../features/kujdesi/FaqetEPasqyres';
 import { ButoniTemes } from '@/tema/ButoniTemes';
 import { Ikona, type EmriIkones } from '@/components/Ikona';
@@ -46,6 +46,8 @@ import { leshoPastrimin } from '../features/dhomat/api';
 import { useNdryshimeLive } from '../features/kujdesi/useNdryshimeLive';
 import DhomatMeStatus from '../features/dhomat/DhomatMeStatus';
 import AdminApp from '../features/admin/AdminApp';
+import RecepsioniApp from '../features/recepsioni/RecepsioniApp';
+import BarnatorjaApp from '../features/barnatorja/BarnatorjaApp';
 import { hapjaNgaParametrat, hiqPushin, usePushNjoftimet } from '../features/njoftimet/push';
 import { licencaLejon, merrLicencenTime, odaERolit, shfaqDaten, type LicencaIme } from '../features/licencat/api';
 import { merrLlogarineTime } from '../features/admin/api';
@@ -157,6 +159,8 @@ export default function HomeScreen() {
   const paLicence = !!roli && !!odaERolit(roli) && (!licenca || !licencaLejon(licenca.statusi));
   const caktivizuar = !!roli && llogaria?.aktive === false;
   usePushNjoftimet(session && roli && !paLicence && !caktivizuar ? session.user.id : null);
+  // UX-S0 (R-03): veprimet e pastruesit nuk nisin pa internet.
+  const kaLidhje = useKontrolliILidhjes();
 
   const eshteRolKujdesi = !!roli && ROLET_E_KUJDESIT.includes(roli);
   // Paneli i pastrimit hapet vetem per rolet e stafit qe e perdorin. Llogarite
@@ -486,6 +490,16 @@ export default function HomeScreen() {
     );
   }
 
+  // M33: recepsionisti (regjistrimi, terminet, pritorja, arka); pa asnje te dhene klinike.
+  if (roli === 'RECEPTIONIST') {
+    return <RecepsioniApp emri={emri} onDil={() => void handleLogout()} />;
+  }
+
+  // M35: barnatorja e spitalit (urdhrat e terapise, stoku DEMO); pa kartela dhe pa diagnoza.
+  if (roli === 'PHARMACIST') {
+    return <BarnatorjaApp emri={emri} onDil={() => void handleLogout()} />;
+  }
+
   // Pacienti (M10): vetem panelin e vet; lidhja me shtratin verifikohet ne server.
   if (roli === 'PATIENT') {
     return (
@@ -584,6 +598,7 @@ export default function HomeScreen() {
   // Ndryshon statusin e kerkeses (RLS lejon vetem pronarin):
   // "perfunduar" e largon nga lista Aktive, "ne_pritje" e kthen mbrapsht.
   const ndryshoStatusin = async (id: string, statusiIRi: 'perfunduar' | 'ne_pritje') => {
+    if (!kaLidhje()) return; // UX-S0 (R-03)
     setPerTuKryer(null);
     setDukeKryer(id);
     try {
@@ -602,6 +617,7 @@ export default function HomeScreen() {
 
   // Radha e perbashket (V-2): marrja dhe kryerja vetem me RPC; serveri refuzon nese e mori dikush tjeter.
   const veprimPerbashket = async (id: string, fn: () => Promise<unknown>) => {
+    if (!kaLidhje()) return; // UX-S0 (R-03)
     setPerTuKryer(null);
     setDukeKryer(id);
     try {
@@ -641,12 +657,14 @@ export default function HomeScreen() {
           <Text style={styles.modalBody}>{t('done_body')}</Text>
           <View style={styles.modalActions}>
             <Pressable
+              accessibilityRole="button"
               style={({ pressed }) => [styles.ghostButton, styles.modalButton, pressed && styles.pressed]}
               onPress={() => setPerTuKryer(null)}
             >
               <Text style={styles.ghostButtonText}>{t('no')}</Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
               style={({ pressed }) => [styles.successButton, styles.modalButton, pressed && styles.pressed]}
               onPress={() => perTuKryer && void konfirmoKryerjen(perTuKryer)}
             >
@@ -683,6 +701,7 @@ export default function HomeScreen() {
     <View style={styles.titleRow}>
       {pershendetjaTekst}
       <Pressable
+        accessibilityRole="button"
         style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
         onPress={() => hapKerkesen()}
       >
@@ -704,7 +723,7 @@ export default function HomeScreen() {
           onPress={() => setRregullimet(true)}
           accessibilityRole="button"
           accessibilityLabel={t('m5_settings')}
-          hitSlop={6}
+          hitSlop={12}
         >
           <Ikona emri="rregullime" ngjyra="#FFFFFF" madhesia={18} />
         </Pressable>
@@ -739,6 +758,7 @@ export default function HomeScreen() {
     <View style={styles.kpis}>
       {FILTRAT.slice(0, 4).map((f) => (
         <Pressable
+          accessibilityRole="button"
           key={f.value}
           onPress={() => setFiltri(f.value)}
           style={[styles.kpi, filtri === f.value && { borderColor: f.ngjyra }]}
@@ -763,6 +783,8 @@ export default function HomeScreen() {
             key={l.id}
             style={({ pressed }) => [styles.quickButton, pressed && styles.pressed]}
             onPress={() => hapKerkesen(l.id)}
+            accessibilityRole="button"
+            accessibilityLabel={t(l.label)}
           >
             <View style={styles.quickIcon}>
               <Ikona emri={l.id} ngjyra={c.accent} madhesia={17} />
@@ -784,6 +806,7 @@ export default function HomeScreen() {
           const aktiv = filtri === f.value;
           return (
             <Pressable
+              accessibilityRole="button"
               key={f.value}
               onPress={() => setFiltri(f.value)}
               style={[styles.tab, aktiv && styles.tabActive]}
@@ -795,7 +818,7 @@ export default function HomeScreen() {
           );
         })}
       </View>
-      <Pressable onPress={() => void merrKerkesat()} hitSlop={8}>
+      <Pressable accessibilityRole="button" onPress={() => void merrKerkesat()} hitSlop={12} style={ZONA_E_PREKJES}>
         <Text style={styles.refreshText}>{t('refresh')}</Text>
       </Pressable>
     </View>
@@ -816,6 +839,7 @@ export default function HomeScreen() {
           <Text style={styles.stateTitle}>{t('error_title')}</Text>
           <Text style={styles.message}>{error}</Text>
           <Pressable
+            accessibilityRole="button"
             style={({ pressed }) => [styles.primaryButton, styles.retry, pressed && styles.pressed]}
             onPress={() => void merrKerkesat()}
           >
@@ -890,16 +914,15 @@ export default function HomeScreen() {
       onPress={() => void veprimPerbashket(item.id, () => leshoPastrimin(item.id))}
       disabled={dukeKryer === item.id}
       accessibilityRole="button"
-      hitSlop={6}
-    >
-      <Text style={{ color: c.textMuted, fontSize: 12.5, fontWeight: '600' }}>{t('m17_release')}</Text>
+      hitSlop={12} style={ZONA_E_PREKJES}>
+      <Text style={{ color: c.textMuted, fontSize: 13, fontWeight: '600' }}>{t('m17_release')}</Text>
     </Pressable>
   );
 
   // Burimi i kerkeses ne radhen e perbashket (pa emer pacienti).
   const burimiIKerkeses = (item: Kerkesa) =>
     item.burimi === 'PACIENT' || item.burimi === 'STAF' ? (
-      <Text style={{ color: c.info, fontSize: 12.5, fontWeight: '600' }}>
+      <Text style={{ color: c.info, fontSize: 13, fontWeight: '600' }}>
         {item.burimi === 'PACIENT' ? t('m15_from_patient') : t('m15_from_staff')}
       </Text>
     ) : null;
@@ -910,6 +933,7 @@ export default function HomeScreen() {
         style={({ pressed }) => [styles.doneButton, pressed && styles.pressed]}
         onPress={() => setPerTuKryer(item)}
         disabled={dukeKryer === item.id}
+        accessibilityRole="button"
       >
         {dukeKryer === item.id ? (
           <ActivityIndicator size="small" color={c.success} />
@@ -919,6 +943,7 @@ export default function HomeScreen() {
       </Pressable>
     ) : (
       <Pressable
+        accessibilityRole="button"
         style={({ pressed }) => [styles.doneButton, pressed && styles.pressed]}
         onPress={() => void ndryshoStatusin(item.id, 'ne_pritje')}
         disabled={dukeKryer === item.id}
@@ -945,8 +970,7 @@ export default function HomeScreen() {
         onPress={() => njofto(t('m13_route_to', { dhoma: item.dhoma }), hapat)}
         accessibilityRole="button"
         accessibilityLabel={`${t('m13_how_to_get')} ${item.dhoma}`}
-        hitSlop={8}
-      >
+        hitSlop={12} style={ZONA_E_PREKJES}>
         <Text style={{ color: c.accent, fontSize: 13, fontWeight: '600' }}>{t('m13_how_to_get')}</Text>
       </Pressable>
     );
@@ -1018,7 +1042,7 @@ export default function HomeScreen() {
               <Text style={styles.userName} numberOfLines={1}>
                 {emri}
               </Text>
-              <Pressable onPress={() => void handleLogout()} hitSlop={8}>
+              <Pressable accessibilityRole="button" onPress={() => void handleLogout()} hitSlop={12} style={ZONA_E_PREKJES}>
                 <Text style={styles.logoutLink}>{t('logout')}</Text>
               </Pressable>
             </View>
@@ -1148,7 +1172,7 @@ export default function HomeScreen() {
                 </Text>
                 {/* Etiketat kalojne ne rresht te ri kur s'kane vend; butoni ka rreshtin e vet, qe te mos dale nga karta. */}
                 <View style={styles.mobileMeta}>
-                  {statusi(item)}
+                  <View>{statusi(item)}</View>
                   {prioriteti(item)}
                   {udhezimi(item)}
                   {burimiIKerkeses(item)}
@@ -1160,6 +1184,7 @@ export default function HomeScreen() {
 
           <View style={styles.fabWrap}>
             <Pressable
+              accessibilityRole="button"
               style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
               onPress={() => hapKerkesen()}
             >
@@ -1258,7 +1283,7 @@ const krijoStilet = (c: Ngjyrat) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    brandMarkText: { color: c.primaryText, fontSize: 11, fontWeight: '800' },
+    brandMarkText: { color: c.primaryText, fontSize: 12, fontWeight: '800' },
     brandText: { color: c.text, fontSize: 15, fontWeight: '700' },
     navItem: {
       flexDirection: 'row',
@@ -1283,7 +1308,7 @@ const krijoStilet = (c: Ngjyrat) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarText: { color: c.accent, fontSize: 11, fontWeight: '700' },
+    avatarText: { color: c.accent, fontSize: 12, fontWeight: '700' },
     userName: { flex: 1, color: c.text, fontSize: 13, fontWeight: '600' },
     logoutLink: { color: c.textMuted, fontSize: 13, fontWeight: '600' },
     desktopMain: { padding: 28, paddingBottom: 48, maxWidth: 1180, width: '100%' },
@@ -1304,9 +1329,9 @@ const krijoStilet = (c: Ngjyrat) =>
     },
     heroText: { color: '#FFFFFF' },
     heroIconBtn: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: 'rgba(255,255,255,0.14)',
@@ -1341,7 +1366,7 @@ const krijoStilet = (c: Ngjyrat) =>
     },
     primaryButtonText: { color: c.primaryText, fontSize: 14, fontWeight: '700' },
     ghostButton: {
-      height: 34,
+      minHeight: 44,
       justifyContent: 'center',
       paddingHorizontal: 10,
       borderRadius: 10,
@@ -1377,13 +1402,13 @@ const krijoStilet = (c: Ngjyrat) =>
       flexBasis: 140,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 9,
+      gap: 7,
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
       borderRadius: 10,
       paddingVertical: 11,
-      paddingHorizontal: 12,
+      paddingHorizontal: 9,
     },
     quickIcon: {
       width: 30,

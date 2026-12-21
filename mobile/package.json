@@ -17,6 +17,7 @@
     "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.16",
     "expo-local-authentication": "~58.0.3",
+    "expo-location": "~58.0.24",
     "expo-notifications": "~58.1.11",
     "expo-print": "~58.0.9",
     "expo-router": "~58.0.30",
@@ -70,6 +71,7 @@
       "<rootDir>/jest.setup.tsx"
     ],
     "moduleNameMapper": {
+      "\\.css$": "<rootDir>/jest.css-mock.js",
       "^@/assets/(.*)$": "<rootDir>/assets/$1",
       "^@/(.*)$": "<rootDir>/src/$1"
     },

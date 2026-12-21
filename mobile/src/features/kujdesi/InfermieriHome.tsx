@@ -7,27 +7,45 @@ import { useGjuha } from '@/i18n/gjuha';
 import { useTema } from '@/tema/tema';
 
 import { merrKerkesat, type Kerkesa } from './api';
-import { merrEkipinTim, teEkipitTeParat } from '../kartela/api';
-import { eshteUrgjenteEHapur, urgjentetTeParat } from '../dokumentimi/api';
+import { merrEkipinTim } from '../kartela/api';
+import { eshteUrgjenteEHapur } from '../dokumentimi/api';
+import { KATEGORITE, eshteAktive, eshteUrgjent, filtroRadhen, numeroKategorite, type ElementIRadhes, type FiltriIRadhes } from '../smart/api';
+import { RreshtiIRadhes, useRadha } from '../smart/RadhaEInfermieres';
+import type { CelesiM5 } from '@/i18n/tekstiM5';
 import { useNdryshimeLive } from './useNdryshimeLive';
-import { useEtiketat } from './etiketat';
 import { inicialetE } from './Pasqyra';
 import {
   Bosh,
   ButoniPoshte,
   DukeNgarkuar,
-  Etiketa,
   Gabim,
   Hero,
-  Kartela,
-  Skedat,
-  Statistikat,
   useStilet,
 } from './ui';
 
-type Skeda = 'te_reja' | 'te_miat' | 'perfunduara';
-
-const RENDI_I_PRIORITETIT = { larte: 0, normal: 1, ulet: 2 } as const;
+/**
+ * UX04: kerkesat e mia te perfunduara (e gjithe historia, si te lista e meparshme)
+ * shfaqen me te njejtin rresht si radha. Vetem pershtatje e pamjes; statusi vjen nga serveri.
+ */
+const siElementIRadhes = (k: Kerkesa): ElementIRadhes => ({
+  lloji: 'KERKESE',
+  id: k.id,
+  kategoria: 'PERFUNDUAR',
+  gjendja: 'PERFUNDUAR',
+  renditja: 0,
+  me_vonese: false,
+  hospitalizimi_id: k.hospitalizimi_id ?? null,
+  dhoma: k.dhoma,
+  shtrati: k.shtrati ?? null,
+  etiketa: null,
+  tipi: k.kategoria,
+  pershkrimi: k.pershkrimi,
+  prioriteti: k.prioriteti,
+  statusi: k.statusi,
+  afati: null,
+  krijuar_me: k.perditesuar_me,
+  nga_mjeku: false,
+});
 
 /** Paneli i infermierit (NU-01, NU-02, NU-04). */
 export default function InfermieriHome({
@@ -35,6 +53,7 @@ export default function InfermieriHome({
   emri,
   kryeinfermiere = false,
   onHap,
+  onHapDetyren,
   onKerkeseERe,
   onDil,
   siper,
@@ -43,19 +62,21 @@ export default function InfermieriHome({
   emri: string;
   kryeinfermiere?: boolean;
   onHap: (kerkesaId: string) => void;
+  /** UX04: detyra e radhes hap kartelen te vete detyra. */
+  onHapDetyren: (hospitalizimiId: string, detyraId: string) => void;
   onKerkeseERe: () => void;
   onDil: () => void;
-  /** Karte shtese poshte statistikave (p.sh. agjenda e sotme). */
+  /** Kartat dytesore (veprimet e shpejta, agjenda, dhomat); dalin poshte radhes. */
   siper?: ReactNode;
 }) {
   const { c } = useTema();
   const { t } = useGjuha();
-  const { statusiKerkeses, emriIKategorise, emriIPrioritetit, kohaMePare } = useEtiketat();
   const stilet = useStilet();
+  const radha = useRadha();
+  const [filtri, setFiltri] = useState<FiltriIRadhes>('AKTIVE');
   const [kerkesat, setKerkesat] = useState<Kerkesa[]>([]);
   const [duke, setDuke] = useState(true);
   const [gabim, setGabim] = useState<string | null>(null);
-  const [skeda, setSkeda] = useState<Skeda>('te_reja');
   // Smart Routing: pacientet ku jam ne ekipin e kujdesit.
   const [ekipi, setEkipi] = useState<ReadonlySet<string>>(new Set());
   const [vetemTeMiat, setVetemTeMiat] = useState(false);
@@ -81,40 +102,51 @@ export default function InfermieriHome({
 
   useNdryshimeLive([{ tabela: 'service_requests' }], () => void ngarko(true));
 
-  const ngaEkipi = (k: Kerkesa) => !!k.hospitalizimi_id && ekipi.has(k.hospitalizimi_id);
-
-  // Statistikat llogariten nga te dhenat reale (AC-22).
+  // Banerat (ndihma urgjente, pergjigjet e mjekut) lexohen nga kerkesat reale.
   const teReja = kerkesat.filter((k) => k.statusi === 'PENDING');
-  const teMiat = kerkesat.filter(
-    (k) => k.infermieri_id === userId && !['COMPLETED', 'CANCELLED'].includes(k.statusi)
-  );
-  const perfunduara = kerkesat.filter(
-    (k) => k.infermieri_id === userId && k.statusi === 'COMPLETED'
-  );
-  const teMjeku = teMiat.filter((k) => k.statusi === 'ESCALATED').length;
-  const mePergjigje = teMiat.filter((k) => k.statusi === 'DOCTOR_RESPONDED');
+  const mePergjigje = kerkesat.filter((k) => k.infermieri_id === userId && k.statusi === 'DOCTOR_RESPONDED');
   const pergjigje = mePergjigje.length;
-
-  const lista = useMemo(() => {
-    const zgjedhur =
-      skeda === 'te_reja' ? teReja : skeda === 'te_miat' ? teMiat : perfunduara;
-    if (skeda === 'perfunduara') return zgjedhur;
-    // Renditja: prioriteti i larte i pari, pastaj me te vjetrat (NU-04).
-    const renditur = [...zgjedhur].sort(
-      (a, b) =>
-        RENDI_I_PRIORITETIT[a.prioriteti] - RENDI_I_PRIORITETIT[b.prioriteti] ||
-        a.krijuar_me.localeCompare(b.krijuar_me)
-    );
-    if (skeda !== 'te_reja') return urgjentetTeParat(renditur);
-    // Te rejat nga pacientet e ekipit tim dalin te parat; te tjerat mbeten te dukshme.
-    // Ndihma urgjente (V-4) del gjithmone e para dhe nuk fshihet nga filtri "Pacientet e mi".
-    const sipasEkipit = urgjentetTeParat(teEkipitTeParat(renditur, ekipi));
-    return vetemTeMiat
-      ? sipasEkipit.filter((k) => eshteUrgjenteEHapur(k) || (!!k.hospitalizimi_id && ekipi.has(k.hospitalizimi_id)))
-      : sipasEkipit;
-  }, [skeda, teReja, teMiat, perfunduara, ekipi, vetemTeMiat]);
-  const teRejaNgaEkipi = teReja.filter(ngaEkipi).length;
   const urgjente = teReja.filter(eshteUrgjenteEHapur);
+
+  // UX04: nje radhe e vetme (kerkesat + detyrat) me renditjen e serverit, ne vend te dy listave.
+  const elementet = useMemo(() => radha.radha ?? [], [radha.radha]);
+  const numrat = useMemo(() => numeroKategorite(elementet), [elementet]);
+  const perfunduara = useMemo(() => {
+    const kerkesatEMia = kerkesat
+      .filter((k) => k.infermieri_id === userId && k.statusi === 'COMPLETED')
+      .map(siElementIRadhes);
+    const detyrat = elementet.filter((e) => e.kategoria === 'PERFUNDUAR' && e.lloji === 'DETYRE');
+    return [...kerkesatEMia, ...detyrat].sort((x, y) => y.krijuar_me.localeCompare(x.krijuar_me));
+  }, [kerkesat, elementet, userId]);
+  const iEkipit = (e: ElementIRadhes) => !!e.hospitalizimi_id && ekipi.has(e.hospitalizimi_id);
+  const lista = useMemo(() => {
+    const zgjedhur = filtri === 'PERFUNDUAR' ? perfunduara : filtroRadhen(elementet, filtri);
+    // Ndihma urgjente nuk fshihet kurre nga filtri "Pacientet e mi".
+    return vetemTeMiat
+      ? zgjedhur.filter((e) => eshteUrgjent(e) || (!!e.hospitalizimi_id && ekipi.has(e.hospitalizimi_id)))
+      : zgjedhur;
+  }, [filtri, perfunduara, elementet, vetemTeMiat, ekipi]);
+  const aktive = filtroRadhen(elementet, 'AKTIVE').length;
+  const koleget = filtroRadhen(elementet, 'KOLEGET').length;
+  const filtrat: { v: FiltriIRadhes; label: string }[] = [
+    { v: 'AKTIVE', label: `${t('m24_filter_active')} (${aktive})` },
+    ...KATEGORITE.filter((k) => eshteAktive(k) && (numrat[k] > 0 || filtri === k)).map((k) => ({
+      v: k as FiltriIRadhes,
+      label: `${t(`m24_cat_${k}` as CelesiM5)} (${numrat[k]})`,
+    })),
+    ...(koleget > 0 || filtri === 'KOLEGET' ? [{ v: 'KOLEGET' as const, label: `${t('m34_colleagues')} (${koleget})` }] : []),
+    { v: 'PERFUNDUAR', label: t('m5_completed_tab') },
+  ];
+  const hap = (e: ElementIRadhes) => {
+    if (e.lloji === 'KERKESE') onHap(e.id);
+    else if (e.hospitalizimi_id) onHapDetyren(e.hospitalizimi_id, e.id);
+  };
+  const ngarkoTeGjitha = () => {
+    void ngarko();
+    void radha.ngarko();
+  };
+  const dukeGjithsej = duke || (radha.duke && !radha.radha);
+  const gabimGjithsej = gabim ?? (radha.gabim !== null && !radha.radha ? radha.gabim || t('m5_load_failed') : null);
 
   // Gjithçka mbi listë lëviz bashkë me të. Më parë koka mbetej e fiksuar dhe te kryeinfermierja
   // (me më shumë karta) lista ngushtohej në një dritare të vogël nën butonin "Kërkesë e re".
@@ -125,14 +157,6 @@ export default function InfermieriHome({
         titulli={t('m5_welcome', { emri })}
         inicialet={inicialetE(emri, 'IN')}
         onDil={onDil}
-      />
-      <Statistikat
-        te={[
-          { vlera: duke ? '–' : teReja.length, label: t('m5_new'), ngjyra: c.warning, ikona: 'pritje' },
-          { vlera: duke ? '–' : teMiat.length, label: t('m5_mine'), ngjyra: c.accent, ikona: 'infermiere' },
-          { vlera: duke ? '–' : teMjeku, label: t('m5_with_doctor'), ngjyra: c.danger, ikona: 'mjeku' },
-          { vlera: duke ? '–' : pergjigje, label: t('m5_responses'), ngjyra: c.success, ikona: 'pergjigje' },
-        ]}
       />
       {!duke && urgjente.length > 0 && (
         <Pressable
@@ -145,7 +169,7 @@ export default function InfermieriHome({
           onPress={() => onHap(urgjente[0].id)}
         >
           <View style={[b.bannerIcon, { backgroundColor: c.danger }]}>
-            <Ikona emri="urgjent" ngjyra="#FFFFFF" madhesia={18} />
+            <Ikona emri="urgjent" ngjyra={c.onDanger} madhesia={18} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[b.bannerTitle, { color: c.text }]}>{t('m15_urgent_banner', { n: urgjente.length })}</Text>
@@ -178,18 +202,31 @@ export default function InfermieriHome({
           <Ikona emri="perpara" ngjyra={c.success} madhesia={18} />
         </Pressable>
       )}
-      {siper}
-      <Skedat
-        vlera={skeda}
-        onNdrysho={setSkeda}
-        opsionet={[
-          { value: 'te_reja', label: `${t('m5_new')} (${teReja.length})` },
-          { value: 'te_miat', label: `${t('m5_mine')} (${teMiat.length})` },
-          { value: 'perfunduara', label: t('m5_completed_tab') },
-        ]}
-      />
+      <View style={b.titulliRow}>
+        <Text style={[b.titulli, { color: c.text }]}>{t('m24_queue_title')}</Text>
+        <Text style={[b.nentitulli, { color: c.textMuted }]}>{t('m24_queue_sub')}</Text>
+      </View>
+      <ScrollView horizontal style={{ flexGrow: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={b.filtrat}>
+        {filtrat.map((f) => {
+          const aktiv = f.v === filtri;
+          return (
+            <Pressable
+              key={f.v}
+              onPress={() => setFiltri(f.v)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: aktiv }}
+              style={[
+                b.filter,
+                { borderColor: aktiv ? c.accent : c.border, backgroundColor: aktiv ? c.accentSoft : c.surface },
+              ]}
+            >
+              <Text style={[b.filterText, { color: aktiv ? c.accent : c.textMuted }]}>{f.label}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
 
-      {skeda === 'te_reja' && ekipi.size > 0 ? (
+      {ekipi.size > 0 ? (
         <View style={b.filterRow}>
           <Pressable
             onPress={() => setVetemTeMiat((v) => !v)}
@@ -202,7 +239,7 @@ export default function InfermieriHome({
           >
             <Ikona emri="carcafe" ngjyra={vetemTeMiat ? c.accent : c.textMuted} madhesia={14} />
             <Text style={[b.filterText, { color: vetemTeMiat ? c.accent : c.textMuted }]}>
-              {t('m12_my_patients')} ({teRejaNgaEkipi})
+              {t('m12_my_patients')} ({filtroRadhen(elementet, 'AKTIVE').filter(iEkipit).length})
             </Text>
           </Pressable>
         </View>
@@ -212,61 +249,28 @@ export default function InfermieriHome({
 
   return (
     <View style={stilet.container}>
-      {duke || gabim ? (
+      {dukeGjithsej || gabimGjithsej ? (
         <ScrollView contentContainerStyle={l.bosh}>
           {koka}
-          {duke ? <DukeNgarkuar /> : <Gabim mesazhi={gabim ?? ''} onProvo={() => void ngarko()} />}
+          {dukeGjithsej ? <DukeNgarkuar /> : <Gabim mesazhi={gabimGjithsej ?? ''} onProvo={ngarkoTeGjitha} />}
         </ScrollView>
       ) : (
         <FlatList
           data={lista}
-          keyExtractor={(k) => k.id}
+          keyExtractor={(e) => `${e.lloji}-${e.id}`}
           ListHeaderComponent={koka}
           ListHeaderComponentStyle={l.koka}
+          ListFooterComponent={siper ? <View style={l.poshte}>{siper}</View> : undefined}
           contentContainerStyle={l.lista}
           refreshing={false}
-          onRefresh={() => void ngarko()}
+          onRefresh={ngarkoTeGjitha}
           ListEmptyComponent={
             <Bosh
-              titulli={
-                skeda === 'te_reja'
-                  ? t('m5_empty_new')
-                  : skeda === 'te_miat'
-                    ? t('m5_empty_mine')
-                    : t('m5_empty_done')
-              }
-              teksti={t('m5_pull_refresh')}
+              titulli={filtri === 'PERFUNDUAR' ? t('m5_empty_done') : t('m24_queue_empty')}
+              teksti={t('m24_queue_empty_hint')}
             />
           }
-          renderItem={({ item }) => {
-            const p = statusiKerkeses(c)[item.statusi];
-            const larte = item.prioriteti === 'larte';
-            const urgjent = eshteUrgjenteEHapur(item);
-            return (
-              <Kartela
-                ikona={p.ikona}
-                fg={p.fg}
-                bg={p.bg}
-                titulli={`${t('m5_room_n', { n: item.dhoma })}${item.shtrati ? ` · ${item.shtrati}` : ''}`}
-                nentitulli={`${emriIKategorise(item.kategoria)} — ${item.pershkrimi}`}
-                koha={kohaMePare(item.krijuar_me)}
-                urgjente={larte && item.statusi !== 'COMPLETED'}
-                onPress={() => onHap(item.id)}
-                etiketat={
-                  <>
-                    {urgjent ? <Etiketa label={t('m15_urgent_tag')} fg="#FFFFFF" bg={c.danger} /> : null}
-                    <Etiketa label={p.label} fg={p.fg} bg={p.bg} />
-                    {ngaEkipi(item) ? <Etiketa label={t('m12_my_patient')} fg={c.accent} bg={c.accentSoft} /> : null}
-                    <Etiketa
-                      label={emriIPrioritetit(item.prioriteti)}
-                      fg={larte ? c.danger : c.textMuted}
-                      bg={larte ? c.dangerSoft : c.background}
-                    />
-                  </>
-                }
-              />
-            );
-          }}
+          renderItem={({ item }) => <RreshtiIRadhes item={item} ngaEkipi={iEkipit(item)} onPress={() => hap(item)} />}
         />
       )}
 
@@ -280,6 +284,7 @@ const l = StyleSheet.create({
   koka: { marginHorizontal: -16, marginBottom: 16 },
   lista: { paddingHorizontal: 16, paddingBottom: 110 },
   bosh: { flexGrow: 1, paddingBottom: 110 },
+  poshte: { marginHorizontal: -16, marginTop: 20 },
 });
 
 const b = StyleSheet.create({
@@ -298,7 +303,12 @@ const b = StyleSheet.create({
   bannerTitle: { fontSize: 15, fontWeight: '700' },
   bannerSub: { fontSize: 13, marginTop: 2 },
   filterRow: { flexDirection: 'row', paddingHorizontal: 16, paddingTop: 6 },
+  titulliRow: { paddingHorizontal: 16, paddingTop: 14, gap: 2 },
+  titulli: { fontSize: 17, fontWeight: '800' },
+  nentitulli: { fontSize: 13 },
+  filtrat: { gap: 8, paddingHorizontal: 16, paddingTop: 10 },
   filter: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,

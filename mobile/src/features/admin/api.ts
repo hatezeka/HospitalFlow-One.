@@ -1,4 +1,5 @@
 import { supabase } from "../../../lib/supabase";
+import { gabimNgaServeri } from '../../errors/gabimiIServerit';
 
 /**
  * M23: qendra e administrimit. Cdo funksion therret nje RPC qe kerkon rolin
@@ -6,8 +7,8 @@ import { supabase } from "../../../lib/supabase";
  * pa pershkrime kerkesash, pa kartela dhe pa te dhena pacientesh.
  */
 
-export type RoliIStafit = "DOCTOR" | "NURSE" | "HEAD_NURSE" | "CLEANER";
-export const ROLET_E_STAFIT: readonly RoliIStafit[] = ["DOCTOR", "NURSE", "HEAD_NURSE", "CLEANER"];
+export type RoliIStafit = "DOCTOR" | "NURSE" | "HEAD_NURSE" | "CLEANER" | "RECEPTIONIST" | "PHARMACIST";
+export const ROLET_E_STAFIT: readonly RoliIStafit[] = ["DOCTOR", "NURSE", "HEAD_NURSE", "CLEANER", "RECEPTIONIST", "PHARMACIST"];
 
 export type Pasqyra = {
   stafi: {
@@ -19,6 +20,12 @@ export type Pasqyra = {
     kryeinfermieret_aktive: number;
     pastruesit: number;
     pastruesit_aktive: number;
+    /** M33; mungon derisa migrimi te aplikohet ne server. */
+    recepsionistet?: number;
+    recepsionistet_aktive?: number;
+    /** M35; mungon derisa migrimi te aplikohet ne server. */
+    barnatoret?: number;
+    barnatoret_aktive?: number;
     te_lire: number;
     te_zene: number;
     ne_pushim: number;
@@ -56,6 +63,8 @@ export type Pasqyra = {
   };
   pacientet_aktive: number;
   sinjale_iot: number;
+  /** M35: furnizimet e barnatores, vetem numra; mungon derisa migrimi te aplikohet. */
+  barnatorja?: { ne_pritje: number; ne_pergatitje: number; derguar: number; nuk_ka: number };
   perditesuar_me: string;
 };
 
@@ -194,7 +203,7 @@ export function kohezgjatja(min: number | null): string {
   return mm ? `${h} h ${mm} min` : `${h} h`;
 }
 
-const gabimi = (e: { message?: string } | null, mesazhi: string) => new Error(e?.message || mesazhi);
+const gabimi = (e: { message?: string; code?: string } | null, mesazhi: string) => gabimNgaServeri(e, mesazhi);
 
 export async function merrPasqyren(reparti: string | null, nga: string | null): Promise<Pasqyra> {
   const { data, error } = await supabase.rpc("admin_pasqyra", { p_reparti: reparti, p_nga: nga });

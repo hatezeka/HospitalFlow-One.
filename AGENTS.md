@@ -145,6 +145,7 @@ Agjenti nuk duhet të pretendojë se backend-i NestJS është plotësisht funksi
 | expo-haptics | Dridhja e lehtë kur prekën butonat (M20) |
 | expo-image-picker | Fotoja e dhomës pas pastrimit (M20) |
 | expo-print | Printimi / PDF i raportit mjekësor (M20) |
+| expo-location | GPS vetëm jashtë, deri te hyrja e spitalit; vetëm kur aplikacioni është i hapur, pa vendndodhje në sfond (M31, miratuar më 18.12.2026) |
 | GitHub Actions | CI: tsc, ESLint, Jest dhe testet e databazës (M21) |
 | EAS Build + EAS Submit | Build-i Android (APK falas; AAB për Google Play kur të hapet llogaria) (16.12.2026) |
 | EAS Hosting | Versioni web publik në hospitalflow-one.expo.app, plani Free (16.12.2026) |
@@ -327,6 +328,45 @@ Kërkesë e ekipit më 17.12.2026. Specifikimi: `supabase/README.md`, seksioni M
 - Regjistri i auditimit nuk ndryshohet dhe nuk fshihet.
 - Ngarkesa është numër pune, jo vlerësim performance.
 - Jashtë fushës (kërkojnë miratim): krijimi i llogarive nga aplikacioni, turnet, shumë spitale.
+
+### M24 — SMART-02: Kreu i mjekut dhe radha e infermieres
+
+Kërkesë e ekipit më 17.12.2026 (specifikimi SMART, faza SMART-02; auditimi dhe plani te `docs/smart/`). Branch: `feature/hospitalflow-one-smart-clinical-mobile`. Specifikimi: `supabase/README.md`, seksioni M24.
+
+- Kreu i mjekut tregon sipas rëndësisë çfarë pret veprimin e tij; numrat vijnë nga serveri.
+- Radha e unifikuar e infermieres (kërkesat + detyrat) me kategori dhe filtra; renditja është rregull SQL, pa AI.
+- Disponueshmëria: "Në vizitë" dhe "Në konsultim". Statusi nuk është vendndodhje.
+- Pjesët e bllokuara të SMART (zëri, katalogët e barnave/diagnozave, fotot klinike, turnet, alarmi, draftet offline) presin vendimet G1–G6 te `docs/smart/IMPLEMENTATION_ROADMAP.md`.
+
+### M33 — Recepsioni i klinikës dhe ndërfaqja pa tekste shpjeguese
+
+Kërkesë e ekipit më 20.12.2026. Specifikimi: `supabase/README.md`, seksioni M33. Gjendja: aplikuar në prove më 20.12.2026; jo në projektin e ekipit.
+
+- Roli `RECEPTIONIST` lidh pacientin, mjekun dhe arkën: regjistrimi → termini → mbërritja → te mjeku → pagesa. Kryesisht për klinikë private; në institucion publik pa pagesa.
+- Recepsionisti nuk ka qasje në asnjë të dhënë klinike.
+- Pagesa vetëm regjistrohet: pa procesim kartelash dhe pa kupon fiskal.
+- Çmimet e seed-it janë **DEMO**.
+- Ekranet përdorin butona dhe veprime, jo tekste "si funksionon". Mbeten vetëm tekstet e sigurisë dhe të pasojave (112, zilja, DEMO, privatësia, konfirmimet).
+
+### M34 — Drejtimi i kërkesave, "Kërko mjekun", grafikët e recepsionit
+
+Kërkesë e ekipit më 20.12.2026. Specifikimi: `supabase/README.md`, seksioni M34. Gjendja: aplikuar në prove më 20.12.2026; jo në projektin e ekipit.
+
+- Kërkesa e pacientit shkon te infermierja e caktuar; pa të, te infermieret e fushës; pa to, te të gjitha. Urgjentja shkon gjithmonë te të gjitha. Pas 15 minutash pa pranim e shohin të gjitha.
+- Fushën e pacientit e vendos stafi. Aplikacioni nuk e nxjerr nga diagnoza.
+- Pacienti e kërkon mjekun sipas emrit ose profesionit dhe sheh emrin, mbiemrin, repartin dhe disponueshmërinë. Reparti nuk është vendndodhje live.
+- Recepsioni: pacientët gjatë ditës, pacientët sipas mjekut, historiku i vizitave me datë dhe pagesat e secilës vizitë. Pa të dhëna klinike.
+
+### M35 — Barnatorja e spitalit
+
+Kërkesë e ekipit më 20.12.2026 ("me nderto dhe userin barnatorja"). Specifikimi: `supabase/README.md`, seksioni M35. Gjendja: aplikuar në prove më 21.12.2026 (migrimi dhe seed-i DEMO); jo në projektin e ekipit.
+
+- Roli `PHARMACIST` merr urdhrat e terapisë që shkruan mjeku për pacientët e shtruar, i përgatit dhe i dërgon në repart; infermierja konfirmon marrjen ("E mora").
+- Hyn vetëm me licencë të vlefshme nga **Oda e Farmacistëve**, si te M22. Licenca e llogarisë test është **DEMO**.
+- Barnatorja nuk ndryshon urdhrin e mjekut dhe nuk sheh raporte, diagnoza, shënime ose emra pacientësh: vetëm preparatin, dozën, dhomën, shtratin, kodin dhe mjekun.
+- **Lista e stokut është DEMO**: sasi të thjeshta, jo katalog barnash. Përjashtim i pranuar nga ekipi ndaj M15/G2: aplikacioni nuk sugjeron barna dhe nuk kontrollon alergji ose ndërveprime. Dërgimi e ul sasinë dhe çdo lëvizje regjistrohet.
+- "Nuk ka" kërkon arsye, që e shohin mjeku dhe infermierja. Ndërprerja e urdhrit ose shkarkimi anulon furnizimet e padërguara.
+- Njoftimet push janë të përgjithshme (pa emra, kode, dhoma ose barna).
 
 ---
 
