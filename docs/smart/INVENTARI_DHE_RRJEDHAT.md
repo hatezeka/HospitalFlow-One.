@@ -202,6 +202,9 @@ Shtigjet e ekraneve janë nën `mobile/src/`.
 | F-148 | Drejtimi i kërkesave të pacientit (M34) | PATIENT → NURSE | `RadhaEInfermieres.tsx`, `PacientetEShtruar.tsx` | trigger te `service_requests`, `radha_ime`, `cakto_fushen_e_pacientit`, `cakto_specialitetin` | `service_requests`, `hospitalizimet` | vendoset në server; urgjentja te të gjitha | T60 | `TEST_EVIDENCE.md` M34 (web, server lokal) | VERIFIED (vetëm lokalisht) |
 | F-149 | "Kërko mjekun" (M34) | PATIENT, DOCTOR | `KerkoMjekun.tsx`, `KerkesatEPacienteve.tsx` | `pacienti_mjeket`, `pacienti_kerkon_mjekun`, `mjeku_vepro_kerkesen` | `kerkesat_per_mjekun` | pacienti vetëm të vetat; mjeku të vetat ose të fushës | T61 | idem | VERIFIED (vetëm lokalisht) |
 | F-150 | Grafikët dhe historiku i pagesave (M34) | RECEPTIONIST | `recepsioni/Grafiket.tsx`, `dritaret.tsx` | `recepsioni_klienti` | `vizitat_/pagesat_e_klinikes` | `R(RECEPTIONIST)`; pa të dhëna klinike | T62 | idem | VERIFIED (vetëm lokalisht) |
+| F-151 | Radha e barnatores (M35, 20.12.2026): urdhrat e terapisë → përgatitja → dërgimi në repart | PHARMACIST | `features/barnatorja/BarnatorjaApp.tsx`, `Radha.tsx` | `barnatorja_radha`, `barnatorja_vepro` | `furnizimet_e_terapise`, `levizjet_e_stokut` | `R(PHARMACIST)` + licencë nga Oda e Farmacistëve; pa raporte, diagnoza ose emra pacientësh; lexim RLS vetëm për barnatoren | T63 | `TEST_EVIDENCE.md` M35 (web, server lokal) | VERIFIED (vetëm lokalisht) |
+| F-152 | Lista e stokut DEMO (M35) | PHARMACIST | `features/barnatorja/Stoku.tsx` | `barnatorja_stoku`, `barnatorja_ruaj_barnen`, `barnatorja_ndrysho_sasine`, `barnatorja_levizjet` | `barnat_e_stokut`, `levizjet_e_stokut` | `R(PHARMACIST)`; pa shkrim direkt; jo nën 0; lëvizjet vetëm shtohen | T63 | idem | DEMO ONLY (jo katalog barnash; pa alergji ose ndërveprime) |
+| F-153 | Statusi i barnatores te urdhri, "E mora", "Kërko nga barnatorja" (M35) | NURSE, HEAD_NURSE, DOCTOR | `dokumentimi/DokumentimiMjekesor.tsx` | `furnizimet_e_hospitalizimit`, `konfirmo_marrjen_e_barnave`, `kerko_furnizim_perseri` | `furnizimet_e_terapise` | qasje te pacienti (`_m11_qasja`); "E mora" vetëm infermierja | T63 | idem (infermierja); mjeku Not Tested në ekran | VERIFIED (vetëm lokalisht) |
 | F-141 | Konsultimi me specialist (mjek → mjek) | DOCTOR | — | — | — | — | — | — | MISSING: vetëm kategoria `referim_specialist` te `doctor_responses` dhe ftesa e lokacionit te kolegu |
 | F-142 | Krijimi i llogarive nga aplikacioni | ADMIN | — | — | — | — | — | — | OUT OF SCOPE (M23) |
 | F-143 | Turnet | stafi | — | — | — | — | — | — | OUT OF SCOPE (M23); BLOCKED në SMART (G-vendimet) |
@@ -214,17 +217,17 @@ Shtigjet e ekraneve janë nën `mobile/src/`.
 
 | Statusi | Numri |
 |---|---|
-| VERIFIED (përfshirë F-140 dhe F-148–F-150, vetëm lokalisht) | 38 |
+| VERIFIED (përfshirë F-140, F-148–F-151 dhe F-153, vetëm lokalisht) | 40 |
 | IMPLEMENTED BUT UNVERIFIED | 49 |
 | IMPLEMENTED BUT UNVERIFIED (native) | 9 |
 | PARTIAL | 6 |
-| DEMO ONLY | 6 |
+| DEMO ONLY | 7 |
 | MISSING | 1 |
 | BLOCKED | 2 |
 | OUT OF SCOPE | 4 |
-| **Gjithsej** | **115** |
+| **Gjithsej** | **118** |
 
-Rolet: DOCTOR, NURSE, HEAD_NURSE, PATIENT, CLEANER dhe ADMIN janë të mbuluara. Për CLEANER dhe HEAD_NURSE nuk ka asnjë test runtime të regjistruar (R1: "Rolet … pastrues, kryeinfermiere … Not Tested"); për ADMIN ka vetëm R4 (lexim).
+Rolet: DOCTOR, NURSE, HEAD_NURSE, PATIENT, CLEANER, ADMIN, RECEPTIONIST (M33) dhe PHARMACIST (M35) janë të mbuluara. Për CLEANER dhe HEAD_NURSE nuk ka asnjë test runtime të regjistruar (R1: "Rolet … pastrues, kryeinfermiere … Not Tested"); për ADMIN ka vetëm R4 (lexim).
 
 ---
 
@@ -255,6 +258,7 @@ Rolet: DOCTOR, NURSE, HEAD_NURSE, PATIENT, CLEANER dhe ADMIN janë të mbuluara.
 | WF-18 | Njoftimi → link → autorizimi | trigger `_m15_push_*` → `dergo-njoftimet` → `destinacioniINjoftimit` (`push.ts`) → RPC e ekranit | `njoftimet_push`, `pajisjet_push` | njoftimi mbart `lloji` + uuid (i validuar në klient); qasjen e vendos RPC/RLS | — | push (Expo), tekst i përgjithshëm | `push.ts`, `app/ftesa/[id].tsx`, `app/vend/[kodi].tsx`, `KujdesiApp.tsx` | `njoftimet_push.derguar_me / gabimi` | T38 | IMPLEMENTED BUT UNVERIFIED (native, pa deploy) | Njoftime edhe për llogari të çaktivizuara/pa licencë (Gjetja 2) |
 | WF-19 | Pa lidhje / sesion i skaduar → rikuperimi | klient: `useKontrolliILidhjes`, `sesioni.tsx`, `gabimiIServerit.ts` | — | butonat që shkruajnë bllokohen pa lidhje; dalja pas 60 min larg; JWT i skaduar → mesazh | — | banner | `providers/lidhja.tsx`, `providers/sesioni.tsx` | — | — (Jest) | IMPLEMENTED BUT UNVERIFIED | Pa radhë offline (vendim M20); ridrejtimi te hyrja pas JWT të skaduar nuk është verifikuar |
 | WF-20 | Ndryshimi i rolit / anëtarësisë → heqja e lejeve | `ndrysho_rolin`, `caktivizo_llogarine`, `hiq_licencen`, `cakto_mjekun`, `prano_dorezimin` | `user_roles`, `llogarite_e_caktivizuara`, `licencat_profesionale`, `ekipi_i_kujdesit` | `R(ADMIN)`; jo vetja; vetëm rolet e stafit | roli A → B; llogaria aktive → e çaktivizuar | asnjë | `StafiIAdminit.tsx`, `LicencatEStafit.tsx` | `auditimi_admin` (ROLI_NDRYSHUAR, LLOGARIA_CAKTIVIZUAR, LICENCA_*) | T45, T46 | PARTIAL | RPC-të refuzohen, por RLS lejon ende lexim (Gjetja 1); punët e hapura dhe token-at push nuk lirohen (Gjetja 2) |
+| WF-21 | Mjeku → Barnatorja → Infermierja (M35) | urdhri AKTIV (trigger `_m35_pas_urdhrit`) → `barnatorja_vepro` (PERGATIT, GATI, DERGO ose NUK_KA) → `konfirmo_marrjen_e_barnave` / `kerko_furnizim_perseri` | `urdhrat_e_terapise`, `furnizimet_e_terapise`, `barnat_e_stokut`, `levizjet_e_stokut` | `R(PHARMACIST)` + licencë; infermierja/mjeku me `_m11_qasja` | E kërkuar → Në përgatitje → Gati → Dërguar → Marrë (ose Nuk ka / Anuluar) | push te barnatoret, pastaj te infermieret dhe mjeku, tekst i përgjithshëm, pa provë; `live` `furnizimet_e_terapise` | `Radha.tsx`, `DokumentimiMjekesor.tsx` | `levizjet_e_stokut` | T63 | VERIFIED (vetëm lokalisht, pa live) | Realtime dhe push pa provë; stoku DEMO |
 
 \* T48 është e pa-commit-uar.
 

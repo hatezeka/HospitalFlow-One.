@@ -8,13 +8,14 @@ import type { RoliINgjyres } from '@/tema/tema';
  * nga `user_roles`; zgjedhja perdoret vetem per te kontrolluar qe llogaria
  * perputhet me rolin e zgjedhur.
  */
-export type RoliIHyrjes = 'mjek' | 'infermiere' | 'recepsion' | 'staf' | 'admin' | 'pacient';
+export type RoliIHyrjes = 'mjek' | 'infermiere' | 'recepsion' | 'barnatore' | 'staf' | 'admin' | 'pacient';
 
 /** Ngjyra e butonit dhe e ekranit te hyrjes per cdo rol. */
 export const NGJYRA_E_HYRJES: Record<RoliIHyrjes, RoliINgjyres> = {
   infermiere: 'infermiere',
   mjek: 'mjek',
   recepsion: 'recepsion',
+  barnatore: 'barnatore',
   staf: 'pastrim',
   admin: 'infermiere',
   pacient: 'infermiere',
@@ -30,6 +31,8 @@ export const ROLET_E_HYRJES: {
   { value: 'mjek', emri: 'm5_rl_doctor', ikona: 'mjeku', rolet: ['DOCTOR'] },
   // M33: recepsioni i klinikes (regjistrimi, terminet, pritorja, arka).
   { value: 'recepsion', emri: 'm33_role', ikona: 'recepsioni', rolet: ['RECEPTIONIST'] },
+  // M35: barnatorja e spitalit (urdhrat e terapise, stoku DEMO); licence nga Oda e Farmacisteve.
+  { value: 'barnatore', emri: 'm35_role', ikona: 'barnatorja', rolet: ['PHARMACIST'] },
   { value: 'staf', emri: 'm5_rl_staff', ikona: 'staf', rolet: ['CLEANER'] },
   // M22: administratori ka hyrjen e vet (licencat nga Oda, stafi, etiketat QR, dhomat).
   { value: 'admin', emri: 'm22_rl_admin', ikona: 'rregullime', rolet: ['ADMIN'] },

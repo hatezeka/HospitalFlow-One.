@@ -328,3 +328,27 @@ Shfletues në 375×812 dhe 651×949, databaza lokale `hf_ui`, serveri prove, të
 | Prove nga ekrani i mjekut: kërkesa "Për ty" → Merre ("E ke marrë") → U krye me përgjigje | Passed | mjek1, shfletues |
 | Prove: përgjigjja e mjekut te pacienti (statusi PERFUNDUAR, përgjigjja, mjeku, specialiteti) | Passed (databaza) | lexim si pacienti; ekrani i pacientit u humb kur hyri mjeku në të njëjtin shfletues |
 | Telefon fizik, push, rifreskimi live i kërkesave për mjekun | Not Tested | kërkon pajisje |
+
+## M35: barnatorja e spitalit (20.12.2026)
+
+Shfletues në 651×949 dhe 1280×800, databaza lokale `hf_ui` me serverin lokal të autentikimit, të dhëna sintetike. Asgjë në prove ose në projektin e ekipit.
+
+| Kontrolli | Rezultati | Si |
+|---|---|---|
+| Migrimet dy herë + seed-et + T01–T63 | Passed | Postgres lokal |
+| `tsc --noEmit`, ESLint (0 gabime), Jest 35 suite / 228 teste | Passed | mobile |
+| Seed-i dy herë: `farmacist1` = PHARMACIST, Oda e Farmacistëve, licencë DEMO | Passed | databaza lokale |
+| Hyrja: butoni "Barnatore", ekrani i gjelbër "Hyr si barnatore" | Passed | shfletues |
+| Radha: 2 urdhra të rinj (preparati, doza, rruga, dhoma, shtrati, kodi, mjeku) | Passed | shfletues |
+| Merre → Në përgatitje → Gati me 6 copë Paracetamol nga stoku → Dërgo në repart | Passed | shfletues |
+| Stoku ulet 400 → 394 dhe lëvizja "Dërguar në repart · −6" del te barna | Passed | shfletues |
+| "Nuk ka": butoni joaktiv pa arsye; me arsye kalon te "Mbyllur sot" | Passed | shfletues |
+| Stoku: "Shto sasi" 30 me arsye (8 → 38), etiketa "Nën minimum" largohet | Passed | shfletues |
+| Infermierja te kartela: "Barnatorja: Dërguar" → "E mora" → "Marrë" | Passed | shfletues |
+| Infermierja: "Nuk ka" me arsyen e barnatores → "Kërko nga barnatorja" → kërkesë e re te barnatorja | Passed | shfletues |
+| Administratori: licenca te "Oda e Farmacistëve", numri i barnatoreve dhe gjendja e barnatores te pasqyra | Passed | shfletues |
+| Ekrani i gjerë me shiritin anësor dhe tema e errët | Passed | shfletues 1280×800 |
+| Licencë e skaduar, pacienti dhe `anon` refuzohen; ndërprerja e urdhrit dhe shkarkimi anulojnë; tekstet push pa të dhëna | Passed (vetëm databaza) | T63 |
+| Ndryshimi i një barne nga ekrani (heqja e DEMO), pamja e mjekut te kartela | Not Tested në ekran | T63 e mbulon në databazë |
+| Realtime, push, telefon fizik | Not Tested | serveri lokal nuk i ka |
+| Prove dhe projekti i ekipit | Not Tested | kërkon miratim |

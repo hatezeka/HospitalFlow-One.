@@ -27,6 +27,7 @@ export const EMRI_I_ROLIT: Record<RoliIStafit, CelesiM5> = {
   HEAD_NURSE: "m17_role_head_nurse",
   CLEANER: "m17_role_cleaner",
   RECEPTIONIST: "m33_role",
+  PHARMACIST: "m35_role",
 };
 
 const LICENCA: Record<string, CelesiM5> = {

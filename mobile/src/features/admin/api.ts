@@ -7,8 +7,8 @@ import { gabimNgaServeri } from '../../errors/gabimiIServerit';
  * pa pershkrime kerkesash, pa kartela dhe pa te dhena pacientesh.
  */
 
-export type RoliIStafit = "DOCTOR" | "NURSE" | "HEAD_NURSE" | "CLEANER" | "RECEPTIONIST";
-export const ROLET_E_STAFIT: readonly RoliIStafit[] = ["DOCTOR", "NURSE", "HEAD_NURSE", "CLEANER", "RECEPTIONIST"];
+export type RoliIStafit = "DOCTOR" | "NURSE" | "HEAD_NURSE" | "CLEANER" | "RECEPTIONIST" | "PHARMACIST";
+export const ROLET_E_STAFIT: readonly RoliIStafit[] = ["DOCTOR", "NURSE", "HEAD_NURSE", "CLEANER", "RECEPTIONIST", "PHARMACIST"];
 
 export type Pasqyra = {
   stafi: {
@@ -23,6 +23,9 @@ export type Pasqyra = {
     /** M33; mungon derisa migrimi te aplikohet ne server. */
     recepsionistet?: number;
     recepsionistet_aktive?: number;
+    /** M35; mungon derisa migrimi te aplikohet ne server. */
+    barnatoret?: number;
+    barnatoret_aktive?: number;
     te_lire: number;
     te_zene: number;
     ne_pushim: number;
@@ -60,6 +63,8 @@ export type Pasqyra = {
   };
   pacientet_aktive: number;
   sinjale_iot: number;
+  /** M35: furnizimet e barnatores, vetem numra; mungon derisa migrimi te aplikohet. */
+  barnatorja?: { ne_pritje: number; ne_pergatitje: number; derguar: number; nuk_ka: number };
   perditesuar_me: string;
 };
 

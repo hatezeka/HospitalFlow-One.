@@ -8,6 +8,7 @@ describe('perputhet (roli i zgjedhur ne hyrje vs roli nga user_roles)', () => {
     expect(perputhet('staf', 'CLEANER')).toBe(true);
     expect(perputhet('admin', 'ADMIN')).toBe(true);
     expect(perputhet('recepsion', 'RECEPTIONIST')).toBe(true);
+    expect(perputhet('barnatore', 'PHARMACIST')).toBe(true);
   });
 
   it('nuk lejon llogari pa rol ose me rolin PATIENT si staf', () => {
@@ -24,5 +25,7 @@ describe('perputhet (roli i zgjedhur ne hyrje vs roli nga user_roles)', () => {
     expect(perputhet('admin', 'DOCTOR')).toBe(false);
     expect(perputhet('recepsion', 'NURSE')).toBe(false);
     expect(perputhet('staf', 'RECEPTIONIST')).toBe(false);
+    expect(perputhet('barnatore', 'NURSE')).toBe(false);
+    expect(perputhet('recepsion', 'PHARMACIST')).toBe(false);
   });
 });

@@ -131,6 +131,14 @@ export default function KreuIAdminit({
                   onPress={() => onStafi("RECEPTIONIST")}
                 />
               ) : null}
+              {p.stafi.barnatoret !== undefined ? (
+                <KartaENumrit
+                  vlera={p.stafi.barnatoret_aktive ?? 0}
+                  label={t("m35_pharmacists")}
+                  nen={t("m23_of_total", { n: p.stafi.barnatoret })}
+                  onPress={() => onStafi("PHARMACIST")}
+                />
+              ) : null}
               <KartaENumrit vlera={p.stafi.te_lire} label={t("m20_ov_staff_free")} toni="mire" onPress={() => onStafi(null)} />
               <KartaENumrit vlera={p.stafi.te_zene} label={t("m11_av_I_ZENE")} onPress={() => onStafi(null)} />
               <KartaENumrit vlera={p.stafi.jashte_sherbimit} label={t("m11_av_JASHTE_SHERBIMIT")} onPress={() => onStafi(null)} />
@@ -165,6 +173,24 @@ export default function KreuIAdminit({
               <KartaENumrit vlera={p.pastrimi.verifikuar} label={t("m23_verified")} nen={ePeriudhes} toni="mire" />
               <KartaENumrit vlera={p.pastrimi.perfunduar} label={t("m5_st_completed")} nen={ePeriudhes} toni="mire" />
             </Grupi>
+
+            {p.barnatorja ? (
+              <Grupi titulli="m35_role">
+                <KartaENumrit
+                  vlera={p.barnatorja.ne_pritje}
+                  label={t("m35_st_KERKUAR")}
+                  toni={p.barnatorja.ne_pritje > 0 ? "kujdes" : "normal"}
+                />
+                <KartaENumrit vlera={p.barnatorja.ne_pergatitje} label={t("m35_st_NE_PERGATITJE")} />
+                <KartaENumrit vlera={p.barnatorja.derguar} label={t("m35_st_DERGUAR")} />
+                <KartaENumrit
+                  vlera={p.barnatorja.nuk_ka}
+                  label={t("m35_st_NUK_KA")}
+                  nen={ePeriudhes}
+                  toni={p.barnatorja.nuk_ka > 0 ? "kujdes" : "normal"}
+                />
+              </Grupi>
+            ) : null}
 
             <Grupi titulli="m23_g_rooms">
               <KartaENumrit vlera={p.dhomat.gjithsej} label={t("m23_rooms_total")} onPress={onDhomat} />

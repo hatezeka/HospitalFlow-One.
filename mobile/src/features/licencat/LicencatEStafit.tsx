@@ -21,6 +21,7 @@ const ROLET: Record<string, CelesiM5> = {
   NURSE: "m17_role_nurse",
   HEAD_NURSE: "m17_role_head_nurse",
   DOCTOR: "m17_role_doctor",
+  PHARMACIST: "m35_role",
 };
 
 const STATUSET: Record<StatusiILicences, CelesiM5> = {
@@ -128,6 +129,7 @@ export default function LicencatEStafit({ onKthehu }: { onKthehu?: () => void })
   const grupet: { titulli: CelesiM5; anetaret: LicencaEStafit[] }[] = [
     { titulli: "m22_oda_doctors", anetaret: (lista ?? []).filter((l) => l.oda === "ODA_E_MJEKEVE") },
     { titulli: "m22_oda_nurses", anetaret: (lista ?? []).filter((l) => l.oda === "ODA_E_INFERMIERISE") },
+    { titulli: "m35_oda_pharmacists", anetaret: (lista ?? []).filter((l) => l.oda === "ODA_E_FARMACISTEVE") },
   ];
 
   return (
@@ -192,7 +194,11 @@ export default function LicencatEStafit({ onKthehu }: { onKthehu?: () => void })
           <View style={[s.card, { gap: 10, width: "100%", maxWidth: 460, alignSelf: "center" }]}>
             <Text style={s.title}>{zgjedhur ? t("m22_license_for", { emri: emri(zgjedhur) }) : ""}</Text>
             <Text style={s.muted}>
-              {zgjedhur?.oda === "ODA_E_MJEKEVE" ? t("m22_oda_doctors") : t("m22_oda_nurses")}
+              {zgjedhur?.oda === "ODA_E_MJEKEVE"
+                ? t("m22_oda_doctors")
+                : zgjedhur?.oda === "ODA_E_FARMACISTEVE"
+                  ? t("m35_oda_pharmacists")
+                  : t("m22_oda_nurses")}
             </Text>
             {zgjedhur?.demo ? <Text style={[s.muted, { color: c.warning }]}>{t("m22_demo_note")}</Text> : null}
             <Text style={s.label}>{t("m22_number")}</Text>

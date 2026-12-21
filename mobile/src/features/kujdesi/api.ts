@@ -12,7 +12,8 @@ export type Roli =
   | 'HEAD_NURSE'
   | 'PATIENT'
   | 'CLEANER'
-  | 'RECEPTIONIST';
+  | 'RECEPTIONIST'
+  | 'PHARMACIST';
 
 export type StatusiKerkeses =
   | 'PENDING'

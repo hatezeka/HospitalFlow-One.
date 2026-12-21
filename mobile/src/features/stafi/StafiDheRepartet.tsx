@@ -40,6 +40,7 @@ const ROLET: Record<string, CelesiM5> = {
   DOCTOR: "m17_role_doctor",
   CLEANER: "m17_role_cleaner",
   RECEPTIONIST: "m33_role",
+  PHARMACIST: "m35_role",
 };
 
 /**

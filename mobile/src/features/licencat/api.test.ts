@@ -19,6 +19,7 @@ describe("M22 licencat", () => {
     expect(odaERolit("DOCTOR")).toBe("ODA_E_MJEKEVE");
     expect(odaERolit("NURSE")).toBe("ODA_E_INFERMIERISE");
     expect(odaERolit("HEAD_NURSE")).toBe("ODA_E_INFERMIERISE");
+    expect(odaERolit("PHARMACIST")).toBe("ODA_E_FARMACISTEVE");
     expect(odaERolit("CLEANER")).toBeNull();
     expect(odaERolit("ADMIN")).toBeNull();
     expect(odaERolit(null)).toBeNull();

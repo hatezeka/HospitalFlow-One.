@@ -357,6 +357,17 @@ Kërkesë e ekipit më 20.12.2026. Specifikimi: `supabase/README.md`, seksioni M
 - Pacienti e kërkon mjekun sipas emrit ose profesionit dhe sheh emrin, mbiemrin, repartin dhe disponueshmërinë. Reparti nuk është vendndodhje live.
 - Recepsioni: pacientët gjatë ditës, pacientët sipas mjekut, historiku i vizitave me datë dhe pagesat e secilës vizitë. Pa të dhëna klinike.
 
+### M35 — Barnatorja e spitalit
+
+Kërkesë e ekipit më 20.12.2026 ("me nderto dhe userin barnatorja"). Specifikimi: `supabase/README.md`, seksioni M35. Gjendja: **vetëm lokalisht**; jo në prove dhe jo në projektin e ekipit.
+
+- Roli `PHARMACIST` merr urdhrat e terapisë që shkruan mjeku për pacientët e shtruar, i përgatit dhe i dërgon në repart; infermierja konfirmon marrjen ("E mora").
+- Hyn vetëm me licencë të vlefshme nga **Oda e Farmacistëve**, si te M22. Licenca e llogarisë test është **DEMO**.
+- Barnatorja nuk ndryshon urdhrin e mjekut dhe nuk sheh raporte, diagnoza, shënime ose emra pacientësh: vetëm preparatin, dozën, dhomën, shtratin, kodin dhe mjekun.
+- **Lista e stokut është DEMO**: sasi të thjeshta, jo katalog barnash. Përjashtim i pranuar nga ekipi ndaj M15/G2: aplikacioni nuk sugjeron barna dhe nuk kontrollon alergji ose ndërveprime. Dërgimi e ul sasinë dhe çdo lëvizje regjistrohet.
+- "Nuk ka" kërkon arsye, që e shohin mjeku dhe infermierja. Ndërprerja e urdhrit ose shkarkimi anulon furnizimet e padërguara.
+- Njoftimet push janë të përgjithshme (pa emra, kode, dhoma ose barna).
+
 ---
 
 ## 7. Rrjedha kryesore e biznesit

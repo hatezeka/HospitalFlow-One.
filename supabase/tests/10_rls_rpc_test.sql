@@ -339,9 +339,9 @@ RESET ROLE;
 SELECT hf_test.pohim(
   (SELECT array_agg(tablename::text ORDER BY tablename) FROM pg_publication_tables
    WHERE pubname = 'supabase_realtime')
-  = ARRAY['appointments', 'detyrat_e_kujdesit', 'ftesat_e_lokacionit', 'harta_mbylljet', 'harta_versionet', 'hospitalizimet',
+  = ARRAY['appointments', 'detyrat_e_kujdesit', 'ftesat_e_lokacionit', 'furnizimet_e_terapise', 'harta_mbylljet', 'harta_versionet', 'hospitalizimet',
           'kerkesat_pastrimit', 'kerkesat_per_mjekun', 'mesazhet_e_kujdesit', 'service_requests', 'shenimet_infermierore', 'shenjat_vitale', 'task_escalations', 'vizitat_e_klinikes'],
-  'publikimi permban sakte tabelat e rrjedhes (M9), te kartelës (M11), shenimet (M12), ftesat (M13), pastrimi dhe dhomat (M17), versionet dhe mbylljet e hartes (M30), vizitat e klinikes pa emra (M33), kerkesat per mjekun (M34)');
+  'publikimi permban sakte tabelat e rrjedhes (M9), te kartelës (M11), shenimet (M12), ftesat (M13), pastrimi dhe dhomat (M17), versionet dhe mbylljet e hartes (M30), vizitat e klinikes pa emra (M33), kerkesat per mjekun (M34), furnizimet e barnatores (M35)');
 -- Realtime respekton RLS: ajo qe klienti merr live nuk mund te jete me shume se SELECT-i i tij.
 SELECT hf_test.anonim();
 SELECT hf_test.pritet_gabim('SELECT count(*) FROM public.task_escalations', '42501');
@@ -3303,4 +3303,161 @@ SELECT hf_test.si('mjekr1@t.hf');
 SELECT hf_test.pritet_gabim(format('SELECT public.recepsioni_klienti(%L)', :'kl1'), '42501');
 RESET ROLE;
 \echo 'T62 PASS'
+-- ---------------------------------------------------------------
+\echo 'T63 M35: barnatorja merr urdhrin e mjekut, e pergatit, e dergon; infermierja e konfirmon'
+SELECT hf_test.perdorues('far63@t.hf', 'PHARMACIST') AS f63 \gset
+SELECT hf_test.perdorues('far63b@t.hf', 'PHARMACIST') AS f63b \gset
+SELECT hf_test.perdorues('inf63@t.hf', 'NURSE') AS n63 \gset
+SELECT hf_test.perdorues('mjek63@t.hf', 'DOCTOR') AS d63 \gset
+SELECT hf_test.perdorues('admin63@t.hf', 'ADMIN');
+SELECT hf_test.perdorues('pac63@t.hf', NULL);
+INSERT INTO public.staff_profiles (user_id, emri, mbiemri, specialiteti) VALUES
+  (:'f63', 'Flora', 'Farma', NULL), (:'f63b', 'Fatos', 'Farma', NULL), (:'n63', 'Nora', 'Tetë', NULL), (:'d63', 'Dritan', 'Tetë', NULL);
+INSERT INTO public.pajisjet_push (token, user_id, platforma) VALUES
+  ('ExponentPushToken[T63f_test00000000000000]', :'f63', 'android'),
+  ('ExponentPushToken[T63n_test00000000000000]', :'n63', 'android'),
+  ('ExponentPushToken[T63d_test00000000000000]', :'d63', 'android');
+
+-- Licenca vjen nga Oda e Farmacisteve; pa licence te vlefshme nuk ka qasje.
+SELECT hf_test.pohim((SELECT oda = 'ODA_E_FARMACISTEVE' FROM public.licencat_profesionale WHERE user_id = :'f63'), 'licenca e barnatores: Oda e Farmacisteve');
+UPDATE public.licencat_profesionale SET vlen_deri = current_date - 1 WHERE user_id = :'f63b';
+SELECT hf_test.si('far63b@t.hf');
+SELECT hf_test.pritet_gabim('SELECT public.barnatorja_radha()', '42501');
+SELECT hf_test.pohim((SELECT count(*) FROM public.furnizimet_e_terapise) = 0, 'RLS: pa licence nuk lexon asgje');
+RESET ROLE;
+
+-- Stoku DEMO: barnatorja e mban vete; sasia nuk shkon nen zero.
+INSERT INTO public.barnat_e_stokut (emri, forma, njesia, sasia, minimumi, demo)
+VALUES ('Preparat sintetik A (demo)', 'tabletë', 'copë', 0, 5, true);
+SELECT hf_test.si('far63@t.hf');
+SELECT id AS b63 FROM public.barnatorja_stoku() WHERE emri = 'Preparat sintetik A (demo)' \gset
+SELECT hf_test.pohim((SELECT demo AND e_ulet FROM public.barnatorja_stoku() WHERE id = :'b63'), 'rreshti DEMO, nen minimum');
+SELECT hf_test.pohim(public.barnatorja_ndrysho_sasine(:'b63', 20, 'Furnizim nga depoja') = 20, 'furnizimi rrit sasine');
+SELECT hf_test.pritet_gabim(format('SELECT public.barnatorja_ndrysho_sasine(%L, -21, ''Korrigjim'')', :'b63'), 'P0001');
+SELECT hf_test.pritet_gabim(format('SELECT public.barnatorja_ndrysho_sasine(%L, 5, '''')', :'b63'), '22023');
+SELECT hf_test.pritet_gabim('SELECT public.barnatorja_ruaj_barnen(NULL, ''Preparat sintetik A (demo)'', ''tabletë'', ''copë'', 1)', 'P0001');
+SELECT public.barnatorja_ruaj_barnen(NULL, 'Preparat sintetik B', NULL, 'ml', 0) AS b63b \gset
+SELECT public.barnatorja_ruaj_barnen(:'b63', 'Preparat sintetik A (demo)', 'tabletë', 'copë', 5);
+SELECT hf_test.pohim((SELECT NOT demo AND NOT e_ulet AND sasia = 20 FROM public.barnatorja_stoku() WHERE id = :'b63'), 'ruajtja nga barnatorja heq DEMO-n');
+SELECT hf_test.pritet_gabim('UPDATE public.barnat_e_stokut SET sasia = 999', '42501');
+RESET ROLE;
+
+-- Pacienti dhe mjeku pergjegjes.
+SELECT hf_test.si('inf63@t.hf');
+SELECT id AS h63 FROM public.prano_pacientin('PAC-063', '663', 'B') \gset
+SELECT public.cakto_mjekun(:'h63', :'d63');
+RESET ROLE;
+
+-- Urdhri i mjekut krijon vete kerkesen te barnatorja.
+SELECT hf_test.si('mjek63@t.hf');
+SELECT id AS u63 FROM public.urdhero_terapine(:'h63', 'Preparat sintetik A', '1 tabletë', 'oral', 8, 'Pas ngrënies') \gset
+SELECT hf_test.pohim((SELECT count(*) = 1 AND bool_and(statusi = 'KERKUAR') FROM public.furnizimet_e_hospitalizimit(:'h63') WHERE urdhri_id = :'u63'), 'mjeku sheh: kerkuar');
+SELECT hf_test.pritet_gabim('SELECT public.barnatorja_radha()', '42501');
+SELECT hf_test.pohim((SELECT count(*) FROM public.furnizimet_e_terapise) = 0, 'RLS: mjeku nuk e lexon tabelen direkt');
+RESET ROLE;
+SELECT hf_test.pohim((SELECT count(*) = 1 AND bool_and(teksti = 'Një urdhër terapie pret përgatitjen.') FROM public.njoftimet_push
+  WHERE marresi_id = :'f63' AND te_dhenat ->> 'lloji' = 'furnizim'), 'njoftimi te barnatorja, pa barna, pa pacient');
+SELECT hf_test.pohim(NOT EXISTS (SELECT 1 FROM public.njoftimet_push WHERE marresi_id = :'f63b'), 'barnatorja pa licence nuk njoftohet');
+
+-- Barnatorja sheh vetem sa i duhet; nuk hap kartelen.
+SELECT hf_test.si('far63@t.hf');
+SELECT id AS ft1 FROM public.barnatorja_radha() WHERE urdhri_id = :'u63' \gset
+SELECT hf_test.pohim((SELECT kodi = 'PAC-063' AND dhoma = '663' AND shtrati = 'B' AND mjeku = 'Dritan Tetë' AND preparati = 'Preparat sintetik A'
+  AND doza = '1 tabletë' AND cdo_ore = 8 AND urdhri_aktiv FROM public.barnatorja_radha() WHERE id = :'ft1'), 'radha: urdhri, dhoma, kodi, mjeku');
+SELECT hf_test.pohim(EXISTS (SELECT 1 FROM public.furnizimet_e_terapise WHERE id = :'ft1'), 'RLS: barnatorja lexon radhen (Realtime)');
+SELECT hf_test.pritet_gabim(format('SELECT public.kartela_e_pacientit(%L)', :'h63'), '42501');
+SELECT hf_test.pritet_gabim(format('SELECT public.terapite_e_hospitalizimit(%L)', :'h63'), '42501');
+SELECT hf_test.pritet_gabim(format('SELECT public.furnizimet_e_hospitalizimit(%L)', :'h63'), '42501');
+SELECT hf_test.pritet_gabim(format('UPDATE public.furnizimet_e_terapise SET statusi = ''DERGUAR'' WHERE id = %L', :'ft1'), '42501');
+
+-- Rendi i hapave.
+SELECT hf_test.pritet_gabim(format('SELECT public.barnatorja_vepro(%L, ''GATI'')', :'ft1'), 'P0001');
+SELECT hf_test.pritet_gabim(format('SELECT public.barnatorja_vepro(%L, ''FSHI'')', :'ft1'), '22023');
+SELECT hf_test.pohim(public.barnatorja_vepro(:'ft1', 'PERGATIT') = 'NE_PERGATITJE', 'e merr ne pergatitje');
+SELECT hf_test.pritet_gabim(format('SELECT public.barnatorja_vepro(%L, ''PERGATIT'')', :'ft1'), 'P0001');
+SELECT hf_test.pritet_gabim(format('SELECT public.barnatorja_vepro(%L, ''GATI'', %L)', :'ft1', :'b63'), '22023');
+SELECT hf_test.pritet_gabim(format('SELECT public.barnatorja_vepro(%L, ''GATI'', %L, 50)', :'ft1', :'b63'), 'P0001');
+SELECT hf_test.pohim(public.barnatorja_vepro(:'ft1', 'GATI', :'b63', 6) = 'GATI', 'gati, me barnen e zgjedhur nga barnatorja');
+SELECT hf_test.pohim((SELECT sasia = 20 FROM public.barnatorja_stoku() WHERE id = :'b63'), 'stoku nuk ulet para dergimit');
+RESET ROLE;
+
+SELECT hf_test.si('inf63@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.konfirmo_marrjen_e_barnave(%L)', :'ft1'), 'P0001');
+RESET ROLE;
+
+SELECT hf_test.si('far63@t.hf');
+SELECT hf_test.pohim(public.barnatorja_vepro(:'ft1', 'DERGO') = 'DERGUAR', 'dergohet');
+SELECT hf_test.pohim((SELECT sasia = 14 FROM public.barnatorja_stoku() WHERE id = :'b63'), 'dergimi ul stokun');
+SELECT hf_test.pohim((SELECT count(*) = 2 AND min(ndryshimi) = -6 AND min(sasia_pas) = 14 FROM public.barnatorja_levizjet(:'b63')), 'levizjet: furnizimi dhe dergimi');
+SELECT hf_test.pritet_gabim(format('SELECT public.barnatorja_vepro(%L, ''NUK_KA'', NULL, NULL, ''Mbaroi'')', :'ft1'), 'P0001');
+RESET ROLE;
+SELECT hf_test.pohim((SELECT count(*) = 1 AND bool_and(teksti = 'Barnat për një pacient janë dërguar në repart.') FROM public.njoftimet_push
+  WHERE marresi_id = :'n63' AND te_dhenat ->> 'lloji' = 'furnizim'), 'njoftimi te infermierja, pa barna, pa pacient');
+
+-- Infermierja konfirmon; perseritja nuk ndryshon asgje.
+SELECT hf_test.si('inf63@t.hf');
+SELECT hf_test.pohim((SELECT statusi = 'DERGUAR' FROM public.furnizimet_e_hospitalizimit(:'h63') WHERE urdhri_id = :'u63'), 'infermierja sheh: derguar');
+SELECT hf_test.pohim(public.konfirmo_marrjen_e_barnave(:'ft1') = 'MARRE', 'e mora');
+SELECT hf_test.pohim(public.konfirmo_marrjen_e_barnave(:'ft1') = 'MARRE', 'perseritja');
+SELECT hf_test.pohim((SELECT count(*) FROM public.furnizimet_e_terapise) = 0, 'RLS: infermierja nuk e lexon tabelen direkt');
+SELECT hf_test.pritet_gabim('SELECT public.barnatorja_stoku()', '42501');
+-- Kerkese e re per te njejtin urdher; vetem nje e hapur.
+SELECT public.kerko_furnizim_perseri(:'u63') AS ft2 \gset
+SELECT hf_test.pritet_gabim(format('SELECT public.kerko_furnizim_perseri(%L)', :'u63'), 'P0001');
+RESET ROLE;
+
+-- "Nuk ka" kerkon arsye; mjeku dhe infermierja e shohin dhe njoftohen.
+SELECT hf_test.si('far63@t.hf');
+SELECT hf_test.pritet_gabim(format('SELECT public.barnatorja_vepro(%L, ''NUK_KA'')', :'ft2'), 'P0001');
+SELECT hf_test.pohim(public.barnatorja_vepro(:'ft2', 'NUK_KA', NULL, NULL, 'Mungon në depo deri nesër.') = 'NUK_KA', 'nuk ka, me arsye');
+RESET ROLE;
+SELECT hf_test.si('mjek63@t.hf');
+SELECT hf_test.pohim((SELECT statusi = 'NUK_KA' AND arsyeja = 'Mungon në depo deri nesër.' FROM public.furnizimet_e_hospitalizimit(:'h63') WHERE urdhri_id = :'u63'), 'mjeku sheh arsyen');
+RESET ROLE;
+SELECT hf_test.pohim((SELECT count(DISTINCT marresi_id) = 2 FROM public.njoftimet_push
+  WHERE marresi_id IN (:'n63', :'d63') AND teksti = 'Një urdhër terapie nuk mund të plotësohet tani.'), 'njoftimi te mjeku dhe infermierja');
+
+-- Nderprerja e urdhrit dhe shkarkimi anulojne kerkesat e panisura.
+SELECT hf_test.si('mjek63@t.hf');
+SELECT id AS u63b FROM public.urdhero_terapine(:'h63', 'Preparat sintetik B', '5 ml', 'oral') \gset
+SELECT id AS u63c FROM public.urdhero_terapine(:'h63', 'Preparat sintetik C', '1 copë', 'oral') \gset
+SELECT public.nderpre_terapine(:'u63b', 'Nuk nevojitet');
+SELECT hf_test.pohim((SELECT statusi = 'ANULUAR' FROM public.furnizimet_e_hospitalizimit(:'h63') WHERE urdhri_id = :'u63b'), 'nderprerja anulon');
+SELECT hf_test.pritet_gabim(format('SELECT public.kerko_furnizim_perseri(%L)', :'u63b'), 'P0001');
+RESET ROLE;
+SELECT hf_test.si('far63@t.hf');
+SELECT hf_test.pohim((SELECT count(*) = 1 AND bool_and(urdhri_id = :'u63c') FROM public.barnatorja_radha() WHERE statusi = 'KERKUAR' AND kodi = 'PAC-063'), 'radha: vetem urdhri aktiv pret');
+RESET ROLE;
+SELECT hf_test.si('inf63@t.hf');
+SELECT public.shkarko_pacientin(:'h63');
+RESET ROLE;
+SELECT hf_test.pohim((SELECT statusi = 'ANULUAR' AND mbyllur_me IS NOT NULL FROM public.furnizimet_e_terapise WHERE urdhri_id = :'u63c'), 'shkarkimi anulon');
+
+-- Te tjeret: pacienti dhe anonimi nuk kane qasje.
+SELECT hf_test.si('pac63@t.hf');
+SELECT hf_test.pritet_gabim('SELECT public.barnatorja_radha()', '42501');
+SELECT hf_test.pohim((SELECT count(*) FROM public.furnizimet_e_terapise) = 0, 'RLS: pacienti nuk lexon');
+RESET ROLE;
+SELECT hf_test.anonim();
+SELECT hf_test.pritet_gabim('SELECT count(*) FROM public.furnizimet_e_terapise', '42501');
+SELECT hf_test.pritet_gabim('SELECT count(*) FROM public.barnat_e_stokut', '42501');
+SELECT hf_test.pritet_gabim('SELECT public.barnatorja_stoku()', '42501');
+RESET ROLE;
+
+-- Administratori: roli, licenca dhe numrat (pa stok, pa pacient).
+SELECT hf_test.si('admin63@t.hf');
+SELECT hf_test.pohim((SELECT oda = 'ODA_E_FARMACISTEVE' AND statusi = 'SKADUAR' FROM public.licencat_e_stafit() WHERE user_id = :'f63b'), 'licenca e skaduar shihet');
+SELECT public.vendos_licencen(:'f63b', 'OF-12345', current_date + 365);
+SELECT hf_test.pohim((SELECT barnatoret = 2 AND barnatoret_aktive = 2 FROM jsonb_to_record(public.admin_pasqyra() -> 'stafi') AS x(barnatoret int, barnatoret_aktive int)), 'pasqyra numeron barnatoret');
+SELECT hf_test.pohim((public.admin_pasqyra() -> 'barnatorja') ?& ARRAY['ne_pritje', 'ne_pergatitje', 'derguar', 'nuk_ka'], 'pasqyra: furnizimet si numra');
+SELECT hf_test.pohim((SELECT kryer_7d = 1 FROM public.admin_ngarkesa() WHERE user_id = :'f63'), 'ngarkesa: nje dergim ne 7 dite');
+SELECT public.ndrysho_rolin(:'f63b', 'NURSE');
+SELECT public.ndrysho_rolin(:'f63b', 'PHARMACIST');
+SELECT hf_test.pritet_gabim('SELECT public.barnatorja_radha()', '42501');
+RESET ROLE;
+SELECT hf_test.pohim((SELECT role::text = 'PHARMACIST' FROM public.user_roles WHERE user_id = :'f63b'), 'roli jepet nga administratori');
+SELECT hf_test.si('far63b@t.hf');
+SELECT hf_test.pohim((SELECT count(*) >= 1 FROM public.barnatorja_radha()), 'licenca e re hap qasjen');
+RESET ROLE;
+\echo 'T63 PASS'
 \echo 'TE GJITHA TESTET KALUAN'

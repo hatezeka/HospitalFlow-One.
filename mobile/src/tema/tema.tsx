@@ -193,7 +193,7 @@ export function useTema() {
 // Ngjyrat e statusit (urgjent, pranuar, perfunduar) nuk ndryshojne.
 // ---------------------------------------------------------------
 
-export type RoliINgjyres = 'infermiere' | 'mjek' | 'pastrim' | 'recepsion';
+export type RoliINgjyres = 'infermiere' | 'mjek' | 'pastrim' | 'recepsion' | 'barnatore';
 
 const NGJYRAT_E_ROLIT: Record<RoliINgjyres, { light: Partial<Ngjyrat>; dark: Partial<Ngjyrat> }> = {
   // Infermierja mban blune e aplikacionit.
@@ -234,6 +234,25 @@ const NGJYRAT_E_ROLIT: Record<RoliINgjyres, { light: Partial<Ngjyrat>; dark: Par
       loginBg: '#171338',
       loginGradient: 'linear-gradient(180deg, #0A0819 0%, #171338 45%, #3D3680 100%)',
       brandOne: '#C9C2FF',
+    },
+  },
+  // Barnatorja: gjelber smerald.
+  barnatore: {
+    light: {
+      primary: '#10472F',
+      accent: '#17734A',
+      accentSoft: '#E0F3E9',
+      loginBg: '#10472F',
+      loginGradient: 'linear-gradient(180deg, #062618 0%, #10472F 45%, #3B8A62 100%)',
+      brandOne: '#A6E3C2',
+    },
+    dark: {
+      primary: '#1B7148',
+      accent: '#5BC48E',
+      accentSoft: '#12331F',
+      loginBg: '#062618',
+      loginGradient: 'linear-gradient(180deg, #021009 0%, #062618 45%, #1E5A3C 100%)',
+      brandOne: '#A6E3C2',
     },
   },
   // Pastrimi: qelibar i ngrohte.

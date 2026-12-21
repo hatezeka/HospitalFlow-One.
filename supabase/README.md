@@ -410,6 +410,21 @@ Migrimi: `20270112000000_m34_drejtimi_dhe_mjeku.sql`. **Aplikuar në prove më 2
 - M10 dhe M17 morën `DROP FUNCTION IF EXISTS` për dy funksione që M34 i zgjeron, që zinxhiri të aplikohet dy herë.
 - Testet: T60 (drejtimi), T61 (kërkesat për mjekun), T62 (historiku me pagesa).
 
+### M35: barnatorja e spitalit (20.12.2026)
+
+Migrimi: `20270113000000_m35_barnatorja.sql`, seed-i: `seed/m35-01-barnatorja-demo.sql`. **Vetëm lokalisht; jo në prove dhe jo në projektin e ekipit** (secili kërkon miratim; aplikohet pas M34).
+
+- **Roli `PHARMACIST`** me licencë nga `ODA_E_FARMACISTEVE` (`_m22_oda_e_rolit`, `lp_oda_valid`). Pa licencë të vlefshme, çdo RPC e barnatores kthen 42501.
+- **`furnizimet_e_terapise`:** një rresht për çdo urdhër aktiv (trigger `_m35_pas_urdhrit`). Statuset: E kërkuar → Në përgatitje → Gati → Dërguar → Marrë, ose Nuk ka (me arsye) / Anuluar. Vetëm një furnizim i hapur për urdhër. Ndërprerja e urdhrit dhe shkarkimi (`_m35_pas_shkarkimit`) anulojnë furnizimet e padërguara.
+- **Barnatorja:** `barnatorja_radha` (preparati, doza, rruga, dhoma, shtrati, kodi, mjeku; pa raporte dhe pa emra pacientësh), `barnatorja_vepro` (PERGATIT, GATI, DERGO, NUK_KA). Te "Gati" mund të zgjidhet barna nga stoku me sasi; "Dërgo" e ul stokun dhe regjistron lëvizjen.
+- **Stoku DEMO:** `barnat_e_stokut` dhe `levizjet_e_stokut` (vetëm shtim). `barnatorja_stoku`, `barnatorja_ruaj_barnen`, `barnatorja_ndrysho_sasine` (me arsye, jo nën 0), `barnatorja_levizjet`. Ndryshimi i një barne nga barnatorja e heq shenjën DEMO. Nuk është katalog barnash: pa sugjerime, pa alergji, pa ndërveprime.
+- **Infermierja dhe mjeku:** `furnizimet_e_hospitalizimit` (vetëm me qasje te pacienti, `_m11_qasja`), `konfirmo_marrjen_e_barnave` (infermierja, vetëm nga Dërguar), `kerko_furnizim_perseri` (urdhër aktiv, pacient i shtruar, pa furnizim të hapur).
+- **RLS:** klienti nuk shkruan në asnjë tabelë; `furnizimet_e_terapise` lexohet vetëm nga barnatorja e licencuar (për Realtime). Tabela është në `supabase_realtime`.
+- **Push:** "Barnatorja: Një urdhër terapie pret përgatitjen." te barnatoret në shërbim; "Barnat për një pacient janë dërguar në repart." dhe "Një urdhër terapie nuk mund të plotësohet tani." te infermieret dhe mjeku. Pa emra, kode, dhoma ose barna.
+- **Administratori:** licencat te grupi "Oda e Farmacistëve", numri i barnatoreve dhe gjendja e barnatores te pasqyra, roli `PHARMACIST` te ndryshimi i rolit.
+- Seed-i: 6 barna DEMO (vetëm kur tabela është bosh) dhe llogaria sintetike `farmacist1@test.hf` me licencë DEMO, nëse llogaria ekziston te Authentication.
+- Testet: T63; T13 përfshin tabelën e re në Realtime.
+
 ## Testet lokale të databazës
 
 Testet ekzekutohen vetëm në një Postgres **lokal dhe të përkohshëm**. Runner-i refuzon çdo host tjetër.

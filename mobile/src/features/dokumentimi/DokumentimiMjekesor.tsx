@@ -9,6 +9,8 @@ import { AdministrimetEUrdhrit } from './Administrimet';
 import { htmlIDokumentit, printoDokumentin } from './printimi';
 import { Butoni, DukeNgarkuar, Etiketa, Gabim, njofto, useKonfirmim, useKontrolliILidhjes } from '../kujdesi/ui';
 import { useStiletEKarteles } from '../kartela/stilet';
+import { kerkoPerseri, konfirmoMarrjen, merrFurnizimetEUrdhrave, veprimiIInfermieres, type FurnizimiIUrdhrit } from '../barnatorja/api';
+import { StatusiIFurnizimitEtiketa } from '../barnatorja/pjeset';
 import {
   fshiDraftin,
   INTERVALET_E_TERAPISE,
@@ -63,6 +65,8 @@ export default function DokumentimiMjekesor({
 
   const [raportet, setRaportet] = useState<Raporti[]>([]);
   const [urdhrat, setUrdhrat] = useState<Urdhri[]>([]);
+  // M35: statusi te barnatorja; null kur serveri nuk e ka ende barnatoren.
+  const [furnizimet, setFurnizimet] = useState<FurnizimiIUrdhrit[] | null>(null);
   const [duke, setDuke] = useState(true);
   const [gabim, setGabim] = useState<string | null>(null);
   const [zene, setZene] = useState<string | null>(null);
@@ -73,9 +77,14 @@ export default function DokumentimiMjekesor({
 
   const ngarko = useCallback(async () => {
     try {
-      const [r, u] = await Promise.all([merrRaportet(hospitalizimiId), merrTerapite(hospitalizimiId)]);
+      const [r, u, f] = await Promise.all([
+        merrRaportet(hospitalizimiId),
+        merrTerapite(hospitalizimiId),
+        merrFurnizimetEUrdhrave(hospitalizimiId).catch(() => null),
+      ]);
       setRaportet(r);
       setUrdhrat(u);
+      setFurnizimet(f);
       setGabim(null);
     } catch (e) {
       setGabim(e instanceof Error ? e.message : t('m5_load_failed'));
@@ -327,6 +336,37 @@ export default function DokumentimiMjekesor({
     </View>
   ) : null;
 
+  /** M35: ku eshte urdhri te barnatorja; infermierja konfirmon marrjen, mjeku ose infermierja kerkon perseri. */
+  const furnizimi = (u: Urdhri, f: FurnizimiIUrdhrit | undefined) => {
+    const v = veprimiIInfermieres(f, u.statusi === 'AKTIV' && aktive);
+    const celesi = `furnizim-${u.id}`;
+    return (
+      <View style={{ gap: 6 }}>
+        {f ? (
+          <View style={s.wrap}>
+            <StatusiIFurnizimitEtiketa statusi={f.statusi} meBarnatoren />
+            <Text style={s.faint}>{oraEData(f.perditesuar_me)}</Text>
+          </View>
+        ) : null}
+        {f?.statusi === 'NUK_KA' && f.arsyeja ? <Text style={[s.muted, { color: c.danger }]}>{f.arsyeja}</Text> : null}
+        {v === 'MARRE' && f && !eshteMjek ? (
+          <Butoni
+            titulli={t('m35_received')}
+            duke={zene === celesi}
+            onPress={() => void veprim(celesi, () => konfirmoMarrjen(f.id), t('m35_received_ok'))}
+          />
+        ) : v === 'KERKO' ? (
+          <Butoni
+            titulli={t('m35_request')}
+            lloji="dytesor"
+            duke={zene === celesi}
+            onPress={() => void veprim(celesi, () => kerkoPerseri(u.id), t('m35_requested'))}
+          />
+        ) : null}
+      </View>
+    );
+  };
+
   const kartaEUrdhrit = (u: Urdhri) => {
     const aktiv = u.statusi === 'AKTIV';
     return (
@@ -352,6 +392,7 @@ export default function DokumentimiMjekesor({
           {t('m15_by_doctor', { emri: u.mjeku ?? '—' })} · {oraEData(u.krijuar_me)}
           {u.arsyeja_e_nderprerjes ? ` · ${u.arsyeja_e_nderprerjes}` : ''}
         </Text>
+        {furnizimet ? furnizimi(u, furnizimet.find((x) => x.urdhri_id === u.id)) : null}
         <AdministrimetEUrdhrit urdhriId={u.id} numri={u.dhene + u.pa_dhene} />
         {eshteMjek && u.eshte_imi ? (
           <View style={s.row}>

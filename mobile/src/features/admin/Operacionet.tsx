@@ -174,7 +174,9 @@ function HistoriaEKerkeses({ operacioni, onMbyll }: { operacioni: Operacioni | n
                 ? t("m17_role_cleaner")
                 : r === "RECEPTIONIST"
                   ? t("m33_role")
-                  : "";
+                  : r === "PHARMACIST"
+                    ? t("m35_role")
+                    : "";
 
   return (
     <Modal visible={operacioni !== null} transparent animationType="fade" onRequestClose={onMbyll}>

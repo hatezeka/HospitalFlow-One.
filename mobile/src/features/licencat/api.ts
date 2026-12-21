@@ -7,7 +7,7 @@ import { gabimNgaServeri } from '../../errors/gabimiIServerit';
  * kontrollon personin me Oden dhe e fut licencen. Kontrolli i qasjes behet ne
  * server (roli_im, _m5_kerko_rolin); ketu vetem lexohet statusi per ekranin.
  */
-export type Oda = "ODA_E_MJEKEVE" | "ODA_E_INFERMIERISE";
+export type Oda = "ODA_E_MJEKEVE" | "ODA_E_INFERMIERISE" | "ODA_E_FARMACISTEVE";
 export type StatusiILicences =
   | "NUK_KERKOHET"
   | "MUNGON"
@@ -40,6 +40,8 @@ export type LicencaEStafit = {
 export function odaERolit(roli: string | null | undefined): Oda | null {
   if (roli === "DOCTOR") return "ODA_E_MJEKEVE";
   if (roli === "NURSE" || roli === "HEAD_NURSE") return "ODA_E_INFERMIERISE";
+  // M35: barnatorja e spitalit.
+  if (roli === "PHARMACIST") return "ODA_E_FARMACISTEVE";
   return null;
 }
 

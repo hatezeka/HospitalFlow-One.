@@ -66,6 +66,9 @@ export const IKONAT = {
   printo: ik('printer', 'print'),
   ndrysho: ik('pencil', 'edit'),
   grup: ik('person.2', 'groups'),
+  // M35: barnatorja
+  barnatorja: ik('pills', 'medication'),
+  stoku: ik('shippingbox', 'inventory_2'),
 } as const;
 
 export type EmriIkones = keyof typeof IKONAT;
